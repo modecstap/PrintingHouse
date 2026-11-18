@@ -72,7 +72,7 @@ def test_factories_append_in_call_order():
 def test_constructor_print_stays_out_of_the_run():
     """A Print built by its constructor stays out of the run.
 
-    One factory print prices the press sheet at 10, 11, 5, and 7.8.
+    One factory print prices the press sheet at 9.84, 11, 5, and 7.75.
     Each target field is that amount divided by 6, and the target total
     is the sum of the four target parts.
     """
@@ -89,15 +89,15 @@ def test_constructor_print_stays_out_of_the_run():
     sheet = estimate.sheet_report()
     per_item = estimate.list_report()
 
-    assert sheet.material == Money(Decimal(10))
+    assert sheet.material == Money(Decimal("9.84"))
     assert sheet.startup == Money(Decimal(11))
     assert sheet.work == Money(Decimal(5))
-    assert sheet.markup == Money(Decimal("7.8"))
-    assert sheet.total() == Money(Decimal("33.8"))
-    assert per_item.material == Money(Decimal(10) / Decimal(6))
+    assert sheet.markup == Money(Decimal("7.75"))
+    assert sheet.total() == Money(Decimal("33.59"))
+    assert per_item.material == Money(Decimal("9.84") / Decimal(6))
     assert per_item.startup == Money(Decimal(11) / Decimal(6))
     assert per_item.work == Money(Decimal(5) / Decimal(6))
-    assert per_item.markup == Money(Decimal("7.8") / Decimal(6))
+    assert per_item.markup == Money(Decimal("7.75") / Decimal(6))
     assert (
         per_item.total() == per_item.material +
         per_item.startup +
@@ -107,16 +107,16 @@ def test_constructor_print_stays_out_of_the_run():
 
 def test_sheet_cost_report_adds_block_markup_to_volume_markup():
     """A 10 percent block markup and a 30 percent volume markup both use the
-    base 70.99.
+    base 70.83.
 
-    The markups are 7.10 and 21.30. The second does not scale the first.
+    The markups are 7.08 and 21.25. The second does not scale the first.
     """
     run, _, _, _, ctx = build_worked_run(parts_markup=Percent(10))
 
     sheet = _estimate(run, ctx, parts_markup=Percent(10)).sheet_report()
 
-    assert sheet.markup == Money(Decimal("28.40"))
-    assert sheet.total() == Money(Decimal("99.39"))
+    assert sheet.markup == Money(Decimal("28.33"))
+    assert sheet.total() == Money(Decimal("99.16"))
 
 
 def test_sheet_cost_report_uses_the_15_percent_volume_band():
@@ -129,9 +129,9 @@ def test_sheet_cost_report_uses_the_15_percent_volume_band():
     sheet = _estimate(run, ctx).sheet_report()
 
     assert run.imposition_count() == 5
-    assert sheet.material == Money(Decimal(4))
-    assert sheet.markup == Money(Decimal("0.6"))
-    assert sheet.total() == Money(Decimal("4.6"))
+    assert sheet.material == Money(Decimal("3.84"))
+    assert sheet.markup == Money(Decimal("0.58"))
+    assert sheet.total() == Money(Decimal("4.42"))
 
 
 def test_order_report_scales_the_product_by_tax_and_the_order_count():

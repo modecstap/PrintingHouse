@@ -14,12 +14,19 @@ class Percent:
 
     value: int
 
+    def percent(self) -> Decimal:
+        """Returns this percent as a fraction of one.
+
+        :return: ``value / 100``.
+        """
+        return Decimal(self.value) / Decimal(100)
+
     def factor(self) -> Decimal:
         """Returns one plus this percent.
 
         :return: the Decimal result.
         """
-        return Decimal(1) + Decimal(self.value) / Decimal(100)
+        return Decimal(1) + self.percent()
 
     def compensation(self) -> Decimal:
         """Returns the gross-up that leaves this percent of the price.

@@ -36,3 +36,10 @@ class Format:
                 subject="Format",
                 reason=reasons,
             )
+
+    def space(self) -> int:
+        """Returns the target area in square millimeters.
+
+        :return: height times width.
+        """
+        return self.height * self.width

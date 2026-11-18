@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from backend.new_core.errors import InvalidInput
+from backend.new_core.format import Format
 from backend.new_core.values.percent import Percent
 
 
@@ -13,6 +14,8 @@ __all__ = [
     "ChromaID",
     "Chroma",
 ]
+
+A4 = 297 * 210
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,14 +68,22 @@ class Chroma:
                 reason=reasons,
             )
 
-    def consumed_sheets(self) -> tuple[Decimal, Decimal, Decimal, Decimal]:
+    def consumed_sheets(
+        self,
+        sheet_format: Format,
+    ) -> tuple[Decimal, Decimal, Decimal, Decimal]:
         """Returns cyan, magenta, yellow, and black ink shares per press sheet.
 
-        :return: each channel as ``Percent.value / 100``.
+        Each share is the channel fraction times the sheet area divided by A4.
+
+        :param sheet_format: press sheet size, in millimeters.
+
+        :return: cyan, magenta, yellow, and black shares, compared with A4.
         """
+        area_ratio = Decimal(sheet_format.space()) / Decimal(A4)
         return (
-            Decimal(self.cyan.value) / Decimal(100),
-            Decimal(self.magenta.value) / Decimal(100),
-            Decimal(self.yellow.value) / Decimal(100),
-            Decimal(self.black.value) / Decimal(100),
+            self.cyan.percent() * area_ratio,
+            self.magenta.percent() * area_ratio,
+            self.yellow.percent() * area_ratio,
+            self.black.percent() * area_ratio,
         )
