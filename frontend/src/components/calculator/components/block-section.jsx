@@ -2,8 +2,10 @@ import { useMemo, useState } from "react";
 import {
   applyOperationCatalogDefaults,
   emptyDieCutOperation,
+  emptyFilmFields,
   emptyLaminateOperation,
   emptyPaperFields,
+  filmOptionFromCatalog,
   isDieCutOperationActive,
   isLaminateOperationActive,
   paperFromSheet,
@@ -14,6 +16,8 @@ import {
   catalogSelectOptionLabel,
   chromaLabel,
   edgesLabel,
+  filmLabel,
+  filmShortLabel,
   operatorDetailLabel,
   operatorLabel,
   sheetLabel,
@@ -46,6 +50,19 @@ function replaceBlockOperation(block, kind, nextOperation) {
   return { ...block, operations };
 }
 
+function resolveFilmId(filmId, film, films) {
+  if (filmId) {
+    return filmId;
+  }
+  const match = films.find(
+    (row) =>
+      row.name === film.name &&
+      row.price === film.price &&
+      String(row.density) === String(film.density),
+  );
+  return match ? String(match.id) : "";
+}
+
 function resetInactiveLaminateOperation(operation, lamination) {
   return {
     ...emptyLaminateOperation(),
@@ -67,6 +84,7 @@ export default function BlockSection({
 
   const [paperTypeFilter, setPaperTypeFilter] = useState("");
   const [paperDensityFilter, setPaperDensityFilter] = useState("");
+  const [equipmentOpen, setEquipmentOpen] = useState(false);
 
   const printOperation = findBlockOperation(block, "print");
   const laminateOperation = findBlockOperation(block, "laminate");
@@ -177,6 +195,34 @@ export default function BlockSection({
     });
   };
 
+  const selectFilm = (filmId) => {
+    if (!laminateOperation) {
+      return;
+    }
+    const films = catalogs.films ?? [];
+    if (filmId === "") {
+      updateOperation(laminateOperation.clientKey, {
+        ...laminateOperation,
+        filmId: "",
+        film: emptyFilmFields(),
+      });
+      return;
+    }
+    const film = films.find((row) => String(row.id) === filmId);
+    if (!film) {
+      updateOperation(laminateOperation.clientKey, {
+        ...laminateOperation,
+        filmId,
+      });
+      return;
+    }
+    updateOperation(laminateOperation.clientKey, {
+      ...laminateOperation,
+      filmId,
+      film: filmOptionFromCatalog(film),
+    });
+  };
+
   const selectPaperSheet = (sheetId) => {
     if (sheetId === "") {
       update({
@@ -241,6 +287,11 @@ export default function BlockSection({
     }
     setPaperDensityFilter(nextDensity);
   };
+
+  const films = catalogs.films ?? [];
+  const filmValue = laminateOperation
+    ? resolveFilmId(laminateOperation.filmId, laminateOperation.film, films)
+    : "";
 
   const visibleOperations = sortBlockOperationsByKind(block.operations).filter(
     (operation) => {
@@ -346,6 +397,24 @@ export default function BlockSection({
               label: sheetLabel(sheet),
             }))}
           />
+          {isLaminateOperationActive(laminateOperation) && (
+            <Dropdown
+              id={`${idPrefix}-film`}
+              label="Плёнка"
+              value={filmValue}
+              onChange={selectFilm}
+              emptyOptionLabel="—"
+              options={films.map((film) => ({
+                value: String(film.id),
+                label: catalogSelectOptionLabel({
+                  value: filmValue,
+                  optionValue: film.id,
+                  shortLabel: filmShortLabel(film),
+                  detailLabel: filmLabel(film),
+                }),
+              }))}
+            />
+          )}
         </div>
         <div className={styles.thirdColumn}>
           {printOperation && showChromaDropdown && (
@@ -420,15 +489,35 @@ export default function BlockSection({
         </div>
       </div>
 
-      <div className={styles.operations}>
-        {visibleOperations.map((operation) => (
-          <OperationFields
-            key={operation.clientKey}
-            operation={operation}
-            catalogs={catalogs}
-            onChange={(next) => updateOperation(operation.clientKey, next)}
+      <div className={styles.equipment}>
+        <button
+          type="button"
+          className={styles.equipmentToggle}
+          aria-expanded={equipmentOpen}
+          aria-controls={`${idPrefix}-equipment`}
+          aria-label="Оборудование"
+          onClick={() => setEquipmentOpen((open) => !open)}
+        >
+          <span className={styles.equipmentToggleLine} />
+          <span
+            className={
+              equipmentOpen ? styles.equipmentChevronOpen : styles.equipmentChevron
+            }
+            aria-hidden="true"
           />
-        ))}
+        </button>
+        {equipmentOpen && (
+          <div id={`${idPrefix}-equipment`} className={styles.operations}>
+            {visibleOperations.map((operation) => (
+              <OperationFields
+                key={operation.clientKey}
+                operation={operation}
+                catalogs={catalogs}
+                onChange={(next) => updateOperation(operation.clientKey, next)}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

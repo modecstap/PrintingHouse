@@ -2,8 +2,6 @@ import {
   catalogSelectOptionLabel,
   cutterDetailLabel,
   cutterLabel,
-  filmLabel,
-  filmShortLabel,
   laminatorDetailLabel,
   laminatorLabel,
   operatorDetailLabel,
@@ -11,10 +9,6 @@ import {
   printerDetailLabel,
   printerLabel,
 } from "../models/catalog-label";
-import {
-  emptyFilmFields,
-  filmOptionFromCatalog,
-} from "../models/order";
 import { Dropdown } from "../../generic/dropdown/dropdown";
 import styles from "../calculator.module.css";
 
@@ -24,19 +18,6 @@ const KIND_HEADING = {
   cut: "Рез",
   die_cut: "Высечка",
 };
-
-function resolveFilmId(filmId, film, films) {
-  if (filmId) {
-    return filmId;
-  }
-  const match = films.find(
-    (row) =>
-      row.name === film.name &&
-      row.price === film.price &&
-      String(row.density) === String(film.density),
-  );
-  return match ? String(match.id) : "";
-}
 
 function catalogDropdownOptions(items, value, shortLabel, detailLabel) {
   return items.map((item) => ({
@@ -94,31 +75,6 @@ export default function OperationFields({ operation, catalogs, onChange }) {
   }
 
   if (operation.kind === "laminate") {
-    const films = catalogs.films ?? [];
-
-    const selectFilm = (filmId) => {
-      if (filmId === "") {
-        onChange({
-          ...operation,
-          filmId: "",
-          film: emptyFilmFields(),
-        });
-        return;
-      }
-      const film = films.find((row) => String(row.id) === filmId);
-      if (!film) {
-        onChange({ ...operation, filmId });
-        return;
-      }
-      onChange({
-        ...operation,
-        filmId,
-        film: filmOptionFromCatalog(film),
-      });
-    };
-
-    const filmValue = resolveFilmId(operation.filmId, operation.film, films);
-
     return (
       <article
         className={styles.operationCard}
@@ -151,22 +107,6 @@ export default function OperationFields({ operation, catalogs, onChange }) {
               operatorLabel,
               operatorDetailLabel,
             )}
-          />
-          <Dropdown
-            id={`${idPrefix}-film`}
-            label="Плёнка"
-            value={filmValue}
-            onChange={selectFilm}
-            emptyOptionLabel="—"
-            options={films.map((film) => ({
-              value: String(film.id),
-              label: catalogSelectOptionLabel({
-                value: filmValue,
-                optionValue: film.id,
-                shortLabel: filmShortLabel(film),
-                detailLabel: filmLabel(film),
-              }),
-            }))}
           />
         </div>
       </article>

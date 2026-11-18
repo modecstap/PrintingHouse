@@ -95,6 +95,57 @@
   z-index: 100;
 }
 
+.equipment {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.equipmentToggle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  padding: var(--spacing-2) 0 0;
+  border: none;
+  background: transparent;
+  color: var(--text-color);
+  cursor: pointer;
+}
+
+.equipmentToggle:hover {
+  color: var(--text-contrast);
+}
+
+.equipmentToggle:focus-visible {
+  outline: 1px solid var(--text-color);
+  outline-offset: 2px;
+}
+
+.equipmentToggleLine {
+  width: 100%;
+  border-top: 1px solid currentColor;
+}
+
+.equipmentChevron,
+.equipmentChevronOpen {
+  width: 8px;
+  height: 8px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+}
+
+.equipmentChevron {
+  margin-top: 4px;
+  transform: rotate(45deg);
+}
+
+.equipmentChevronOpen {
+  margin-top: 8px;
+  transform: rotate(-135deg);
+}
+
 .operations {
   display: flex;
   flex-direction: column;

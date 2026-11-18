@@ -169,9 +169,17 @@ const ORDER_DTO = {
   product: SAMPLE_PRODUCT,
 };
 
+async function openEquipment() {
+  const toggle = screen.getByRole("button", { name: "Оборудование" });
+  if (toggle.getAttribute("aria-expanded") !== "true") {
+    await userEvent.click(toggle);
+  }
+}
+
 async function fillMandatoryPrintAndCut() {
   await userEvent.clear(screen.getByLabelText("Листов:"));
   await userEvent.type(screen.getByLabelText("Листов:"), "1");
+  await openEquipment();
   const printRegion = screen.getByRole("region", { name: /Печать/i });
   await userEvent.selectOptions(
     within(printRegion).getByLabelText("Принтер:"),
@@ -300,6 +308,7 @@ describe("Calculator", () => {
     global.fetch = stubCatalogFetch();
     renderWithToken(<Calculator />);
     await waitForCatalogs();
+    await openEquipment();
 
     await waitFor(() => {
       const printRegion = screen.getByRole("region", { name: /Печать/i });
@@ -317,6 +326,38 @@ describe("Calculator", () => {
     expect(labels.some((t) => t.includes("№ 5,"))).toBe(false);
     expect(
       screen.queryByRole("button", { name: /создать|добавить.*принтер|оператор/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("should show film under paper and keep equipment closed", async () => {
+    global.fetch = stubCatalogFetch();
+    renderWithToken(<Calculator />);
+    await waitForCatalogs();
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Бумага:")).toBeInTheDocument();
+    });
+    expect(screen.queryByLabelText("Плёнка:")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Принтер:")).not.toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText("Ламинация:"), "ONE_ZERO");
+
+    const paper = screen.getByLabelText("Бумага:");
+    const film = screen.getByLabelText("Плёнка:");
+    expect(film.parentElement.parentElement).toBe(
+      paper.parentElement.parentElement,
+    );
+    expect(
+      paper.compareDocumentPosition(film) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.queryByLabelText("Принтер:")).not.toBeInTheDocument();
+
+    await openEquipment();
+    expect(screen.getByLabelText("Принтер:")).toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "Ламинация" })).queryByLabelText(
+        "Плёнка:",
+      ),
     ).not.toBeInTheDocument();
   });
 
