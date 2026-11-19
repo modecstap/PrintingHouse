@@ -152,5 +152,31 @@ export default function OperationFields({ operation, catalogs, onChange }) {
     );
   }
 
+  if (operation.kind === "die_cut") {
+    return (
+      <article
+        className={styles.operationCard}
+        aria-label={heading}
+        role="region"
+      >
+        <div className={styles.fieldRow}>
+          <Dropdown
+            id={`${idPrefix}-die-cut-operator`}
+            label="Оператор"
+            value={operation.operatorId}
+            onChange={(v) => onChange({ ...operation, operatorId: v })}
+            emptyOptionLabel="—"
+            options={catalogDropdownOptions(
+              catalogs.dieCutOperators ?? [],
+              operation.operatorId,
+              operatorLabel,
+              operatorDetailLabel,
+            )}
+          />
+        </div>
+      </article>
+    );
+  }
+
   return null;
 }

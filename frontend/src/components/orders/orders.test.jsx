@@ -9,33 +9,38 @@ const SAMPLE_PRODUCT = {
   blocks: [
     {
       count: 2,
-      imposition: {
+      specification: {
         target: { name: "Визитка", width: 90, height: 50 },
-        press_sheet: {
-          id: 1,
-          paper: {
-            name: "Мелованная",
-            density: 150,
-            thickness: "1",
-            price_per_kilo: "80.50",
-          },
-          format: { name: "SRA3", width: 320, height: 450 },
+        paper_type: "Мелованная",
+        paper_density: 150,
+        chroma: {
+          id: 4,
+          name: "4+0",
+          cyan: 100,
+          magenta: 100,
+          yellow: 100,
+          black: 100,
         },
+        lamination: "DONT",
+        film_id: null,
+        die_cut: false,
         edges: { id: 1, name: "", bleeds: 2, spacing: 5 },
+      },
+      press_sheet: {
+        id: 1,
+        paper: {
+          name: "Мелованная",
+          density: 150,
+          thickness: "1",
+          price_per_kilo: "80.50",
+        },
+        format: { name: "SRA3", width: 320, height: 450 },
       },
       operations: [
         {
           kind: "print",
           printer_id: 1,
           operator_id: 4,
-          chroma: {
-            id: 4,
-            name: "4+0",
-            cyan: 100,
-            magenta: 100,
-            yellow: 100,
-            black: 100,
-          },
         },
         { kind: "cut", cutter_id: 2, operator_id: 6 },
       ],
@@ -213,8 +218,11 @@ describe("Orders", () => {
     await userEvent.click(screen.getByRole("button", { name: /1.*10|10.*1/ }));
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Бумага:")).toHaveValue("1");
+      expect(screen.getByLabelText("Тип:")).toHaveValue("Мелованная");
     });
+    expect(screen.getByLabelText("Плотность:")).toHaveValue("150");
+    await userEvent.click(screen.getByRole("button", { name: "Оборудование" }));
+    expect(screen.getByLabelText("Печатный лист:")).toHaveValue("1");
     await waitFor(() => {
       expect(screen.getByText("Цена изделия")).toBeInTheDocument();
     });

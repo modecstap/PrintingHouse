@@ -146,14 +146,27 @@ const SAMPLE_PRODUCT = {
   blocks: [
     {
       count: 2,
-      imposition: {
+      specification: {
         target: { name: "Визитка", width: 90, height: 50 },
-        press_sheet: {
-          id: 1,
-          paper: { name: "A", density: 150, thickness: "1", price_per_kilo: "80" },
-          format: { name: "SRA3", width: 320, height: 450 },
+        paper_type: "A",
+        paper_density: 150,
+        chroma: {
+          id: 6,
+          name: "4+4",
+          cyan: 200,
+          magenta: 200,
+          yellow: 200,
+          black: 200,
         },
+        lamination: "DONT",
+        film_id: null,
+        die_cut: false,
         edges: { id: 1, name: "", bleeds: 2, spacing: 5 },
+      },
+      press_sheet: {
+        id: 1,
+        paper: { name: "A", density: 150, thickness: "1", price_per_kilo: "80" },
+        format: { name: "SRA3", width: 320, height: 450 },
       },
       operations: [],
     },
@@ -169,17 +182,36 @@ const ORDER_DTO = {
   product: SAMPLE_PRODUCT,
 };
 
-async function openEquipment() {
-  const toggle = screen.getByRole("button", { name: "Оборудование" });
+async function openEquipment(container) {
+  const root = container ? within(container) : screen;
+  const toggle = root.getByRole("button", { name: "Оборудование" });
   if (toggle.getAttribute("aria-expanded") !== "true") {
     await userEvent.click(toggle);
   }
 }
 
+async function selectTypeAndDensity(section, type, density) {
+  await userEvent.selectOptions(within(section).getByLabelText("Тип:"), type);
+  await userEvent.selectOptions(
+    within(section).getByLabelText("Плотность:"),
+    density,
+  );
+}
+
+async function selectPressSheet(section, sheetId) {
+  await openEquipment(section);
+  await userEvent.selectOptions(
+    within(section).getByLabelText("Печатный лист:"),
+    sheetId,
+  );
+}
+
 async function fillMandatoryPrintAndCut() {
+  const section = blockSection(1);
   await userEvent.clear(screen.getByLabelText("Листов:"));
   await userEvent.type(screen.getByLabelText("Листов:"), "1");
-  await openEquipment();
+  await selectTypeAndDensity(section, "A", "150");
+  await selectPressSheet(section, "1");
   const printRegion = screen.getByRole("region", { name: /Печать/i });
   await userEvent.selectOptions(
     within(printRegion).getByLabelText("Принтер:"),
@@ -250,9 +282,10 @@ describe("Calculator", () => {
     await waitForCatalogs();
 
     expect(screen.getByText("Пропущено:")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Печатный лист:")).not.toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Бумага:")).toHaveValue("1");
+      expect(screen.getByLabelText("Тип:")).toHaveValue("");
     });
 
     await userEvent.clear(screen.getByLabelText("Тираж:"));
@@ -329,30 +362,32 @@ describe("Calculator", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("should show film under paper and keep equipment closed", async () => {
+  it("should show film on the part card and keep equipment closed", async () => {
     global.fetch = stubCatalogFetch();
     renderWithToken(<Calculator />);
     await waitForCatalogs();
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Бумага:")).toBeInTheDocument();
+      expect(screen.getByLabelText("Тип:")).toBeInTheDocument();
     });
+    expect(screen.queryByLabelText("Печатный лист:")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Плёнка:")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Принтер:")).not.toBeInTheDocument();
 
     await userEvent.selectOptions(screen.getByLabelText("Ламинация:"), "ONE_ZERO");
 
-    const paper = screen.getByLabelText("Бумага:");
+    const density = screen.getByLabelText("Плотность:");
     const film = screen.getByLabelText("Плёнка:");
     expect(film.parentElement.parentElement).toBe(
-      paper.parentElement.parentElement,
+      density.parentElement.parentElement,
     );
     expect(
-      paper.compareDocumentPosition(film) & Node.DOCUMENT_POSITION_FOLLOWING,
+      density.compareDocumentPosition(film) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(screen.queryByLabelText("Принтер:")).not.toBeInTheDocument();
 
     await openEquipment();
+    expect(screen.getByLabelText("Печатный лист:")).toBeInTheDocument();
     expect(screen.getByLabelText("Принтер:")).toBeInTheDocument();
     expect(
       within(screen.getByRole("region", { name: "Ламинация" })).queryByLabelText(
@@ -383,7 +418,7 @@ describe("Calculator", () => {
     await waitForCatalogs();
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Бумага:")).toHaveValue("1");
+      expect(screen.getByLabelText("Тип:")).toHaveValue("");
     });
     await userEvent.clear(screen.getByLabelText("Тираж:"));
     await userEvent.type(screen.getByLabelText("Тираж:"), "10");
@@ -485,8 +520,9 @@ describe("Calculator", () => {
     renderWithToken(<Calculator catalogLoadState={catalogLoadState} />);
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Бумага:")).toHaveValue("1");
+      expect(screen.getByLabelText("Тип:")).toHaveValue("");
     });
+    expect(screen.queryByLabelText("Печатный лист:")).not.toBeInTheDocument();
 
     const catalogUrls = [
       "/api/equipment/printers",
@@ -516,76 +552,70 @@ describe("Calculator", () => {
       return waitForCatalogs();
     }
 
-    it("should list only sheets matching the paper type filter", async () => {
+    it("should hide the press sheet until equipment is opened", async () => {
       await renderWithFilterSheets();
 
       await waitFor(() => {
-        expect(screen.getByLabelText("Бумага:")).toHaveValue("1");
+        expect(screen.getByLabelText("Тип:")).toBeInTheDocument();
       });
+      expect(screen.queryByLabelText("Печатный лист:")).not.toBeInTheDocument();
+
+      await openEquipment();
+      expect(screen.getByLabelText("Печатный лист:")).toBeInTheDocument();
+    });
+
+    it("should leave the press sheet empty on a new order", async () => {
+      await renderWithFilterSheets();
+      const section = blockSection(1);
+      await openEquipment(section);
+
+      expect(within(section).getByLabelText("Печатный лист:")).toHaveValue("");
+    });
+
+    it("should list only sheets of the selected type and density", async () => {
+      await renderWithFilterSheets();
 
       const section = blockSection(1);
-      await userEvent.selectOptions(
-        within(section).getByLabelText("Тип:"),
-        "офсет",
-      );
+      await selectTypeAndDensity(section, "офсет", "80");
+      await openEquipment(section);
 
-      const sheetSelect = within(section).getByLabelText("Бумага:");
+      const sheetSelect = within(section).getByLabelText("Печатный лист:");
       const optionValues = within(sheetSelect)
         .getAllByRole("option")
         .map((o) => o.value);
-      expect(optionValues).toEqual(["", "1", "2"]);
+      expect(optionValues).toEqual(["", "1"]);
     });
 
-    it("should clear paper sheet when the filter excludes the current sheet", async () => {
+    it("should clear the press sheet when the type no longer matches", async () => {
       await renderWithFilterSheets();
 
-      await waitFor(() => {
-        expect(screen.getByLabelText("Бумага:")).toHaveValue("1");
-      });
-
       const section = blockSection(1);
-      await userEvent.selectOptions(
-        within(section).getByLabelText("Бумага:"),
-        "3",
-      );
+      await selectTypeAndDensity(section, "мелованная", "150");
+      await selectPressSheet(section, "3");
+      expect(within(section).getByLabelText("Печатный лист:")).toHaveValue("3");
+
       await userEvent.selectOptions(
         within(section).getByLabelText("Тип:"),
         "офсет",
       );
 
-      expect(within(section).getByLabelText("Бумага:")).toHaveValue("");
+      expect(within(section).getByLabelText("Печатный лист:")).toHaveValue("");
     });
 
-    it("should keep paper sheet when the filter still includes it", async () => {
+    it("should clear density when the new type does not have it", async () => {
       await renderWithFilterSheets();
 
-      await waitFor(() => {
-        expect(screen.getByLabelText("Бумага:")).toHaveValue("1");
-      });
-
       const section = blockSection(1);
+      await selectTypeAndDensity(section, "офсет", "80");
       await userEvent.selectOptions(
         within(section).getByLabelText("Тип:"),
-        "офсет",
+        "мелованная",
       );
 
-      expect(within(section).getByLabelText("Бумага:")).toHaveValue("1");
+      expect(within(section).getByLabelText("Плотность:")).toHaveValue("");
     });
 
-    it("should list all sheets when both filters are empty", async () => {
-      await renderWithFilterSheets();
-
-      const section = blockSection(1);
-      const sheetSelect = within(section).getByLabelText("Бумага:");
-      await waitFor(() => {
-        const optionValues = within(sheetSelect)
-          .getAllByRole("option")
-          .map((o) => o.value);
-        expect(optionValues).toEqual(["", "1", "2", "3"]);
-      });
-    });
-
-    it("should keep paper filters independent across blocks", async () => {
+    it("should keep paper type independent across blocks", async () => {
       await renderWithFilterSheets();
 
       await userEvent.click(screen.getByRole("button", { name: "+ Блок" }));
@@ -598,11 +628,7 @@ describe("Calculator", () => {
         "офсет",
       );
 
-      const sheet2 = within(section2).getByLabelText("Бумага:");
-      const optionValues = within(sheet2)
-        .getAllByRole("option")
-        .map((o) => o.value);
-      expect(optionValues).toEqual(["", "1", "2", "3"]);
+      expect(within(section2).getByLabelText("Тип:")).toHaveValue("");
     });
   });
 });

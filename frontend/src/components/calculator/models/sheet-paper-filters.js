@@ -30,6 +30,62 @@ export function uniquePaperDensityOptionsFromSheets(sheets) {
     .map((n) => ({ value: String(n), label: String(n) }));
 }
 
+export function uniquePaperDensityOptionsForType(sheets, paperType) {
+  if (!paperType) {
+    return [];
+  }
+  return uniquePaperDensityOptionsFromSheets(
+    (sheets ?? []).filter((sheet) => sheet.paper.name === paperType),
+  );
+}
+
+export function paperFiltersAfterTypeChange(
+  sheets,
+  currentDensity,
+  paperSheetId,
+  paper,
+  nextType,
+) {
+  if (!nextType) {
+    return { paperType: "", paperDensity: "", keepSheet: false };
+  }
+  const densityOptions = uniquePaperDensityOptionsForType(sheets, nextType);
+  const densityStillValid = densityOptions.some(
+    (opt) => opt.value === String(currentDensity),
+  );
+  const paperDensity = densityStillValid ? currentDensity : "";
+  const filtered = filterSheetsByPaperFilters(sheets, nextType, paperDensity);
+  return {
+    paperType: nextType,
+    paperDensity,
+    keepSheet: isSelectedPaperSheetInFilteredList(
+      paperSheetId,
+      paper,
+      sheets,
+      filtered,
+    ),
+  };
+}
+
+export function paperFiltersAfterDensityChange(
+  sheets,
+  paperType,
+  paperSheetId,
+  paper,
+  nextDensity,
+) {
+  const filtered = filterSheetsByPaperFilters(sheets, paperType, nextDensity);
+  return {
+    paperDensity: nextDensity,
+    keepSheet: isSelectedPaperSheetInFilteredList(
+      paperSheetId,
+      paper,
+      sheets,
+      filtered,
+    ),
+  };
+}
+
 export function filterSheetsByPaperFilters(
   sheets,
   paperTypeFilter,

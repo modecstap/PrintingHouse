@@ -1,6 +1,7 @@
 import {
   uniquePaperTypeOptionsFromSheets,
   uniquePaperDensityOptionsFromSheets,
+  uniquePaperDensityOptionsForType,
   filterSheetsByPaperFilters,
   isSelectedPaperSheetInFilteredList,
 } from "./sheet-paper-filters";
@@ -41,6 +42,17 @@ describe("sheet paper filters", () => {
       { value: "80", label: "80" },
       { value: "120", label: "120" },
       { value: "150", label: "150" },
+    ]);
+  });
+
+  it("should return no densities when the paper type is empty", () => {
+    expect(uniquePaperDensityOptionsForType(SHEETS, "")).toEqual([]);
+  });
+
+  it("should return only densities of the selected paper type", () => {
+    expect(uniquePaperDensityOptionsForType(SHEETS, "офсет")).toEqual([
+      { value: "80", label: "80" },
+      { value: "120", label: "120" },
     ]);
   });
 

@@ -19,41 +19,44 @@ const sampleWriteJson = {
     parts_markup: 30,
     blocks: [
       {
-        count: 2,
-        imposition: {
+        specification: {
           target: { name: "", width: 90, height: 50 },
-          press_sheet: {
-            id: 1,
-            paper: {
-              name: "Мелованная",
-              density: 150,
-              thickness: "1",
-              price_per_kilo: "80.50",
-            },
-            format: { name: "SRA3", width: 320, height: 450 },
+          paper_type: "Мелованная",
+          paper_density: 150,
+          chroma: {
+            id: 4,
+            name: "4+0",
+            cyan: 100,
+            magenta: 100,
+            yellow: 100,
+            black: 100,
           },
+          lamination: "ONE_ZERO",
+          film_id: 2,
+          die_cut: true,
           edges: { id: 0, name: "", bleeds: 2, spacing: 0 },
+        },
+        count: 2,
+        press_sheet: {
+          id: 1,
+          paper: {
+            name: "Мелованная",
+            density: 150,
+            thickness: "1",
+            price_per_kilo: "80.50",
+          },
+          format: { name: "SRA3", width: 320, height: 450 },
         },
         operations: [
           {
             kind: "print",
             printer_id: 1,
             operator_id: 4,
-            chroma: {
-              id: 4,
-              name: "4+0",
-              cyan: 100,
-              magenta: 100,
-              yellow: 100,
-              black: 100,
-            },
           },
           {
             kind: "laminate",
             laminator_id: 2,
             operator_id: 5,
-            lamination: "ONE_ZERO",
-            film_id: 2,
           },
           { kind: "cut", cutter_id: 3, operator_id: 6 },
           { kind: "die_cut", operator_id: 7 },
@@ -76,6 +79,8 @@ function sampleForm() {
         clientKey: "block-key",
         count: "2",
         target: { name: "Визитка", width: "90", height: "50" },
+        paperType: "Мелованная",
+        paperDensity: "150",
         paperSheetId: "1",
         paper: {
           name: "Мелованная",
@@ -84,6 +89,17 @@ function sampleForm() {
           price_per_kilo: "80.50",
         },
         sheetFormat: { name: "SRA3", width: "320", height: "450" },
+        chromaId: "4",
+        chromaName: "4+0",
+        chromaManual: false,
+        cyan: "100",
+        magenta: "100",
+        yellow: "100",
+        black: "100",
+        lamination: "ONE_ZERO",
+        filmId: "2",
+        film: { name: "Глянец", price: "3.00", density: "25" },
+        dieCut: true,
         bleeds: "2",
         spacing: "0",
         edgesId: "",
@@ -95,22 +111,12 @@ function sampleForm() {
             kind: "print",
             printerId: "1",
             operatorId: "4",
-            chromaId: "4",
-            chromaName: "4+0",
-            chromaManual: false,
-            cyan: "100",
-            magenta: "100",
-            yellow: "100",
-            black: "100",
           },
           {
             clientKey: "laminate-key",
             kind: "laminate",
             laminatorId: "2",
             operatorId: "5",
-            lamination: "ONE_ZERO",
-            filmId: "2",
-            film: { name: "Глянец", price: "3.00", density: "25" },
           },
           {
             clientKey: "cut-key",
@@ -153,9 +159,9 @@ describe("applyCatalogDefaultsToForm", () => {
       printers: [{ id: 7, name: "Принтер 7", startup: "0", cyan: "0", magenta: "0", yellow: "0", black: "0" }],
       pressOperators: [{ id: 3, name: "Оператор 3" }],
       laminators: [],
-      cutters: [],
+      cutters: [{ id: 8, name: "Резак 8", max_stack: 10 }],
       laminatorOperators: [],
-      cutterOperators: [],
+      cutterOperators: [{ id: 9, name: "Рез 9" }],
       dieCutOperators: [],
       sheets: [{ id: 2, paper: { name: "A", density: 1, thickness: 1, price_per_kilo: "1" }, format: null }],
       films: [],
@@ -172,15 +178,20 @@ describe("applyCatalogDefaultsToForm", () => {
       ],
     };
     const next = applyCatalogDefaultsToForm(form, catalogs);
-    expect(next.blocks[0].paperSheetId).toBe("2");
+    expect(next.blocks[0].paperSheetId).toBe("");
+    expect(next.blocks[0].paperType).toBe("");
+    expect(next.blocks[0].paperDensity).toBe("");
     expect(next.blocks[0].edgesManual).toBe(false);
     expect(next.blocks[0].edgesId).toBe("5");
     expect(next.blocks[0].bleeds).toBe("2");
     expect(next.blocks[0].spacing).toBe("3");
+    expect(next.blocks[0].chromaId).toBe("6");
+    expect(next.blocks[0].chromaManual).toBe(false);
     expect(next.blocks[0].operations[0].printerId).toBe("7");
     expect(next.blocks[0].operations[0].operatorId).toBe("3");
-    expect(next.blocks[0].operations[0].chromaId).toBe("");
-    expect(next.blocks[0].operations[0].chromaManual).toBe(false);
+    const cut = next.blocks[0].operations.find((op) => op.kind === "cut");
+    expect(cut.cutterId).toBe("");
+    expect(cut.operatorId).toBe("");
   });
 });
 
@@ -195,6 +206,8 @@ describe("emptyCalculatorForm", () => {
     const block = form.blocks[0];
     expect(block.count).toBe("0");
     expect(block.target).toEqual({ name: "", width: "0", height: "0" });
+    expect(block.paperType).toBe("");
+    expect(block.paperDensity).toBe("");
     expect(block.paperSheetId).toBe("");
     expect(block.paper).toEqual({
       name: "",
@@ -203,6 +216,8 @@ describe("emptyCalculatorForm", () => {
       price_per_kilo: "0",
     });
     expect(block.sheetFormat).toEqual({ name: "", width: "0", height: "0" });
+    expect(block.lamination).toBe("DONT");
+    expect(block.dieCut).toBe(false);
     expect(block.bleeds).toBe("0");
     expect(block.spacing).toBe("0");
     expect(block.edgesId).toBe("");
@@ -225,8 +240,15 @@ describe("calculatorFormMissingFieldLabels", () => {
     expect(missing).toContain("Листов");
     expect(missing).toContain("Ширина");
     expect(missing).toContain("Высота");
-    expect(missing).toContain("Бумага");
-    expect(missing).toContain("Печать: Цветность");
+    expect(missing).toContain("Тип");
+    expect(missing).toContain("Плотность");
+    expect(missing).toContain("Печатный лист");
+    expect(missing).toContain("Цветность");
+    expect(missing.some((label) => label.startsWith("Печать:") && label.includes("Цветность"))).toBe(
+      false,
+    );
+    expect(missing).not.toContain("Печать: Цветность");
+    expect(missing.some((label) => label.includes("Резак"))).toBe(false);
   });
 
   it("should be empty for a fully filled sample form", () => {
@@ -274,36 +296,40 @@ describe("toOrderWrite", () => {
         parts_markup: 0,
         blocks: [
           {
-            count: 0,
-            imposition: {
+            specification: {
               target: { name: "", width: 0, height: 0 },
-              press_sheet: {
-                id: "",
-                paper: {
-                  name: "",
-                  density: "",
-                  thickness: "",
-                  price_per_kilo: "0",
-                },
-                format: { name: "", width: 0, height: 0 },
+              paper_type: "",
+              paper_density: "",
+              chroma: {
+                id: 0,
+                name: "",
+                cyan: "",
+                magenta: "",
+                yellow: "",
+                black: "",
               },
+              lamination: "DONT",
+              film_id: null,
+              die_cut: false,
               edges: { id: 0, name: "", bleeds: 0, spacing: 0 },
+            },
+            count: 0,
+            press_sheet: {
+              id: "",
+              paper: {
+                name: "",
+                density: "",
+                thickness: "",
+                price_per_kilo: "0",
+              },
+              format: { name: "", width: 0, height: 0 },
             },
             operations: [
               {
                 kind: "print",
                 printer_id: "",
                 operator_id: "",
-                chroma: {
-                  id: 0,
-                  name: "",
-                  cyan: "",
-                  magenta: "",
-                  yellow: "",
-                  black: "",
-                },
               },
-              { kind: "cut", cutter_id: "", operator_id: "" },
             ],
           },
         ],
@@ -329,13 +355,18 @@ describe("toCalculatorForm", () => {
     expect(form.description).toBe("Визитки");
     expect(form.partsMarkup).toBe("30");
     expect(form.blocks[0].count).toBe("2");
-    expect(form.blocks[0].target.width).toBe("90");
+    expect(form.blocks[0].paperType).toBe("Мелованная");
+    expect(form.blocks[0].paperDensity).toBe("150");
     expect(form.blocks[0].paperSheetId).toBe("1");
+    expect(form.blocks[0].chromaId).toBe("4");
+    expect(form.blocks[0].chromaName).toBe("4+0");
+    expect(form.blocks[0].cyan).toBe("100");
+    expect(form.blocks[0].lamination).toBe("ONE_ZERO");
+    expect(form.blocks[0].filmId).toBe("2");
+    expect(form.blocks[0].dieCut).toBe(true);
     expect(form.blocks[0].operations[0].printerId).toBe("1");
-    expect(form.blocks[0].operations[0].chromaId).toBe("4");
-    expect(form.blocks[0].operations[0].chromaName).toBe("4+0");
-    expect(form.blocks[0].operations[0].cyan).toBe("100");
-    expect(form.blocks[0].operations[1].filmId).toBe("2");
+    const dieCut = form.blocks[0].operations.find((op) => op.kind === "die_cut");
+    expect(dieCut.operatorId).toBe("7");
     expect(form.additionalWorks[0].price).toBe("10.00");
     expect(form.blocks[0].clientKey).toMatch(/\S/);
     expect(form.blocks[0].operations[0].clientKey).toMatch(/\S/);
