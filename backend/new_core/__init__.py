@@ -28,7 +28,7 @@ from backend.new_core.equipment.printer import Printer
 from backend.new_core.operations.print.print import Print
 
 from backend.new_core.part import Part
-from backend.new_core.part_specification import PartSpecification
+from backend.new_core.page_specification import PageSpecification
 from backend.new_core.order.additional_work import AdditionalWork
 from backend.new_core.order.product import Product
 from backend.new_core.order.order import Order
@@ -46,7 +46,7 @@ __all__ = [
     "InvalidInput",
     "AdditionalWork",
     "Part",
-    "PartSpecification",
+    "PageSpecification",
     "Product",
     "Order",
     "Paper",

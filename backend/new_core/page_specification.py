@@ -14,11 +14,11 @@ from backend.new_core.materials.paper_type import PaperType
 from backend.new_core.operations.laminate.lamination import Lamination
 
 
-__all__ = ["PartSpecification"]
+__all__ = ["PageSpecification"]
 
 
 @dataclass(frozen=True, slots=True)
-class PartSpecification:
+class PageSpecification:
     """Value Object. Finished product of one part: format, paper, chroma,
     lamination, film, die cut, and edges.
     """
@@ -44,11 +44,11 @@ class PartSpecification:
         )
         if self.lamination is Lamination.DONT and self.film_id is not None:
             raise InvalidInput(
-                subject="PartSpecification",
+                subject="PageSpecification",
                 reason="при ламинации «Нет» плёнка не задаётся",
             )
         if needs_film and self.film_id is None:
             raise InvalidInput(
-                subject="PartSpecification",
+                subject="PageSpecification",
                 reason="нет плёнки",
             )

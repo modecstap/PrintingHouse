@@ -20,7 +20,7 @@ from backend.new_core.order.additional_work import AdditionalWork
 from backend.new_core.order.order import Order, OrderID
 from backend.new_core.order.product import Product
 from backend.new_core.part import Part
-from backend.new_core.part_specification import PartSpecification
+from backend.new_core.page_specification import PageSpecification
 from backend.new_core.reference.reference import Reference
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
@@ -95,15 +95,15 @@ def _format_from_dto(dto: FormatDto) -> Format:
     return Format(name=dto.name, height=dto.height, width=dto.width)
 
 
-def _specification_from_dto(dto: PartSpecificationDto) -> PartSpecification:
+def _specification_from_dto(dto: PartSpecificationDto) -> PageSpecification:
     """Handles specification from dto.
 
     :param dto: the dto.
 
-    :return: the PartSpecification result.
+    :return: the PageSpecification result.
     """
     film_id = FilmID(dto.film_id) if dto.film_id is not None else None
-    return PartSpecification(
+    return PageSpecification(
         target=_format_from_dto(dto.target),
         paper_type=PaperType(dto.paper_type),
         paper_density=PaperDensity(dto.paper_density),
@@ -213,7 +213,7 @@ def _format_to_dto(fmt: Format) -> FormatDto:
     return FormatDto(name=fmt.name, height=fmt.height, width=fmt.width)
 
 
-def _specification_to_dto(specification: PartSpecification) -> PartSpecificationDto:
+def _specification_to_dto(specification: PageSpecification) -> PartSpecificationDto:
     """Handles specification to dto.
 
     :param specification: the specification.

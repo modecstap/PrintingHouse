@@ -15,7 +15,7 @@ from backend.new_core import (
     PaperDensity,
     PaperType,
     Part,
-    PartSpecification,
+    PageSpecification,
     Print,
 )
 from backend.new_core.chroma import Chroma, ChromaID
@@ -80,7 +80,7 @@ def _spec(
     die_cut: bool = False,
     target: Format | None = None,
     edges: Edges | None = None,
-) -> PartSpecification:
+) -> PageSpecification:
     """Handles spec.
 
     :param sheet: the sheet.
@@ -92,9 +92,9 @@ def _spec(
     :param target: the target.
     :param edges: the edges.
 
-    :return: the PartSpecification result.
+    :return: the PageSpecification result.
     """
-    return PartSpecification(
+    return PageSpecification(
         target=target or Format(name="t", height=100, width=100),
         paper_type=paper_type or sheet.paper.type,
         paper_density=paper_density or sheet.paper.density,
@@ -117,7 +117,7 @@ def _print() -> Print:
 def _part(
     *,
     sheet: Sheet | None = None,
-    specification: PartSpecification | None = None,
+    specification: PageSpecification | None = None,
     operations: tuple | None = None,
 ) -> Part:
     """Handles part.
@@ -305,9 +305,9 @@ def test_part_rejects_missing_laminate_when_one_zero():
 
 
 def test_part_specification_rejects_one_zero_without_film():
-    """ONE_ZERO without film_id is rejected on PartSpecification."""
+    """ONE_ZERO without film_id is rejected on PageSpecification."""
     sheet = imposition_test_sheet(200, 300)
-    with pytest.raises(InvalidInput, match="PartSpecification: нет плёнки"):
+    with pytest.raises(InvalidInput, match="PageSpecification: нет плёнки"):
         _spec(sheet, lamination=Lamination.ONE_ZERO, film_id=None)
 
 

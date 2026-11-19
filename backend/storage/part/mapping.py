@@ -17,7 +17,7 @@ from backend.new_core.operations.laminate.lamination import Lamination
 from backend.new_core.operations.print.print import Print
 from backend.new_core.operations.run_operation import RunOperation
 from backend.new_core.part import Part
-from backend.new_core.part_specification import PartSpecification
+from backend.new_core.page_specification import PageSpecification
 from backend.new_core.equipment.cutter import CutterID
 from backend.new_core.equipment.laminator import LaminatorID
 from backend.new_core.equipment.printer import PrinterID
@@ -64,7 +64,7 @@ def part_row_to_part(session: Session, part_id: int) -> Part:
     edges = SqlEdgesRepository(session).take(EdgesID(row.edges_id))
     chroma = SqlChromaRepository(session).take(ChromaID(row.chroma_id))
     film_id = FilmID(row.film_id) if row.film_id is not None else None
-    specification = PartSpecification(
+    specification = PageSpecification(
         target=Format(row.target_name, row.target_height, row.target_width),
         paper_type=PaperType(row.paper_type),
         paper_density=PaperDensity(row.paper_density),

@@ -10,7 +10,7 @@ from backend.new_core.operations.laminate.laminate import Laminate
 from backend.new_core.operations.laminate.lamination import Lamination
 from backend.new_core.operations.print.print import Print
 from backend.new_core.operations.run_operation import RunOperation
-from backend.new_core.part_specification import PartSpecification
+from backend.new_core.page_specification import PageSpecification
 from backend.new_core.print_run.imposition import Imposition
 
 
@@ -23,7 +23,7 @@ class Part:
     press sheet, and finishing operations.
     """
 
-    specification: PartSpecification
+    specification: PageSpecification
     count: int
     need_spacing: bool
     press_sheet: Sheet
@@ -90,7 +90,7 @@ class Part:
 
 
 def _operation_reasons(
-    specification: PartSpecification,
+    specification: PageSpecification,
     operations: tuple[RunOperation, ...],
 ) -> list[str]:
     """Collects every operation mismatch for one part.

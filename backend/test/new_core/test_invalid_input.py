@@ -22,7 +22,7 @@ from backend.test.storage.helpers import TEST_ORDER_CREATED_AT
 from backend.new_core.values.money import Money
 from backend.new_core import (
     Part,
-    PartSpecification,
+    PageSpecification,
     Cutter,
     Format,
     Imposition,
@@ -79,7 +79,7 @@ def _block(count: int) -> Part:
     """
     imposition = _fitting_imposition()
     return Part(
-        specification=PartSpecification(
+        specification=PageSpecification(
             target=imposition.target,
             paper_type=imposition.press_sheet.paper.type,
             paper_density=imposition.press_sheet.paper.density,

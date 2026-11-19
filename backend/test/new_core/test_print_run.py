@@ -55,7 +55,7 @@ from backend.new_core import (
     Paper,
     PaperDensity,
     PaperType,
-    PartSpecification,
+    PageSpecification,
     Percent,
     Print,
     Product,
@@ -435,7 +435,7 @@ def build_worked_run(  # pylint: disable=too-many-arguments
     )
     edges = Edges(id=EdgesID(1), name="", bleeds=0, spacing=0)
     include_laminate = with_laminate and lamination is not Lamination.DONT
-    specification = PartSpecification(
+    specification = PageSpecification(
         target=target,
         paper_type=catalog.press_sheet.paper.type,
         paper_density=catalog.press_sheet.paper.density,
