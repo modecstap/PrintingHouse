@@ -58,13 +58,18 @@ class Part:
             reasons.append(
                 f"количество меньше 0, количество={self.count}",
             )
-        sheet_type = self.press_sheet.paper.type
-        spec_type = self.specification.paper_type
-        if sheet_type != spec_type:
-            reasons.append(
-                "тип бумаги листа не совпадает со спецификацией, "
-                f"спецификация={spec_type.value}, лист={sheet_type.value}",
+
+        self._check_paper_match(reasons)
+        self._check_density_match(reasons)
+
+        reasons.extend(_operation_reasons(self.specification, self.operations))
+        if reasons:
+            raise InvalidInput(
+                subject="Part",
+                reason=reasons,
             )
+
+    def _check_density_match(self, reasons):
         sheet_density = self.press_sheet.paper.density
         spec_density = self.specification.paper_density
         if sheet_density != spec_density:
@@ -73,11 +78,14 @@ class Part:
                 f"спецификация={spec_density.value} г/м², "
                 f"лист={sheet_density.value} г/м²",
             )
-        reasons.extend(_operation_reasons(self.specification, self.operations))
-        if reasons:
-            raise InvalidInput(
-                subject="Part",
-                reason=reasons,
+
+    def _check_paper_match(self, reasons) -> bool:
+        sheet_type = self.press_sheet.paper.type
+        spec_type = self.specification.paper_type
+        if sheet_type != spec_type:
+            reasons.append(
+                "тип бумаги листа не совпадает со спецификацией, "
+                f"спецификация={spec_type.value}, лист={sheet_type.value}",
             )
 
 
