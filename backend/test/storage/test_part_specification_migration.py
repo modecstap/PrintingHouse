@@ -1,4 +1,9 @@
-"""Upgrade of stored parts onto specification columns."""
+"""Upgrade of stored parts onto specification columns.
+
+Race, performance and memory-limit tests are omitted: part checks are a pure
+function with no shared mutable state, and the migration runs once in a single
+Alembic process.
+"""
 
 from __future__ import annotations
 
