@@ -17,7 +17,7 @@ __all__ = [
     "EdgesReadDto",
     "ChromaDto",
     "ChromaReadDto",
-    "ImpositionDto",
+    "PartSpecificationDto",
     "PrintOpDto",
     "FilmDto",
     "FilmReadDto",
@@ -144,16 +144,6 @@ class ChromaReadDto(BaseModel):
     black: int
 
 
-class ImpositionDto(BaseModel):
-    """Imposition Dto.
-    """
-    model_config = ConfigDict(extra="ignore")
-
-    target: FormatDto
-    press_sheet: SheetReadDto
-    edges: EdgesReadDto
-
-
 class PrintOpDto(BaseModel):
     """Print Op Dto.
     """
@@ -162,7 +152,6 @@ class PrintOpDto(BaseModel):
     kind: Literal["print"]
     printer_id: int
     operator_id: int
-    chroma: ChromaReadDto
 
 
 class FilmDto(BaseModel):
@@ -210,8 +199,6 @@ class LaminateOpDto(BaseModel):
     kind: Literal["laminate"]
     laminator_id: int
     operator_id: int
-    lamination: Literal["DONT", "ONE_ZERO", "ONE_ONE"]
-    film_id: int
 
 
 class CutOpDto(BaseModel):
@@ -220,8 +207,8 @@ class CutOpDto(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     kind: Literal["cut"]
-    cutter_id: int
-    operator_id: int
+    cutter_id: int | None = None
+    operator_id: int | None = None
 
 
 class DieCutOpDto(BaseModel):
@@ -239,14 +226,30 @@ RunOperationDto = Annotated[
 ]
 
 
+class PartSpecificationDto(BaseModel):
+    """Part Specification Dto.
+    """
+    model_config = ConfigDict(extra="ignore")
+
+    target: FormatDto
+    paper_type: str
+    paper_density: int
+    chroma: ChromaReadDto
+    lamination: Literal["DONT", "ONE_ZERO", "ONE_ONE"]
+    film_id: int | None = None
+    die_cut: bool
+    edges: EdgesReadDto
+
+
 class PartDto(BaseModel):
     """Part Dto.
     """
     model_config = ConfigDict(extra="forbid")
 
-    imposition: ImpositionDto
+    specification: PartSpecificationDto
     count: int
     need_spacing: bool = True
+    press_sheet: SheetReadDto
     operations: tuple[RunOperationDto, ...]
 
 

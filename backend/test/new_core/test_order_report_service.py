@@ -24,6 +24,7 @@ from backend.test.new_core.test_print_run import (
     attach_die_cut_operator,
     build_run_without_block_operations,
     build_worked_run,
+    chroma_zero_zero,
     order_service,
     tax_scaling_order,
 )
@@ -150,8 +151,10 @@ def test_order_report_keeps_stored_sheet_price_after_catalog_replace():
 
 def test_order_report_reflects_catalog_film_replace_after_save():
     """After PUT on the film catalog, report uses the new film price."""
-    run, _, laminate, _, ctx = build_worked_run(
-        with_print=False,
+    run, _, _, _, ctx = build_worked_run(
+        press_price=0,
+        printer_startup=0,
+        chroma=chroma_zero_zero(),
         with_cut=False,
     )
     films = InMemoryFilmRepository(items=dict(ctx.films))
@@ -162,7 +165,9 @@ def test_order_report_reflects_catalog_film_replace_after_save():
             run.block,), operations=())
     order_id = service.save(product, count=1)
     before = service.order_report(order_id)
-    film = films.take(laminate.film_id)
+    film_id = run.block.specification.film_id
+    assert film_id is not None
+    film = films.take(film_id)
     films.replace(replace(film, price=Money(Decimal(500))))
     after = service.order_report(order_id)
     assert after.order_price.amount > before.order_price.amount

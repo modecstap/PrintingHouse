@@ -56,7 +56,6 @@ def test_save_stores_reference_when_order_exists():
     """Handles test save stores reference when order exists.
     """
     run, _, _, _, _ = build_worked_run(
-        with_print=False,
         with_laminate=False,
         with_cut=False,
     )
@@ -95,7 +94,6 @@ def test_reference_orders_loads_orders_in_reference_order():
     """Handles test reference orders loads orders in reference order.
     """
     run, _, _, _, _ = build_worked_run(
-        with_print=False,
         with_laminate=False,
         with_cut=False,
     )

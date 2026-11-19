@@ -38,11 +38,7 @@ from backend.storage.edges.edges_repository import SqlEdgesRepository
 from backend.storage.materials.film_repository import SqlFilmRepository
 from backend.storage.materials.sheet_repository import SqlSheetRepository
 from backend.storage.materials.tables import FilmRow, SheetRow
-from backend.storage.part.tables import (
-    PartLaminateRow,
-    PartOperationRow,
-    PartRow,
-)
+from backend.storage.part.tables import PartRow
 from backend.storage.personal.cutter_operator_repository import (
     SqlCutterOperatorRepository,
 )
@@ -54,7 +50,11 @@ from backend.storage.personal.press_operator_repository import (
 )
 from backend.test.new_core.test_print_run import build_worked_run
 from backend.new_core.values.money import Money
-from backend.test.storage.catalog_insert import insert_catalogs_from_ctx
+from backend.test.storage.catalog_insert import (
+    DEFAULT_CHROMA,
+    insert_catalogs_from_ctx,
+    insert_chroma,
+)
 from backend.test.storage.helpers import sample_printer, zero_printer_prices
 
 
@@ -541,6 +541,7 @@ def test_delete_sheet_referenced_by_part_raises_integrity_error(db_session: Sess
     :param db_session: the db session.
     """
     SqlEdgesRepository(db_session).add("", 0, 0)
+    insert_chroma(db_session, DEFAULT_CHROMA)
     db_session.flush()
     sheet_repo = SqlSheetRepository(db_session)
     sheet_id = sheet_repo.add(
@@ -557,6 +558,12 @@ def test_delete_sheet_referenced_by_part_raises_integrity_error(db_session: Sess
             target_width=100,
             sheet_id=sheet_id.value,
             edges_id=1,
+            paper_type="press",
+            paper_density=100,
+            chroma_id=DEFAULT_CHROMA.id.value,
+            lamination="DONT",
+            film_id=None,
+            die_cut=False,
         ),
     )
     db_session.commit()
@@ -567,38 +574,30 @@ def test_delete_sheet_referenced_by_part_raises_integrity_error(db_session: Sess
 
 
 def test_delete_film_referenced_by_part_raises_integrity_error(db_session: Session):
-    """A film still referenced by ``part_laminates.film_id``
+    """A film still referenced by ``parts.film_id`` cannot be removed.
 
     :param db_session: the db session.
     """
-    _, _, _, _, ctx = build_worked_run(
-        with_laminate=True, with_cut=False, with_print=False)
+    _, _, _, _, ctx = build_worked_run(with_laminate=True, with_cut=False)
     insert_catalogs_from_ctx(db_session, ctx)
     film_id = next(iter(ctx.films.keys()))
-    sheet_id = next(iter(ctx.sheets.keys()))
+    sheet = next(iter(ctx.sheets.values()))
 
     part = PartRow(
         count=1,
         target_name="target",
         target_height=100,
         target_width=100,
-        sheet_id=sheet_id.value,
+        sheet_id=sheet.id.value,
         edges_id=1,
+        paper_type=sheet.paper.type.value,
+        paper_density=sheet.paper.density.value,
+        chroma_id=DEFAULT_CHROMA.id.value,
+        lamination="ONE_ZERO",
+        film_id=film_id.value,
+        die_cut=False,
     )
     db_session.add(part)
-    db_session.flush()
-    operation = PartOperationRow(part_id=part.id, position=0, kind="laminate")
-    db_session.add(operation)
-    db_session.flush()
-    db_session.add(
-        PartLaminateRow(
-            operation_id=operation.id,
-            laminator_id=1,
-            operator_id=1,
-            lamination="ONE_ZERO",
-            film_id=film_id.value,
-        ),
-    )
     db_session.commit()
 
     SqlFilmRepository(db_session).delete(film_id)

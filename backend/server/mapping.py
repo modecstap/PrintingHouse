@@ -5,8 +5,11 @@ from __future__ import annotations
 from decimal import Decimal
 
 from backend.new_core.accountant.order_report import OrderReport
+from backend.new_core.errors import InvalidInput
 from backend.new_core.format import Format
 from backend.new_core.materials.film import FilmID
+from backend.new_core.materials.paper_density import PaperDensity
+from backend.new_core.materials.paper_type import PaperType
 from backend.new_core.operations.cut.cut import Cut
 from backend.new_core.operations.die_cut.die_cut import DieCut
 from backend.new_core.operations.laminate.laminate import Laminate
@@ -17,7 +20,7 @@ from backend.new_core.order.additional_work import AdditionalWork
 from backend.new_core.order.order import Order, OrderID
 from backend.new_core.order.product import Product
 from backend.new_core.part import Part
-from backend.new_core.print_run.imposition import Imposition
+from backend.new_core.part_specification import PartSpecification
 from backend.new_core.reference.reference import Reference
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
@@ -41,11 +44,11 @@ from backend.server.schemas import (
     CutOpDto,
     DieCutOpDto,
     FormatDto,
-    ImpositionDto,
     LaminateOpDto,
     OrderDto,
     OrderReportDto,
     PartDto,
+    PartSpecificationDto,
     PrintOpDto,
     ProductDto,
     ReferenceDto,
@@ -92,43 +95,55 @@ def _format_from_dto(dto: FormatDto) -> Format:
     return Format(name=dto.name, height=dto.height, width=dto.width)
 
 
-def _imposition_from_dto(dto: ImpositionDto) -> Imposition:
-    """Handles imposition from dto.
+def _specification_from_dto(dto: PartSpecificationDto) -> PartSpecification:
+    """Handles specification from dto.
 
     :param dto: the dto.
 
-    :return: the Imposition result.
+    :return: the PartSpecification result.
     """
-    return Imposition(
+    film_id = FilmID(dto.film_id) if dto.film_id is not None else None
+    return PartSpecification(
         target=_format_from_dto(dto.target),
-        press_sheet=sheet_from_read_dto(dto.press_sheet),
+        paper_type=PaperType(dto.paper_type),
+        paper_density=PaperDensity(dto.paper_density),
+        chroma=chroma_from_read_dto(dto.chroma),
+        lamination=Lamination[dto.lamination],
+        film_id=film_id,
+        die_cut=dto.die_cut,
         edges=edges_from_read_dto(dto.edges),
     )
 
 
-def _operation_from_dto(dto: RunOperationDto) -> RunOperation:
+def _operation_from_dto(dto: RunOperationDto) -> RunOperation | None:
     """Handles operation from dto.
 
     :param dto: the dto.
 
+    :raises InvalidInput: if exactly one cut field is set.
     :raises TypeError: when the operation fails.
 
-    :return: the RunOperation result.
+    :return: the RunOperation result, or None when both cut fields are empty.
     """
     if isinstance(dto, PrintOpDto):
         return Print(
             printer_id=PrinterID(dto.printer_id),
             operator_id=PressOperatorID(dto.operator_id),
-            chroma=chroma_from_read_dto(dto.chroma),
         )
     if isinstance(dto, LaminateOpDto):
         return Laminate(
             laminator_id=LaminatorID(dto.laminator_id),
             operator_id=LaminatorOperatorID(dto.operator_id),
-            lamination=Lamination[dto.lamination],
-            film_id=FilmID(dto.film_id),
         )
     if isinstance(dto, CutOpDto):
+        cutter_set = dto.cutter_id is not None
+        operator_set = dto.operator_id is not None
+        if cutter_set != operator_set:
+            raise InvalidInput("Part", "у резки задано только одно поле")
+        if not cutter_set:
+            return None
+        assert dto.cutter_id is not None
+        assert dto.operator_id is not None
         return Cut(
             cutter_id=CutterID(dto.cutter_id),
             operator_id=CutterOperatorID(dto.operator_id),
@@ -145,11 +160,17 @@ def _part_from_dto(dto: PartDto) -> Part:
 
     :return: the Part result.
     """
+    operations = tuple(
+        operation
+        for operation in (_operation_from_dto(op) for op in dto.operations)
+        if operation is not None
+    )
     return Part(
-        imposition=_imposition_from_dto(dto.imposition),
+        specification=_specification_from_dto(dto.specification),
         count=dto.count,
         need_spacing=dto.need_spacing,
-        operations=tuple(_operation_from_dto(op) for op in dto.operations),
+        press_sheet=sheet_from_read_dto(dto.press_sheet),
+        operations=operations,
     )
 
 
@@ -192,17 +213,25 @@ def _format_to_dto(fmt: Format) -> FormatDto:
     return FormatDto(name=fmt.name, height=fmt.height, width=fmt.width)
 
 
-def _imposition_to_dto(imposition: Imposition) -> ImpositionDto:
-    """Handles imposition to dto.
+def _specification_to_dto(specification: PartSpecification) -> PartSpecificationDto:
+    """Handles specification to dto.
 
-    :param imposition: the imposition.
+    :param specification: the specification.
 
-    :return: the ImpositionDto result.
+    :return: the PartSpecificationDto result.
     """
-    return ImpositionDto(
-        target=_format_to_dto(imposition.target),
-        press_sheet=sheet_to_read_dto(imposition.press_sheet),
-        edges=edges_to_read_dto(imposition.edges),
+    film_id = (
+        specification.film_id.value if specification.film_id is not None else None
+    )
+    return PartSpecificationDto(
+        target=_format_to_dto(specification.target),
+        paper_type=specification.paper_type.value,
+        paper_density=specification.paper_density.value,
+        chroma=chroma_to_read_dto(specification.chroma),
+        lamination=specification.lamination.name,
+        film_id=film_id,
+        die_cut=specification.die_cut,
+        edges=edges_to_read_dto(specification.edges),
     )
 
 
@@ -220,15 +249,12 @@ def _operation_to_dto(operation: RunOperation) -> RunOperationDto:
             kind="print",
             printer_id=operation.printer_id.value,
             operator_id=operation.operator_id.value,
-            chroma=chroma_to_read_dto(operation.chroma),
         )
     if isinstance(operation, Laminate):
         return LaminateOpDto(
             kind="laminate",
             laminator_id=operation.laminator_id.value,
             operator_id=operation.operator_id.value,
-            lamination=operation.lamination.name,
-            film_id=operation.film_id.value,
         )
     if isinstance(operation, Cut):
         return CutOpDto(
@@ -252,9 +278,10 @@ def _part_to_dto(part: Part) -> PartDto:
     :return: the PartDto result.
     """
     return PartDto(
-        imposition=_imposition_to_dto(part.imposition),
+        specification=_specification_to_dto(part.specification),
         count=part.count,
         need_spacing=part.need_spacing,
+        press_sheet=sheet_to_read_dto(part.press_sheet),
         operations=tuple(_operation_to_dto(op) for op in part.operations),
     )
 

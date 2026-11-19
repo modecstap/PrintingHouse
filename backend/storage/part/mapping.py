@@ -7,6 +7,8 @@ from sqlalchemy.orm import Session
 
 from backend.new_core.format import Format
 from backend.new_core.materials.film import FilmID
+from backend.new_core.materials.paper_density import PaperDensity
+from backend.new_core.materials.paper_type import PaperType
 from backend.new_core.materials.sheet import SheetID
 from backend.new_core.operations.cut.cut import Cut
 from backend.new_core.operations.die_cut.die_cut import DieCut
@@ -15,7 +17,7 @@ from backend.new_core.operations.laminate.lamination import Lamination
 from backend.new_core.operations.print.print import Print
 from backend.new_core.operations.run_operation import RunOperation
 from backend.new_core.part import Part
-from backend.new_core.print_run.imposition import Imposition
+from backend.new_core.part_specification import PartSpecification
 from backend.new_core.equipment.cutter import CutterID
 from backend.new_core.equipment.laminator import LaminatorID
 from backend.new_core.equipment.printer import PrinterID
@@ -60,16 +62,24 @@ def part_row_to_part(session: Session, part_id: int) -> Part:
     sheet_id = SheetID(row.sheet_id)
     sheet = SqlSheetRepository(session).take(sheet_id)
     edges = SqlEdgesRepository(session).take(EdgesID(row.edges_id))
-    imposition = Imposition(
+    chroma = SqlChromaRepository(session).take(ChromaID(row.chroma_id))
+    film_id = FilmID(row.film_id) if row.film_id is not None else None
+    specification = PartSpecification(
         target=Format(row.target_name, row.target_height, row.target_width),
-        press_sheet=sheet,
+        paper_type=PaperType(row.paper_type),
+        paper_density=PaperDensity(row.paper_density),
+        chroma=chroma,
+        lamination=Lamination[row.lamination],
+        film_id=film_id,
+        die_cut=row.die_cut,
         edges=edges,
     )
     operations = _load_operations(session, part_id)
     return Part(
-        imposition=imposition,
+        specification=specification,
         count=row.count,
         need_spacing=False,
+        press_sheet=sheet,
         operations=operations,
     )
 
@@ -82,23 +92,42 @@ def persist_part(session: Session, part: Part) -> int:
 
     :return: the int result.
     """
-    imp = part.imposition
+    spec = part.specification
     edges_repo = SqlEdgesRepository(session)
-    if imp.edges.id.value > 0:
-        edges_id = imp.edges.id.value
+    if spec.edges.id.value > 0:
+        edges_id = spec.edges.id.value
     else:
         edges_id = edges_repo.find_or_add(
-            imp.edges.name,
-            imp.edges.bleeds,
-            imp.edges.spacing,
+            spec.edges.name,
+            spec.edges.bleeds,
+            spec.edges.spacing,
         ).value
+    chroma_repo = SqlChromaRepository(session)
+    chroma = spec.chroma
+    if chroma.id.value > 0:
+        chroma_id = chroma.id.value
+    else:
+        chroma_id = chroma_repo.find_or_add(
+            chroma.name,
+            chroma.cyan.value,
+            chroma.magenta.value,
+            chroma.yellow.value,
+            chroma.black.value,
+        ).value
+    film_id = spec.film_id.value if spec.film_id is not None else None
     row = PartRow(
         count=part.count,
-        target_name=imp.target.name,
-        target_height=imp.target.height,
-        target_width=imp.target.width,
-        sheet_id=imp.press_sheet.id.value,
+        target_name=spec.target.name,
+        target_height=spec.target.height,
+        target_width=spec.target.width,
+        sheet_id=part.press_sheet.id.value,
         edges_id=edges_id,
+        paper_type=spec.paper_type.value,
+        paper_density=spec.paper_density.value,
+        chroma_id=chroma_id,
+        lamination=spec.lamination.name,
+        film_id=film_id,
+        die_cut=spec.die_cut,
     )
     session.add(row)
     session.flush()
@@ -175,11 +204,9 @@ def _load_operation_subtype(
             "part_prints",
             op_row.id,
         )
-        chroma = SqlChromaRepository(session).take(ChromaID(sub.chroma_id))
         return Print(
             printer_id=PrinterID(sub.printer_id),
             operator_id=PressOperatorID(sub.operator_id),
-            chroma=chroma,
         )
     if op_row.kind == "laminate":
         sub = _require_subtype_row(
@@ -190,8 +217,6 @@ def _load_operation_subtype(
         return Laminate(
             laminator_id=LaminatorID(sub.laminator_id),
             operator_id=LaminatorOperatorID(sub.operator_id),
-            lamination=Lamination[sub.lamination],
-            film_id=FilmID(sub.film_id),
         )
     if op_row.kind == "cut":
         sub = _require_subtype_row(
@@ -229,24 +254,11 @@ def _persist_operation_subtype(
     kind = _operation_kind(operation)
     if kind == "print":
         assert isinstance(operation, Print)
-        chroma_repo = SqlChromaRepository(session)
-        chroma = operation.chroma
-        if chroma.id.value > 0:
-            chroma_id = chroma.id.value
-        else:
-            chroma_id = chroma_repo.find_or_add(
-                chroma.name,
-                chroma.cyan.value,
-                chroma.magenta.value,
-                chroma.yellow.value,
-                chroma.black.value,
-            ).value
         session.add(
             PartPrintRow(
                 operation_id=operation_id,
                 printer_id=operation.printer_id.value,
                 operator_id=operation.operator_id.value,
-                chroma_id=chroma_id,
             ),
         )
         return
@@ -257,8 +269,6 @@ def _persist_operation_subtype(
                 operation_id=operation_id,
                 laminator_id=operation.laminator_id.value,
                 operator_id=operation.operator_id.value,
-                lamination=operation.lamination.name,
-                film_id=operation.film_id.value,
             ),
         )
         return

@@ -1,5 +1,6 @@
 """Cost reports for worked print runs."""
 
+from dataclasses import replace
 from decimal import Decimal
 
 import pytest
@@ -7,7 +8,7 @@ import pytest
 from backend.new_core.operations.laminate.lamination import Lamination
 from backend.new_core.chroma import Chroma
 from backend.new_core.values.money import Money
-from backend.new_core import Print
+from backend.new_core import InvalidInput, Print
 from backend.test.new_core.test_print_run import (
     _append_block_operation,
     attach_die_cut_operator,
@@ -33,6 +34,7 @@ __all__ = [
     "test_press_sheet_material_scales_ink_with_the_sheet_area",
     "test_list_report_divides_by_the_imposition_count",
     "test_cost_report_is_zero_without_operations",
+    "test_cost_report_rejects_a_part_without_print",
     "test_cost_report_is_zero_for_lamination_with_no_sides",
     "test_cost_report_prices_two_film_sides_once_for_salary",
     "test_cost_report_uses_the_longer_press_sheet_side_for_film_length",
@@ -116,25 +118,19 @@ def test_cost_report_omits_lamination_when_it_is_not_passed():
 
 
 def test_cost_report_adds_paper_and_ink_for_a_second_print():
-    """Two 4+0 prints price the press sheet at 19.68, 22, 10, and 15.50."""
-    run, printing, _, _, ctx = build_worked_run(
+    """A second print is rejected: a part may have only one print."""
+    run, printing, _, _, _ = build_worked_run(
         with_laminate=False, with_cut=False)
     second = Print(
         printer_id=printing.printer_id,
         operator_id=printing.operator_id,
-        chroma=printing.chroma,
     )
-    _append_block_operation(run, second)
 
-    assert run.block.operations == (printing, second)
-    assert printing is not second
-    sheet = _estimate(run, ctx).sheet_report()
-
-    assert sheet.material == Money(Decimal("19.68"))
-    assert sheet.startup == Money(Decimal(22))
-    assert sheet.work == Money(Decimal(10))
-    assert sheet.markup == Money(Decimal("15.50"))
-    assert sheet.total() == Money(Decimal("67.18"))
+    with pytest.raises(
+        InvalidInput,
+        match="Part: печатей больше одной, печатей=2",
+    ):
+        _append_block_operation(run, second)
 
 
 @pytest.mark.parametrize(
@@ -240,13 +236,13 @@ def test_list_report_divides_by_the_imposition_count():
 
 
 def test_cost_report_is_zero_without_operations():
-    """No operations price every money field at zero
+    """One zero-price print prices every money field at zero
 
     and still produce 12 sheets.
     """
-    run, _, _, _, ctx = build_run_without_block_operations()
+    run, printing, _, _, ctx = build_run_without_block_operations()
 
-    assert not run.block.operations
+    assert run.block.operations == (printing,)
     assert run.production_count() == 12
     report = _estimate(run, ctx).block_report()
 
@@ -255,6 +251,14 @@ def test_cost_report_is_zero_without_operations():
     assert report.work == Money.zero()
     assert report.markup == Money.zero()
     assert report.total() == Money.zero()
+
+
+def test_cost_report_rejects_a_part_without_print():
+    """A part with no print is rejected."""
+    run, _, _, _, _ = build_run_without_block_operations()
+
+    with pytest.raises(InvalidInput, match="Part: нет печати"):
+        replace(run.block, operations=())
 
 
 def test_cost_report_is_zero_for_lamination_with_no_sides():
@@ -277,7 +281,9 @@ def test_cost_report_prices_two_film_sides_once_for_salary():
     """
     run, _, _, _, ctx = build_worked_run(
         lamination=Lamination.ONE_ONE,
-        with_print=False,
+        press_price=0,
+        printer_startup=0,
+        chroma=chroma_zero_zero(),
         with_cut=False,
     )
 
@@ -298,7 +304,9 @@ def test_cost_report_uses_the_longer_press_sheet_side_for_film_length():
     run, _, _, _, ctx = build_worked_run(
         press_width=400,
         press_height=200,
-        with_print=False,
+        press_price=0,
+        printer_startup=0,
+        chroma=chroma_zero_zero(),
         with_cut=False,
     )
 

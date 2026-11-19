@@ -22,6 +22,7 @@ from backend.test.storage.helpers import TEST_ORDER_CREATED_AT
 from backend.new_core.values.money import Money
 from backend.new_core import (
     Part,
+    PartSpecification,
     Cutter,
     Format,
     Imposition,
@@ -29,9 +30,11 @@ from backend.new_core import (
     Order,
     Paper,
     Percent,
+    Print,
     PrintRun,
     Product,
 )
+from backend.new_core.operations.laminate.lamination import Lamination
 from backend.new_core.chroma import Chroma, ChromaID
 from backend.new_core.edges import Edges, EdgesID
 from backend.test.new_core.test_imposition import imposition_test_sheet
@@ -74,11 +77,34 @@ def _block(count: int) -> Part:
 
     :return: the Part result.
     """
+    imposition = _fitting_imposition()
     return Part(
-        imposition=_fitting_imposition(),
+        specification=PartSpecification(
+            target=imposition.target,
+            paper_type=imposition.press_sheet.paper.type,
+            paper_density=imposition.press_sheet.paper.density,
+            chroma=Chroma(
+                id=ChromaID(1),
+                name="0+0",
+                cyan=Percent(0),
+                magenta=Percent(0),
+                yellow=Percent(0),
+                black=Percent(0),
+            ),
+            lamination=Lamination.DONT,
+            film_id=None,
+            die_cut=False,
+            edges=imposition.edges,
+        ),
         count=count,
         need_spacing=False,
-        operations=(),
+        press_sheet=imposition.press_sheet,
+        operations=(
+            Print(
+                printer_id=PrinterID(1),
+                operator_id=PressOperatorID(1),
+            ),
+        ),
     )
 
 

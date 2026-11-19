@@ -1,6 +1,8 @@
 """Parts and polymorphic operation subtype rows."""
 
 from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
     ForeignKey,
     Identity,
     Integer,
@@ -22,10 +24,22 @@ __all__ = [
     "PartDieCutRow",
 ]
 
+
 class PartRow(Base):  # pylint: disable=too-few-public-methods
     """Part Row.
     """
     __tablename__ = "parts"
+    __table_args__ = (
+        CheckConstraint(
+            "lamination IN ('DONT', 'ONE_ZERO', 'ONE_ONE')",
+            name="ck_parts_lamination",
+        ),
+        CheckConstraint(
+            "(lamination = 'DONT' AND film_id IS NULL) OR "
+            "(lamination IN ('ONE_ZERO', 'ONE_ONE') AND film_id IS NOT NULL)",
+            name="ck_parts_film_for_lamination",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     count: Mapped[int] = mapped_column(Integer)
@@ -34,13 +48,29 @@ class PartRow(Base):  # pylint: disable=too-few-public-methods
     target_width: Mapped[int] = mapped_column(Integer)
     sheet_id: Mapped[int] = mapped_column(ForeignKey("sheets.id"))
     edges_id: Mapped[int] = mapped_column(ForeignKey("edges.id"))
+    paper_type: Mapped[str] = mapped_column(Text)
+    paper_density: Mapped[int] = mapped_column(Integer)
+    chroma_id: Mapped[int] = mapped_column(ForeignKey("chroma.id"))
+    lamination: Mapped[str] = mapped_column(Text)
+    film_id: Mapped[int | None] = mapped_column(
+        ForeignKey("films.id"),
+        nullable=True,
+    )
+    die_cut: Mapped[bool] = mapped_column(Boolean)
 
 
 class PartOperationRow(Base):  # pylint: disable=too-few-public-methods
     """Part Operation Row.
     """
     __tablename__ = "part_operations"
-    __table_args__ = (UniqueConstraint("part_id", "position"),)
+    __table_args__ = (
+        UniqueConstraint("part_id", "position"),
+        UniqueConstraint(
+            "part_id",
+            "kind",
+            name="uq_part_operations_part_id_kind",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     part_id: Mapped[int] = mapped_column(
@@ -61,7 +91,6 @@ class PartPrintRow(Base):  # pylint: disable=too-few-public-methods
     )
     printer_id: Mapped[int] = mapped_column(ForeignKey("printers.id"))
     operator_id: Mapped[int] = mapped_column(ForeignKey("press_operators.id"))
-    chroma_id: Mapped[int] = mapped_column(ForeignKey("chroma.id"))
 
 
 class PartLaminateRow(Base):  # pylint: disable=too-few-public-methods
@@ -76,8 +105,6 @@ class PartLaminateRow(Base):  # pylint: disable=too-few-public-methods
     laminator_id: Mapped[int] = mapped_column(ForeignKey("laminators.id"))
     operator_id: Mapped[int] = mapped_column(
         ForeignKey("laminator_operators.id"))
-    lamination: Mapped[str] = mapped_column(Text)
-    film_id: Mapped[int] = mapped_column(ForeignKey("films.id"))
 
 
 class PartCutRow(Base):  # pylint: disable=too-few-public-methods

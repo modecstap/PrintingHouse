@@ -50,12 +50,12 @@ from backend.new_core.edges import Edges, EdgesID
 from backend.new_core import (
     Cut,
     Format,
-    Imposition,
     Laminate,
     Part,
     Paper,
     PaperDensity,
     PaperType,
+    PartSpecification,
     Percent,
     Print,
     Product,
@@ -330,39 +330,30 @@ def _worked_run_catalog(  # pylint: disable=too-many-arguments
 def _worked_run_block_operations(
     catalog: _WorkedRunCatalog,
     *,
-    with_print: bool,
     with_laminate: bool,
     with_cut: bool,
-    chroma: Chroma,
     lamination: Lamination,
-) -> tuple[tuple[object, ...], Print | None, Laminate | None, Cut | None]:
+) -> tuple[tuple[object, ...], Print, Laminate | None, Cut | None]:
     """Builds block operations for :func:`build_worked_run`.
 
     :param catalog: the catalog.
-    :param with_print: the with print.
     :param with_laminate: the with laminate.
     :param with_cut: the with cut.
-    :param chroma: the chroma.
     :param lamination: the lamination.
 
-    :return: the tuple[tuple[object, ...], Print | None, Laminate | None, Cut | None] result.
+    :return: the tuple[tuple[object, ...], Print, Laminate | None, Cut | None] result.
     """
-    run_operations: list = []
-    printing = None
-    if with_print:
-        printing = Print(
-            printer_id=catalog.printer.id,
-            operator_id=catalog.press_operator.id,
-            chroma=chroma,
-        )
-        run_operations.append(printing)
+    printing = Print(
+        printer_id=catalog.printer.id,
+        operator_id=catalog.press_operator.id,
+    )
+    run_operations: list = [printing]
+    include_laminate = with_laminate and lamination is not Lamination.DONT
     laminate = None
-    if with_laminate:
+    if include_laminate:
         laminate = Laminate(
             laminator_id=catalog.laminator.id,
             operator_id=catalog.laminator_operator.id,
-            lamination=lamination,
-            film_id=catalog.resolved_film_id,
         )
         run_operations.append(laminate)
     cut = None
@@ -390,7 +381,6 @@ def build_worked_run(  # pylint: disable=too-many-arguments
     lamination: Lamination = Lamination.ONE_ZERO,
     max_stack: int = 50,
     paper_thickness: Decimal = Decimal(1),
-    with_print: bool = True,
     with_laminate: bool = True,
     with_cut: bool = True,
     parts_markup: Percent = Percent(0),
@@ -418,7 +408,6 @@ def build_worked_run(  # pylint: disable=too-many-arguments
     :param lamination: the lamination.
     :param max_stack: the max stack.
     :param paper_thickness: the paper thickness.
-    :param with_print: the with print.
     :param with_laminate: the with laminate.
     :param with_cut: the with cut.
     :param parts_markup: the parts markup.
@@ -439,27 +428,34 @@ def build_worked_run(  # pylint: disable=too-many-arguments
         sheet_id=sheet_id,
         film_id=film_id,
     )
-    imposition = Imposition(
-        target=Format(
-            name="target",
-            height=target_height,
-            width=target_width,
-        ),
-        press_sheet=catalog.press_sheet,
-        edges=Edges(id=EdgesID(1), name="", bleeds=0, spacing=0),
+    target = Format(
+        name="target",
+        height=target_height,
+        width=target_width,
+    )
+    edges = Edges(id=EdgesID(1), name="", bleeds=0, spacing=0)
+    include_laminate = with_laminate and lamination is not Lamination.DONT
+    specification = PartSpecification(
+        target=target,
+        paper_type=catalog.press_sheet.paper.type,
+        paper_density=catalog.press_sheet.paper.density,
+        chroma=chroma,
+        lamination=lamination if include_laminate else Lamination.DONT,
+        film_id=catalog.resolved_film_id if include_laminate else None,
+        die_cut=False,
+        edges=edges,
     )
     run_operations, printing, laminate, cut = _worked_run_block_operations(
         catalog,
-        with_print=with_print,
         with_laminate=with_laminate,
         with_cut=with_cut,
-        chroma=chroma,
         lamination=lamination,
     )
     block = Part(
-        imposition=imposition,
+        specification=specification,
         count=3,
         need_spacing=True,
+        press_sheet=catalog.press_sheet,
         operations=run_operations,
     )
     Order(
@@ -504,16 +500,18 @@ def build_run_without_block_operations(
     Cut | None,
     _RunPricingFixtures,
 ]:
-    """Worked run whose block has no print, laminate, or cut operations.
+    """Worked run with one zero-price print and no laminate or cut.
 
     :param kwargs: the kwargs.
 
     :return: the tuple[PrintRun, Print | None, Laminate | None, Cut | None, _RunPricingFixtures] result.
     """
     return build_worked_run(
-        with_print=False,
         with_laminate=False,
         with_cut=False,
+        press_price=0,
+        printer_startup=0,
+        chroma=chroma_zero_zero(),
         **kwargs,
     )
 
@@ -609,7 +607,13 @@ def attach_die_cut_operator(
         name=f"№ {operator_id}",
         salary_by_operation=Money(salary),
     )
-    _append_block_operation(run, DieCut(operator_id=die_operator.id))
+    run.block = replace(
+        run.block,
+        specification=replace(run.block.specification, die_cut=True),
+        operations=run.block.operations + (
+            DieCut(operator_id=die_operator.id),
+        ),
+    )
     ctx.die_cut_operators[die_operator.id] = die_operator
     return die_operator
 

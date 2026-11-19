@@ -28,13 +28,13 @@ def test_create_rejects_strategies_for_different_runs():
     strategy_a = PrintPricing(
         printer=ctx.printers[printing.printer_id],
         operator=ctx.press_operators[printing.operator_id],
-        chroma=printing.chroma,
+        chroma=run_a.block.specification.chroma,
         print_run=run_a,
     )
     strategy_b = PrintPricing(
         printer=ctx.printers[printing.printer_id],
         operator=ctx.press_operators[printing.operator_id],
-        chroma=printing.chroma,
+        chroma=run_b.block.specification.chroma,
         print_run=run_b,
     )
 

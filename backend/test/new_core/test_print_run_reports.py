@@ -1,6 +1,7 @@
 """Print-run assembly, order reports, and volume markup tiers."""
 
 import re
+from dataclasses import replace
 from decimal import Decimal
 
 import pytest
@@ -22,7 +23,6 @@ from backend.new_core import (
 )
 from backend.test.new_core.test_print_run import (
     _RunPricingFixtures,
-    _append_block_operation,
     _estimate,
     assert_tax_scaling_report_prices,
     attach_die_cut_operator,
@@ -58,14 +58,19 @@ def test_factories_append_in_call_order():
         salary_by_operation=Money(Decimal(8)),
     )
     die_cut = DieCut(operator_id=operator.id)
-    _append_block_operation(run, die_cut)
+    run.block = replace(
+        run.block,
+        specification=replace(run.block.specification, die_cut=True),
+        operations=run.block.operations + (die_cut,),
+    )
     ctx.die_cut_operators[operator.id] = operator
 
     assert run.block.operations == (printing, laminate, cut, die_cut)
-    assert printing.chroma == chroma_four_zero()
+    spec = run.block.specification
+    assert spec.chroma == chroma_four_zero()
     assert run.block.imposition.press_sheet.paper.type.value == "press"
-    assert laminate.lamination is Lamination.ONE_ZERO
-    assert laminate.film_id == FilmID(1)
+    assert spec.lamination is Lamination.ONE_ZERO
+    assert spec.film_id == FilmID(1)
     assert die_cut.operator_id is operator.id
 
 
@@ -81,7 +86,6 @@ def test_constructor_print_stays_out_of_the_run():
     Print(
         printer_id=printing.printer_id,
         operator_id=printing.operator_id,
-        chroma=printing.chroma,
     )
 
     assert run.block.operations == (printing,)

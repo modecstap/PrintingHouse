@@ -74,13 +74,16 @@ def _block_with_spacing(block: Part, spacing: int, ctx: _RunPricingFixtures) -> 
 
     :return: the Part result.
     """
-    sheet = ctx.sheets[block.imposition.press_sheet.id]
-    imposition = replace(
-        block.imposition,
-        edges=replace(block.imposition.edges, spacing=spacing),
+    sheet = ctx.sheets[block.press_sheet.id]
+    return replace(
+        block,
+        specification=replace(
+            block.specification,
+            edges=replace(block.specification.edges, spacing=spacing),
+        ),
         press_sheet=sheet,
+        need_spacing=False,
     )
-    return replace(block, imposition=imposition, need_spacing=False)
 
 
 def test_save_persists_imposition_spacing_from_product():
@@ -207,8 +210,9 @@ def test_quote_with_missing_printer_raises_and_leaves_stores_empty():
 
     bad_block = replace(
         run.block,
-        operations=(
-            replace(broken, printer_id=PrinterID(999)),
+        operations=tuple(
+            replace(op, printer_id=PrinterID(999)) if op is broken else op
+            for op in run.block.operations
         ),
     )
     product = Product(
@@ -224,16 +228,15 @@ def test_quote_with_missing_printer_raises_and_leaves_stores_empty():
 
 def test_quote_with_missing_film_raises_and_leaves_stores_empty():
     """A missing film id raises KeyError and does not write stores."""
-    run, _, laminate, _, ctx = build_worked_run()
+    run, _, _, _, ctx = build_worked_run()
     uow = InMemoryUnitOfWork()
     service = _create_service(uow, ctx)
 
-    bad_laminate = replace(laminate, film_id=FilmID(999))
     bad_block = replace(
         run.block,
-        operations=tuple(
-            bad_laminate if op is laminate else op
-            for op in run.block.operations
+        specification=replace(
+            run.block.specification,
+            film_id=FilmID(999),
         ),
     )
     product = Product(
@@ -411,7 +414,10 @@ def test_build_run_estimate_rejects_unknown_operation() -> None:
     broken = PrintRun(
         id=run.id,
         for_order=run.for_order,
-        block=replace(run.block, operations=(_UnknownOperation(),)),
+        block=replace(
+            run.block,
+            operations=run.block.operations + (_UnknownOperation(),),
+        ),
         required_count=run.required_count,
     )
 
