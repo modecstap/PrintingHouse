@@ -4,6 +4,7 @@ import {
   uniquePaperDensityOptionsForType,
   filterSheetsByPaperFilters,
   isSelectedPaperSheetInFilteredList,
+  pressSheetForTypeAndDensity,
 } from "./sheet-paper-filters";
 
 const SHEETS = [
@@ -26,6 +27,15 @@ const SHEETS = [
       price_per_kilo: "80",
     },
     format: { name: "SRA3", width: 320, height: 450 },
+  },
+];
+
+const OFFSET_80_PAIR = [
+  SHEETS[0],
+  {
+    id: 4,
+    paper: { name: "офсет", density: 80, thickness: 1, price_per_kilo: "55" },
+    format: { name: "A3", width: 297, height: 420 },
   },
 ];
 
@@ -103,6 +113,36 @@ describe("sheet paper filters", () => {
         filterSheetsByPaperFilters(SHEETS, "офсет", ""),
       ),
     ).toBe(true);
+  });
+
+  it("should pick the first sheet when type and density match several", () => {
+    expect(
+      pressSheetForTypeAndDensity(
+        OFFSET_80_PAIR,
+        "офсет",
+        "80",
+        "",
+        emptyPaper(),
+      ),
+    ).toEqual(OFFSET_80_PAIR[0]);
+  });
+
+  it("should keep the selected sheet when it still matches", () => {
+    expect(
+      pressSheetForTypeAndDensity(
+        OFFSET_80_PAIR,
+        "офсет",
+        "80",
+        "4",
+        emptyPaper(),
+      ),
+    ).toEqual(OFFSET_80_PAIR[1]);
+  });
+
+  it("should return no sheet when density is empty", () => {
+    expect(
+      pressSheetForTypeAndDensity(SHEETS, "офсет", "", "", emptyPaper()),
+    ).toBeNull();
   });
 });
 

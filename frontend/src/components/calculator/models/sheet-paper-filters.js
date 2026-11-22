@@ -39,6 +39,27 @@ export function uniquePaperDensityOptionsForType(sheets, paperType) {
   );
 }
 
+export function pressSheetForTypeAndDensity(
+  sheets,
+  paperType,
+  paperDensity,
+  paperSheetId,
+  paper,
+) {
+  if (!paperType || !paperDensity) {
+    return null;
+  }
+  const filtered = filterSheetsByPaperFilters(sheets, paperType, paperDensity);
+  const resolvedId = resolvePaperSheetId(paperSheetId, paper, sheets);
+  if (resolvedId) {
+    const current = filtered.find((sheet) => String(sheet.id) === resolvedId);
+    if (current) {
+      return current;
+    }
+  }
+  return filtered[0] ?? null;
+}
+
 export function paperFiltersAfterTypeChange(
   sheets,
   currentDensity,

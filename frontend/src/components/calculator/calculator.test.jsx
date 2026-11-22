@@ -58,6 +58,11 @@ const FILTER_TEST_SHEETS = [
     },
     format: SHEET_FORMAT,
   },
+  {
+    id: 4,
+    paper: { name: "офсет", density: 80, thickness: 1, price_per_kilo: "55" },
+    format: { name: "A3", width: 297, height: 420 },
+  },
 ];
 
 function blockSection(partNumber) {
@@ -572,6 +577,16 @@ describe("Calculator", () => {
       expect(within(section).getByLabelText("Печатный лист:")).toHaveValue("");
     });
 
+    it("should select the first matching press sheet when type and density are set", async () => {
+      await renderWithFilterSheets();
+
+      const section = blockSection(1);
+      await selectTypeAndDensity(section, "офсет", "80");
+      await openEquipment(section);
+
+      expect(within(section).getByLabelText("Печатный лист:")).toHaveValue("1");
+    });
+
     it("should list only sheets of the selected type and density", async () => {
       await renderWithFilterSheets();
 
@@ -583,7 +598,7 @@ describe("Calculator", () => {
       const optionValues = within(sheetSelect)
         .getAllByRole("option")
         .map((o) => o.value);
-      expect(optionValues).toEqual(["", "1"]);
+      expect(optionValues).toEqual(["", "1", "4"]);
     });
 
     it("should clear the press sheet when the type no longer matches", async () => {

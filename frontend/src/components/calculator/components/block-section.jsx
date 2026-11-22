@@ -24,6 +24,7 @@ import {
   filterSheetsByPaperFilters,
   paperFiltersAfterDensityChange,
   paperFiltersAfterTypeChange,
+  pressSheetForTypeAndDensity,
   resolvePaperSheetId,
   uniquePaperDensityOptionsForType,
   uniquePaperTypeOptionsFromSheets,
@@ -67,6 +68,18 @@ function clearPressSheet(block) {
     paperSheetId: "",
     paper: emptyPaperFields(),
     sheetFormat: { name: "", width: "0", height: "0" },
+  };
+}
+
+function applyPressSheetToBlock(block, sheet) {
+  if (!sheet) {
+    return clearPressSheet(block);
+  }
+  return {
+    ...block,
+    paperSheetId: String(sheet.id),
+    paper: paperFromSheet(sheet),
+    sheetFormat: sheetFormatFromSheet(sheet),
   };
 }
 
@@ -265,15 +278,23 @@ export default function BlockSection({
       block.paper,
       nextType,
     );
-    let next = {
+    const next = {
       ...block,
       paperType: nextFilters.paperType,
       paperDensity: nextFilters.paperDensity,
     };
-    if (!nextFilters.keepSheet) {
-      next = clearPressSheet(next);
-    }
-    onChange(next);
+    onChange(
+      applyPressSheetToBlock(
+        next,
+        pressSheetForTypeAndDensity(
+          sheets,
+          next.paperType,
+          next.paperDensity,
+          next.paperSheetId,
+          next.paper,
+        ),
+      ),
+    );
   };
 
   const onPaperDensityChange = (nextDensity) => {
@@ -284,14 +305,22 @@ export default function BlockSection({
       block.paper,
       nextDensity,
     );
-    let next = {
+    const next = {
       ...block,
       paperDensity: nextFilters.paperDensity,
     };
-    if (!nextFilters.keepSheet) {
-      next = clearPressSheet(next);
-    }
-    onChange(next);
+    onChange(
+      applyPressSheetToBlock(
+        next,
+        pressSheetForTypeAndDensity(
+          sheets,
+          next.paperType,
+          next.paperDensity,
+          next.paperSheetId,
+          next.paper,
+        ),
+      ),
+    );
   };
 
   const films = catalogs.films ?? [];
