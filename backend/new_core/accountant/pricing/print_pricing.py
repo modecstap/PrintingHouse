@@ -28,7 +28,7 @@ class PrintPricing:
 
         :return: the CostReport result.
         """
-        sheet_format = self.print_run.block.imposition.press_sheet.format
+        sheet_format = self.print_run.imposition.press_sheet.format
         cyan, magenta, yellow, black = self.chroma.consumed_sheets(
             sheet_format,
         )
@@ -40,7 +40,7 @@ class PrintPricing:
             + prices.yellow * yellow
             + prices.black * black
         )
-        paper = self.print_run.block.imposition.press_sheet.price()
+        paper = self.print_run.imposition.press_sheet.price()
         material = paper + ink
         chroma = self.chroma
         if (

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from backend.new_core import PageSpecification
 from backend.new_core.accountant.cost_report import CostReport
 from backend.new_core.accountant.pricing_strategy import PricingStrategy
 from backend.new_core.print_run.print_run import PrintRun
@@ -85,23 +86,26 @@ class RunEstimate:
         volume_markup = _volume_factor(self._run.imposition_count())
         return report.apply_markup(volume_markup)
 
-    def list_report(self) -> CostReport:
+    def page_report(self) -> CostReport:
         """Returns the press-target cost divided across the target sheets.
 
         :return: the CostReport result.
         """
-        return self.sheet_report() / self.targets_on_imposition()
-
-    def block_report(self) -> CostReport:
-        """Returns the per-target cost times the block sheet count.
-
-        :return: the CostReport result.
-        """
-        return self.list_report() * self._run.block.count
+        return (
+                self.sheet_report()
+                / min(self.targets_on_imposition(), self._run.page_needed)
+        )
 
     def targets_on_imposition(self) -> int:
         """Handles targets on imposition.
 
         :return: the int result.
         """
-        return self._run.block.imposition.count()
+        return self._run.imposition.count()
+
+    def page_specification(self) -> PageSpecification:
+        """Returns the page specification this estimate prices.
+
+        :return: the PageSpecification result.
+        """
+        return self._run.specification

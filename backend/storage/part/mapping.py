@@ -1,4 +1,4 @@
-"""Maps part rows and operation subtypes to domain parts."""
+"""Maps stored page rows and operation subtypes to domain production."""
 
 from __future__ import annotations
 
@@ -9,14 +9,17 @@ from backend.new_core.format import Format
 from backend.new_core.materials.film import FilmID
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
-from backend.new_core.materials.sheet import SheetID
+from backend.new_core.materials.sheet import Sheet, SheetID
 from backend.new_core.operations.cut.cut import Cut
 from backend.new_core.operations.die_cut.die_cut import DieCut
 from backend.new_core.operations.laminate.laminate import Laminate
 from backend.new_core.operations.laminate.lamination import Lamination
 from backend.new_core.operations.print.print import Print
 from backend.new_core.operations.run_operation import RunOperation
-from backend.new_core.part import Part
+from backend.new_core.order.production import (
+    ProductionSetup,
+    checked_production,
+)
 from backend.new_core.page_specification import PageSpecification
 from backend.new_core.equipment.cutter import CutterID
 from backend.new_core.equipment.laminator import LaminatorID
@@ -41,23 +44,27 @@ from backend.storage.part.tables import (
 
 
 __all__ = [
-    "part_row_to_part",
-    "persist_part",
+    "load_page",
+    "persist_page",
 ]
 
-def part_row_to_part(session: Session, part_id: int) -> Part:
-    """Loads a ``Part`` graph for the stored part id.
+
+def load_page(
+        session: Session,
+        page_id: int,
+) -> tuple[PageSpecification, int, ProductionSetup]:
+    """Loads a page specification, count, and production for a stored row.
 
     :param session: database session.
-    :param part_id: id of the part.
+    :param page_id: id of the stored page row.
 
     :raises LookupError: when the operation fails.
 
-    :return: the Part result.
+    :return: the specification, count, and ProductionSetup.
     """
-    row = session.get(PartRow, part_id)
+    row = session.get(PartRow, page_id)
     if row is None:
-        raise LookupError(f"part id={part_id}")
+        raise LookupError(f"page id={page_id}")
 
     sheet_id = SheetID(row.sheet_id)
     sheet = SqlSheetRepository(session).take(sheet_id)
@@ -74,25 +81,30 @@ def part_row_to_part(session: Session, part_id: int) -> Part:
         die_cut=row.die_cut,
         edges=edges,
     )
-    operations = _load_operations(session, part_id)
-    return Part(
-        specification=specification,
-        count=row.count,
-        need_spacing=False,
-        press_sheet=sheet,
-        operations=operations,
+    operations = _load_operations(session, page_id, sheet, film_id)
+    return (
+        specification,
+        row.count,
+        checked_production(specification, operations),
     )
 
 
-def persist_part(session: Session, part: Part) -> int:
-    """Writes a ``Part`` and its operations; returns the new part row id.
+def persist_page(
+        session: Session,
+        specification: PageSpecification,
+        count: int,
+        production: ProductionSetup,
+) -> int:
+    """Writes a page specification, count, and operations; returns the row id.
 
     :param session: database session.
-    :param part: the part.
+    :param specification: the specification.
+    :param count: how many of this page are in one product, or 0 for a run.
+    :param production: the production.
 
     :return: the int result.
     """
-    spec = part.specification
+    spec = specification
     edges_repo = SqlEdgesRepository(session)
     if spec.edges.id.value > 0:
         edges_id = spec.edges.id.value
@@ -116,11 +128,11 @@ def persist_part(session: Session, part: Part) -> int:
         ).value
     film_id = spec.film_id.value if spec.film_id is not None else None
     row = PartRow(
-        count=part.count,
+        count=count,
         target_name=spec.target.name,
         target_height=spec.target.height,
         target_width=spec.target.width,
-        sheet_id=part.press_sheet.id.value,
+        sheet_id=production.print.sheet.id.value,
         edges_id=edges_id,
         paper_type=spec.paper_type.value,
         paper_density=spec.paper_density.value,
@@ -131,7 +143,7 @@ def persist_part(session: Session, part: Part) -> int:
     )
     session.add(row)
     session.flush()
-    for position, operation in enumerate(part.operations):
+    for position, operation in enumerate(production.operations()):
         kind = _operation_kind(operation)
         op_row = PartOperationRow(
             part_id=row.id,
@@ -145,11 +157,17 @@ def persist_part(session: Session, part: Part) -> int:
 
 
 def _load_operations(
-        session: Session, part_id: int) -> tuple[RunOperation, ...]:
+        session: Session,
+        part_id: int,
+        sheet: Sheet,
+        film_id: FilmID | None,
+) -> tuple[RunOperation, ...]:
     """Handles load operations.
 
     :param session: database session.
-    :param part_id: id of the part.
+    :param part_id: id of the stored page row.
+    :param sheet: the press sheet stored on the page.
+    :param film_id: the film stored on the page, if the page is laminated.
 
     :return: the tuple[RunOperation, ...] result.
     """
@@ -161,7 +179,9 @@ def _load_operations(
     op_rows = session.execute(stmt).scalars().all()
     loaded: list[RunOperation] = []
     for op_row in op_rows:
-        loaded.append(_load_operation_subtype(session, op_row))
+        loaded.append(
+            _load_operation_subtype(session, op_row, sheet, film_id),
+        )
     return tuple(loaded)
 
 
@@ -188,11 +208,15 @@ def _require_subtype_row(
 def _load_operation_subtype(
     session: Session,
     op_row: PartOperationRow,
+    sheet: Sheet,
+    film_id: FilmID | None,
 ) -> RunOperation:
     """Handles load operation subtype.
 
     :param session: database session.
     :param op_row: the op row.
+    :param sheet: the press sheet stored on the page.
+    :param film_id: the film stored on the page, if the page is laminated.
 
     :raises RuntimeError: when the operation fails.
 
@@ -207,6 +231,7 @@ def _load_operation_subtype(
         return Print(
             printer_id=PrinterID(sub.printer_id),
             operator_id=PressOperatorID(sub.operator_id),
+            sheet=sheet,
         )
     if op_row.kind == "laminate":
         sub = _require_subtype_row(
@@ -214,9 +239,14 @@ def _load_operation_subtype(
             "part_laminates",
             op_row.id,
         )
+        if film_id is None:
+            raise RuntimeError(
+                f"missing film for laminate operation id={op_row.id}",
+            )
         return Laminate(
             laminator_id=LaminatorID(sub.laminator_id),
             operator_id=LaminatorOperatorID(sub.operator_id),
+            film=film_id,
         )
     if op_row.kind == "cut":
         sub = _require_subtype_row(

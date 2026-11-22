@@ -3,13 +3,13 @@
 import pytest
 from sqlalchemy.orm import Session
 
-from backend.new_core.order.order import OrderContent, OrderID
+from backend.new_core.order.order import OrderID
 from backend.new_core.print_run.print_run import PrintRun
 from backend.new_core.order.repository import OrderNotFound
 from backend.storage.order.unit_of_work import SqlOrderUnitOfWork
 from backend.test.new_core.test_print_run import build_worked_run
 from backend.test.storage.catalog_insert import insert_catalogs_from_ctx
-from backend.test.storage.helpers import make_order, product_from_run
+from backend.test.storage.helpers import content_from_run, make_order
 
 
 __all__ = [
@@ -19,14 +19,15 @@ __all__ = [
 ]
 
 def _run_for_order(run: PrintRun, order_id: OrderID) -> PrintRun:
-    """Handles run for order.
+    """Returns the run. The order id is stored by the repository, not on the run.
 
     :param run: the run.
     :param order_id: id of the order.
 
     :return: the PrintRun result.
     """
-    return PrintRun(run.id, order_id, run.block, run.required_count)
+    del order_id
+    return run
 
 
 def test_transaction_rolls_back_orders_and_print_runs(db_session: Session):
@@ -39,7 +40,7 @@ def test_transaction_rolls_back_orders_and_print_runs(db_session: Session):
     run, _, _, _, ctx = build_worked_run()
     insert_catalogs_from_ctx(db_session, ctx)
     uow = SqlOrderUnitOfWork(db_session)
-    order = make_order(4, OrderContent(product=product_from_run(run), count=2))
+    order = make_order(4, content_from_run(run, count=2))
     stored_run = _run_for_order(run, order.id)
 
     def work() -> None:
@@ -67,7 +68,7 @@ def test_transaction_commits_orders_and_print_runs(db_session: Session):
     run, _, _, _, ctx = build_worked_run()
     insert_catalogs_from_ctx(db_session, ctx)
     uow = SqlOrderUnitOfWork(db_session)
-    order = make_order(8, OrderContent(product=product_from_run(run), count=2))
+    order = make_order(8, content_from_run(run, count=2))
     stored_run = _run_for_order(run, order.id)
 
     def work() -> None:
@@ -92,7 +93,7 @@ def test_rollback_does_not_rewind_order_id_sequence(db_session: Session):
     run, _, _, _, ctx = build_worked_run()
     insert_catalogs_from_ctx(db_session, ctx)
     uow = SqlOrderUnitOfWork(db_session)
-    order = make_order(0, OrderContent(product=product_from_run(run), count=1))
+    order = make_order(0, content_from_run(run, count=1))
 
     assert uow.orders.generate_id() == OrderID(0)
     db_session.commit()

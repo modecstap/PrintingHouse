@@ -1,4 +1,4 @@
-"""Finished-product fields of one order part."""
+"""Finished-product fields of one product page."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ __all__ = ["PageSpecification"]
 
 @dataclass(frozen=True, slots=True)
 class PageSpecification:
-    """Value Object. Finished product of one part: format, paper, chroma,
+    """Value Object. Finished product of one page: format, paper, chroma,
     lamination, film, die cut, and edges.
     """
 

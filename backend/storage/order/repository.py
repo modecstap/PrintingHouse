@@ -9,7 +9,9 @@ from sqlalchemy.orm import Session
 from backend.new_core.order.additional_work import AdditionalWork
 from backend.new_core.order.order import Order, OrderID
 from backend.new_core.order.product import Product
+from backend.new_core.order.production import ProductionSetup
 from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
+from backend.new_core.page_specification import PageSpecification
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
 from backend.storage.order.tables import (
@@ -17,7 +19,7 @@ from backend.storage.order.tables import (
     OrderBlockRow,
     OrderRow,
 )
-from backend.storage.part.mapping import part_row_to_part, persist_part
+from backend.storage.part.mapping import load_page, persist_page
 from backend.storage.part.tables import PartRow
 
 
@@ -90,15 +92,7 @@ class SqlOrderRepository:
                 ),
             )
 
-        for position, block in enumerate(order.product.blocks):
-            part_id = persist_part(self._session, block)
-            self._session.add(
-                OrderBlockRow(
-                    order_id=order.id.value,
-                    position=position,
-                    part_id=part_id,
-                ),
-            )
+        self._save_pages(order)
 
     def replace(self, order: Order) -> None:
         """Overwrites an existing order and its product graph.
@@ -147,8 +141,20 @@ class SqlOrderRepository:
                 ),
             )
 
-        for position, block in enumerate(order.product.blocks):
-            part_id = persist_part(self._session, block)
+        self._save_pages(order)
+
+    def _save_pages(self, order: Order) -> None:
+        """Writes one page row for each page specification.
+
+        :param order: the order.
+        """
+        for position, (spec, page_count) in enumerate(order.product.pages.items()):
+            part_id = persist_page(
+                self._session,
+                spec,
+                page_count,
+                order.productions[spec],
+            )
             self._session.add(
                 OrderBlockRow(
                     order_id=order.id.value,
@@ -190,10 +196,14 @@ class SqlOrderRepository:
             .order_by(OrderBlockRow.position)
         )
         block_rows = self._session.execute(blocks_stmt).scalars().all()
-        blocks = tuple(
-            part_row_to_part(self._session, block_row.part_id)
-            for block_row in block_rows
-        )
+        pages: dict[PageSpecification, int] = {}
+        productions: dict[PageSpecification, ProductionSetup] = {}
+        for block_row in block_rows:
+            specification, page_count, setup = load_page(
+                self._session, block_row.part_id,
+            )
+            pages[specification] = page_count
+            productions[specification] = setup
 
         works_stmt = (
             select(OrderAdditionalWorkRow)
@@ -215,9 +225,10 @@ class SqlOrderRepository:
             id=order_id,
             product=Product(
                 parts_markup=Percent(row.parts_markup),
-                blocks=blocks,
+                pages=pages,
                 operations=operations,
             ),
+            productions=productions,
             count=row.count,
             description=row.description,
             created_at=row.created_at,

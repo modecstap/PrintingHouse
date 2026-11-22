@@ -36,7 +36,7 @@ class LaminatePricing:
         sides = self.lamination.film_sides()
         if sides == 0:
             return CostReport.zero()
-        sheet = self.print_run.block.imposition.press_sheet.format
+        sheet = self.print_run.imposition.press_sheet.format
         length_m = (
             Decimal(max(sheet.width, sheet.height) + _FILM_OVERHANG_MM)
             / Decimal(1000)

@@ -1,12 +1,11 @@
 """Reference repository append semantics."""
 
-from backend.new_core.order.order import OrderContent
 from backend.new_core.reference.reference import Reference
 from backend.storage.order.repository import SqlOrderRepository
 from backend.storage.reference.repository import SqlReferenceRepository
 from backend.test.new_core.test_print_run import build_worked_run
 from backend.test.storage.catalog_insert import insert_catalogs_from_ctx
-from backend.test.storage.helpers import make_order, product_from_run
+from backend.test.storage.helpers import content_from_run, make_order
 
 
 from sqlalchemy.orm import Session
@@ -23,7 +22,7 @@ def test_save_appends_references_in_insertion_order(db_session: Session):
     insert_catalogs_from_ctx(db_session, ctx)
     orders = SqlOrderRepository(db_session)
     refs = SqlReferenceRepository(db_session)
-    order = make_order(6, OrderContent(product=product_from_run(run), count=1))
+    order = make_order(6, content_from_run(run, count=1))
 
     with db_session.begin():
         orders.save(order)

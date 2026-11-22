@@ -1,21 +1,22 @@
-"""One press run for a block, and the operations appended to it."""
+"""One press run for a page specification."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import ROUND_CEILING, Decimal
 
-from backend.new_core.values.percent import Percent
-from backend.new_core.part import Part
 from backend.new_core.errors import InvalidInput
-from backend.new_core.order.order import OrderID
+from backend.new_core.order.production import ProductionSetup
+from backend.new_core.page_specification import PageSpecification
+from backend.new_core.print_run.imposition import Imposition
+from backend.new_core.values.percent import Percent
 
 
 __all__ = [
     "PrintRunID",
-    "require_runs_belong_to_order",
     "PrintRun",
 ]
+
 
 @dataclass(frozen=True, slots=True)
 class PrintRunID:
@@ -38,62 +39,48 @@ class PrintRunID:
 _WASTE_ALLOWANCE = Percent(3)
 
 
-def require_runs_belong_to_order(
-    order_id: OrderID,
-    runs: tuple[PrintRun, ...],
-) -> None:
-    """Ensures every run targets the given order id.
-
-    :param order_id:
-    :param runs:
-
-    :raises ValueError: when a run's ``for_order`` differs.
-    """
-    for run in runs:
-        if run.for_order != order_id:
-            raise ValueError(
-                f"run {run.id.value} for_order {run.for_order.value} "
-                f"!= {order_id.value}",
-            )
-
-
 class PrintRun:
-    """A run that prints one block and records the operations it uses."""
+    """A run that prints one page specification."""
 
     def __init__(
             self,
-            id: PrintRunID,  # pylint: disable=redefined-builtin,too-many-arguments,too-many-positional-arguments
-            for_order: OrderID,
-            block: Part,
-            required_count: int,
+            id: PrintRunID,  # pylint: disable=redefined-builtin
+            page_needed: int,
+            specification: PageSpecification,
+            production: ProductionSetup,
     ) -> None:
-        # The four parameters are the four fields of one run.
         """Initializes this instance.
 
         :param id: the id.
-        :param for_order: the for order.
-        :param block: the block.
-        :param required_count: the required count.
+        :param page_needed: how many finished pages the run must yield.
+        :param specification: the specification.
+        :param production: the production.
 
-        :raises InvalidInput: when the operation fails.
+        :raises InvalidInput: if page_needed is below zero or the run
+            prints no press sheets.
         """
         self.id = id
-        self.for_order = for_order
-        self.block = block
-        self.required_count = required_count
+        self.page_needed = page_needed
+        self.specification = specification
+        self.production = production
+        self.imposition = Imposition(
+            target=specification.target,
+            press_sheet=production.print.sheet,
+            edges=specification.edges,
+        )
 
-        if self.required_count < 0:
+        if self.page_needed < 0:
             raise InvalidInput(
                 "print_run",
                 f"необходимое количество меньше 0, количество={
-                    self.required_count}",
+                    self.page_needed}",
             )
 
         if self.imposition_count() <= 0:
             raise InvalidInput(
                 "print_run",
                 "печатных листов 0, "
-                f"необходимое количество={self.required_count}",
+                f"необходимое количество={self.page_needed}",
             )
 
     def production_count(self) -> int:
@@ -101,7 +88,7 @@ class PrintRun:
 
         :return: the int result.
         """
-        return self.imposition_count() * self.block.imposition.count()
+        return self.imposition_count() * self.imposition.count()
 
     def imposition_count(self) -> int:
         """Returns how many press sheets the run prints.
@@ -111,8 +98,8 @@ class PrintRun:
         :return: the int result.
         """
         sheets = (
-            Decimal(self.required_count)
+            Decimal(self.page_needed)
             * _WASTE_ALLOWANCE.factor()
-            / Decimal(self.block.imposition.count())
+            / Decimal(self.imposition.count())
         ).to_integral_value(rounding=ROUND_CEILING)
         return int(sheets)

@@ -17,7 +17,7 @@ __all__ = [
     "EdgesReadDto",
     "ChromaDto",
     "ChromaReadDto",
-    "PartSpecificationDto",
+    "PageSpecificationDto",
     "PrintOpDto",
     "FilmDto",
     "FilmReadDto",
@@ -26,7 +26,7 @@ __all__ = [
     "LaminateOpDto",
     "CutOpDto",
     "DieCutOpDto",
-    "PartDto",
+    "PageDto",
     "AdditionalWorkDto",
     "ProductDto",
     "OrderWriteDto",
@@ -226,8 +226,8 @@ RunOperationDto = Annotated[
 ]
 
 
-class PartSpecificationDto(BaseModel):
-    """Part Specification Dto.
+class PageSpecificationDto(BaseModel):
+    """Page Specification Dto.
     """
     model_config = ConfigDict(extra="ignore")
 
@@ -241,14 +241,13 @@ class PartSpecificationDto(BaseModel):
     edges: EdgesReadDto
 
 
-class PartDto(BaseModel):
-    """Part Dto.
+class PageDto(BaseModel):
+    """One product page in a write or read payload.
     """
     model_config = ConfigDict(extra="forbid")
 
-    specification: PartSpecificationDto
+    specification: PageSpecificationDto
     count: int
-    need_spacing: bool = True
     press_sheet: SheetReadDto
     operations: tuple[RunOperationDto, ...]
 
@@ -270,7 +269,7 @@ class ProductDto(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     parts_markup: int
-    blocks: tuple[PartDto, ...]
+    blocks: tuple[PageDto, ...]
     operations: tuple[AdditionalWorkDto, ...] = ()
 
 

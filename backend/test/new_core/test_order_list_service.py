@@ -41,9 +41,7 @@ def _order(order_id: int) -> Order:
         id=OrderID(order_id),
         product=Product(
             parts_markup=Percent(0),
-            blocks=(
-                run.block,
-            ),
+            pages={run.specification: 1},
             operations=()),
         count=1,
         description="",

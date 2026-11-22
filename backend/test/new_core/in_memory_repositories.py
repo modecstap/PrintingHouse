@@ -48,11 +48,7 @@ from backend.new_core.personal.press_operator import (
 from backend.new_core.personal.press_operator_repository import (
     PressOperatorIdOccupied,
 )
-from backend.new_core.print_run.print_run import (
-    PrintRun,
-    PrintRunID,
-    require_runs_belong_to_order,
-)
+from backend.new_core.print_run.print_run import PrintRun, PrintRunID
 from backend.new_core.reference.reference import Reference
 
 __all__ = [
@@ -180,7 +176,6 @@ class InMemoryPrintRunRepository:
         :param order_id: id of the order.
         :param runs: the runs.
         """
-        require_runs_belong_to_order(order_id, runs)
         self.by_order[order_id] = runs
 
 

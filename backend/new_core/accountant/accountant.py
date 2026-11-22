@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from backend.new_core import Product
 from backend.new_core.accountant.run_estimate import RunEstimate
 from backend.new_core.values.money import Money
 from backend.new_core.accountant.cost_report import CostReport
@@ -27,21 +28,26 @@ class Accountant:
 
     def product_cost_report(
             self,
-            estimates: Sequence[RunEstimate],
-            works: tuple[AdditionalWork, ...],
+            product: Product,
+            estimates: Sequence[RunEstimate]
     ) -> CostReport:
-        """Returns the sum of the block reports and the additional work.
+        """Returns the sum of the page costs and the additional work.
 
-        :param works: the additional work of the product. Each price is
+        :param product: the product. Each page cost is the page report
+            times how many of that page the product contains.
         :param estimates: the estimates.
 
         :return: the CostReport result.
         """
         total_report = CostReport.zero()
-        for estimate in estimates:
-            total_report += estimate.block_report()
 
-        for work in works:
+        for estimate in estimates:
+            total_report += (
+                    estimate.page_report()
+                    * product.pages[estimate.page_specification()]
+            )
+
+        for work in product.operations:
             priced = CostReport(
                 material=Money.zero(),
                 startup=Money.zero(),
@@ -54,18 +60,16 @@ class Accountant:
     def order_cost_report(
             self,
             estimates: Sequence[RunEstimate],
-            works: tuple[AdditionalWork, ...],
             order: Order,
     ) -> CostReport:
         """Returns the product report times the order count.
 
-        :param works: the additional work of the product.
-        :param order: the order whose count scales the report.
         :param estimates: the estimates.
+        :param order: the order whose count scales the report.
 
         :return: the CostReport result.
         """
-        report = self.product_cost_report(estimates, works)
+        report = self.product_cost_report(order.product, estimates)
         return report * order.count
 
     def order_report(
@@ -81,8 +85,8 @@ class Accountant:
         :return: the OrderReport result.
         """
         product_report = self.product_cost_report(
+            order.product,
             estimates,
-            order.product.operations,
         )
         product_report = product_report * TAX_COMPENSATION_FACTOR.compensation()
 

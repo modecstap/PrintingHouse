@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from backend.new_core.equipment.laminator import LaminatorID
+from backend.new_core.materials.film import FilmID
 from backend.new_core.personal.laminator_operator import LaminatorOperatorID
 
 
@@ -19,3 +20,4 @@ class Laminate:
 
     laminator_id: LaminatorID
     operator_id: LaminatorOperatorID
+    film: FilmID

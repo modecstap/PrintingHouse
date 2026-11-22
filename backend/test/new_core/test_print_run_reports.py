@@ -58,17 +58,14 @@ def test_factories_append_in_call_order():
         salary_by_operation=Money(Decimal(8)),
     )
     die_cut = DieCut(operator_id=operator.id)
-    run.block = replace(
-        run.block,
-        specification=replace(run.block.specification, die_cut=True),
-        operations=run.block.operations + (die_cut,),
-    )
+    run.specification = replace(run.specification, die_cut=True)
+    run.production = replace(run.production, die_cut=die_cut)
     ctx.die_cut_operators[operator.id] = operator
 
-    assert run.block.operations == (printing, laminate, cut, die_cut)
-    spec = run.block.specification
+    assert run.production.operations() == (printing, laminate, die_cut, cut)
+    spec = run.specification
     assert spec.chroma == chroma_four_zero()
-    assert run.block.imposition.press_sheet.paper.type.value == "press"
+    assert run.imposition.press_sheet.paper.type.value == "press"
     assert spec.lamination is Lamination.ONE_ZERO
     assert spec.film_id == FilmID(1)
     assert die_cut.operator_id is operator.id
@@ -86,12 +83,13 @@ def test_constructor_print_stays_out_of_the_run():
     Print(
         printer_id=printing.printer_id,
         operator_id=printing.operator_id,
+        sheet=printing.sheet,
     )
 
-    assert run.block.operations == (printing,)
+    assert run.production.operations() == (printing,)
     estimate = _estimate(run, ctx)
     sheet = estimate.sheet_report()
-    per_item = estimate.list_report()
+    per_item = estimate.page_report()
 
     assert sheet.material == Money(Decimal("9.84"))
     assert sheet.startup == Money(Decimal(11))
@@ -127,7 +125,7 @@ def test_sheet_cost_report_uses_the_15_percent_volume_band():
     """Five press sheets add 15 percent of the ink, not 30."""
     run, _, _, _, ctx = build_run_with_free_chroma_pricing(
         chroma=chroma_four_zero(),
-        required_count=24,
+        page_needed=24,
     )
 
     sheet = _estimate(run, ctx).sheet_report()
@@ -151,11 +149,7 @@ def test_order_report_scales_the_product_by_tax_and_the_order_count():
 
     estimate = _estimate(run, ctx)
     accountant = Accountant()
-    priced = accountant.order_cost_report(
-        [estimate],
-        order.product.operations,
-        order,
-    )
+    priced = accountant.order_cost_report([estimate], order)
     report = accountant.order_report(order, [estimate])
 
     assert priced.work == Money(Decimal(400))
@@ -177,7 +171,7 @@ def test_print_run_rejects_a_required_count_of_zero():
     message = "print_run: печатных листов 0, необходимое количество=0"
 
     with pytest.raises(InvalidInput, match=f"^{re.escape(message)}$"):
-        build_worked_run(required_count=0)
+        build_worked_run(page_needed=0)
 
 
 def _die_cut_only_run(
@@ -189,7 +183,7 @@ def _die_cut_only_run(
     :return: the tuple[PrintRun, _RunPricingFixtures] result.
     """
     run, _, _, _, ctx = build_run_without_block_operations(
-        required_count=required_count,
+        page_needed=required_count,
     )
     attach_die_cut_operator(run, ctx)
     return run, ctx

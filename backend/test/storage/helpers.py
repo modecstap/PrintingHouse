@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import NamedTuple
 
-from backend.new_core import AdditionalWork, Order, Part, Product
+from backend.new_core import AdditionalWork, Order, Product
 from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
 from backend.new_core.order.order import OrderContent, OrderID
+from backend.new_core.order.production import ProductionSetup
+from backend.new_core.page_specification import PageSpecification
 from backend.new_core.print_run.print_run import PrintRun
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
@@ -21,8 +23,20 @@ __all__ = [
     "sequential_printer_prices",
     "sample_printer",
     "product_from_run",
+    "content_from_run",
     "assert_print_run_equal",
+    "WORKED_PAGE_COUNT",
 ]
+
+WORKED_PAGE_COUNT = 3
+
+
+class PreparedProduct(NamedTuple):
+    """Product pages and the setup that produces each page."""
+
+    product: Product
+    productions: dict[PageSpecification, ProductionSetup]
+
 
 TEST_ORDER_CREATED_AT = datetime(2026, 6, 15, 12, 0, 0, tzinfo=UTC)
 
@@ -47,6 +61,7 @@ def make_order(
         count=content.count,
         description=content.description,
         created_at=created_at,
+        productions=content.productions,
     )
 
 
@@ -123,29 +138,68 @@ def sample_printer(
 def product_from_run(
     run: PrintRun,
     *,
-    extra_block: Part | None = None,
+    extra_run: PrintRun | None = None,
     parts_markup: Percent = Percent(0),
-    strip_spacing: bool = True,
-) -> Product:
-    """Handles product from run.
+    operations: tuple[AdditionalWork, ...] | None = None,
+) -> PreparedProduct:
+    """Builds a product whose pages are the worked-run page count.
 
     :param run: the run.
-    :param extra_block: the extra block.
+    :param extra_run: a second page specification, when the product has two.
     :param parts_markup: the parts markup.
-    :param strip_spacing: the strip spacing.
+    :param operations: additional work. Defaults to one assembly line.
 
-    :return: the Product result.
+    :return: the PreparedProduct result.
     """
-    block = (
-        replace(run.block, need_spacing=False)
-        if strip_spacing
-        else run.block
+    if operations is None:
+        operations = (assembly_additional_work(),)
+    runs = (run,) if extra_run is None else (run, extra_run)
+    pages: dict[PageSpecification, int] = {}
+    productions: dict[PageSpecification, ProductionSetup] = {}
+    for item in runs:
+        pages[item.specification] = WORKED_PAGE_COUNT
+        productions[item.specification] = item.production
+    return PreparedProduct(
+        Product(
+            parts_markup=parts_markup,
+            pages=pages,
+            operations=operations,
+        ),
+        productions,
     )
-    blocks = (block,) if extra_block is None else (block, extra_block)
-    return Product(
+
+
+def content_from_run(
+    run: PrintRun,
+    *,
+    count: int,
+    description: str = "",
+    parts_markup: Percent = Percent(0),
+    extra_run: PrintRun | None = None,
+    operations: tuple[AdditionalWork, ...] | None = None,
+) -> OrderContent:
+    """Order content for one worked run.
+
+    :param run: the run.
+    :param count: the count.
+    :param description: the description.
+    :param parts_markup: the parts markup.
+    :param extra_run: a second page specification.
+    :param operations: additional work.
+
+    :return: the OrderContent result.
+    """
+    prepared = product_from_run(
+        run,
+        extra_run=extra_run,
         parts_markup=parts_markup,
-        blocks=blocks,
-        operations=(assembly_additional_work(),),
+        operations=operations,
+    )
+    return OrderContent(
+        product=prepared.product,
+        count=count,
+        description=description,
+        productions=prepared.productions,
     )
 
 
@@ -156,6 +210,7 @@ def assert_print_run_equal(stored: PrintRun, expected: PrintRun) -> None:
     :param expected: the expected.
     """
     assert stored.id == expected.id
-    assert stored.for_order == expected.for_order
-    assert stored.required_count == expected.required_count
-    assert stored.block == replace(expected.block, need_spacing=False)
+    assert stored.page_needed == expected.page_needed
+    assert stored.specification == expected.specification
+    assert stored.production == expected.production
+    assert stored.imposition == expected.imposition

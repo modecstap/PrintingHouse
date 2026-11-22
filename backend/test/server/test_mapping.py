@@ -8,7 +8,6 @@ from pydantic import ValidationError
 from backend.new_core.operations.die_cut.die_cut import DieCut
 from backend.new_core.order.order import Order, OrderID
 from backend.new_core.order.product import Product
-from backend.new_core.part import Part
 from backend.new_core.values.percent import Percent
 from backend.new_core.personal.die_cutter_operator import DieCutterOperatorID
 from backend.server.mapping import (
@@ -35,24 +34,24 @@ __all__ = [
 ]
 
 
-def _product_with_die_cut() -> Product:
+def _product_with_die_cut():
     """Handles product with die cut.
 
-    :return: the Product result.
+    :return: the product and its production setups.
     """
     run, _, _, _, _ = build_worked_run(with_cut=False)
-    block: Part = replace(
-        run.block,
-        specification=replace(run.block.specification, die_cut=True),
-        operations=run.block.operations + (
-            DieCut(operator_id=DieCutterOperatorID(2)),
-        ),
+    spec = replace(run.specification, die_cut=True)
+    setup = replace(
+        run.production,
+        die_cut=DieCut(operator_id=DieCutterOperatorID(2)),
     )
-    return Product(
+    prepared = product_from_run(run)
+    product = Product(
         parts_markup=Percent(0),
-        blocks=(block,),
-        operations=product_from_run(run).operations,
+        pages={spec: prepared.product.pages[run.specification]},
+        operations=prepared.product.operations,
     )
+    return product, {spec: setup}
 
 
 def _sample_block() -> dict:
@@ -60,15 +59,18 @@ def _sample_block() -> dict:
 
     :return: the dict result.
     """
-    product = product_from_run(build_worked_run()[0])
-    return product_to_dto(product).model_dump()["blocks"][0]
+    prepared = product_from_run(build_worked_run()[0])
+    return product_to_dto(
+        prepared.product,
+        prepared.productions,
+    ).model_dump()["blocks"][0]
 
 
 def test_product_dto_embeds_press_sheet():
     """Handles test product dto embeds press sheet.
     """
-    product = _product_with_die_cut()
-    dumped = product_to_dto(product).model_dump()
+    product, productions = _product_with_die_cut()
+    dumped = product_to_dto(product, productions).model_dump()
     block = dumped["blocks"][0]
     assert "press_sheet" in block
     assert "id" in block["press_sheet"]
@@ -85,23 +87,27 @@ def test_product_dto_embeds_press_sheet():
 def test_product_from_dto_round_trips_press_sheet():
     """Handles test product from dto round trips press sheet.
     """
-    product = _product_with_die_cut()
-    restored = product_from_dto(product_to_dto(product))
-    original = product.blocks[0]
-    block = restored.blocks[0]
-    assert block.press_sheet == original.press_sheet
-    assert block.specification.film_id == original.specification.film_id
+    product, productions = _product_with_die_cut()
+    restored, restored_setups = product_from_dto(
+        product_to_dto(product, productions),
+    )
+    spec = next(iter(product.pages))
+    assert restored.pages[spec] == product.pages[spec]
+    assert restored_setups[spec].print.sheet == productions[spec].print.sheet
+    assert spec.film_id == restored_setups[spec].laminate.film
 
 
 def test_specification_extra_fields_ignored():
     """Handles test specification extra fields ignored.
     """
-    product = product_from_run(build_worked_run()[0])
-    dumped = product_to_dto(product).model_dump()
+    prepared = product_from_run(build_worked_run()[0])
+    dumped = product_to_dto(prepared.product, prepared.productions).model_dump()
     dumped["blocks"][0]["specification"]["ignored_field"] = 1
     dto = ProductDto.model_validate(dumped)
-    block = product_from_dto(dto).blocks[0]
-    assert block.press_sheet == product.blocks[0].press_sheet
+    restored, setups = product_from_dto(dto)
+    spec = next(iter(prepared.product.pages))
+    assert setups[spec].print.sheet == prepared.productions[spec].print.sheet
+    assert restored.pages[spec] == prepared.product.pages[spec]
 
 
 def test_unknown_kind_rejected():
@@ -147,8 +153,8 @@ def test_block_markup_field_rejected():
 
 def test_dump_print_chroma_as_read_object():
     """Print chroma serializes as id, name, and CMYK ints, not an enum name."""
-    product = product_from_run(build_worked_run()[0])
-    dto = product_to_dto(product)
+    prepared = product_from_run(build_worked_run()[0])
+    dto = product_to_dto(prepared.product, prepared.productions)
     chroma = dto.blocks[0].specification.chroma
     expected = chroma_four_zero()
     assert chroma.id == expected.id.value
@@ -162,13 +168,14 @@ def test_dump_print_chroma_as_read_object():
 def test_order_id_dumps_as_int():
     """Handles test order id dumps as int.
     """
-    product = product_from_run(build_worked_run()[0])
+    prepared = product_from_run(build_worked_run()[0])
     order = Order(
         id=OrderID(7),
-        product=product,
+        product=prepared.product,
         count=3,
         description="визитки",
         created_at=TEST_ORDER_CREATED_AT,
+        productions=prepared.productions,
     )
     dto = order_to_dto(order)
     assert dto.id == 7

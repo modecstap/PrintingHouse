@@ -37,6 +37,5 @@ class PrintRunRepository(Protocol):
         :param order_id:
         :param runs:
 
-        :raises ValueError: if a run's for_order is not order_id.
         """
         ...

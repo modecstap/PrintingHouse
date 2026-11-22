@@ -28,7 +28,7 @@ from backend.test.new_core.test_print_run import (
     order_service,
     tax_scaling_order,
 )
-from backend.test.storage.helpers import TEST_ORDER_CREATED_AT
+from backend.test.storage.helpers import TEST_ORDER_CREATED_AT, product_from_run
 
 
 __all__ = [
@@ -81,9 +81,7 @@ def test_order_report_prices_die_cut_through_order_service():
         id=OrderID(5),
         product=Product(
             parts_markup=Percent(0),
-            blocks=(
-                run.block,
-            ),
+            pages={run.specification: 1},
             operations=()),
         count=1,
         description="",
@@ -99,7 +97,7 @@ def test_order_report_prices_die_cut_through_order_service():
     plain_run = plain[0]
     plain_product = Product(
         parts_markup=Percent(0),
-        blocks=(plain_run.block,),
+        pages={plain_run.specification: 1},
         operations=(),
     )
     plain_order = Order(
@@ -130,12 +128,10 @@ def test_order_report_keeps_stored_sheet_price_after_catalog_replace():
     sheets = InMemorySheetRepository(items=dict(ctx.sheets))
     uow = InMemoryUnitOfWork()
     service = order_service(uow, ctx)
-    product = Product(
-        parts_markup=Percent(0), blocks=(
-            run.block,), operations=())
-    order_id = service.save(product, count=1)
+    prepared = product_from_run(run, operations=())
+    order_id = service.save(prepared.product, prepared.productions, count=1)
     before = service.order_report(order_id)
-    sheet = sheets.take(run.block.imposition.press_sheet.id)
+    sheet = sheets.take(run.imposition.press_sheet.id)
     sheets.replace(
         replace(
             sheet,
@@ -160,12 +156,10 @@ def test_order_report_reflects_catalog_film_replace_after_save():
     films = InMemoryFilmRepository(items=dict(ctx.films))
     uow = InMemoryUnitOfWork()
     service = order_service(uow, ctx, films=films)
-    product = Product(
-        parts_markup=Percent(0), blocks=(
-            run.block,), operations=())
-    order_id = service.save(product, count=1)
+    prepared = product_from_run(run, operations=())
+    order_id = service.save(prepared.product, prepared.productions, count=1)
     before = service.order_report(order_id)
-    film_id = run.block.specification.film_id
+    film_id = run.specification.film_id
     assert film_id is not None
     film = films.take(film_id)
     films.replace(replace(film, price=Money(Decimal(500))))

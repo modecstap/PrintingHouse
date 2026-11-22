@@ -31,7 +31,7 @@ class CutPricing:
         lifts = (
             Decimal(self.print_run.imposition_count()) / Decimal(stack)
         ).to_integral_value(rounding=ROUND_CEILING)
-        human_cuts = int(lifts) * self.print_run.block.imposition.cuts()
+        human_cuts = int(lifts) * self.print_run.imposition.cuts()
         work = (
             self.operator.salary_by_operation
             * human_cuts
@@ -51,7 +51,7 @@ class CutPricing:
         """
         sheets = (
             Decimal(self.cutter.max_stack)
-            / self.print_run.block.imposition.thickness()
+            / self.print_run.imposition.thickness()
         ).to_integral_value(rounding=ROUND_CEILING)
         return max(int(sheets), 0)
 

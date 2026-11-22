@@ -2,9 +2,9 @@
 
 from dataclasses import dataclass
 
+from backend.new_core import PageSpecification
 from backend.new_core.errors import InvalidInput
 from backend.new_core.order.additional_work import AdditionalWork
-from backend.new_core.part import Part
 from backend.new_core.values.percent import Percent
 
 
@@ -12,21 +12,28 @@ __all__ = ["Product"]
 
 @dataclass(frozen=True, slots=True)
 class Product:
-    """Value Object. The parts and the additional work priced together
+    """Value Object. The pages and the additional work priced together
     as one product.
     """
 
     parts_markup: Percent
-    blocks: tuple[Part, ...]
+    pages: dict[PageSpecification, int]
     operations: tuple[AdditionalWork, ...]
 
     def __post_init__(self) -> None:
-        """Rejects a product with no blocks.
+        """Rejects a product with no pages or a negative page count.
 
-        :raises InvalidInput: if blocks is empty.
+        :raises InvalidInput: if pages is empty or a count is below zero.
         """
-        if not self.blocks:
+        object.__setattr__(self, "pages", dict(self.pages))
+        if not self.pages:
             raise InvalidInput(
                 subject="Product",
-                reason="нет блоков продукта",
+                reason="нет страниц",
             )
+        for count in self.pages.values():
+            if count < 0:
+                raise InvalidInput(
+                    subject="Product",
+                    reason=f"количество меньше 0, количество={count}",
+                )

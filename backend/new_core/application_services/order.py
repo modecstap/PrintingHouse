@@ -9,6 +9,8 @@ from backend.new_core.accountant.run_estimate import RunEstimate
 from backend.new_core.order.factory import OrderFactory
 from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.new_core.order.product import Product
+from backend.new_core.order.production import ProductionSetup
+from backend.new_core.page_specification import PageSpecification
 from backend.new_core.order.repository import OrderIdOccupied
 from backend.new_core.application_services.unit_of_work import OrderUnitOfWork
 from backend.new_core.print_run.factory import PrintRunFactory
@@ -99,10 +101,16 @@ class OrderService:
         )
         return Accountant().order_report(order, estimates)
 
-    def quote(self, product: Product, count: int) -> OrderReport:
+    def quote(
+            self,
+            product: Product,
+            productions: dict[PageSpecification, ProductionSetup],
+            count: int,
+    ) -> OrderReport:
         """Prices the product without persisting an order.
 
         :param product: the product.
+        :param productions: how each page specification is produced.
         :param count: the count.
 
         :raises KeyError: if a catalog id is missing.
@@ -112,18 +120,24 @@ class OrderService:
         :return: the OrderReport result.
         """
         order = self._order_factory.create(product, count)
-        runs = self._made_run_for_order(order)
+        runs = self._made_run_for_order(order, productions)
         parts_markup = order.product.parts_markup
         estimates = tuple(
             self._run_estimate(run, parts_markup) for run in runs
         )
         return Accountant().order_report(order, estimates)
 
-    def save(self, product: Product, count: int,
-             description: str = "") -> OrderID:
-        """Persists the order and one print run per block.
+    def save(
+            self,
+            product: Product,
+            productions: dict[PageSpecification, ProductionSetup],
+            count: int,
+            description: str = "",
+    ) -> OrderID:
+        """Persists the order and one print run per page specification.
 
         :param product: the product.
+        :param productions: how each page specification is produced.
         :param count: the count.
         :param description: the description.
 
@@ -143,7 +157,7 @@ class OrderService:
                     """
                     order = self._order_factory.create(product, count,
                                                        description)
-                    runs = self._made_run_for_order(order)
+                    runs = self._made_run_for_order(order, productions)
                     self._uow.orders.save(order)
                     self._uow.print_runs.save_all_for_order(order.id, runs)
                     return order.id
@@ -185,8 +199,9 @@ class OrderService:
                 count=content.count,
                 description=content.description,
                 created_at=existing.created_at,
+                productions=content.productions,
             )
-            runs = self._made_run_for_order(order)
+            runs = self._made_run_for_order(order, content.productions)
             self._uow.orders.replace(order)
             self._uow.print_runs.save_all_for_order(order_id, runs)
             return order_id
@@ -209,7 +224,7 @@ class OrderService:
         """
         strategies = [
             self._pricing_factory.create(operation, run)
-            for operation in run.block.operations
+            for operation in run.production.operations()
         ]
         return RunEstimate.create(
             strategies, run=run, parts_markup=parts_markup)
@@ -217,19 +232,17 @@ class OrderService:
     def _made_run_for_order(
         self,
         order: Order,
+        productions: dict[PageSpecification, ProductionSetup],
     ) -> tuple[PrintRun, ...]:
-        """Handles made run for order.
+        """Builds one print run per page and stores it on the order.
 
         :param order: the order.
+        :param productions: how each page specification is produced.
 
         :return: the tuple[PrintRun, ...] result.
         """
-        runs = tuple(
-            self._print_run_factory.create(
-                for_order=order.id,
-                block=block,
-                required_count=order.count * block.count,
-            )
-            for block in order.product.blocks
+        order.produce(
+            productions,
+            lambda: self._print_run_factory.next_id(order.id),
         )
-        return runs
+        return tuple(order.print_runs)

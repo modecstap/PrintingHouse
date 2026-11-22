@@ -1,1 +1,1 @@
-"""Part graph tables."""
+"""Stored page graph tables."""

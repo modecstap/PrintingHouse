@@ -9,6 +9,7 @@ from backend.new_core.operations.laminate.lamination import Lamination
 from backend.new_core.chroma import Chroma
 from backend.new_core.values.money import Money
 from backend.new_core import InvalidInput, Print
+from backend.new_core.order.production import checked_production
 from backend.test.new_core.test_print_run import (
     _append_block_operation,
     attach_die_cut_operator,
@@ -34,7 +35,7 @@ __all__ = [
     "test_press_sheet_material_scales_ink_with_the_sheet_area",
     "test_list_report_divides_by_the_imposition_count",
     "test_cost_report_is_zero_without_operations",
-    "test_cost_report_rejects_a_part_without_print",
+    "test_cost_report_rejects_a_setup_without_print",
     "test_cost_report_is_zero_for_lamination_with_no_sides",
     "test_cost_report_prices_two_film_sides_once_for_salary",
     "test_cost_report_uses_the_longer_press_sheet_side_for_film_length",
@@ -55,8 +56,8 @@ def test_cost_report_prices_the_worked_run():
     assert run.imposition_count() == 2
     estimate = _estimate(run, ctx)
     sheet = estimate.sheet_report()
-    per_item = estimate.list_report()
-    report = estimate.block_report()
+    per_item = estimate.page_report()
+    report = per_item * 3
 
     assert sheet.material == Money(Decimal("10.83"))
     assert sheet.startup == Money(Decimal(16))
@@ -118,17 +119,18 @@ def test_cost_report_omits_lamination_when_it_is_not_passed():
 
 
 def test_cost_report_adds_paper_and_ink_for_a_second_print():
-    """A second print is rejected: a part may have only one print."""
+    """A second print is rejected: a setup may have only one print."""
     run, printing, _, _, _ = build_worked_run(
         with_laminate=False, with_cut=False)
     second = Print(
         printer_id=printing.printer_id,
         operator_id=printing.operator_id,
+        sheet=printing.sheet,
     )
 
     with pytest.raises(
         InvalidInput,
-        match="Part: печатей больше одной, печатей=2",
+        match="ProductionSetup: печатей больше одной, печатей=2",
     ):
         _append_block_operation(run, second)
 
@@ -205,7 +207,7 @@ def test_list_report_divides_by_the_imposition_count():
     The press sheet is 9.84, 10, 5, and 7.45. The sheet total is 32.29.
     """
     run, _, _, _, ctx = build_worked_run(
-        required_count=3,
+        page_needed=3,
         printer_startup=10,
         with_laminate=False,
         with_cut=False,
@@ -213,11 +215,11 @@ def test_list_report_divides_by_the_imposition_count():
 
     estimate = _estimate(run, ctx)
     sheet = estimate.sheet_report()
-    per_item = estimate.list_report()
-    report = estimate.block_report()
+    per_item = estimate.page_report()
+    report = per_item * 3
 
     assert run.imposition_count() == 1
-    assert run.block.imposition.count() == 6
+    assert run.imposition.count() == 6
     assert sheet.material == Money(Decimal("9.84"))
     assert sheet.startup == Money(Decimal(10))
     assert sheet.work == Money(Decimal(5))
@@ -242,9 +244,9 @@ def test_cost_report_is_zero_without_operations():
     """
     run, printing, _, _, ctx = build_run_without_block_operations()
 
-    assert run.block.operations == (printing,)
+    assert run.production.operations() == (printing,)
     assert run.production_count() == 12
-    report = _estimate(run, ctx).block_report()
+    report = _estimate(run, ctx).page_report()
 
     assert report.material == Money.zero()
     assert report.startup == Money.zero()
@@ -253,12 +255,12 @@ def test_cost_report_is_zero_without_operations():
     assert report.total() == Money.zero()
 
 
-def test_cost_report_rejects_a_part_without_print():
-    """A part with no print is rejected."""
+def test_cost_report_rejects_a_setup_without_print():
+    """A setup with no print is rejected."""
     run, _, _, _, _ = build_run_without_block_operations()
 
-    with pytest.raises(InvalidInput, match="Part: нет печати"):
-        replace(run.block, operations=())
+    with pytest.raises(InvalidInput, match="ProductionSetup: нет печати"):
+        checked_production(run.specification, ())
 
 
 def test_cost_report_is_zero_for_lamination_with_no_sides():
@@ -327,7 +329,7 @@ def test_cost_report_adds_the_die_cutter_salary_once():
 
     estimate = _estimate(run, ctx)
     sheet = estimate.sheet_report()
-    per_item = estimate.list_report()
+    per_item = estimate.page_report()
 
     assert sheet.material == Money(Decimal(0))
     assert sheet.startup == Money(Decimal(0))

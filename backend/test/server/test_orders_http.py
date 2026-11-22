@@ -19,7 +19,11 @@ from backend.server import dependencies
 from backend.server.app import create_app
 from backend.test.new_core.test_print_run import build_worked_run
 from backend.test.server.conftest import InMemoryUserStore, _DummyDatabase
-from backend.test.storage.helpers import make_order, product_from_run
+from backend.test.storage.helpers import (
+    content_from_run,
+    make_order,
+    product_from_run,
+)
 
 
 __all__ = [
@@ -91,10 +95,11 @@ class _FakeOrderService:
             impositions=(1,),
         )
 
-    def quote(self, product, count: int) -> OrderReport:
+    def quote(self, product, productions, count: int) -> OrderReport:
         """Handles quote.
 
         :param product: the product.
+        :param productions: the productions.
         :param count: the count.
 
         :return: the OrderReport result.
@@ -109,10 +114,17 @@ class _FakeOrderService:
             impositions=(2,),
         )
 
-    def save(self, product, count: int, description: str = "") -> OrderID:
+    def save(
+            self,
+            product,
+            productions,
+            count: int,
+            description: str = "",
+    ) -> OrderID:
         """Persists the save.
 
         :param product: the product.
+        :param productions: the productions.
         :param count: the count.
         :param description: the description.
 
@@ -170,11 +182,14 @@ def _product_payload() -> dict:
     :return: the dict result.
     """
     run, _, _, _, _ = build_worked_run()
-    product = product_from_run(run)
+    prepared = product_from_run(run)
     from backend.server.mapping import product_to_dto
 
     return {
-        "product": product_to_dto(product).model_dump(mode="json"),
+        "product": product_to_dto(
+            prepared.product,
+            prepared.productions,
+        ).model_dump(mode="json"),
         "count": 2,
     }
 
@@ -244,7 +259,7 @@ def test_list_limit_query():
     """Handles test list limit query.
     """
     run, _, _, _, _ = build_worked_run()
-    order = make_order(1, OrderContent(product=product_from_run(run), count=1))
+    order = make_order(1, content_from_run(run, count=1))
     fake = _FakeOrderService(orders=(order,))
     client, headers = _client_with_fake(fake)
     response = client.get("/api/orders?limit=1", headers=headers)

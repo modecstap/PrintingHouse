@@ -26,6 +26,7 @@ from backend.new_core.materials.film import Film, FilmID
 from backend.new_core.materials.film_density import FilmDensity
 from backend.new_core.materials.sheet import Sheet, SheetID
 from backend.new_core.order.order import Order, OrderID
+from backend.new_core.order.production import ProductionSetup, checked_production
 from backend.new_core.personal.cutter_operator import (
     CutterOperator,
     CutterOperatorID,
@@ -51,7 +52,6 @@ from backend.new_core import (
     Cut,
     Format,
     Laminate,
-    Part,
     Paper,
     PaperDensity,
     PaperType,
@@ -346,6 +346,7 @@ def _worked_run_block_operations(
     printing = Print(
         printer_id=catalog.printer.id,
         operator_id=catalog.press_operator.id,
+        sheet=catalog.press_sheet,
     )
     run_operations: list = [printing]
     include_laminate = with_laminate and lamination is not Lamination.DONT
@@ -354,6 +355,7 @@ def _worked_run_block_operations(
         laminate = Laminate(
             laminator_id=catalog.laminator.id,
             operator_id=catalog.laminator_operator.id,
+            film=catalog.resolved_film_id,
         )
         run_operations.append(laminate)
     cut = None
@@ -374,7 +376,7 @@ def build_worked_run(  # pylint: disable=too-many-arguments
     press_height: int = 300,
     press_density: int = 100,
     press_price: int = 1000,
-    required_count: int = 10,
+    page_needed: int = 10,
     chroma: Chroma = _DEFAULT_CHROMA,
     printer_startup: int = 22,
     press_salary: int = 5,
@@ -401,7 +403,7 @@ def build_worked_run(  # pylint: disable=too-many-arguments
     :param press_height: the press height.
     :param press_density: the press density.
     :param press_price: the press price.
-    :param required_count: the required count.
+    :param page_needed: how many finished pages the run must yield.
     :param chroma: the chroma.
     :param printer_startup: the printer startup.
     :param press_salary: the press salary.
@@ -451,29 +453,15 @@ def build_worked_run(  # pylint: disable=too-many-arguments
         with_cut=with_cut,
         lamination=lamination,
     )
-    block = Part(
-        specification=specification,
-        count=3,
-        need_spacing=True,
-        press_sheet=catalog.press_sheet,
-        operations=run_operations,
-    )
-    Order(
-        id=OrderID(1),
-        product=Product(
-            parts_markup=parts_markup,
-            blocks=(block,),
-            operations=(assembly_additional_work(),),
-        ),
-        count=4,
-        description="",
-        created_at=TEST_ORDER_CREATED_AT,
-    )
     run = PrintRun(
         id=PrintRunID(1),
-        block=block,
-        for_order=OrderID(1),
-        required_count=required_count,
+        page_needed=page_needed,
+        specification=specification,
+        production=ProductionSetup(
+            print=printing,
+            laminate=laminate,
+            cut=cut,
+        ),
     )
     sheet = catalog.press_sheet
     ctx = _RunPricingFixtures(
@@ -534,7 +522,7 @@ def assert_tax_scaling_report_prices(report: object) -> None:
 
 def build_run_with_free_chroma_pricing(*,
                                        chroma: Chroma | None = None,
-                                       required_count: int | None = None,
+                                       page_needed: int | None = None,
                                        ) -> tuple[PrintRun,
                                                   Print | None,
                                                   Laminate | None,
@@ -543,7 +531,7 @@ def build_run_with_free_chroma_pricing(*,
     """Worked run with zero paper, startup, and press salary.
 
     :param chroma: the chroma.
-    :param required_count: the required count.
+    :param page_needed: how many finished pages the run must yield.
 
     :return: the tuple[PrintRun, Print | None, Laminate | None, Cut | None, _RunPricingFixtures] result.
     """
@@ -556,8 +544,8 @@ def build_run_with_free_chroma_pricing(*,
     }
     if chroma is not None:
         kwargs["chroma"] = chroma
-    if required_count is not None:
-        kwargs["required_count"] = required_count
+    if page_needed is not None:
+        kwargs["page_needed"] = page_needed
     return build_worked_run(**kwargs)
 
 
@@ -572,7 +560,7 @@ def tax_scaling_order(run: PrintRun) -> Order:
         id=OrderID(1),
         product=Product(
             parts_markup=Percent(0),
-            blocks=(run.block,),
+            pages={run.specification: 3},
             operations=(
                 assembly_additional_work(
                     price=Decimal(100),
@@ -583,6 +571,7 @@ def tax_scaling_order(run: PrintRun) -> Order:
         count=4,
         description="",
         created_at=TEST_ORDER_CREATED_AT,
+        productions={run.specification: run.production},
     )
 
 
@@ -607,12 +596,10 @@ def attach_die_cut_operator(
         name=f"№ {operator_id}",
         salary_by_operation=Money(salary),
     )
-    run.block = replace(
-        run.block,
-        specification=replace(run.block.specification, die_cut=True),
-        operations=run.block.operations + (
-            DieCut(operator_id=die_operator.id),
-        ),
+    run.specification = replace(run.specification, die_cut=True)
+    run.production = replace(
+        run.production,
+        die_cut=DieCut(operator_id=die_operator.id),
     )
     ctx.die_cut_operators[die_operator.id] = die_operator
     return die_operator
@@ -624,8 +611,10 @@ def _append_block_operation(run: PrintRun, operation: object) -> None:
     :param run: the run.
     :param operation: the operation.
     """
-    run.block = replace(
-        run.block, operations=run.block.operations + (operation,))
+    checked_production(
+        run.specification,
+        run.production.operations() + (operation,),
+    )
 
 
 def _estimate(
@@ -644,6 +633,6 @@ def _estimate(
     """
     strategies = [
         pricing_strategy_factory(ctx).create(operation, run)
-        for operation in run.block.operations
+        for operation in run.production.operations()
     ]
     return RunEstimate.create(strategies, run=run, parts_markup=parts_markup)

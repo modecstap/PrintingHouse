@@ -88,8 +88,8 @@ def quote_order(
 
     :return: the OrderReportDto result.
     """
-    product = product_from_dto(body.product)
-    return report_to_dto(service.quote(product, body.count))
+    product, productions = product_from_dto(body.product)
+    return report_to_dto(service.quote(product, productions, body.count))
 
 
 @router.post("", response_model=SaveOrderResponseDto)
@@ -105,8 +105,8 @@ def save_order(
 
     :return: the SaveOrderResponseDto result.
     """
-    product = product_from_dto(body.product)
-    order_id = service.save(product, body.count, body.description)
+    product, productions = product_from_dto(body.product)
+    order_id = service.save(product, productions, body.count, body.description)
     return SaveOrderResponseDto(id=order_id.value)
 
 
@@ -125,13 +125,14 @@ def replace_order(
 
     :return: the SaveOrderResponseDto result.
     """
-    product = product_from_dto(body.product)
+    product, productions = product_from_dto(body.product)
     stored_id = service.replace(
         OrderID(order_id),
         OrderContent(
             product=product,
             count=body.count,
             description=body.description,
+            productions=productions,
         ),
     )
     return SaveOrderResponseDto(id=stored_id.value)

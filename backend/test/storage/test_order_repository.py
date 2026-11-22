@@ -4,13 +4,13 @@ import pytest
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
-from backend.new_core.order.order import OrderContent, OrderID
+from backend.new_core.order.order import OrderID
 from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
 from backend.new_core.values.percent import Percent
 from backend.storage.order.repository import SqlOrderRepository
 from backend.test.new_core.test_print_run import build_worked_run
 from backend.test.storage.catalog_insert import insert_catalogs_from_ctx
-from backend.test.storage.helpers import make_order, product_from_run
+from backend.test.storage.helpers import content_from_run, make_order, product_from_run
 
 
 __all__ = [
@@ -36,20 +36,24 @@ def test_save_take_round_trips_parts_markup_on_order(db_session: Session):
     run, _, _, _, ctx = build_worked_run()
     insert_catalogs_from_ctx(db_session, ctx)
     repo = SqlOrderRepository(db_session)
-    product = product_from_run(run, parts_markup=Percent(17))
+    prepared = product_from_run(run, parts_markup=Percent(17))
     order = make_order(
         20,
-        OrderContent(
-            product=product,
+        content_from_run(
+            run,
             count=3,
-            description="наценка"))
+            description="наценка",
+            parts_markup=Percent(17),
+        ),
+    )
 
     with db_session.begin():
         repo.save(order)
 
     loaded = repo.take(OrderID(20))
     assert loaded.product.parts_markup == Percent(17)
-    assert loaded.product.blocks[0] == product.blocks[0]
+    assert loaded.product.pages == prepared.product.pages
+    assert loaded.productions == prepared.productions
 
 
 def test_save_then_take_round_trips_full_graph(db_session: Session):
@@ -62,10 +66,7 @@ def test_save_then_take_round_trips_full_graph(db_session: Session):
     repo = SqlOrderRepository(db_session)
     order = make_order(
         5,
-        OrderContent(
-            product=product_from_run(run),
-            count=4,
-            description="полный граф"))
+        content_from_run(run, count=4, description="полный граф"))
 
     with db_session.begin():
         repo.save(order)
@@ -82,7 +83,7 @@ def test_save_print_only_graph_round_trips(db_session: Session):
     run, _, _, _, ctx = build_worked_run(with_laminate=False, with_cut=False)
     insert_catalogs_from_ctx(db_session, ctx)
     repo = SqlOrderRepository(db_session)
-    order = make_order(2, OrderContent(product=product_from_run(run), count=1))
+    order = make_order(2, content_from_run(run, count=1))
 
     with db_session.begin():
         repo.save(order)
@@ -98,7 +99,7 @@ def test_second_save_same_id_raises_order_id_occupied(db_session: Session):
     run, _, _, _, ctx = build_worked_run()
     insert_catalogs_from_ctx(db_session, ctx)
     repo = SqlOrderRepository(db_session)
-    order = make_order(7, OrderContent(product=product_from_run(run), count=1))
+    order = make_order(7, content_from_run(run, count=1))
 
     with db_session.begin():
         repo.save(order)
@@ -132,9 +133,7 @@ def test_generate_id_starts_at_zero_and_advances(db_session: Session):
         repo.save(
             make_order(
                 0,
-                OrderContent(
-                    product=product_from_run(run),
-                    count=1)))
+                content_from_run(run, count=1)))
 
     assert repo.generate_id() == OrderID(1)
 
@@ -146,7 +145,7 @@ def test_save_with_unknown_printer_raises_integrity_error(db_session: Session):
     """
     run, _, _, _, _ctx = build_worked_run()
     repo = SqlOrderRepository(db_session)
-    order = make_order(3, OrderContent(product=product_from_run(run), count=1))
+    order = make_order(3, content_from_run(run, count=1))
 
     with pytest.raises(IntegrityError):
         with db_session.begin():
@@ -161,18 +160,14 @@ def test_replace_updates_count_and_product(db_session: Session):
     run, _, _, _, ctx = build_worked_run()
     insert_catalogs_from_ctx(db_session, ctx)
     repo = SqlOrderRepository(db_session)
-    order = make_order(6, OrderContent(product=product_from_run(run), count=2))
+    order = make_order(6, content_from_run(run, count=2))
 
     with db_session.begin():
         repo.save(order)
 
     updated = make_order(
         6,
-        OrderContent(
-            product=product_from_run(run),
-            count=9,
-            description=order.description,
-        ),
+        content_from_run(run, count=9, description=order.description),
         created_at=order.created_at,
     )
     with db_session.begin():
@@ -193,10 +188,7 @@ def test_replace_updates_description_and_count_keeps_created_at(db_session: Sess
     repo = SqlOrderRepository(db_session)
     order = make_order(
         12,
-        OrderContent(
-            product=product_from_run(run),
-            count=2,
-            description="до"))
+        content_from_run(run, count=2, description="до"))
 
     with db_session.begin():
         repo.save(order)
@@ -204,11 +196,7 @@ def test_replace_updates_description_and_count_keeps_created_at(db_session: Sess
 
     updated = make_order(
         12,
-        OrderContent(
-            product=product_from_run(run),
-            count=5,
-            description="после",
-        ),
+        content_from_run(run, count=5, description="после"),
         created_at=original_created_at,
     )
     with db_session.begin():
@@ -227,7 +215,7 @@ def test_replace_missing_raises_order_not_found(db_session: Session):
     """
     repo = SqlOrderRepository(db_session)
     run, _, _, _, _ctx = build_worked_run()
-    order = make_order(11, OrderContent(product=product_from_run(run), count=1))
+    order = make_order(11, content_from_run(run, count=1))
     with pytest.raises(OrderNotFound, match="replace: заказа нет, id=11"):
         with db_session.begin():
             repo.replace(order)
@@ -245,15 +233,11 @@ def test_take_latest_orders_by_descending_id(db_session: Session):
         repo.save(
             make_order(
                 1,
-                OrderContent(
-                    product=product_from_run(run),
-                    count=1)))
+                content_from_run(run, count=1)))
         repo.save(
             make_order(
                 10,
-                OrderContent(
-                    product=product_from_run(run),
-                    count=2)))
+                content_from_run(run, count=2)))
 
     latest = repo.take_latest(2)
     assert [order.id.value for order in latest] == [10, 1]

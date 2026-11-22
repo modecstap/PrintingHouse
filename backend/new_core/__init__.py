@@ -27,7 +27,6 @@ from backend.new_core.personal.press_operator import PressOperator
 from backend.new_core.equipment.printer import Printer
 from backend.new_core.operations.print.print import Print
 
-from backend.new_core.part import Part
 from backend.new_core.page_specification import PageSpecification
 from backend.new_core.order.additional_work import AdditionalWork
 from backend.new_core.order.product import Product
@@ -45,7 +44,6 @@ from backend.new_core.values.percent import Percent
 __all__ = [
     "InvalidInput",
     "AdditionalWork",
-    "Part",
     "PageSpecification",
     "Product",
     "Order",

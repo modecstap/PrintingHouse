@@ -17,11 +17,11 @@ from backend.new_core.personal.die_cutter_operator import DieCutterOperatorID
 from backend.new_core.personal.laminator_operator import LaminatorOperatorID
 from backend.new_core.personal.press_operator import PressOperatorID
 from backend.new_core.order.order import OrderID
+from backend.new_core.order.production import ProductionSetup
 from backend.new_core.print_run.print_run import PrintRunID
 from backend.test.storage.helpers import TEST_ORDER_CREATED_AT
 from backend.new_core.values.money import Money
 from backend.new_core import (
-    Part,
     PageSpecification,
     Cutter,
     Format,
@@ -70,41 +70,41 @@ def _fitting_imposition() -> Imposition:
     )
 
 
-def _block(count: int) -> Part:
-    """Handles block.
+def _fitting_spec() -> PageSpecification:
+    """Handles fitting spec.
 
-    :param count: the count.
-
-    :return: the Part result.
+    :return: the PageSpecification result.
     """
     imposition = _fitting_imposition()
-    return Part(
-        specification=PageSpecification(
-            target=imposition.target,
-            paper_type=imposition.press_sheet.paper.type,
-            paper_density=imposition.press_sheet.paper.density,
-            chroma=Chroma(
-                id=ChromaID(1),
-                name="0+0",
-                cyan=Percent(0),
-                magenta=Percent(0),
-                yellow=Percent(0),
-                black=Percent(0),
-            ),
-            lamination=Lamination.DONT,
-            film_id=None,
-            die_cut=False,
-            edges=imposition.edges,
+    return PageSpecification(
+        target=imposition.target,
+        paper_type=imposition.press_sheet.paper.type,
+        paper_density=imposition.press_sheet.paper.density,
+        chroma=Chroma(
+            id=ChromaID(1),
+            name="0+0",
+            cyan=Percent(0),
+            magenta=Percent(0),
+            yellow=Percent(0),
+            black=Percent(0),
         ),
-        count=count,
-        need_spacing=False,
-        press_sheet=imposition.press_sheet,
-        operations=(
-            Print(
-                printer_id=PrinterID(1),
-                operator_id=PressOperatorID(1),
-            ),
-        ),
+        lamination=Lamination.DONT,
+        film_id=None,
+        die_cut=False,
+        edges=imposition.edges,
+    )
+
+
+def _fitting_print() -> Print:
+    """Handles fitting print.
+
+    :return: the Print result.
+    """
+    imposition = _fitting_imposition()
+    return Print(
+        printer_id=PrinterID(1),
+        operator_id=PressOperatorID(1),
+        sheet=imposition.press_sheet,
     )
 
 
@@ -141,8 +141,8 @@ def test_imposition_rejects_count_when_nothing_fits():
 def test_product_rejects_empty_blocks():
     """A product with no blocks is rejected at construction."""
     _rejects(
-        "Product: нет блоков продукта",
-        lambda: Product(parts_markup=Percent(0), blocks=(), operations=()),
+        "Product: нет страниц",
+        lambda: Product(parts_markup=Percent(0), pages={}, operations=()),
     )
 
 
@@ -226,7 +226,7 @@ def test_cutter_rejects_a_stack_height_of_zero():
                 id=OrderID(1),
                 product=Product(
                     parts_markup=Percent(0),
-                    blocks=(_block(0),),
+                    pages={_fitting_spec(): 0},
                     operations=(),
                 ),
                 count=-1,
@@ -236,17 +236,23 @@ def test_cutter_rejects_a_stack_height_of_zero():
             id="order count",
         ),
         pytest.param(
-            "Part: количество меньше 0, количество=-1",
-            lambda: _block(-1),
-            id="block count",
+            "Product: количество меньше 0, количество=-1",
+            lambda: Product(
+                parts_markup=Percent(0),
+                pages={_fitting_spec(): -1},
+                operations=(),
+            ),
+            id="page count",
         ),
         pytest.param(
             "print_run: необходимое количество меньше 0, количество=-1",
             lambda: PrintRun(
                 id=PrintRunID(1),
-                for_order=OrderID(1),
-                block=_block(0),
-                required_count=-1,
+                page_needed=-1,
+                specification=_fitting_spec(),
+                production=ProductionSetup(
+                    print=_fitting_print(),
+                ),
             ),
             id="required count",
         ),

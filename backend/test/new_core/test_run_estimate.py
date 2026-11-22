@@ -21,20 +21,20 @@ def test_create_rejects_strategies_for_different_runs():
     run_a, printing, _, _, ctx = build_worked_run()
     run_b = PrintRun(
         id=PrintRunID(99),
-        for_order=OrderID(2),
-        block=run_a.block,
-        required_count=run_a.required_count,
+        page_needed=run_a.page_needed,
+        specification=run_a.specification,
+        production=run_a.production,
     )
     strategy_a = PrintPricing(
         printer=ctx.printers[printing.printer_id],
         operator=ctx.press_operators[printing.operator_id],
-        chroma=run_a.block.specification.chroma,
+        chroma=run_a.specification.chroma,
         print_run=run_a,
     )
     strategy_b = PrintPricing(
         printer=ctx.printers[printing.printer_id],
         operator=ctx.press_operators[printing.operator_id],
-        chroma=run_b.block.specification.chroma,
+        chroma=run_b.specification.chroma,
         print_run=run_b,
     )
 

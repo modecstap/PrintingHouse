@@ -1,15 +1,14 @@
-"""Builds print runs with ids from the store."""
+"""Builds print run ids from the store."""
 
 from backend.new_core.order.order import OrderID
-from backend.new_core.part import Part
-from backend.new_core.print_run.print_run import PrintRun
+from backend.new_core.print_run.print_run import PrintRunID
 from backend.new_core.print_run.repository import PrintRunRepository
 
 
 __all__ = ["PrintRunFactory"]
 
 class PrintRunFactory:
-    """Allocates print run ids and builds runs."""
+    """Allocates print run ids."""
 
     def __init__(self, print_runs: PrintRunRepository) -> None:
         """Initializes this instance.
@@ -18,23 +17,11 @@ class PrintRunFactory:
         """
         self._print_runs = print_runs
 
-    def create(
-        self,
-        for_order: OrderID,
-        block: Part,
-        required_count: int,
-    ) -> PrintRun:
-        """Builds a print run with a generated id.
+    def next_id(self, for_order: OrderID) -> PrintRunID:
+        """Returns the next print run id for this order.
 
-        :param for_order: the for order.
-        :param block: the block.
-        :param required_count: the required count.
+        :param for_order: the order the id is scoped to.
 
-        :return: the PrintRun result.
+        :return: the PrintRunID result.
         """
-        return PrintRun(
-            id=self._print_runs.generate_id(for_order),
-            for_order=for_order,
-            block=block,
-            required_count=required_count,
-        )
+        return self._print_runs.generate_id(for_order)

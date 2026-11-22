@@ -6,12 +6,8 @@ from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from backend.new_core.order.order import OrderID
-from backend.new_core.print_run.print_run import (
-    PrintRun,
-    PrintRunID,
-    require_runs_belong_to_order,
-)
-from backend.storage.part.mapping import part_row_to_part, persist_part
+from backend.new_core.print_run.print_run import PrintRun, PrintRunID
+from backend.storage.part.mapping import load_page, persist_page
 from backend.storage.part.tables import PartRow
 from backend.storage.print_run.tables import PrintRunRow
 
@@ -43,13 +39,15 @@ class SqlPrintRunRepository:
         rows = self._session.execute(stmt).scalars().all()
         runs: list[PrintRun] = []
         for row in rows:
-            block = part_row_to_part(self._session, row.part_id)
+            specification, _, production = load_page(
+                self._session, row.part_id,
+            )
             runs.append(
                 PrintRun(
                     id=PrintRunID(row.id),
-                    for_order=order_id,
-                    block=block,
-                    required_count=row.required_count,
+                    page_needed=row.required_count,
+                    specification=specification,
+                    production=production,
                 ),
             )
         return tuple(runs)
@@ -88,10 +86,7 @@ class SqlPrintRunRepository:
         :param order_id:
         :param runs:
 
-        :raises ValueError: if a run's for_order is not order_id.
         """
-        require_runs_belong_to_order(order_id, runs)
-
         part_ids = self._session.execute(
             select(PrintRunRow.part_id).where(
                 PrintRunRow.order_id == order_id.value,
@@ -105,13 +100,20 @@ class SqlPrintRunRepository:
             self._session.execute(delete(PartRow).where(PartRow.id == part_id))
 
         for position, run in enumerate(runs):
-            part_id = persist_part(self._session, run.block)
+            # The product page count lives on the order. This row only
+            # keeps the specification and the production for the run.
+            part_id = persist_page(
+                self._session,
+                run.specification,
+                0,
+                run.production,
+            )
             self._session.add(
                 PrintRunRow(
                     order_id=order_id.value,
                     id=run.id.value,
                     position=position,
                     part_id=part_id,
-                    required_count=run.required_count,
+                    required_count=run.page_needed,
                 ),
             )

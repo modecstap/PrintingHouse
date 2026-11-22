@@ -101,7 +101,7 @@ class PricingStrategyFactory:  # pylint: disable=too-many-instance-attributes
 
         :return: the PrintPricing result.
         """
-        specification = print_run.block.specification
+        specification = print_run.specification
         return PrintPricing(
             printer=self._printers.take(operation.printer_id),
             operator=self._press_operators.take(operation.operator_id),
@@ -121,7 +121,7 @@ class PricingStrategyFactory:  # pylint: disable=too-many-instance-attributes
 
         :return: the LaminatePricing result.
         """
-        specification = print_run.block.specification
+        specification = print_run.specification
         film_id = specification.film_id
         assert film_id is not None
         return LaminatePricing(
