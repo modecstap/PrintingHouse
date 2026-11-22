@@ -190,8 +190,8 @@ describe("applyCatalogDefaultsToForm", () => {
     expect(next.blocks[0].operations[0].printerId).toBe("7");
     expect(next.blocks[0].operations[0].operatorId).toBe("3");
     const cut = next.blocks[0].operations.find((op) => op.kind === "cut");
-    expect(cut.cutterId).toBe("");
-    expect(cut.operatorId).toBe("");
+    expect(cut.cutterId).toBe("8");
+    expect(cut.operatorId).toBe("9");
   });
 });
 

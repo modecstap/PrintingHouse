@@ -435,7 +435,12 @@ export function applyOperationCatalogDefaults(operation, catalogs, block) {
     };
   }
   if (operation.kind === "cut") {
-    return operation;
+    return {
+      ...operation,
+      cutterId: operation.cutterId || catalogFirstId(catalogs.cutters),
+      operatorId:
+        operation.operatorId || catalogFirstId(catalogs.cutterOperators),
+    };
   }
   if (operation.kind === "die_cut") {
     if (!block?.dieCut) {
