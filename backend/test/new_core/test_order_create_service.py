@@ -36,6 +36,8 @@ from backend.test.new_core.test_print_run import (
 from backend.test.storage.helpers import (
     TEST_ORDER_CREATED_AT,
     WORKED_PAGE_COUNT,
+    content_from_run,
+    make_order,
     product_from_run,
 )
 
@@ -373,14 +375,7 @@ def test_save_retries_on_occupied_order_id():
     """
     run, _, _, _, ctx = build_worked_run()
     prepared = product_from_run(run)
-    existing = Order(
-        id=OrderID(1),
-        product=prepared.product,
-        count=1,
-        description="",
-        created_at=TEST_ORDER_CREATED_AT,
-        productions=prepared.productions,
-    )
+    existing = make_order(1, content_from_run(run, count=1))
     orders = _SeededOrderRepository(
         orders={OrderID(1): existing},
         preset=[1, 2],
@@ -414,14 +409,7 @@ def test_save_raises_after_three_occupied_ids():
     the seed."""
     run, _, _, _, ctx = build_worked_run()
     prepared = product_from_run(run)
-    seed = Order(
-        id=OrderID(1),
-        product=prepared.product,
-        count=1,
-        description="",
-        created_at=TEST_ORDER_CREATED_AT,
-        productions=prepared.productions,
-    )
+    seed = make_order(1, content_from_run(run, count=1))
     orders = _AlwaysOccupiedOrderRepository(
         orders={OrderID(1): seed},
         fixed_id=1,

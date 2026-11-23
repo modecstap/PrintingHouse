@@ -199,7 +199,6 @@ class OrderService:
                 count=content.count,
                 description=content.description,
                 created_at=existing.created_at,
-                productions=content.productions,
             )
             runs = self._made_run_for_order(order, content.productions)
             self._uow.orders.replace(order)

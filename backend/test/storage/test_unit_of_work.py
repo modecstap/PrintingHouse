@@ -4,7 +4,6 @@ import pytest
 from sqlalchemy.orm import Session
 
 from backend.new_core.order.order import OrderID
-from backend.new_core.print_run.print_run import PrintRun
 from backend.new_core.order.repository import OrderNotFound
 from backend.storage.order.unit_of_work import SqlOrderUnitOfWork
 from backend.test.new_core.test_print_run import build_worked_run
@@ -18,18 +17,6 @@ __all__ = [
     "test_rollback_does_not_rewind_order_id_sequence",
 ]
 
-def _run_for_order(run: PrintRun, order_id: OrderID) -> PrintRun:
-    """Returns the run. The order id is stored by the repository, not on the run.
-
-    :param run: the run.
-    :param order_id: id of the order.
-
-    :return: the PrintRun result.
-    """
-    del order_id
-    return run
-
-
 def test_transaction_rolls_back_orders_and_print_runs(db_session: Session):
     """Any exception empties both stores.
 
@@ -41,7 +28,6 @@ def test_transaction_rolls_back_orders_and_print_runs(db_session: Session):
     insert_catalogs_from_ctx(db_session, ctx)
     uow = SqlOrderUnitOfWork(db_session)
     order = make_order(4, content_from_run(run, count=2))
-    stored_run = _run_for_order(run, order.id)
 
     def work() -> None:
         """Handles work.
@@ -49,7 +35,7 @@ def test_transaction_rolls_back_orders_and_print_runs(db_session: Session):
         :raises RuntimeError: when the operation fails.
         """
         uow.orders.save(order)
-        uow.print_runs.save_all_for_order(order.id, (stored_run,))
+        uow.print_runs.save_all_for_order(order.id, tuple(order.print_runs))
         raise RuntimeError("boom")
 
     with pytest.raises(RuntimeError):
@@ -69,13 +55,12 @@ def test_transaction_commits_orders_and_print_runs(db_session: Session):
     insert_catalogs_from_ctx(db_session, ctx)
     uow = SqlOrderUnitOfWork(db_session)
     order = make_order(8, content_from_run(run, count=2))
-    stored_run = _run_for_order(run, order.id)
 
     def work() -> None:
         """Handles work.
         """
         uow.orders.save(order)
-        uow.print_runs.save_all_for_order(order.id, (stored_run,))
+        uow.print_runs.save_all_for_order(order.id, tuple(order.print_runs))
 
     uow.transaction(work)
 

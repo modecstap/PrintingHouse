@@ -556,7 +556,7 @@ def tax_scaling_order(run: PrintRun) -> Order:
 
     :return: the Order result.
     """
-    return Order(
+    order = Order(
         id=OrderID(1),
         product=Product(
             parts_markup=Percent(0),
@@ -571,8 +571,9 @@ def tax_scaling_order(run: PrintRun) -> Order:
         count=4,
         description="",
         created_at=TEST_ORDER_CREATED_AT,
-        productions={run.specification: run.production},
     )
+    order.print_runs = [run]
+    return order
 
 
 def attach_die_cut_operator(

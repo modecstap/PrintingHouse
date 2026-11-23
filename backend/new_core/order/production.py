@@ -17,7 +17,6 @@ from backend.new_core.print_run.imposition import Imposition
 
 __all__ = [
     "ProductionSetup",
-    "check_production",
 ]
 
 
@@ -49,50 +48,60 @@ class ProductionSetup:  # pylint: disable=too-few-public-methods
         return tuple(used)
 
 
-def check_production(
-        specification: PageSpecification,
-        setup: ProductionSetup,
-) -> None:
-    """Rejects a setup that cannot produce this specification.
+    def satisfy(
+            self,
+            specification: PageSpecification,
+    ) -> None:
+        """Rejects a setup that cannot produce this specification.
 
-    :param specification: the specification.
-    :param setup: the setup.
+        :param specification: the specification.
 
-    :raises InvalidInput: if the imposition does not fit, the press sheet
-        paper does not match, or finishing does not match the specification.
-    """
-    Imposition(
-        target=specification.target,
-        press_sheet=setup.print.sheet,
-        edges=specification.edges,
-    )
-    reasons: list[str] = []
-    sheet_type = setup.print.sheet.paper.type
-    spec_type = specification.paper_type
-    if sheet_type != spec_type:
-        reasons.append(
-            "тип бумаги листа не совпадает со спецификацией, "
-            f"спецификация={spec_type.value}, лист={sheet_type.value}",
+        :raises InvalidInput: if the imposition does not fit, the press sheet
+            paper does not match, or finishing does not match the specification.
+        """
+        Imposition(
+            target=specification.target,
+            press_sheet=self.print.sheet,
+            edges=specification.edges,
         )
-    sheet_density = setup.print.sheet.paper.density
-    spec_density = specification.paper_density
-    if sheet_density != spec_density:
-        reasons.append(
-            "плотность бумаги листа не совпадает со спецификацией, "
-            f"спецификация={spec_density.value} г/м², "
-            f"лист={sheet_density.value} г/м²",
+
+        reasons: list[str] = []
+        self.check_paper_type(reasons, specification)
+        self.check_paper_density(reasons, specification)
+        self.check_operations_accordance(reasons, specification)
+
+        if reasons:
+            raise InvalidInput(subject="ProductionSetup", reason=reasons)
+
+    def check_operations_accordance(self, reasons, specification):
+        needs_laminate = specification.lamination in (
+            Lamination.ONE_ZERO,
+            Lamination.ONE_ONE,
         )
-    needs_laminate = specification.lamination in (
-        Lamination.ONE_ZERO,
-        Lamination.ONE_ONE,
-    )
-    if specification.lamination is Lamination.DONT and setup.laminate is not None:
-        reasons.append("при ламинации «Нет» операции ламинации нет")
-    if needs_laminate and setup.laminate is None:
-        reasons.append("нет ламинации")
-    if not specification.die_cut and setup.die_cut is not None:
-        reasons.append("при высечке «Нет» операции высечки нет")
-    if specification.die_cut and setup.die_cut is None:
-        reasons.append("при высечке «Да» нет оператора")
-    if reasons:
-        raise InvalidInput(subject="ProductionSetup", reason=reasons)
+        if specification.lamination is Lamination.DONT and self.laminate is not None:
+            reasons.append("при ламинации «Нет» операции ламинации нет")
+        if needs_laminate and self.laminate is None:
+            reasons.append("нет ламинации")
+        if not specification.die_cut and self.die_cut is not None:
+            reasons.append("при высечке «Нет» операции высечки нет")
+        if specification.die_cut and self.die_cut is None:
+            reasons.append("при высечке «Да» нет оператора")
+
+    def check_paper_density(self, reasons, specification):
+        sheet_density = self.print.sheet.paper.density
+        spec_density = specification.paper_density
+        if sheet_density != spec_density:
+            reasons.append(
+                "плотность бумаги листа не совпадает со спецификацией, "
+                f"спецификация={spec_density.value} г/м², "
+                f"лист={sheet_density.value} г/м²",
+            )
+
+    def check_paper_type(self, reasons, specification):
+        sheet_type = self.print.sheet.paper.type
+        spec_type = specification.paper_type
+        if sheet_type != spec_type:
+            reasons.append(
+                "тип бумаги листа не совпадает со спецификацией, "
+                f"спецификация={spec_type.value}, лист={sheet_type.value}",
+            )

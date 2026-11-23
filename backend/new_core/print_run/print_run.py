@@ -83,6 +83,16 @@ class PrintRun:
                 f"необходимое количество={self.page_needed}",
             )
 
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, PrintRun):
+            return NotImplemented
+        return (
+            self.id == other.id
+            and self.page_needed == other.page_needed
+            and self.specification == other.specification
+            and self.production == other.production
+        )
+
     def production_count(self) -> int:
         """Returns how many target sheets the run produces.
 

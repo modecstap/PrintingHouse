@@ -16,9 +16,9 @@ from backend.new_core.operations.laminate.laminate import Laminate
 from backend.new_core.operations.laminate.lamination import Lamination
 from backend.new_core.operations.print.print import Print
 from backend.new_core.order.additional_work import AdditionalWork
-from backend.new_core.order.order import Order, OrderID
+from backend.new_core.order.order import Order, OrderID, page_productions
 from backend.new_core.order.product import Product
-from backend.new_core.order.production import ProductionSetup, check_production
+from backend.new_core.order.production import ProductionSetup
 from backend.new_core.page_specification import PageSpecification
 from backend.new_core.reference.reference import Reference
 from backend.new_core.values.money import Money
@@ -153,7 +153,7 @@ def _page_from_dto(
         die_cut=die_cut,
         cut=cut,
     )
-    check_production(specification, setup)
+    setup.satisfy(specification)
     return specification, dto.count, setup
 
 
@@ -329,7 +329,7 @@ def order_to_dto(order: Order) -> OrderDto:
         count=order.count,
         description=order.description,
         created_at=order.created_at,
-        product=product_to_dto(order.product, order.productions),
+        product=product_to_dto(order.product, page_productions(order)),
     )
 
 

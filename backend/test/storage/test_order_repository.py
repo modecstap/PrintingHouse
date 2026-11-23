@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
-from backend.new_core.order.order import OrderID
+from backend.new_core.order.order import OrderID, page_productions
 from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
 from backend.new_core.values.percent import Percent
 from backend.storage.order.repository import SqlOrderRepository
@@ -53,7 +53,7 @@ def test_save_take_round_trips_parts_markup_on_order(db_session: Session):
     loaded = repo.take(OrderID(20))
     assert loaded.product.parts_markup == Percent(17)
     assert loaded.product.pages == prepared.product.pages
-    assert loaded.productions == prepared.productions
+    assert page_productions(loaded) == prepared.productions
 
 
 def test_save_then_take_round_trips_full_graph(db_session: Session):

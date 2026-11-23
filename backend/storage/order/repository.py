@@ -6,14 +6,17 @@ from sqlalchemy import delete, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from backend.new_core.errors import InvalidInput
 from backend.new_core.order.additional_work import AdditionalWork
 from backend.new_core.order.order import Order, OrderID
 from backend.new_core.order.product import Product
 from backend.new_core.order.production import ProductionSetup
 from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
 from backend.new_core.page_specification import PageSpecification
+from backend.new_core.print_run.print_run import PrintRun, PrintRunID
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
+from backend.storage.print_run.repository import SqlPrintRunRepository
 from backend.storage.order.tables import (
     OrderAdditionalWorkRow,
     OrderBlockRow,
@@ -153,7 +156,7 @@ class SqlOrderRepository:
                 self._session,
                 spec,
                 page_count,
-                order.productions[spec],
+                self._production_for_page(order, spec),
             )
             self._session.add(
                 OrderBlockRow(
@@ -221,15 +224,64 @@ class SqlOrderRepository:
             for work_row in work_rows
         )
 
-        return Order(
+        order = Order(
             id=order_id,
             product=Product(
                 parts_markup=Percent(row.parts_markup),
                 pages=pages,
                 operations=operations,
             ),
-            productions=productions,
             count=row.count,
             description=row.description,
             created_at=row.created_at,
         )
+        return self._attach_print_runs(order, productions)
+
+    def _production_for_page(
+            self,
+            order: Order,
+            specification: PageSpecification,
+    ) -> ProductionSetup:
+        """Returns the production setup for one product page.
+
+        :param order: the order.
+        :param specification: the page specification.
+
+        :raises InvalidInput: if no run matches the specification.
+        """
+        for run in order.print_runs:
+            if run.specification == specification:
+                return run.production
+        raise InvalidInput(
+            subject="order",
+            reason="нет настройки производства для страницы",
+        )
+
+    def _attach_print_runs(
+            self,
+            order: Order,
+            block_productions: dict[PageSpecification, ProductionSetup],
+    ) -> Order:
+        """Fills ``order.print_runs`` from storage or from product blocks.
+
+        :param order: the order.
+        :param block_productions: setups loaded from order blocks.
+
+        :return: the same order with ``print_runs`` set.
+        """
+        stored = SqlPrintRunRepository(self._session).take_all_for_order(order.id)
+        if stored:
+            order.print_runs = list(stored)
+            return order
+        order.print_runs = [
+            PrintRun(
+                id=PrintRunID(position),
+                page_needed=order.count * page_count,
+                specification=specification,
+                production=block_productions[specification],
+            )
+            for position, (specification, page_count) in enumerate(
+                order.product.pages.items(),
+            )
+        ]
+        return order

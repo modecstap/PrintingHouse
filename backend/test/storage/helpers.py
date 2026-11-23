@@ -11,7 +11,7 @@ from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
 from backend.new_core.order.order import OrderContent, OrderID
 from backend.new_core.order.production import ProductionSetup
 from backend.new_core.page_specification import PageSpecification
-from backend.new_core.print_run.print_run import PrintRun
+from backend.new_core.print_run.print_run import PrintRun, PrintRunID
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
 
@@ -55,14 +55,23 @@ def make_order(
 
     :return: the Order result.
     """
-    return Order(
+    order = Order(
         id=OrderID(order_id),
         product=content.product,
         count=content.count,
         description=content.description,
         created_at=created_at,
-        productions=content.productions,
     )
+    next_run_id = 0
+
+    def new_run_id() -> PrintRunID:
+        nonlocal next_run_id
+        run_id = PrintRunID(next_run_id)
+        next_run_id += 1
+        return run_id
+
+    order.produce(content.productions, new_run_id)
+    return order
 
 
 def assembly_additional_work(

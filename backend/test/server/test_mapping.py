@@ -7,7 +7,8 @@ from pydantic import ValidationError
 
 from backend.new_core import InvalidInput
 from backend.new_core.operations.die_cut.die_cut import DieCut
-from backend.new_core.order.order import Order, OrderID
+from backend.new_core.order.order import Order, OrderID, page_productions
+from backend.new_core.print_run.print_run import PrintRunID
 from backend.new_core.order.product import Product
 from backend.new_core.values.percent import Percent
 from backend.new_core.personal.die_cutter_operator import DieCutterOperatorID
@@ -176,7 +177,7 @@ def test_page_print_kind_rejected():
 
 
 def test_product_from_dto_rejects_laminate_mismatch():
-    """ONE_ZERO spec without a laminate object still hits ``check_production``."""
+    """ONE_ZERO spec without a laminate object still hits ``satisfy``."""
     sample = _sample_block()
     block = dict(sample)
     block["laminate"] = None
@@ -209,8 +210,16 @@ def test_order_id_dumps_as_int():
         count=3,
         description="визитки",
         created_at=TEST_ORDER_CREATED_AT,
-        productions=prepared.productions,
     )
+    next_run_id = 0
+
+    def new_run_id() -> PrintRunID:
+        nonlocal next_run_id
+        run_id = PrintRunID(next_run_id)
+        next_run_id += 1
+        return run_id
+
+    order.produce(prepared.productions, new_run_id)
     dto = order_to_dto(order)
     assert dto.id == 7
     assert dto.description == "визитки"

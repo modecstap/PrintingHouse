@@ -17,7 +17,7 @@ from backend.new_core.operations.laminate.lamination import Lamination
 from backend.new_core.operations.print.print import Print
 from backend.new_core.operations.run_operation import RunOperation
 from backend.new_core.errors import InvalidInput
-from backend.new_core.order.production import ProductionSetup, check_production
+from backend.new_core.order.production import ProductionSetup
 from backend.new_core.page_specification import PageSpecification
 from backend.new_core.equipment.cutter import CutterID
 from backend.new_core.equipment.laminator import LaminatorID
@@ -81,7 +81,7 @@ def load_page(
     )
     operations = _load_operations(session, page_id, sheet, film_id)
     setup = _setup_from_operations(operations)
-    check_production(specification, setup)
+    setup.satisfy(specification)
     return specification, row.count, setup
 
 

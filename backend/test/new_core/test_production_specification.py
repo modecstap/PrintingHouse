@@ -17,22 +17,19 @@ from backend.new_core import (
     PageSpecification,
     Print,
 )
-from backend.new_core.order.production import ProductionSetup, check_production
-from backend.new_core.chroma import Chroma, ChromaID
+from backend.new_core.order.production import ProductionSetup
+from backend.new_core.chroma import Chroma
 from backend.new_core.edges import Edges, EdgesID
-from backend.new_core.equipment.cutter import CutterID
 from backend.new_core.equipment.laminator import LaminatorID
 from backend.new_core.equipment.printer import PrinterID
 from backend.new_core.materials.film import FilmID
 from backend.new_core.materials.sheet import Sheet, SheetID
 from backend.new_core.operations.die_cut.die_cut import DieCut
 from backend.new_core.operations.laminate.lamination import Lamination
-from backend.new_core.personal.cutter_operator import CutterOperatorID
 from backend.new_core.personal.die_cutter_operator import DieCutterOperatorID
 from backend.new_core.personal.laminator_operator import LaminatorOperatorID
 from backend.new_core.personal.press_operator import PressOperatorID
 from backend.new_core.values.money import Money
-from backend.new_core.values.percent import Percent
 from backend.test.new_core.test_imposition import imposition_test_sheet
 from backend.test.new_core.test_print_run import (
     _estimate,
@@ -123,7 +120,7 @@ def _setup(
     die_cut: DieCut | None = None,
     cut: Cut | None = None,
 ) -> ProductionSetup:
-    """Builds a setup and runs ``check_production`` against the specification.
+    """Builds a setup and runs ``satisfy`` against the specification.
 
     :param sheet: the press sheet for print.
     :param specification: the page specification.
@@ -141,7 +138,7 @@ def _setup(
         die_cut=die_cut,
         cut=cut,
     )
-    check_production(spec, setup)
+    setup.satisfy(spec)
     return setup
 
 

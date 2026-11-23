@@ -7,10 +7,7 @@ from datetime import datetime
 
 from backend.new_core.errors import InvalidInput
 from backend.new_core.order.product import Product
-from backend.new_core.order.production import (
-    ProductionSetup,
-    check_production,
-)
+from backend.new_core.order.production import ProductionSetup
 from backend.new_core.page_specification import PageSpecification
 from backend.new_core.print_run.print_run import PrintRun, PrintRunID
 
@@ -20,6 +17,7 @@ __all__ = [
     "OrderContent",
     "Order",
     "ProductionSetup",
+    "page_productions",
 ]
 
 @dataclass(frozen=True, slots=True)
@@ -63,7 +61,6 @@ class Order:
             count: int,
             description: str,
             created_at: datetime,
-            productions: Mapping[PageSpecification, ProductionSetup] | None = None,
     ) -> None:
         """Rejects a negative order count.
 
@@ -72,7 +69,6 @@ class Order:
         :param count: the count.
         :param description: the description.
         :param created_at: the created at.
-        :param productions: how each page specification is produced.
 
         :raises InvalidInput: if count is below zero.
         """
@@ -86,7 +82,6 @@ class Order:
         self.created_at = created_at
         self.product = product
         self.count = count
-        self.productions = {} if productions is None else dict(productions)
         self.print_runs: list[PrintRun] = []
 
     def produce(
@@ -111,13 +106,10 @@ class Order:
                 subject="order",
                 reason="настройки производства не совпадают со страницами",
             )
-        planned: list[tuple[PageSpecification, int, ProductionSetup]] = []
+
+        runs: list[PrintRun] = []
         for spec, page_count in self.product.pages.items():
             setup = productions[spec]
-            check_production(spec, setup)
-            planned.append((spec, page_count, setup))
-        runs: list[PrintRun] = []
-        for spec, page_count, setup in planned:
             runs.append(
                 PrintRun(
                     id=new_run_id(),
@@ -126,7 +118,6 @@ class Order:
                     production=setup,
                 ),
             )
-        self.productions = dict(productions)
         self.print_runs = runs
 
     def __eq__(self, other: object) -> bool:
@@ -138,5 +129,17 @@ class Order:
             and self.count == other.count
             and self.description == other.description
             and self.created_at == other.created_at
-            and self.productions == other.productions
+            and self.print_runs == other.print_runs
         )
+
+
+def page_productions(
+        order: Order,
+) -> dict[PageSpecification, ProductionSetup]:
+    """Production setup per page from the order's print runs.
+
+    :param order: the order.
+
+    :return: one setup for each page specification in the runs.
+    """
+    return {run.specification: run.production for run in order.print_runs}
