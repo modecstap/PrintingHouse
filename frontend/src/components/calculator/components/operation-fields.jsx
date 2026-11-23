@@ -31,11 +31,16 @@ function catalogDropdownOptions(items, value, shortLabel, detailLabel) {
   }));
 }
 
-export default function OperationFields({ operation, catalogs, onChange }) {
-  const heading = KIND_HEADING[operation.kind] ?? operation.kind;
-  const idPrefix = `${operation.clientKey}`;
+export default function OperationFields({
+  kind,
+  idPrefix,
+  operation,
+  catalogs,
+  onChange,
+}) {
+  const heading = KIND_HEADING[kind] ?? kind;
 
-  if (operation.kind === "print") {
+  if (kind === "print") {
     return (
       <article
         className={styles.operationCard}
@@ -74,7 +79,7 @@ export default function OperationFields({ operation, catalogs, onChange }) {
     );
   }
 
-  if (operation.kind === "laminate") {
+  if (kind === "laminate") {
     return (
       <article
         className={styles.operationCard}
@@ -113,7 +118,7 @@ export default function OperationFields({ operation, catalogs, onChange }) {
     );
   }
 
-  if (operation.kind === "cut") {
+  if (kind === "cut") {
     return (
       <article
         className={styles.operationCard}
@@ -152,7 +157,7 @@ export default function OperationFields({ operation, catalogs, onChange }) {
     );
   }
 
-  if (operation.kind === "die_cut") {
+  if (kind === "die_cut") {
     return (
       <article
         className={styles.operationCard}

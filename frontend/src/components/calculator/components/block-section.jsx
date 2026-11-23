@@ -9,7 +9,6 @@ import {
   isLaminationActive,
   paperFromSheet,
   sheetFormatFromSheet,
-  sortBlockOperationsByKind,
 } from "../models/order";
 import {
   catalogSelectOptionLabel,
@@ -34,20 +33,6 @@ import { Dropdown } from "../../generic/dropdown/dropdown";
 import Button from "../../generic/button/button";
 import { TextField } from "../../generic/text-field/text-field";
 import styles from "../calculator.module.css";
-
-function findBlockOperation(block, kind) {
-  return block.operations.find((operation) => operation.kind === kind);
-}
-
-function replaceBlockOperation(block, kind, nextOperation) {
-  const hasKind = block.operations.some((operation) => operation.kind === kind);
-  const operations = hasKind
-    ? block.operations.map((operation) =>
-        operation.kind === kind ? nextOperation : operation,
-      )
-    : sortBlockOperationsByKind([...block.operations, nextOperation]);
-  return { ...block, operations };
-}
 
 function resolveFilmId(filmId, film, films) {
   if (filmId) {
@@ -96,9 +81,6 @@ export default function BlockSection({
 
   const [equipmentOpen, setEquipmentOpen] = useState(false);
 
-  const printOperation = findBlockOperation(block, "print");
-  const laminateOperation = findBlockOperation(block, "laminate");
-  const dieCutOperation = findBlockOperation(block, "die_cut");
   const laminationActive = isLaminationActive(block.lamination);
 
   const paperTypeOptions = useMemo(
@@ -117,22 +99,18 @@ export default function BlockSection({
 
   const update = (partial) => onChange({ ...block, ...partial });
 
-  const updateOperation = (clientKey, next) => {
-    update({
-      operations: block.operations.map((op) =>
-        op.clientKey === clientKey ? next : op,
-      ),
-    });
-  };
-
   const setLamination = (lamination) => {
-    const base = laminateOperation ?? emptyLaminateOperation();
-    let nextOp = { ...base };
+    let nextLaminate = block.laminate;
     let filmId = block.filmId;
     let film = block.film;
     const nextBlock = { ...block, lamination };
     if (isLaminationActive(lamination)) {
-      nextOp = applyOperationCatalogDefaults(nextOp, catalogs, nextBlock);
+      nextLaminate = applyOperationCatalogDefaults(
+        "laminate",
+        block.laminate,
+        catalogs,
+        nextBlock,
+      );
       if (!filmId) {
         const firstFilm = catalogs.films?.[0];
         if (firstFilm) {
@@ -141,39 +119,35 @@ export default function BlockSection({
         }
       }
     } else {
-      nextOp = {
-        ...emptyLaminateOperation(),
-        clientKey: base.clientKey,
-      };
+      nextLaminate = emptyLaminateOperation();
       filmId = "";
       film = emptyFilmFields();
     }
     onChange({
-      ...replaceBlockOperation(block, "laminate", nextOp),
+      ...block,
       lamination,
+      laminate: nextLaminate,
       filmId,
       film,
     });
   };
 
   const setDieCut = (dieCut) => {
-    const base = dieCutOperation ?? emptyDieCutOperation();
-    let nextOp;
+    let nextDieCutOperation;
     if (dieCut) {
-      nextOp = applyOperationCatalogDefaults(
-        { ...base },
+      nextDieCutOperation = applyOperationCatalogDefaults(
+        "die_cut",
+        block.dieCutOperation,
         catalogs,
         { ...block, dieCut: true },
       );
     } else {
-      nextOp = {
-        ...emptyDieCutOperation(),
-        clientKey: base.clientKey,
-      };
+      nextDieCutOperation = emptyDieCutOperation();
     }
     onChange({
-      ...replaceBlockOperation(block, "die_cut", nextOp),
+      ...block,
       dieCut,
+      dieCutOperation: nextDieCutOperation,
     });
   };
 
@@ -325,18 +299,6 @@ export default function BlockSection({
 
   const films = catalogs.films ?? [];
   const filmValue = resolveFilmId(block.filmId, block.film, films);
-
-  const visibleOperations = sortBlockOperationsByKind(block.operations).filter(
-    (operation) => {
-      if (operation.kind === "die_cut") {
-        return Boolean(block.dieCut);
-      }
-      if (operation.kind === "laminate") {
-        return laminationActive;
-      }
-      return true;
-    },
-  );
 
   const pressSheetDisabled = !block.paperType || !block.paperDensity;
 
@@ -535,14 +497,38 @@ export default function BlockSection({
               }))}
               disabled={pressSheetDisabled}
             />
-            {visibleOperations.map((operation) => (
+            <OperationFields
+              kind="print"
+              idPrefix={`${idPrefix}-print`}
+              operation={block.print}
+              catalogs={catalogs}
+              onChange={(next) => update({ print: next })}
+            />
+            {laminationActive && (
               <OperationFields
-                key={operation.clientKey}
-                operation={operation}
+                kind="laminate"
+                idPrefix={`${idPrefix}-laminate`}
+                operation={block.laminate}
                 catalogs={catalogs}
-                onChange={(next) => updateOperation(operation.clientKey, next)}
+                onChange={(next) => update({ laminate: next })}
               />
-            ))}
+            )}
+            <OperationFields
+              kind="cut"
+              idPrefix={`${idPrefix}-cut`}
+              operation={block.cut}
+              catalogs={catalogs}
+              onChange={(next) => update({ cut: next })}
+            />
+            {block.dieCut && (
+              <OperationFields
+                kind="die_cut"
+                idPrefix={`${idPrefix}-die-cut`}
+                operation={block.dieCutOperation}
+                catalogs={catalogs}
+                onChange={(next) => update({ dieCutOperation: next })}
+              />
+            )}
           </div>
         )}
       </div>

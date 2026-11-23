@@ -2,7 +2,6 @@ import {
   applyCatalogDefaultsToForm,
   emptyBlock,
   emptyCalculatorForm,
-  emptyPrintOperation,
   calculatorFormMissingFieldLabels,
   isCalculatorFormReadyForQuote,
   toOrderWrite,
@@ -47,20 +46,10 @@ const sampleWriteJson = {
           },
           format: { name: "SRA3", width: 320, height: 450 },
         },
-        operations: [
-          {
-            kind: "print",
-            printer_id: 1,
-            operator_id: 4,
-          },
-          {
-            kind: "laminate",
-            laminator_id: 2,
-            operator_id: 5,
-          },
-          { kind: "cut", cutter_id: 3, operator_id: 6 },
-          { kind: "die_cut", operator_id: 7 },
-        ],
+        print: { printer_id: 1, operator_id: 4 },
+        laminate: { laminator_id: 2, operator_id: 5 },
+        die_cut: { operator_id: 7 },
+        cut: { cutter_id: 3, operator_id: 6 },
       },
     ],
     operations: [
@@ -105,31 +94,10 @@ function sampleForm() {
         edgesId: "",
         edgesName: "",
         edgesManual: true,
-        operations: [
-          {
-            clientKey: "print-key",
-            kind: "print",
-            printerId: "1",
-            operatorId: "4",
-          },
-          {
-            clientKey: "laminate-key",
-            kind: "laminate",
-            laminatorId: "2",
-            operatorId: "5",
-          },
-          {
-            clientKey: "cut-key",
-            kind: "cut",
-            cutterId: "3",
-            operatorId: "6",
-          },
-          {
-            clientKey: "die-cut-key",
-            kind: "die_cut",
-            operatorId: "7",
-          },
-        ],
+        print: { printerId: "1", operatorId: "4" },
+        laminate: { laminatorId: "2", operatorId: "5" },
+        cut: { cutterId: "3", operatorId: "6" },
+        dieCutOperation: { operatorId: "7" },
       },
     ],
     additionalWorks: [
@@ -146,15 +114,7 @@ function sampleForm() {
 
 describe("applyCatalogDefaultsToForm", () => {
   it("should pick the first catalog entry for empty dropdown fields", () => {
-    const form = {
-      ...emptyCalculatorForm(),
-      blocks: [
-        {
-          ...emptyBlock(),
-          operations: [emptyPrintOperation()],
-        },
-      ],
-    };
+    const form = emptyCalculatorForm();
     const catalogs = {
       printers: [{ id: 7, name: "Принтер 7", startup: "0", cyan: "0", magenta: "0", yellow: "0", black: "0" }],
       pressOperators: [{ id: 3, name: "Оператор 3" }],
@@ -187,11 +147,10 @@ describe("applyCatalogDefaultsToForm", () => {
     expect(next.blocks[0].spacing).toBe("3");
     expect(next.blocks[0].chromaId).toBe("6");
     expect(next.blocks[0].chromaManual).toBe(false);
-    expect(next.blocks[0].operations[0].printerId).toBe("7");
-    expect(next.blocks[0].operations[0].operatorId).toBe("3");
-    const cut = next.blocks[0].operations.find((op) => op.kind === "cut");
-    expect(cut.cutterId).toBe("8");
-    expect(cut.operatorId).toBe("9");
+    expect(next.blocks[0].print.printerId).toBe("7");
+    expect(next.blocks[0].print.operatorId).toBe("3");
+    expect(next.blocks[0].cut.cutterId).toBe("8");
+    expect(next.blocks[0].cut.operatorId).toBe("9");
   });
 });
 
@@ -222,12 +181,11 @@ describe("emptyCalculatorForm", () => {
     expect(block.spacing).toBe("0");
     expect(block.edgesId).toBe("");
     expect(block.edgesManual).toBe(false);
-    expect(block.operations.map((op) => op.kind)).toEqual([
-      "print",
-      "laminate",
-      "cut",
-      "die_cut",
-    ]);
+    expect(block.print).toEqual({ printerId: "", operatorId: "" });
+    expect(block.laminate).toEqual({ laminatorId: "", operatorId: "" });
+    expect(block.cut).toEqual({ cutterId: "", operatorId: "" });
+    expect(block.dieCutOperation).toEqual({ operatorId: "" });
+    expect(block.operations).toBeUndefined();
     expect(typeof block.clientKey).toBe("string");
     expect(block.clientKey.length).toBeGreaterThan(0);
   });
@@ -254,6 +212,19 @@ describe("calculatorFormMissingFieldLabels", () => {
   it("should be empty for a fully filled sample form", () => {
     expect(calculatorFormMissingFieldLabels(sampleForm())).toEqual([]);
   });
+
+  it("should require the missing cut field when only one id is filled", () => {
+    const form = {
+      ...sampleForm(),
+      blocks: [
+        {
+          ...sampleForm().blocks[0],
+          cut: { cutterId: "3", operatorId: "" },
+        },
+      ],
+    };
+    expect(calculatorFormMissingFieldLabels(form)).toContain("Рез: Оператор");
+  });
 });
 
 describe("isCalculatorFormReadyForQuote", () => {
@@ -275,6 +246,19 @@ describe("isCalculatorFormReadyForQuote", () => {
           price: "10.00",
           description: "x",
           markup: "0",
+        },
+      ],
+    };
+    expect(isCalculatorFormReadyForQuote(form)).toBe(false);
+  });
+
+  it("should be false when only one cut id is filled", () => {
+    const form = {
+      ...sampleForm(),
+      blocks: [
+        {
+          ...sampleForm().blocks[0],
+          cut: { cutterId: "", operatorId: "6" },
         },
       ],
     };
@@ -324,13 +308,10 @@ describe("toOrderWrite", () => {
               },
               format: { name: "", width: 0, height: 0 },
             },
-            operations: [
-              {
-                kind: "print",
-                printer_id: "",
-                operator_id: "",
-              },
-            ],
+            print: { printer_id: "", operator_id: "" },
+            laminate: null,
+            die_cut: null,
+            cut: null,
           },
         ],
         operations: [],
@@ -340,10 +321,9 @@ describe("toOrderWrite", () => {
 
   it("should send an empty printer id as an empty string", () => {
     const form = emptyCalculatorForm();
-    const printOp = form.blocks[0].operations.find((op) => op.kind === "print");
-    printOp.printerId = "";
+    form.blocks[0].print.printerId = "";
     const body = toOrderWrite(form);
-    expect(body.product.blocks[0].operations[0].printer_id).toBe("");
+    expect(body.product.blocks[0].print.printer_id).toBe("");
   });
 });
 
@@ -364,12 +344,10 @@ describe("toCalculatorForm", () => {
     expect(form.blocks[0].lamination).toBe("ONE_ZERO");
     expect(form.blocks[0].filmId).toBe("2");
     expect(form.blocks[0].dieCut).toBe(true);
-    expect(form.blocks[0].operations[0].printerId).toBe("1");
-    const dieCut = form.blocks[0].operations.find((op) => op.kind === "die_cut");
-    expect(dieCut.operatorId).toBe("7");
+    expect(form.blocks[0].print.printerId).toBe("1");
+    expect(form.blocks[0].dieCutOperation.operatorId).toBe("7");
     expect(form.additionalWorks[0].price).toBe("10.00");
     expect(form.blocks[0].clientKey).toMatch(/\S/);
-    expect(form.blocks[0].operations[0].clientKey).toMatch(/\S/);
     expect(form.additionalWorks[0].clientKey).toMatch(/\S/);
     expect(toOrderWrite(form)).toEqual(sampleWriteJson);
   });

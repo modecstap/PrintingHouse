@@ -36,14 +36,10 @@ const SAMPLE_PRODUCT = {
         },
         format: { name: "SRA3", width: 320, height: 450 },
       },
-      operations: [
-        {
-          kind: "print",
-          printer_id: 1,
-          operator_id: 4,
-        },
-        { kind: "cut", cutter_id: 2, operator_id: 6 },
-      ],
+      print: { printer_id: 1, operator_id: 4 },
+      laminate: null,
+      die_cut: null,
+      cut: { cutter_id: 2, operator_id: 6 },
     },
   ],
   operations: [],

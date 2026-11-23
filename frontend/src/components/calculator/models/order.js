@@ -35,28 +35,22 @@ function numberToFormString(value) {
   return String(value);
 }
 
-function emptyPrintOperation() {
+function emptyPrint() {
   return {
-    clientKey: newClientKey(),
-    kind: "print",
     printerId: "",
     operatorId: "",
   };
 }
 
-function emptyLaminateOperation() {
+function emptyLaminate() {
   return {
-    clientKey: newClientKey(),
-    kind: "laminate",
     laminatorId: "",
     operatorId: "",
   };
 }
 
-function emptyCutOperation() {
+function emptyCut() {
   return {
-    clientKey: newClientKey(),
-    kind: "cut",
     cutterId: "",
     operatorId: "",
   };
@@ -64,41 +58,12 @@ function emptyCutOperation() {
 
 function emptyDieCutOperation() {
   return {
-    clientKey: newClientKey(),
-    kind: "die_cut",
     operatorId: "",
   };
 }
 
-const BLOCK_OPERATION_KIND_ORDER = ["print", "laminate", "cut", "die_cut"];
-
-export function sortBlockOperationsByKind(operations) {
-  return [...operations].sort(
-    (a, b) =>
-      BLOCK_OPERATION_KIND_ORDER.indexOf(a.kind) -
-      BLOCK_OPERATION_KIND_ORDER.indexOf(b.kind),
-  );
-}
-
 export function isLaminationActive(lamination) {
   return lamination === "ONE_ZERO" || lamination === "ONE_ONE";
-}
-
-function ensureMandatoryBlockOperations(operations) {
-  const next = [...operations];
-  if (!next.some((op) => op.kind === "print")) {
-    next.push(emptyPrintOperation());
-  }
-  if (!next.some((op) => op.kind === "laminate")) {
-    next.push(emptyLaminateOperation());
-  }
-  if (!next.some((op) => op.kind === "cut")) {
-    next.push(emptyCutOperation());
-  }
-  if (!next.some((op) => op.kind === "die_cut")) {
-    next.push(emptyDieCutOperation());
-  }
-  return sortBlockOperationsByKind(next);
 }
 
 export function emptyBlock() {
@@ -132,12 +97,10 @@ export function emptyBlock() {
     edgesManual: false,
     bleeds: "0",
     spacing: "0",
-    operations: [
-      emptyPrintOperation(),
-      emptyLaminateOperation(),
-      emptyCutOperation(),
-      emptyDieCutOperation(),
-    ],
+    print: emptyPrint(),
+    laminate: emptyLaminate(),
+    cut: emptyCut(),
+    dieCutOperation: emptyDieCutOperation(),
   };
 }
 
@@ -189,56 +152,17 @@ function mapChromaToWrite(block) {
   };
 }
 
-function cutIdsToWrite(operation) {
-  return {
-    cutter_id: isCoercibleIdField(operation.cutterId)
-      ? coerceIdField(operation.cutterId)
-      : null,
-    operator_id: isCoercibleIdField(operation.operatorId)
-      ? coerceIdField(operation.operatorId)
-      : null,
-  };
-}
-
-function mapOperationToWrite(operation, block) {
-  if (operation.kind === "print") {
+function mapCutToWrite(cut) {
+  if (
+    isCoercibleIdField(cut.cutterId) &&
+    isCoercibleIdField(cut.operatorId)
+  ) {
     return {
-      kind: "print",
-      printer_id: coerceIdField(operation.printerId),
-      operator_id: coerceIdField(operation.operatorId),
+      cutter_id: coerceIdField(cut.cutterId),
+      operator_id: coerceIdField(cut.operatorId),
     };
   }
-  if (operation.kind === "laminate") {
-    return {
-      kind: "laminate",
-      laminator_id: coerceIdField(operation.laminatorId),
-      operator_id: coerceIdField(operation.operatorId),
-    };
-  }
-  if (operation.kind === "cut") {
-    return { kind: "cut", ...cutIdsToWrite(operation) };
-  }
-  if (operation.kind === "die_cut") {
-    return {
-      kind: "die_cut",
-      operator_id: coerceIdField(operation.operatorId),
-    };
-  }
-  throw new Error(`order: unknown operation kind ${operation.kind}`);
-}
-
-function includeOperationInWrite(operation, block) {
-  if (operation.kind === "laminate") {
-    return isLaminationActive(block.lamination);
-  }
-  if (operation.kind === "die_cut") {
-    return Boolean(block.dieCut);
-  }
-  if (operation.kind === "cut") {
-    const ids = cutIdsToWrite(operation);
-    return ids.cutter_id != null || ids.operator_id != null;
-  }
-  return true;
+  return null;
 }
 
 function mapBlockToWrite(block) {
@@ -267,9 +191,22 @@ function mapBlockToWrite(block) {
     },
     count: coerceIntegerField(block.count),
     press_sheet: mapPressSheetToWrite(block),
-    operations: block.operations
-      .filter((operation) => includeOperationInWrite(operation, block))
-      .map((operation) => mapOperationToWrite(operation, block)),
+    print: {
+      printer_id: coerceIdField(block.print.printerId),
+      operator_id: coerceIdField(block.print.operatorId),
+    },
+    laminate: isLaminationActive(lamination)
+      ? {
+          laminator_id: coerceIdField(block.laminate.laminatorId),
+          operator_id: coerceIdField(block.laminate.operatorId),
+        }
+      : null,
+    die_cut: block.dieCut
+      ? {
+          operator_id: coerceIdField(block.dieCutOperation.operatorId),
+        }
+      : null,
+    cut: mapCutToWrite(block.cut),
   };
 }
 
@@ -290,39 +227,43 @@ export function toOrderWrite(form) {
   };
 }
 
-function mapOperationFromDto(operation) {
-  if (operation.kind === "print") {
-    return {
-      clientKey: newClientKey(),
-      kind: "print",
-      printerId: numberToFormString(operation.printer_id),
-      operatorId: numberToFormString(operation.operator_id),
-    };
+function mapPrintFromDto(printDto) {
+  if (!printDto) {
+    return emptyPrint();
   }
-  if (operation.kind === "laminate") {
-    return {
-      clientKey: newClientKey(),
-      kind: "laminate",
-      laminatorId: numberToFormString(operation.laminator_id),
-      operatorId: numberToFormString(operation.operator_id),
-    };
+  return {
+    printerId: numberToFormString(printDto.printer_id),
+    operatorId: numberToFormString(printDto.operator_id),
+  };
+}
+
+function mapLaminateFromDto(laminateDto) {
+  if (!laminateDto) {
+    return emptyLaminate();
   }
-  if (operation.kind === "cut") {
-    return {
-      clientKey: newClientKey(),
-      kind: "cut",
-      cutterId: numberToFormString(operation.cutter_id),
-      operatorId: numberToFormString(operation.operator_id),
-    };
+  return {
+    laminatorId: numberToFormString(laminateDto.laminator_id),
+    operatorId: numberToFormString(laminateDto.operator_id),
+  };
+}
+
+function mapCutFromDto(cutDto) {
+  if (!cutDto) {
+    return emptyCut();
   }
-  if (operation.kind === "die_cut") {
-    return {
-      clientKey: newClientKey(),
-      kind: "die_cut",
-      operatorId: numberToFormString(operation.operator_id),
-    };
+  return {
+    cutterId: numberToFormString(cutDto.cutter_id),
+    operatorId: numberToFormString(cutDto.operator_id),
+  };
+}
+
+function mapDieCutFromDto(dieCutDto) {
+  if (!dieCutDto) {
+    return emptyDieCutOperation();
   }
-  throw new Error(`order: unknown operation kind ${operation.kind}`);
+  return {
+    operatorId: numberToFormString(dieCutDto.operator_id),
+  };
 }
 
 export function emptyPaperFields() {
@@ -413,8 +354,8 @@ function catalogFirstId(items) {
   return items?.length > 0 ? String(items[0].id) : "";
 }
 
-export function applyOperationCatalogDefaults(operation, catalogs, block) {
-  if (operation.kind === "print") {
+export function applyOperationCatalogDefaults(step, operation, catalogs, block) {
+  if (step === "print") {
     return {
       ...operation,
       printerId: operation.printerId || catalogFirstId(catalogs.printers),
@@ -422,7 +363,7 @@ export function applyOperationCatalogDefaults(operation, catalogs, block) {
         operation.operatorId || catalogFirstId(catalogs.pressOperators),
     };
   }
-  if (operation.kind === "laminate") {
+  if (step === "laminate") {
     if (!isLaminationActive(block?.lamination)) {
       return operation;
     }
@@ -434,7 +375,7 @@ export function applyOperationCatalogDefaults(operation, catalogs, block) {
         operation.operatorId || catalogFirstId(catalogs.laminatorOperators),
     };
   }
-  if (operation.kind === "cut") {
+  if (step === "cut") {
     return {
       ...operation,
       cutterId: operation.cutterId || catalogFirstId(catalogs.cutters),
@@ -442,7 +383,7 @@ export function applyOperationCatalogDefaults(operation, catalogs, block) {
         operation.operatorId || catalogFirstId(catalogs.cutterOperators),
     };
   }
-  if (operation.kind === "die_cut") {
+  if (step === "die_cut") {
     if (!block?.dieCut) {
       return operation;
     }
@@ -559,8 +500,19 @@ export function applyBlockCatalogDefaults(block, catalogs) {
   }
   return {
     ...next,
-    operations: ensureMandatoryBlockOperations(next.operations).map((operation) =>
-      applyOperationCatalogDefaults(operation, catalogs, next),
+    print: applyOperationCatalogDefaults("print", next.print, catalogs, next),
+    cut: applyOperationCatalogDefaults("cut", next.cut, catalogs, next),
+    laminate: applyOperationCatalogDefaults(
+      "laminate",
+      next.laminate,
+      catalogs,
+      next,
+    ),
+    dieCutOperation: applyOperationCatalogDefaults(
+      "die_cut",
+      next.dieCutOperation,
+      catalogs,
+      next,
     ),
   };
 }
@@ -634,9 +586,10 @@ function mapBlockFromDto(block) {
     edgesName: edges?.name ?? "",
     bleeds: numberToFormString(edges?.bleeds ?? 0),
     spacing: numberToFormString(edges?.spacing ?? 0),
-    operations: ensureMandatoryBlockOperations(
-      (block.operations ?? []).map(mapOperationFromDto),
-    ),
+    print: mapPrintFromDto(block.print),
+    laminate: mapLaminateFromDto(block.laminate),
+    dieCutOperation: mapDieCutFromDto(block.die_cut),
+    cut: mapCutFromDto(block.cut),
   };
 }
 
@@ -693,13 +646,6 @@ function isPositiveIntegerField(value) {
   return Number(String(value).trim()) > 0;
 }
 
-const OPERATION_KIND_LABEL = {
-  print: "Печать",
-  laminate: "Ламинация",
-  cut: "Рез",
-  die_cut: "Высечка",
-};
-
 function blockLabelPrefix(blockCount, index) {
   return blockCount > 1 ? `Блок ${index + 1}: ` : "";
 }
@@ -714,52 +660,61 @@ function pushWhenInvalid(missing, isValid, label) {
   }
 }
 
-function collectOperationMissingLabels(operation, block, blockPrefix, missing) {
-  const kindLabel = OPERATION_KIND_LABEL[operation.kind] ?? operation.kind;
-  const labelPrefix = blockPrefix ? `${blockPrefix}${kindLabel}: ` : `${kindLabel}: `;
+function collectPrintMissingLabels(print, blockPrefix, missing) {
+  const labelPrefix = blockPrefix ? `${blockPrefix}Печать: ` : "Печать: ";
+  pushWhenInvalid(
+    missing,
+    isCoercibleIdField(print.printerId),
+    `${labelPrefix}Принтер`,
+  );
+  pushWhenInvalid(
+    missing,
+    isCoercibleIdField(print.operatorId),
+    `${labelPrefix}Печатник`,
+  );
+}
 
-  if (operation.kind === "print") {
-    pushWhenInvalid(
-      missing,
-      isCoercibleIdField(operation.printerId),
-      `${labelPrefix}Принтер`,
-    );
-    pushWhenInvalid(
-      missing,
-      isCoercibleIdField(operation.operatorId),
-      `${labelPrefix}Печатник`,
-    );
+function collectLaminateMissingLabels(laminate, block, blockPrefix, missing) {
+  if (!isLaminationActive(block.lamination)) {
     return;
   }
-  if (operation.kind === "laminate") {
-    if (!isLaminationActive(block.lamination)) {
-      return;
-    }
-    pushWhenInvalid(
-      missing,
-      isCoercibleIdField(operation.laminatorId),
-      `${labelPrefix}Ламинатор`,
-    );
-    pushWhenInvalid(
-      missing,
-      isCoercibleIdField(operation.operatorId),
-      `${labelPrefix}Оператор`,
-    );
+  const labelPrefix = blockPrefix ? `${blockPrefix}Ламинация: ` : "Ламинация: ";
+  pushWhenInvalid(
+    missing,
+    isCoercibleIdField(laminate.laminatorId),
+    `${labelPrefix}Ламинатор`,
+  );
+  pushWhenInvalid(
+    missing,
+    isCoercibleIdField(laminate.operatorId),
+    `${labelPrefix}Оператор`,
+  );
+}
+
+function collectCutMissingLabels(cut, blockPrefix, missing) {
+  const cutterOk = isCoercibleIdField(cut.cutterId);
+  const operatorOk = isCoercibleIdField(cut.operatorId);
+  if (cutterOk && operatorOk) {
     return;
   }
-  if (operation.kind === "cut") {
+  if (!cutterOk && !operatorOk) {
     return;
   }
-  if (operation.kind === "die_cut") {
-    if (!block.dieCut) {
-      return;
-    }
-    pushWhenInvalid(
-      missing,
-      isCoercibleIdField(operation.operatorId),
-      `${labelPrefix}Оператор`,
-    );
+  const labelPrefix = blockPrefix ? `${blockPrefix}Рез: ` : "Рез: ";
+  pushWhenInvalid(missing, cutterOk, `${labelPrefix}Резак`);
+  pushWhenInvalid(missing, operatorOk, `${labelPrefix}Оператор`);
+}
+
+function collectDieCutMissingLabels(dieCutOperation, block, blockPrefix, missing) {
+  if (!block.dieCut) {
+    return;
   }
+  const labelPrefix = blockPrefix ? `${blockPrefix}Высечка: ` : "Высечка: ";
+  pushWhenInvalid(
+    missing,
+    isCoercibleIdField(dieCutOperation.operatorId),
+    `${labelPrefix}Оператор`,
+  );
 }
 
 function collectBlockMissingLabels(block, blockCount, blockIndex, missing) {
@@ -820,9 +775,10 @@ function collectBlockMissingLabels(block, blockCount, blockIndex, missing) {
       `${prefix}Поля`,
     );
   }
-  for (const operation of block.operations) {
-    collectOperationMissingLabels(operation, block, prefix, missing);
-  }
+  collectPrintMissingLabels(block.print, prefix, missing);
+  collectLaminateMissingLabels(block.laminate, block, prefix, missing);
+  collectCutMissingLabels(block.cut, prefix, missing);
+  collectDieCutMissingLabels(block.dieCutOperation, block, prefix, missing);
 }
 
 function collectAdditionalWorkMissingLabels(work, workCount, workIndex, missing) {
@@ -918,9 +874,4 @@ export function toOrderSummary(raw) {
   };
 }
 
-export {
-  emptyPrintOperation,
-  emptyLaminateOperation,
-  emptyCutOperation,
-  emptyDieCutOperation,
-};
+export { emptyLaminate as emptyLaminateOperation, emptyDieCutOperation };
