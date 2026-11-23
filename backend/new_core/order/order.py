@@ -1,7 +1,7 @@
 """Code for new_core.order.order.py.
 """
 
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -9,7 +9,7 @@ from backend.new_core.errors import InvalidInput
 from backend.new_core.order.product import Product
 from backend.new_core.order.production import ProductionSetup
 from backend.new_core.page_specification import PageSpecification
-from backend.new_core.print_run.print_run import PrintRun, PrintRunID
+from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
 
 
 __all__ = [
@@ -83,11 +83,11 @@ class Order:
         self.product = product
         self.count = count
         self.print_runs: list[PrintRun] = []
+        self._next_print_run_id = 0
 
     def produce(
             self,
             productions: Mapping[PageSpecification, ProductionSetup],
-            new_run_id: Callable[[], PrintRunID],
     ) -> None:
         """Builds one print run for every page of the product.
 
@@ -96,7 +96,6 @@ class Order:
         per product and is scaled by the order count later.
 
         :param productions: one setup for each page specification.
-        :param new_run_id: allocates the next print run id for this order.
 
         :raises InvalidInput: if the setups do not match the pages, or a run
             cannot be imposed.
@@ -107,18 +106,21 @@ class Order:
                 reason="настройки производства не совпадают со страницами",
             )
 
+        next_id = self._next_print_run_id
         runs: list[PrintRun] = []
         for spec, page_count in self.product.pages.items():
             setup = productions[spec]
             runs.append(
                 PrintRun(
-                    id=new_run_id(),
+                    id=PrintRunID(next_id),
                     page_needed=self.count * page_count,
                     specification=spec,
                     production=setup,
                 ),
             )
+            next_id += 1
         self.print_runs = runs
+        self._next_print_run_id = next_id
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, Order):

@@ -8,7 +8,7 @@ from backend.new_core.equipment.printer import Printer
 from backend.new_core.personal.press_operator import PressOperator
 from backend.new_core.accountant.cost_report import CostReport
 from backend.new_core.chroma import Chroma
-from backend.new_core.print_run.print_run import PrintRun
+from backend.new_core.order.print_run.print_run import PrintRun
 from backend.new_core.values.money import Money
 
 

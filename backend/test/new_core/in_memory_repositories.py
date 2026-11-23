@@ -48,13 +48,11 @@ from backend.new_core.personal.press_operator import (
 from backend.new_core.personal.press_operator_repository import (
     PressOperatorIdOccupied,
 )
-from backend.new_core.print_run.print_run import PrintRun, PrintRunID
 from backend.new_core.reference.reference import Reference
 
 __all__ = [
     "T",
     "InMemoryOrderRepository",
-    "InMemoryPrintRunRepository",
     "InMemoryUnitOfWork",
     "InMemoryFilmRepository",
     "InMemorySheetRepository",
@@ -140,54 +138,11 @@ class InMemoryOrderRepository:
 
 
 @dataclass
-class InMemoryPrintRunRepository:
-    """Stores print runs grouped by order id."""
-
-    by_order: dict[OrderID, tuple[PrintRun, ...]] = field(default_factory=dict)
-    _next_id_by_order: dict[OrderID, int] = field(default_factory=dict)
-
-    def take_all_for_order(self, order_id: OrderID) -> tuple[PrintRun, ...]:
-        """Handles take all for order.
-
-        :param order_id: id of the order.
-
-        :return: the tuple[PrintRun, ...] result.
-        """
-        return self.by_order.get(order_id, ())
-
-    def generate_id(self, order_id: OrderID) -> PrintRunID:
-        """Handles generate id.
-
-        :param order_id: id of the order.
-
-        :return: the PrintRunID result.
-        """
-        nxt = self._next_id_by_order.get(order_id, 0)
-        self._next_id_by_order[order_id] = nxt + 1
-        return PrintRunID(nxt)
-
-    def save_all_for_order(
-        self,
-        order_id: OrderID,
-        runs: tuple[PrintRun, ...],
-    ) -> None:
-        """Persists the all for order.
-
-        :param order_id: id of the order.
-        :param runs: the runs.
-        """
-        self.by_order[order_id] = runs
-
-
-@dataclass
 class InMemoryUnitOfWork:
-    """Snapshot rollback for in-memory order and print-run stores."""
+    """Snapshot rollback for in-memory order store."""
 
     orders: InMemoryOrderRepository = field(
         default_factory=InMemoryOrderRepository)
-    print_runs: InMemoryPrintRunRepository = field(
-        default_factory=InMemoryPrintRunRepository,
-    )
 
     def transaction(self, work: Callable[[], T]) -> T:
         """Handles transaction.
@@ -197,14 +152,11 @@ class InMemoryUnitOfWork:
         :return: the T result.
         """
         orders_snapshot = dict(self.orders.orders)
-        runs_snapshot = dict(self.print_runs.by_order)
         try:
             return work()
         except Exception:
             self.orders.orders.clear()
             self.orders.orders.update(orders_snapshot)
-            self.print_runs.by_order.clear()
-            self.print_runs.by_order.update(runs_snapshot)
             raise
 
 

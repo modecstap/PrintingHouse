@@ -48,7 +48,6 @@ from backend.new_core.personal.factory import (
     LaminatorOperatorFactory,
     PressOperatorFactory,
 )
-from backend.new_core.print_run.factory import PrintRunFactory
 from backend.new_core.application_services.order import OrderService
 from backend.new_core.application_services.reference import (
     ReferenceOrderService,
@@ -176,7 +175,6 @@ def get_order_service(
     return OrderService(
         uow,
         OrderFactory(uow.orders),
-        PrintRunFactory(uow.print_runs),
         PricingStrategyFactory(
             SqlPrinterRepository(session),
             SqlPressOperatorRepository(session),

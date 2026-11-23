@@ -13,10 +13,11 @@ from backend.new_core.order.product import Product
 from backend.new_core.order.production import ProductionSetup
 from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
 from backend.new_core.page_specification import PageSpecification
-from backend.new_core.print_run.print_run import PrintRun, PrintRunID
+from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
 from backend.storage.print_run.repository import SqlPrintRunRepository
+from backend.storage.print_run.tables import PrintRunIdCounterRow
 from backend.storage.order.tables import (
     OrderAdditionalWorkRow,
     OrderBlockRow,
@@ -96,6 +97,10 @@ class SqlOrderRepository:
             )
 
         self._save_pages(order)
+        SqlPrintRunRepository(self._session).save_all_for_order(
+            order.id, tuple(order.print_runs),
+        )
+        self._sync_print_run_id_counter(order)
 
     def replace(self, order: Order) -> None:
         """Overwrites an existing order and its product graph.
@@ -145,6 +150,10 @@ class SqlOrderRepository:
             )
 
         self._save_pages(order)
+        SqlPrintRunRepository(self._session).save_all_for_order(
+            order.id, tuple(order.print_runs),
+        )
+        self._sync_print_run_id_counter(order)
 
     def _save_pages(self, order: Order) -> None:
         """Writes one page row for each page specification.
@@ -272,16 +281,50 @@ class SqlOrderRepository:
         stored = SqlPrintRunRepository(self._session).take_all_for_order(order.id)
         if stored:
             order.print_runs = list(stored)
-            return order
-        order.print_runs = [
-            PrintRun(
-                id=PrintRunID(position),
-                page_needed=order.count * page_count,
-                specification=specification,
-                production=block_productions[specification],
-            )
-            for position, (specification, page_count) in enumerate(
-                order.product.pages.items(),
-            )
-        ]
+        else:
+            order.print_runs = [
+                PrintRun(
+                    id=PrintRunID(position),
+                    page_needed=order.count * page_count,
+                    specification=specification,
+                    production=block_productions[specification],
+                )
+                for position, (specification, page_count) in enumerate(
+                    order.product.pages.items(),
+                )
+            ]
+        self._restore_print_run_id_counter(order)
         return order
+
+    def _sync_print_run_id_counter(self, order: Order) -> None:
+        """Writes the next print-run id for this order.
+
+        :param order: the order.
+        """
+        row = self._session.get(PrintRunIdCounterRow, order.id.value)
+        next_value = order._next_print_run_id  # pylint: disable=protected-access
+        if row is None:
+            self._session.add(
+                PrintRunIdCounterRow(
+                    order_id=order.id.value,
+                    next_value=next_value,
+                ),
+            )
+            return
+        row.next_value = next_value
+
+    def _restore_print_run_id_counter(self, order: Order) -> None:
+        """Restores the next print-run id after loading the order.
+
+        :param order: the order.
+        """
+        row = self._session.get(PrintRunIdCounterRow, order.id.value)
+        if row is not None:
+            order._next_print_run_id = row.next_value  # pylint: disable=protected-access
+            return
+        if order.print_runs:
+            order._next_print_run_id = 1 + max(  # pylint: disable=protected-access
+                run.id.value for run in order.print_runs
+            )
+            return
+        order._next_print_run_id = 0  # pylint: disable=protected-access

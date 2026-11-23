@@ -7,7 +7,6 @@ from backend.new_core.accountant.pricing.factory import PricingStrategyFactory
 from backend.new_core.accountant.run_estimate import RunEstimate
 from backend.new_core.application_services.order import OrderService
 from backend.new_core.order.factory import OrderFactory
-from backend.new_core.print_run.factory import PrintRunFactory
 from backend.test.new_core.in_memory_repositories import InMemoryUnitOfWork
 from backend.test.new_core.in_memory_repositories import (
     InMemoryCutterOperatorRepository,
@@ -43,7 +42,7 @@ from backend.new_core.personal.press_operator import (
     PressOperator,
     PressOperatorID,
 )
-from backend.new_core.print_run.print_run import PrintRun, PrintRunID
+from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
 from backend.new_core.values.money import Money
 from backend.new_core.operations.laminate.lamination import Lamination
 from backend.new_core.chroma import Chroma, ChromaID
@@ -227,7 +226,6 @@ def order_service(
     return OrderService(
         uow=uow,
         order_factory=OrderFactory(uow.orders),
-        print_run_factory=PrintRunFactory(uow.print_runs),
         pricing_factory=pricing_factory,
     )
 

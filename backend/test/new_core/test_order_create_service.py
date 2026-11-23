@@ -20,8 +20,7 @@ from backend.new_core.application_services.order import (
     OrderIdAllocationFailed,
     OrderService,
 )
-from backend.new_core.print_run.factory import PrintRunFactory
-from backend.new_core.print_run.print_run import PrintRun, PrintRunID
+from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
 from backend.test.new_core.in_memory_repositories import (
     InMemoryOrderRepository,
     InMemoryPrinterRepository,
@@ -110,7 +109,7 @@ def test_save_persists_imposition_spacing_from_product():
     assert runs[0].imposition.spacing == 5
 
     order_id = service.save(product, productions, count=1)
-    stored_runs = uow.print_runs.take_all_for_order(order_id)
+    stored_runs = uow.orders.take(order_id).print_runs
     assert stored_runs[0].imposition.spacing == 5
 
 
@@ -137,7 +136,7 @@ def test_replace_stores_imposition_spacing_from_product():
         ),
     )
 
-    runs = uow.print_runs.take_all_for_order(order_id)
+    runs = uow.orders.take(order_id).print_runs
     assert runs[0].imposition.spacing == 5
 
 
@@ -152,7 +151,6 @@ def test_quote_returns_report_and_does_not_write_stores():
 
     assert isinstance(report, OrderReport)
     assert not uow.orders.orders
-    assert not uow.print_runs.by_order
     assert report.impositions == (6,)
 
 
@@ -251,7 +249,6 @@ def test_quote_with_missing_printer_raises_and_leaves_stores_empty():
         service.quote(product, {run.specification: setup}, count=4)
 
     assert not uow.orders.orders
-    assert not uow.print_runs.by_order
 
 
 def test_quote_with_missing_film_raises_and_leaves_stores_empty():
@@ -271,7 +268,6 @@ def test_quote_with_missing_film_raises_and_leaves_stores_empty():
         service.quote(product, {spec: run.production}, count=4)
 
     assert not uow.orders.orders
-    assert not uow.print_runs.by_order
 
 
 def test_save_persists_order_and_runs():
@@ -291,7 +287,7 @@ def test_save_persists_order_and_runs():
     stored = uow.orders.take(order_id)
     assert stored.count == 4
     assert stored.description == "буклет"
-    runs = uow.print_runs.take_all_for_order(order_id)
+    runs = stored.print_runs
     assert len(runs) == 1
     assert runs[0].page_needed == 4 * WORKED_PAGE_COUNT
 
@@ -323,7 +319,7 @@ def test_save_maps_each_block_to_one_run_in_order():
         prepared.productions,
         count=order_count,
     )
-    runs = uow.print_runs.take_all_for_order(order_id)
+    runs = uow.orders.take(order_id).print_runs
 
     assert len(runs) == 2
     assert runs[0].imposition.press_sheet.id == run.imposition.press_sheet.id
@@ -344,8 +340,8 @@ def test_two_orders_may_share_the_same_print_run_id_value():
 
     first_id = service.save(prepared.product, prepared.productions, count=4)
     second_id = service.save(prepared.product, prepared.productions, count=4)
-    first_runs = uow.print_runs.take_all_for_order(first_id)
-    second_runs = uow.print_runs.take_all_for_order(second_id)
+    first_runs = uow.orders.take(first_id).print_runs
+    second_runs = uow.orders.take(second_id).print_runs
 
     assert first_runs[0].id == PrintRunID(0)
     assert second_runs[0].id == PrintRunID(0)
@@ -423,7 +419,6 @@ def test_save_raises_after_three_occupied_ids():
     assert exc_info.value.last_occupied == OrderID(1)
     assert len(uow.orders.orders) == 1
     assert OrderID(1) in uow.orders.orders
-    assert not uow.print_runs.by_order
 
 
 def test_build_run_estimate_rejects_unknown_operation() -> None:
@@ -484,4 +479,3 @@ def test_save_does_not_retry_on_invalid_input():
         service.save(prepared.product, prepared.productions, count=0)
 
     assert not uow.orders.orders
-    assert not uow.print_runs.by_order

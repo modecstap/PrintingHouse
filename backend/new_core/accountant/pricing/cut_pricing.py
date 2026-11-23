@@ -8,7 +8,7 @@ from decimal import ROUND_CEILING, Decimal
 from backend.new_core.accountant.cost_report import CostReport
 from backend.new_core.equipment.cutter import Cutter
 from backend.new_core.personal.cutter_operator import CutterOperator
-from backend.new_core.print_run.print_run import PrintRun
+from backend.new_core.order.print_run.print_run import PrintRun
 from backend.new_core.values.money import Money
 
 

@@ -4,7 +4,7 @@ from backend.new_core.edges import Edges
 from backend.new_core.format import Format
 from backend.new_core.materials.sheet import SheetID
 from backend.new_core.materials.sheet_repository import SheetRepository
-from backend.new_core.print_run.imposition import Imposition
+from backend.new_core.order.print_run.imposition import Imposition
 
 
 __all__ = ["ImpositionFactory"]

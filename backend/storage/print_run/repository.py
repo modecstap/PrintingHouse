@@ -1,12 +1,12 @@
-"""SQL implementation of ``PrintRunRepository``."""
+"""SQL helper that stores print-run rows for an order."""
 
 from __future__ import annotations
 
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from backend.new_core.order.order import OrderID
-from backend.new_core.print_run.print_run import PrintRun, PrintRunID
+from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
 from backend.storage.part.mapping import load_page, persist_page
 from backend.storage.part.tables import PartRow
 from backend.storage.print_run.tables import PrintRunRow
@@ -51,30 +51,6 @@ class SqlPrintRunRepository:
                 ),
             )
         return tuple(runs)
-
-    def generate_id(self, order_id: OrderID) -> PrintRunID:
-        """Returns the next print run id for this order.
-
-        :param order_id: scopes the id sequence.
-
-        :return: the PrintRunID result.
-        """
-        engine = self._session.get_bind()
-        with engine.connect() as conn:
-            conn = conn.execution_options(isolation_level="AUTOCOMMIT")
-            next_value = conn.execute(
-                text(
-                    """
-                    INSERT INTO print_run_id_counters (order_id, next_value)
-                    VALUES (:order_id, 1)
-                    ON CONFLICT (order_id) DO UPDATE
-                    SET next_value = print_run_id_counters.next_value + 1
-                    RETURNING next_value
-                    """,
-                ),
-                {"order_id": order_id.value},
-            ).scalar_one()
-        return PrintRunID(int(next_value) - 1)
 
     def save_all_for_order(
         self,

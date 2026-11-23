@@ -1,32 +1,28 @@
-"""Print-run repository persistence against PostgreSQL."""
+"""Print-run persistence through the order repository."""
 
+import pytest
 from sqlalchemy.orm import Session
 
 from backend.new_core.order.order import OrderID
-from backend.new_core.print_run.print_run import PrintRunID
-from backend.storage.print_run.repository import SqlPrintRunRepository
+from backend.new_core.order.print_run.print_run import PrintRunID
+from backend.storage.order.repository import SqlOrderRepository
+from backend.storage.order.unit_of_work import SqlOrderUnitOfWork
 from backend.test.new_core.test_print_run import build_worked_run
-from backend.test.storage.catalog_insert import (
-    insert_catalogs_from_ctx,
-    insert_minimal_order_row,
+from backend.test.storage.catalog_insert import insert_catalogs_from_ctx
+from backend.test.storage.helpers import (
+    WORKED_PAGE_COUNT,
+    assert_print_run_equal,
+    content_from_run,
+    make_order,
 )
-from backend.test.storage.helpers import assert_print_run_equal
 
 
 __all__ = [
     "test_save_all_then_take_all_preserves_order",
     "test_second_save_all_replaces_runs",
-    "test_generate_id_starts_at_zero",
+    "test_produce_after_reload_uses_next_print_run_id",
+    "test_rollback_does_not_consume_print_run_id",
 ]
-
-def _repo(db_session: Session) -> SqlPrintRunRepository:
-    """Handles repo.
-
-    :param db_session: the db session.
-
-    :return: the SqlPrintRunRepository result.
-    """
-    return SqlPrintRunRepository(db_session)
 
 
 def test_save_all_then_take_all_preserves_order(db_session: Session):
@@ -36,16 +32,15 @@ def test_save_all_then_take_all_preserves_order(db_session: Session):
     """
     run, _, _, _, ctx = build_worked_run()
     insert_catalogs_from_ctx(db_session, ctx)
-    insert_minimal_order_row(db_session, 1)
-    repo = _repo(db_session)
-    runs = (run,)
+    repo = SqlOrderRepository(db_session)
+    order = make_order(1, content_from_run(run, count=1))
 
     with db_session.begin():
-        repo.save_all_for_order(OrderID(1), runs)
+        repo.save(order)
 
-    loaded = repo.take_all_for_order(OrderID(1))
-    assert len(loaded) == 1
-    assert_print_run_equal(loaded[0], run)
+    loaded = repo.take(OrderID(1))
+    assert_print_run_equal(loaded.print_runs[0], order.print_runs[0])
+    assert loaded == order
 
 
 def test_second_save_all_replaces_runs(db_session: Session):
@@ -53,28 +48,79 @@ def test_second_save_all_replaces_runs(db_session: Session):
 
     :param db_session: the db session.
     """
-    run, _, _, _, ctx = build_worked_run(page_needed=10)
+    run, _, _, _, ctx = build_worked_run()
     insert_catalogs_from_ctx(db_session, ctx)
-    insert_minimal_order_row(db_session, 1)
-    repo = _repo(db_session)
+    repo = SqlOrderRepository(db_session)
+    order = make_order(1, content_from_run(run, count=1))
 
     with db_session.begin():
-        repo.save_all_for_order(OrderID(1), (run,))
+        repo.save(order)
 
-    run2, _, _, _, _ = build_worked_run(page_needed=20)
+    updated = make_order(1, content_from_run(run, count=20))
     with db_session.begin():
-        repo.save_all_for_order(OrderID(1), (run2,))
+        repo.replace(updated)
 
-    loaded = repo.take_all_for_order(OrderID(1))
-    assert loaded[0].page_needed == 20
+    loaded = repo.take(OrderID(1))
+    assert loaded.print_runs[0].page_needed == 20 * WORKED_PAGE_COUNT
 
 
-def test_generate_id_starts_at_zero(db_session: Session):
-    """Per-order counter returns ``PrintRunID(0)`` first.
+def test_produce_after_reload_uses_next_print_run_id(db_session: Session):
+    """Reload keeps the counter, so the next produce does not reuse id 0.
 
     :param db_session: the db session.
     """
-    insert_minimal_order_row(db_session, 1)
-    repo = _repo(db_session)
-    assert repo.generate_id(OrderID(1)) == PrintRunID(0)
-    assert repo.generate_id(OrderID(1)) == PrintRunID(1)
+    run, _, _, _, ctx = build_worked_run()
+    insert_catalogs_from_ctx(db_session, ctx)
+    repo = SqlOrderRepository(db_session)
+    productions = content_from_run(run, count=1).productions
+    order = make_order(1, content_from_run(run, count=1))
+
+    with db_session.begin():
+        repo.save(order)
+
+    with db_session.begin():
+        loaded = repo.take(OrderID(1))
+        loaded.produce(productions)
+        assert loaded.print_runs[0].id == PrintRunID(1)
+        repo.replace(loaded)
+
+    stored = repo.take(OrderID(1))
+    assert stored.print_runs[0].id == PrintRunID(1)
+
+
+def test_rollback_does_not_consume_print_run_id(db_session: Session):
+    """A failed replace does not advance the stored print-run id counter.
+
+    :param db_session: the db session.
+
+    :raises RuntimeError: when the operation fails.
+    """
+    run, _, _, _, ctx = build_worked_run()
+    insert_catalogs_from_ctx(db_session, ctx)
+    uow = SqlOrderUnitOfWork(db_session)
+    productions = content_from_run(run, count=1).productions
+    order = make_order(1, content_from_run(run, count=1))
+
+    def save_work() -> None:
+        """Handles save work.
+        """
+        uow.orders.save(order)
+
+    uow.transaction(save_work)
+
+    def fail_work() -> None:
+        """Handles fail work.
+
+        :raises RuntimeError: when the operation fails.
+        """
+        existing = uow.orders.take(order.id)
+        existing.produce(productions)
+        uow.orders.replace(existing)
+        raise RuntimeError("boom")
+
+    with pytest.raises(RuntimeError):
+        uow.transaction(fail_work)
+
+    reloaded = uow.orders.take(order.id)
+    reloaded.produce(productions)
+    assert reloaded.print_runs[0].id == PrintRunID(1)

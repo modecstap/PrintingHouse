@@ -1,4 +1,4 @@
-"""Atomic persistence of orders and print runs."""
+"""Atomic persistence of orders."""
 
 from __future__ import annotations
 
@@ -6,7 +6,6 @@ from collections.abc import Callable
 from typing import Protocol, TypeVar
 
 from backend.new_core.order.repository import OrderRepository
-from backend.new_core.print_run.repository import PrintRunRepository
 
 __all__ = [
     "T",
@@ -17,10 +16,9 @@ T = TypeVar("T")
 
 
 class OrderUnitOfWork(Protocol):
-    """Orders and print runs written in one transaction."""
+    """Orders written in one transaction."""
 
     orders: OrderRepository
-    print_runs: PrintRunRepository
 
     def transaction(self, work: Callable[[], T]) -> T:
         """Runs work and rolls back stored rows on any exception.

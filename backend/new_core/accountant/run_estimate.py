@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from backend.new_core import PageSpecification
 from backend.new_core.accountant.cost_report import CostReport
 from backend.new_core.accountant.pricing_strategy import PricingStrategy
-from backend.new_core.print_run.print_run import PrintRun
+from backend.new_core.order.print_run.print_run import PrintRun
 from backend.new_core.values.percent import Percent
 
 

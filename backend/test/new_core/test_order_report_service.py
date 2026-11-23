@@ -14,7 +14,6 @@ from backend.new_core.values.percent import Percent
 from backend.test.new_core.in_memory_repositories import (
     InMemoryFilmRepository,
     InMemoryOrderRepository,
-    InMemoryPrintRunRepository,
     InMemorySheetRepository,
     InMemoryUnitOfWork,
 )
@@ -62,9 +61,8 @@ def test_order_report_scales_the_product_by_tax_and_the_order_count():
     order = tax_scaling_order(run)
 
     orders = InMemoryOrderRepository(orders={order.id: order})
-    print_runs = InMemoryPrintRunRepository(by_order={order.id: (run,)})
     service = order_service(
-        InMemoryUnitOfWork(orders=orders, print_runs=print_runs),
+        InMemoryUnitOfWork(orders=orders),
         ctx,
     )
 
@@ -87,9 +85,9 @@ def test_order_report_prices_die_cut_through_order_service():
         description="",
         created_at=TEST_ORDER_CREATED_AT,
     )
+    order.print_runs = [run]
     uow = InMemoryUnitOfWork(
         orders=InMemoryOrderRepository(orders={order.id: order}),
-        print_runs=InMemoryPrintRunRepository(by_order={order.id: (run,)}),
     )
     service = order_service(uow, ctx)
 
@@ -107,11 +105,9 @@ def test_order_report_prices_die_cut_through_order_service():
         description="",
         created_at=TEST_ORDER_CREATED_AT,
     )
+    plain_order.print_runs = [plain_run]
     plain_uow = InMemoryUnitOfWork(
         orders=InMemoryOrderRepository(orders={plain_order.id: plain_order}),
-        print_runs=InMemoryPrintRunRepository(
-            by_order={plain_order.id: (plain_run,)},
-        ),
     )
     plain_report = order_service(
         plain_uow,

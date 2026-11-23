@@ -35,7 +35,6 @@ def test_transaction_rolls_back_orders_and_print_runs(db_session: Session):
         :raises RuntimeError: when the operation fails.
         """
         uow.orders.save(order)
-        uow.print_runs.save_all_for_order(order.id, tuple(order.print_runs))
         raise RuntimeError("boom")
 
     with pytest.raises(RuntimeError):
@@ -43,7 +42,6 @@ def test_transaction_rolls_back_orders_and_print_runs(db_session: Session):
 
     with pytest.raises(OrderNotFound):
         uow.orders.take(order.id)
-    assert not uow.print_runs.take_all_for_order(order.id)
 
 
 def test_transaction_commits_orders_and_print_runs(db_session: Session):
@@ -60,12 +58,12 @@ def test_transaction_commits_orders_and_print_runs(db_session: Session):
         """Handles work.
         """
         uow.orders.save(order)
-        uow.print_runs.save_all_for_order(order.id, tuple(order.print_runs))
 
     uow.transaction(work)
 
-    assert uow.orders.take(order.id) == order
-    assert len(uow.print_runs.take_all_for_order(order.id)) == 1
+    stored = uow.orders.take(order.id)
+    assert stored == order
+    assert len(stored.print_runs) == 1
 
 
 def test_rollback_does_not_rewind_order_id_sequence(db_session: Session):

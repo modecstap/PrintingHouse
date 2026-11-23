@@ -7,7 +7,7 @@ from backend.new_core.materials.film_density import FilmDensity
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
 from backend.new_core.materials.sheet import Paper, Sheet
-from backend.new_core.print_run.imposition import Imposition
+from backend.new_core.order.print_run.imposition import Imposition
 
 from backend.new_core.operations.run_operation import RunOperation
 
@@ -32,7 +32,7 @@ from backend.new_core.order.additional_work import AdditionalWork
 from backend.new_core.order.product import Product
 from backend.new_core.order.order import Order
 
-from backend.new_core.print_run.print_run import PrintRun
+from backend.new_core.order.print_run.print_run import PrintRun
 
 from backend.new_core.accountant.accountant import Accountant
 from backend.new_core.accountant.cost_report import CostReport

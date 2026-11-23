@@ -18,7 +18,7 @@ from backend.new_core.personal.laminator_operator import LaminatorOperatorID
 from backend.new_core.personal.press_operator import PressOperatorID
 from backend.new_core.order.order import OrderID
 from backend.new_core.order.production import ProductionSetup
-from backend.new_core.print_run.print_run import PrintRunID
+from backend.new_core.order.print_run.print_run import PrintRunID
 from backend.test.storage.helpers import TEST_ORDER_CREATED_AT
 from backend.new_core.values.money import Money
 from backend.new_core import (

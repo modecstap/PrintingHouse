@@ -13,8 +13,7 @@ from backend.new_core.order.production import ProductionSetup
 from backend.new_core.page_specification import PageSpecification
 from backend.new_core.order.repository import OrderIdOccupied
 from backend.new_core.application_services.unit_of_work import OrderUnitOfWork
-from backend.new_core.print_run.factory import PrintRunFactory
-from backend.new_core.print_run.print_run import PrintRun
+from backend.new_core.order.print_run.print_run import PrintRun
 from backend.new_core.values.percent import Percent
 
 __all__ = [
@@ -43,23 +42,19 @@ class OrderIdAllocationFailed(Exception):
 class OrderService:
     """Quotes, saves, lists, and builds price reports for orders."""
 
-    def __init__(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+    def __init__(
         self,
         uow: OrderUnitOfWork,
         order_factory: OrderFactory,
-        print_run_factory: PrintRunFactory,
         pricing_factory: PricingStrategyFactory,
     ) -> None:
-        """:param uow:
+        """:param uow: the uow.
 
         :param order_factory: the order factory.
-        :param print_run_factory: the print run factory.
         :param pricing_factory: the pricing factory.
-        :param uow: the uow.
         """
         self._uow = uow
         self._order_factory = order_factory
-        self._print_run_factory = print_run_factory
         self._pricing_factory = pricing_factory
 
     def get_orders(self, limit: int) -> tuple[Order, ...]:
@@ -94,10 +89,9 @@ class OrderService:
         """
         order = self._uow.orders.take(order_id)
         parts_markup = order.product.parts_markup
-        runs = self._uow.print_runs.take_all_for_order(order_id)
         estimates = tuple(
             self._run_estimate(run, parts_markup)
-            for run in runs
+            for run in order.print_runs
         )
         return Accountant().order_report(order, estimates)
 
@@ -120,10 +114,10 @@ class OrderService:
         :return: the OrderReport result.
         """
         order = self._order_factory.create(product, count)
-        runs = self._made_run_for_order(order, productions)
+        order.produce(productions)
         parts_markup = order.product.parts_markup
         estimates = tuple(
-            self._run_estimate(run, parts_markup) for run in runs
+            self._run_estimate(run, parts_markup) for run in order.print_runs
         )
         return Accountant().order_report(order, estimates)
 
@@ -157,9 +151,8 @@ class OrderService:
                     """
                     order = self._order_factory.create(product, count,
                                                        description)
-                    runs = self._made_run_for_order(order, productions)
+                    order.produce(productions)
                     self._uow.orders.save(order)
-                    self._uow.print_runs.save_all_for_order(order.id, runs)
                     return order.id
 
                 return self._uow.transaction(work)
@@ -193,16 +186,11 @@ class OrderService:
             :return: the OrderID result.
             """
             existing = self._uow.orders.take(order_id)
-            order = Order(
-                id=order_id,
-                product=content.product,
-                count=content.count,
-                description=content.description,
-                created_at=existing.created_at,
-            )
-            runs = self._made_run_for_order(order, content.productions)
-            self._uow.orders.replace(order)
-            self._uow.print_runs.save_all_for_order(order_id, runs)
+            existing.product = content.product
+            existing.count = content.count
+            existing.description = content.description
+            existing.produce(content.productions)
+            self._uow.orders.replace(existing)
             return order_id
 
         return self._uow.transaction(work)
@@ -240,8 +228,5 @@ class OrderService:
 
         :return: the tuple[PrintRun, ...] result.
         """
-        order.produce(
-            productions,
-            lambda: self._print_run_factory.next_id(order.id),
-        )
+        order.produce(productions)
         return tuple(order.print_runs)

@@ -8,7 +8,6 @@ from typing import TypeVar
 from sqlalchemy.orm import Session
 
 from backend.storage.order.repository import SqlOrderRepository
-from backend.storage.print_run.repository import SqlPrintRunRepository
 
 __all__ = [
     "T",
@@ -19,7 +18,7 @@ T = TypeVar("T")
 
 
 class SqlOrderUnitOfWork:
-    """Orders and print runs written in one database transaction."""
+    """Orders written in one database transaction."""
 
     def __init__(self, session: Session) -> None:
         """Initializes this instance.
@@ -28,7 +27,6 @@ class SqlOrderUnitOfWork:
         """
         self._session = session
         self.orders = SqlOrderRepository(session)
-        self.print_runs = SqlPrintRunRepository(session)
 
     def transaction(self, work: Callable[[], T]) -> T:
         """Runs work and rolls back stored rows on any exception.
