@@ -105,8 +105,8 @@ def test_save_persists_imposition_spacing_from_product():
     productions = {spec: setup}
 
     order = OrderFactory(uow.orders).create(product, count=1)
-    runs = service._made_run_for_order(order, productions)
-    assert runs[0].imposition.spacing == 5
+    order.produce(productions)
+    assert order.print_runs[0].imposition.spacing == 5
 
     order_id = service.save(product, productions, count=1)
     stored_runs = uow.orders.take(order_id).print_runs
@@ -211,12 +211,12 @@ def test_quote_applies_product_parts_markup_to_each_block():
         productions = {item.specification: item.production for item in runs}
         product = Product(parts_markup=markup, pages=pages, operations=())
         order = OrderFactory(uow.orders).create(product, count=4)
-        made = service._made_run_for_order(order, productions)
+        order.produce(productions)
         return tuple(
             service._run_estimate(
                 item, order.product.parts_markup,
             ).sheet_report().markup
-            for item in made
+            for item in order.print_runs
         )
 
     other = PrintRun(
