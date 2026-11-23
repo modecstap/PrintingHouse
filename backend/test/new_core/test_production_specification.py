@@ -17,7 +17,7 @@ from backend.new_core import (
     PageSpecification,
     Print,
 )
-from backend.new_core.order.production import checked_production
+from backend.new_core.order.production import ProductionSetup, check_production
 from backend.new_core.chroma import Chroma, ChromaID
 from backend.new_core.edges import Edges, EdgesID
 from backend.new_core.equipment.cutter import CutterID
@@ -47,11 +47,6 @@ __all__ = [
     "test_paper_density_matches_the_same_value",
     "test_paper_density_rejects_a_different_value",
     "test_sheet_thickness_price_and_format_are_not_compared",
-    "test_production_rejects_no_print",
-    "test_production_rejects_two_prints",
-    "test_production_rejects_two_laminates",
-    "test_production_rejects_two_cuts",
-    "test_production_rejects_two_die_cuts",
     "test_production_rejects_laminate_when_lamination_is_dont",
     "test_production_rejects_missing_laminate_when_one_zero",
     "test_part_specification_rejects_one_zero_without_film",
@@ -124,21 +119,30 @@ def _setup(
     *,
     sheet: Sheet | None = None,
     specification: PageSpecification | None = None,
-    operations: tuple | None = None,
-):
-    """Handles setup.
+    laminate: Laminate | None = None,
+    die_cut: DieCut | None = None,
+    cut: Cut | None = None,
+) -> ProductionSetup:
+    """Builds a setup and runs ``check_production`` against the specification.
 
-    :param sheet: the sheet.
-    :param specification: the specification.
-    :param operations: the operations.
+    :param sheet: the press sheet for print.
+    :param specification: the page specification.
+    :param laminate: optional laminate step.
+    :param die_cut: optional die-cut step.
+    :param cut: optional cut step.
 
-    :return: the ProductionSetup result.
+    :return: the checked ProductionSetup result.
     """
     press_sheet = sheet or imposition_test_sheet(200, 300)
-    if operations is None:
-        operations = (_print(press_sheet),)
     spec = specification or _spec(press_sheet)
-    return checked_production(spec, operations)
+    setup = ProductionSetup(
+        print=_print(press_sheet),
+        laminate=laminate,
+        die_cut=die_cut,
+        cut=cut,
+    )
+    check_production(spec, setup)
+    return setup
 
 
 def test_paper_type_matches_after_stripping_spaces():
@@ -213,67 +217,6 @@ def test_sheet_thickness_price_and_format_are_not_compared():
     _setup(sheet=sheet, specification=_spec(sheet))
 
 
-def test_production_rejects_no_print():
-    """No print is rejected."""
-    with pytest.raises(InvalidInput, match="ProductionSetup: нет печати"):
-        _setup(operations=())
-
-
-def test_production_rejects_two_prints():
-    """Two prints are rejected."""
-    printing = _print()
-    with pytest.raises(
-        InvalidInput,
-        match="ProductionSetup: печатей больше одной, печатей=2",
-    ):
-        _setup(operations=(printing, printing))
-
-
-def test_production_rejects_two_laminates():
-    """Two laminates are rejected."""
-    laminate = Laminate(
-        laminator_id=LaminatorID(1),
-        operator_id=LaminatorOperatorID(1),
-        film=FilmID(1),
-    )
-    sheet = imposition_test_sheet(200, 300)
-    with pytest.raises(
-        InvalidInput,
-        match="ламинаций больше одной, ламинаций=2",
-    ):
-        _setup(
-            sheet=sheet,
-            specification=_spec(
-                sheet,
-                lamination=Lamination.ONE_ZERO,
-                film_id=FilmID(1),
-            ),
-            operations=(_print(), laminate, laminate),
-        )
-
-
-def test_production_rejects_two_cuts():
-    """Two cuts are rejected."""
-    cut = Cut(cutter_id=CutterID(1), operator_id=CutterOperatorID(1))
-    with pytest.raises(InvalidInput, match="резок больше одной, резок=2"):
-        _setup(operations=(_print(), cut, cut))
-
-
-def test_production_rejects_two_die_cuts():
-    """Two die cuts are rejected."""
-    die_cut = DieCut(operator_id=DieCutterOperatorID(1))
-    sheet = imposition_test_sheet(200, 300)
-    with pytest.raises(
-        InvalidInput,
-        match="высечек больше одной, высечек=2",
-    ):
-        _setup(
-            sheet=sheet,
-            specification=_spec(sheet, die_cut=True),
-            operations=(_print(), die_cut, die_cut),
-        )
-
-
 def test_production_rejects_laminate_when_lamination_is_dont():
     """A laminate operation is rejected when lamination is DONT."""
     with pytest.raises(
@@ -281,13 +224,10 @@ def test_production_rejects_laminate_when_lamination_is_dont():
         match="при ламинации «Нет» операции ламинации нет",
     ):
         _setup(
-            operations=(
-                _print(),
-                Laminate(
-                    laminator_id=LaminatorID(1),
-                    operator_id=LaminatorOperatorID(1),
-                    film=FilmID(1),
-                ),
+            laminate=Laminate(
+                laminator_id=LaminatorID(1),
+                operator_id=LaminatorOperatorID(1),
+                film=FilmID(1),
             ),
         )
 
@@ -303,7 +243,6 @@ def test_production_rejects_missing_laminate_when_one_zero():
                 lamination=Lamination.ONE_ZERO,
                 film_id=FilmID(1),
             ),
-            operations=(_print(),),
         )
 
 
@@ -320,12 +259,7 @@ def test_production_rejects_die_cut_when_flag_is_false():
         InvalidInput,
         match="при высечке «Нет» операции высечки нет",
     ):
-        _setup(
-            operations=(
-                _print(),
-                DieCut(operator_id=DieCutterOperatorID(1)),
-            ),
-        )
+        _setup(die_cut=DieCut(operator_id=DieCutterOperatorID(1)))
 
 
 def test_production_rejects_missing_die_cut_when_flag_is_true():
@@ -338,7 +272,6 @@ def test_production_rejects_missing_die_cut_when_flag_is_true():
         _setup(
             sheet=sheet,
             specification=_spec(sheet, die_cut=True),
-            operations=(_print(),),
         )
 
 

@@ -16,10 +16,8 @@ from backend.new_core.operations.laminate.laminate import Laminate
 from backend.new_core.operations.laminate.lamination import Lamination
 from backend.new_core.operations.print.print import Print
 from backend.new_core.operations.run_operation import RunOperation
-from backend.new_core.order.production import (
-    ProductionSetup,
-    checked_production,
-)
+from backend.new_core.errors import InvalidInput
+from backend.new_core.order.production import ProductionSetup, check_production
 from backend.new_core.page_specification import PageSpecification
 from backend.new_core.equipment.cutter import CutterID
 from backend.new_core.equipment.laminator import LaminatorID
@@ -82,11 +80,9 @@ def load_page(
         edges=edges,
     )
     operations = _load_operations(session, page_id, sheet, film_id)
-    return (
-        specification,
-        row.count,
-        checked_production(specification, operations),
-    )
+    setup = _setup_from_operations(operations)
+    check_production(specification, setup)
+    return specification, row.count, setup
 
 
 def persist_page(
@@ -154,6 +150,40 @@ def persist_page(
         session.flush()
         _persist_operation_subtype(session, op_row.id, operation)
     return row.id
+
+
+def _setup_from_operations(
+        operations: tuple[RunOperation, ...],
+) -> ProductionSetup:
+    """Assembles domain production from loaded operation rows.
+
+    :param operations: operations read from storage, in position order.
+
+    :raises InvalidInput: when print is missing.
+
+    :return: the ProductionSetup result.
+    """
+    printing: Print | None = None
+    laminate: Laminate | None = None
+    die_cut: DieCut | None = None
+    cut: Cut | None = None
+    for operation in operations:
+        if isinstance(operation, Print):
+            printing = operation
+        elif isinstance(operation, Laminate):
+            laminate = operation
+        elif isinstance(operation, DieCut):
+            die_cut = operation
+        elif isinstance(operation, Cut):
+            cut = operation
+    if printing is None:
+        raise InvalidInput(subject="ProductionSetup", reason="нет печати")
+    return ProductionSetup(
+        print=printing,
+        laminate=laminate,
+        die_cut=die_cut,
+        cut=cut,
+    )
 
 
 def _load_operations(

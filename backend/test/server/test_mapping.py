@@ -5,6 +5,7 @@ from dataclasses import replace
 import pytest
 from pydantic import ValidationError
 
+from backend.new_core import InvalidInput
 from backend.new_core.operations.die_cut.die_cut import DieCut
 from backend.new_core.order.order import Order, OrderID
 from backend.new_core.order.product import Product
@@ -26,8 +27,12 @@ __all__ = [
     "test_product_dto_embeds_press_sheet",
     "test_product_from_dto_round_trips_press_sheet",
     "test_specification_extra_fields_ignored",
-    "test_unknown_kind_rejected",
+    "test_page_operations_array_rejected",
     "test_block_markup_field_rejected",
+    "test_page_missing_print_rejected",
+    "test_page_partial_cut_rejected",
+    "test_page_print_kind_rejected",
+    "test_product_from_dto_rejects_laminate_mismatch",
     "test_dump_print_chroma_as_read_object",
     "test_order_id_dumps_as_int",
     "test_reference_round_trip",
@@ -66,21 +71,32 @@ def _sample_block() -> dict:
     ).model_dump()["blocks"][0]
 
 
-def test_product_dto_embeds_press_sheet():
-    """Handles test product dto embeds press sheet.
+def _product_payload(block: dict) -> dict:
+    """Builds a minimal product payload around one block.
+
+    :param block: serialized page block.
+
+    :return: the product dict.
     """
+    return {
+        "parts_markup": 0,
+        "blocks": [block],
+        "operations": [],
+    }
+
+
+def test_product_dto_embeds_press_sheet():
+    """Press sheet is on the block; laminate ids omit film on the operation."""
     product, productions = _product_with_die_cut()
     dumped = product_to_dto(product, productions).model_dump()
     block = dumped["blocks"][0]
     assert "press_sheet" in block
     assert "id" in block["press_sheet"]
     assert "imposition" not in block
-    laminate_ops = [
-        op for op in block["operations"] if op["kind"] == "laminate"
-    ]
-    assert laminate_ops
-    assert "film_id" not in laminate_ops[0]
-    assert "lamination" not in laminate_ops[0]
+    assert block["laminate"] is not None
+    assert "kind" not in block["laminate"]
+    assert "film_id" not in block["laminate"]
+    assert "lamination" not in block["laminate"]
     assert "film_id" in block["specification"]
 
 
@@ -110,45 +126,63 @@ def test_specification_extra_fields_ignored():
     assert restored.pages[spec] == prepared.product.pages[spec]
 
 
-def test_unknown_kind_rejected():
-    """Handles test unknown kind rejected.
-    """
+def test_page_operations_array_rejected():
+    """Legacy page ``operations`` arrays fail schema validation."""
     sample = _sample_block()
-    payload = {
-        "parts_markup": 0,
-        "blocks": [
-            {
-                "specification": sample["specification"],
-                "press_sheet": sample["press_sheet"],
-                "count": 1,
-                "operations": [{"kind": "unknown", "operator_id": 1}],
-            }
-        ],
-        "operations": [],
+    block = {
+        "specification": sample["specification"],
+        "press_sheet": sample["press_sheet"],
+        "count": 1,
+        "operations": [{"kind": "unknown", "operator_id": 1}],
     }
     with pytest.raises(ValidationError):
-        ProductDto.model_validate(payload)
+        ProductDto.model_validate(_product_payload(block))
 
 
 def test_block_markup_field_rejected():
-    """Handles test block markup field rejected.
-    """
+    """Unknown block fields are rejected."""
     sample = _sample_block()
-    payload = {
-        "parts_markup": 0,
-        "blocks": [
-            {
-                "specification": sample["specification"],
-                "press_sheet": sample["press_sheet"],
-                "count": 1,
-                "markup": 5,
-                "operations": [],
-            }
-        ],
-        "operations": [],
-    }
+    block = dict(sample)
+    block["markup"] = 5
     with pytest.raises(ValidationError):
-        ProductDto.model_validate(payload)
+        ProductDto.model_validate(_product_payload(block))
+
+
+def test_page_missing_print_rejected():
+    """A block without ``print`` fails schema validation."""
+    sample = _sample_block()
+    block = {key: value for key, value in sample.items() if key != "print"}
+    with pytest.raises(ValidationError):
+        ProductDto.model_validate(_product_payload(block))
+
+
+def test_page_partial_cut_rejected():
+    """Cut with only ``cutter_id`` is a schema error."""
+    sample = _sample_block()
+    block = dict(sample)
+    block["cut"] = {"cutter_id": 1}
+    with pytest.raises(ValidationError):
+        ProductDto.model_validate(_product_payload(block))
+
+
+def test_page_print_kind_rejected():
+    """Nested print objects must not carry ``kind``."""
+    sample = _sample_block()
+    block = dict(sample)
+    block["print"] = dict(block["print"])
+    block["print"]["kind"] = "print"
+    with pytest.raises(ValidationError):
+        ProductDto.model_validate(_product_payload(block))
+
+
+def test_product_from_dto_rejects_laminate_mismatch():
+    """ONE_ZERO spec without a laminate object still hits ``check_production``."""
+    sample = _sample_block()
+    block = dict(sample)
+    block["laminate"] = None
+    dto = ProductDto.model_validate(_product_payload(block))
+    with pytest.raises(InvalidInput, match="ProductionSetup: нет ламинации"):
+        product_from_dto(dto)
 
 
 def test_dump_print_chroma_as_read_object():

@@ -26,7 +26,7 @@ from backend.new_core.materials.film import Film, FilmID
 from backend.new_core.materials.film_density import FilmDensity
 from backend.new_core.materials.sheet import Sheet, SheetID
 from backend.new_core.order.order import Order, OrderID
-from backend.new_core.order.production import ProductionSetup, checked_production
+from backend.new_core.order.production import ProductionSetup
 from backend.new_core.personal.cutter_operator import (
     CutterOperator,
     CutterOperatorID,
@@ -603,18 +603,6 @@ def attach_die_cut_operator(
     )
     ctx.die_cut_operators[die_operator.id] = die_operator
     return die_operator
-
-
-def _append_block_operation(run: PrintRun, operation: object) -> None:
-    """Handles append block operation.
-
-    :param run: the run.
-    :param operation: the operation.
-    """
-    checked_production(
-        run.specification,
-        run.production.operations() + (operation,),
-    )
 
 
 def _estimate(

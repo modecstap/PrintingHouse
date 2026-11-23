@@ -8,10 +8,7 @@ import pytest
 from backend.new_core.operations.laminate.lamination import Lamination
 from backend.new_core.chroma import Chroma
 from backend.new_core.values.money import Money
-from backend.new_core import InvalidInput, Print
-from backend.new_core.order.production import checked_production
 from backend.test.new_core.test_print_run import (
-    _append_block_operation,
     attach_die_cut_operator,
     build_run_without_block_operations,
     build_run_with_free_chroma_pricing,
@@ -30,12 +27,10 @@ __all__ = [
     "test_cost_report_prices_the_worked_run",
     "test_cost_report_drops_ink_and_printer_salary_for_zero_chroma",
     "test_cost_report_omits_lamination_when_it_is_not_passed",
-    "test_cost_report_adds_paper_and_ink_for_a_second_print",
     "test_press_sheet_material_scales_chroma_shares_for_the_default_sheet",
     "test_press_sheet_material_scales_ink_with_the_sheet_area",
     "test_list_report_divides_by_the_imposition_count",
     "test_cost_report_is_zero_without_operations",
-    "test_cost_report_rejects_a_setup_without_print",
     "test_cost_report_is_zero_for_lamination_with_no_sides",
     "test_cost_report_prices_two_film_sides_once_for_salary",
     "test_cost_report_uses_the_longer_press_sheet_side_for_film_length",
@@ -116,23 +111,6 @@ def test_cost_report_omits_lamination_when_it_is_not_passed():
     assert sheet.work == Money(Decimal(40))
     assert sheet.markup == Money(Decimal("18.25"))
     assert sheet.total() == Money(Decimal("79.09"))
-
-
-def test_cost_report_adds_paper_and_ink_for_a_second_print():
-    """A second print is rejected: a setup may have only one print."""
-    run, printing, _, _, _ = build_worked_run(
-        with_laminate=False, with_cut=False)
-    second = Print(
-        printer_id=printing.printer_id,
-        operator_id=printing.operator_id,
-        sheet=printing.sheet,
-    )
-
-    with pytest.raises(
-        InvalidInput,
-        match="ProductionSetup: печатей больше одной, печатей=2",
-    ):
-        _append_block_operation(run, second)
 
 
 @pytest.mark.parametrize(
@@ -253,14 +231,6 @@ def test_cost_report_is_zero_without_operations():
     assert report.work == Money.zero()
     assert report.markup == Money.zero()
     assert report.total() == Money.zero()
-
-
-def test_cost_report_rejects_a_setup_without_print():
-    """A setup with no print is rejected."""
-    run, _, _, _, _ = build_run_without_block_operations()
-
-    with pytest.raises(InvalidInput, match="ProductionSetup: нет печати"):
-        checked_production(run.specification, ())
 
 
 def test_cost_report_is_zero_for_lamination_with_no_sides():

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, field_validator
 
 
 __all__ = [
@@ -147,9 +147,8 @@ class ChromaReadDto(BaseModel):
 class PrintOpDto(BaseModel):
     """Print Op Dto.
     """
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="forbid")
 
-    kind: Literal["print"]
     printer_id: int
     operator_id: int
 
@@ -194,9 +193,8 @@ class CreatedIdDto(BaseModel):
 class LaminateOpDto(BaseModel):
     """Laminate Op Dto.
     """
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="forbid")
 
-    kind: Literal["laminate"]
     laminator_id: int
     operator_id: int
 
@@ -204,26 +202,18 @@ class LaminateOpDto(BaseModel):
 class CutOpDto(BaseModel):
     """Cut Op Dto.
     """
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="forbid")
 
-    kind: Literal["cut"]
-    cutter_id: int | None = None
-    operator_id: int | None = None
+    cutter_id: int
+    operator_id: int
 
 
 class DieCutOpDto(BaseModel):
     """Die Cut Op Dto.
     """
-    model_config = ConfigDict(extra="ignore")
+    model_config = ConfigDict(extra="forbid")
 
-    kind: Literal["die_cut"]
     operator_id: int
-
-
-RunOperationDto = Annotated[
-    PrintOpDto | LaminateOpDto | CutOpDto | DieCutOpDto,
-    Field(discriminator="kind"),
-]
 
 
 class PageSpecificationDto(BaseModel):
@@ -249,7 +239,10 @@ class PageDto(BaseModel):
     specification: PageSpecificationDto
     count: int
     press_sheet: SheetReadDto
-    operations: tuple[RunOperationDto, ...]
+    print: PrintOpDto
+    laminate: LaminateOpDto | None
+    die_cut: DieCutOpDto | None
+    cut: CutOpDto | None
 
 
 class AdditionalWorkDto(BaseModel):

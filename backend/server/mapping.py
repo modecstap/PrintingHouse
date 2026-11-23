@@ -8,7 +8,6 @@ from backend.new_core.accountant.order_report import OrderReport
 from backend.new_core.errors import InvalidInput
 from backend.new_core.format import Format
 from backend.new_core.materials.film import FilmID
-from backend.new_core.materials.sheet import Sheet
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
 from backend.new_core.operations.cut.cut import Cut
@@ -16,14 +15,10 @@ from backend.new_core.operations.die_cut.die_cut import DieCut
 from backend.new_core.operations.laminate.laminate import Laminate
 from backend.new_core.operations.laminate.lamination import Lamination
 from backend.new_core.operations.print.print import Print
-from backend.new_core.operations.run_operation import RunOperation
 from backend.new_core.order.additional_work import AdditionalWork
 from backend.new_core.order.order import Order, OrderID
 from backend.new_core.order.product import Product
-from backend.new_core.order.production import (
-    ProductionSetup,
-    checked_production,
-)
+from backend.new_core.order.production import ProductionSetup, check_production
 from backend.new_core.page_specification import PageSpecification
 from backend.new_core.reference.reference import Reference
 from backend.new_core.values.money import Money
@@ -56,7 +51,6 @@ from backend.server.schemas import (
     PrintOpDto,
     ProductDto,
     ReferenceDto,
-    RunOperationDto,
 )
 
 
@@ -119,53 +113,6 @@ def _specification_from_dto(dto: PageSpecificationDto) -> PageSpecification:
     )
 
 
-def _operation_from_dto(
-        dto: RunOperationDto,
-        *,
-        sheet: Sheet,
-        film_id: FilmID | None,
-) -> RunOperation | None:
-    """Handles operation from dto.
-
-    :param dto: the dto.
-
-    :raises InvalidInput: if exactly one cut field is set.
-    :raises TypeError: when the operation fails.
-
-    :return: the RunOperation result, or None when both cut fields are empty.
-    """
-    if isinstance(dto, PrintOpDto):
-        return Print(
-            printer_id=PrinterID(dto.printer_id),
-            operator_id=PressOperatorID(dto.operator_id),
-            sheet=sheet,
-        )
-    if isinstance(dto, LaminateOpDto):
-        if film_id is None:
-            raise InvalidInput("ProductionSetup", "нет плёнки")
-        return Laminate(
-            laminator_id=LaminatorID(dto.laminator_id),
-            operator_id=LaminatorOperatorID(dto.operator_id),
-            film=film_id,
-        )
-    if isinstance(dto, CutOpDto):
-        cutter_set = dto.cutter_id is not None
-        operator_set = dto.operator_id is not None
-        if cutter_set != operator_set:
-            raise InvalidInput("ProductionSetup", "у резки задано только одно поле")
-        if not cutter_set:
-            return None
-        assert dto.cutter_id is not None
-        assert dto.operator_id is not None
-        return Cut(
-            cutter_id=CutterID(dto.cutter_id),
-            operator_id=CutterOperatorID(dto.operator_id),
-        )
-    if isinstance(dto, DieCutOpDto):
-        return DieCut(operator_id=DieCutterOperatorID(dto.operator_id))
-    raise TypeError(f"unknown operation dto: {type(dto)!r}")
-
-
 def _page_from_dto(
         dto: PageDto,
 ) -> tuple[PageSpecification, int, ProductionSetup]:
@@ -177,23 +124,37 @@ def _page_from_dto(
     """
     specification = _specification_from_dto(dto.specification)
     press_sheet = sheet_from_read_dto(dto.press_sheet)
-    operations = tuple(
-        operation
-        for operation in (
-            _operation_from_dto(
-                op,
-                sheet=press_sheet,
-                film_id=specification.film_id,
-            )
-            for op in dto.operations
+    printing = Print(
+        printer_id=PrinterID(dto.print.printer_id),
+        operator_id=PressOperatorID(dto.print.operator_id),
+        sheet=press_sheet,
+    )
+    laminate: Laminate | None = None
+    if dto.laminate is not None:
+        if specification.film_id is None:
+            raise InvalidInput("ProductionSetup", "нет плёнки")
+        laminate = Laminate(
+            laminator_id=LaminatorID(dto.laminate.laminator_id),
+            operator_id=LaminatorOperatorID(dto.laminate.operator_id),
+            film=specification.film_id,
         )
-        if operation is not None
+    die_cut: DieCut | None = None
+    if dto.die_cut is not None:
+        die_cut = DieCut(operator_id=DieCutterOperatorID(dto.die_cut.operator_id))
+    cut: Cut | None = None
+    if dto.cut is not None:
+        cut = Cut(
+            cutter_id=CutterID(dto.cut.cutter_id),
+            operator_id=CutterOperatorID(dto.cut.operator_id),
+        )
+    setup = ProductionSetup(
+        print=printing,
+        laminate=laminate,
+        die_cut=die_cut,
+        cut=cut,
     )
-    return (
-        specification,
-        dto.count,
-        checked_production(specification, operations),
-    )
+    check_production(specification, setup)
+    return specification, dto.count, setup
 
 
 def _additional_work_from_dto(dto: AdditionalWorkDto) -> AdditionalWork:
@@ -274,41 +235,6 @@ def _specification_to_dto(specification: PageSpecification) -> PageSpecification
     )
 
 
-def _operation_to_dto(operation: RunOperation) -> RunOperationDto:
-    """Handles operation to dto.
-
-    :param operation: the operation.
-
-    :raises TypeError: when the operation fails.
-
-    :return: the RunOperationDto result.
-    """
-    if isinstance(operation, Print):
-        return PrintOpDto(
-            kind="print",
-            printer_id=operation.printer_id.value,
-            operator_id=operation.operator_id.value,
-        )
-    if isinstance(operation, Laminate):
-        return LaminateOpDto(
-            kind="laminate",
-            laminator_id=operation.laminator_id.value,
-            operator_id=operation.operator_id.value,
-        )
-    if isinstance(operation, Cut):
-        return CutOpDto(
-            kind="cut",
-            cutter_id=operation.cutter_id.value,
-            operator_id=operation.operator_id.value,
-        )
-    if isinstance(operation, DieCut):
-        return DieCutOpDto(
-            kind="die_cut",
-            operator_id=operation.operator_id.value,
-        )
-    raise TypeError(f"unsupported operation: {type(operation)!r}")
-
-
 def _page_to_dto(
         specification: PageSpecification,
         count: int,
@@ -322,11 +248,34 @@ def _page_to_dto(
 
     :return: the PageDto result.
     """
+    laminate_dto: LaminateOpDto | None = None
+    if setup.laminate is not None:
+        laminate_dto = LaminateOpDto(
+            laminator_id=setup.laminate.laminator_id.value,
+            operator_id=setup.laminate.operator_id.value,
+        )
+    die_cut_dto: DieCutOpDto | None = None
+    if setup.die_cut is not None:
+        die_cut_dto = DieCutOpDto(
+            operator_id=setup.die_cut.operator_id.value,
+        )
+    cut_dto: CutOpDto | None = None
+    if setup.cut is not None:
+        cut_dto = CutOpDto(
+            cutter_id=setup.cut.cutter_id.value,
+            operator_id=setup.cut.operator_id.value,
+        )
     return PageDto(
         specification=_specification_to_dto(specification),
         count=count,
         press_sheet=sheet_to_read_dto(setup.print.sheet),
-        operations=tuple(_operation_to_dto(op) for op in setup.operations()),
+        print=PrintOpDto(
+            printer_id=setup.print.printer_id.value,
+            operator_id=setup.print.operator_id.value,
+        ),
+        laminate=laminate_dto,
+        die_cut=die_cut_dto,
+        cut=cut_dto,
     )
 
 
