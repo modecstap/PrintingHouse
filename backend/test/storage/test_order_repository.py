@@ -1,11 +1,16 @@
 """Order repository persistence against PostgreSQL."""
 
+from decimal import Decimal
+
 import pytest
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
-from backend.new_core.order.order import OrderID, page_productions
+from backend.new_core.order.binding import Binding, BindingSide, BindingType
+from backend.new_core.order.order import OrderContent, OrderID, page_productions
+from backend.new_core.order.product import Product
 from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
+from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
 from backend.storage.order.repository import SqlOrderRepository
 from backend.test.new_core.test_print_run import build_worked_run
@@ -25,7 +30,44 @@ __all__ = [
     "test_replace_updates_description_and_count_keeps_created_at",
     "test_replace_missing_raises_order_not_found",
     "test_take_latest_orders_by_descending_id",
+    "test_save_take_round_trips_staple_and_keeps_sheet_count",
+    "test_replace_without_binding_clears_it",
 ]
+
+
+def _staple_long_order_id() -> int:
+    return 30
+
+
+def _staple_long_graph():
+    """Page 148×210 on sheet 296×420, staple LONG, seven sheets."""
+    run, _, _, _, ctx = build_worked_run(
+        target_width=148,
+        target_height=210,
+        press_width=296,
+        press_height=420,
+        with_laminate=False,
+        with_cut=False,
+    )
+    binding = Binding(
+        type=BindingType.STAPLE,
+        side=BindingSide.LONG,
+        material_price=Money(Decimal("10")),
+        salary=Money(Decimal("3")),
+    )
+    spec = run.specification
+    product = Product(
+        parts_markup=Percent(0),
+        pages={spec: 7},
+        operations=(),
+        binding=binding,
+    )
+    content = OrderContent(
+        product=product,
+        count=1,
+        productions={spec: run.production},
+    )
+    return binding, spec, content, ctx
 
 def test_save_take_round_trips_parts_markup_on_order(db_session: Session):
     """``parts_markup`` persists on the order row, not on parts.
@@ -241,3 +283,70 @@ def test_take_latest_orders_by_descending_id(db_session: Session):
 
     latest = repo.take_latest(2)
     assert [order.id.value for order in latest] == [10, 1]
+
+
+def test_save_take_round_trips_staple_and_keeps_sheet_count(db_session: Session):
+    """Staple binding, spread imposition, and sheet count survive save and take.
+
+    :param db_session: the db session.
+    """
+    binding, spec, content, ctx = _staple_long_graph()
+    insert_catalogs_from_ctx(db_session, ctx)
+    repo = SqlOrderRepository(db_session)
+    order = make_order(_staple_long_order_id(), content)
+
+    with db_session.begin():
+        repo.save(order)
+
+    loaded = repo.take(OrderID(_staple_long_order_id()))
+    run = loaded.print_runs[0]
+    assert loaded.product.binding == binding
+    assert loaded.product.pages[spec] == 7
+    assert run.page_needed == 4
+    assert run.imposition.target.width == 296
+    assert run.imposition.target.height == 210
+    assert run.imposition.count() == 2
+
+    latest = repo.take_latest(1)[0]
+    assert latest.product.binding == binding
+
+
+def test_replace_without_binding_clears_it(db_session: Session):
+    """Replace with a product without binding clears stored binding columns.
+
+    :param db_session: the db session.
+    """
+    binding, spec, content, ctx = _staple_long_graph()
+    insert_catalogs_from_ctx(db_session, ctx)
+    repo = SqlOrderRepository(db_session)
+    order_id = _staple_long_order_id()
+    order = make_order(order_id, content)
+
+    with db_session.begin():
+        repo.save(order)
+
+    plain = Product(
+        parts_markup=Percent(0),
+        pages={spec: 7},
+        operations=(),
+    )
+    updated = make_order(
+        order_id,
+        OrderContent(
+            product=plain,
+            count=1,
+            productions=content.productions,
+        ),
+        created_at=order.created_at,
+    )
+    with db_session.begin():
+        repo.replace(updated)
+
+    loaded = repo.take(OrderID(order_id))
+    run = loaded.print_runs[0]
+    assert loaded.product.binding is None
+    assert loaded.product.pages[spec] == 7
+    assert run.page_needed == 7
+    assert run.imposition.target.width == 148
+    assert run.imposition.target.height == 210
+    assert run.imposition.count() == 4

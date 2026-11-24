@@ -3,7 +3,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, Text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, Numeric, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.storage.base import Base
@@ -21,6 +21,17 @@ class OrderRow(Base):  # pylint: disable=too-few-public-methods
     """Order Row.
     """
     __tablename__ = "orders"
+    __table_args__ = (
+        CheckConstraint(
+            "(binding_type IS NULL AND binding_side IS NULL "
+            "AND binding_material_price IS NULL AND binding_salary IS NULL) OR "
+            "(binding_type IN ('STAPLE', 'GLUE', 'SPIRAL', 'HARDCOVER') "
+            "AND binding_side IN ('SHORT', 'LONG') "
+            "AND binding_material_price IS NOT NULL "
+            "AND binding_salary IS NOT NULL)",
+            name="ck_orders_binding",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     count: Mapped[int] = mapped_column(Integer)
@@ -31,6 +42,12 @@ class OrderRow(Base):  # pylint: disable=too-few-public-methods
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )
+    binding_type: Mapped[str | None] = mapped_column(Text, nullable=True)
+    binding_side: Mapped[str | None] = mapped_column(Text, nullable=True)
+    binding_material_price: Mapped[Decimal | None] = mapped_column(
+        _MONEY, nullable=True,
+    )
+    binding_salary: Mapped[Decimal | None] = mapped_column(_MONEY, nullable=True)
 
 
 class OrderBlockRow(Base):  # pylint: disable=too-few-public-methods

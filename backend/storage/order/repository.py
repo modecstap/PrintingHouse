@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from backend.new_core.errors import InvalidInput
 from backend.new_core.order.additional_work import AdditionalWork
+from backend.new_core.order.binding import Binding, BindingSide, BindingType
 from backend.new_core.order.order import Order, OrderID
 from backend.new_core.order.product import Product
 from backend.new_core.order.production import ProductionSetup
@@ -78,6 +79,7 @@ class SqlOrderRepository:
                     parts_markup=order.product.parts_markup.value,
                     description=order.description,
                     created_at=order.created_at,
+                    **_binding_row_fields(order.product.binding),
                 ),
             )
             self._session.flush()
@@ -116,6 +118,7 @@ class SqlOrderRepository:
         row.count = order.count
         row.parts_markup = order.product.parts_markup.value
         row.description = order.description
+        _apply_binding_fields(row, order.product.binding)
 
         self._session.execute(
             delete(OrderAdditionalWorkRow).where(
@@ -233,12 +236,14 @@ class SqlOrderRepository:
             for work_row in work_rows
         )
 
+        binding = _binding_from_row(row)
         order = Order(
             id=order_id,
             product=Product(
                 parts_markup=Percent(row.parts_markup),
                 pages=pages,
                 operations=operations,
+                binding=binding,
             ),
             count=row.count,
             description=row.description,
@@ -278,18 +283,27 @@ class SqlOrderRepository:
 
         :return: the same order with ``print_runs`` set.
         """
-        stored = SqlPrintRunRepository(self._session).take_all_for_order(order.id)
+        press_formats = {
+            spec: order.product.press_format(spec)
+            for spec in order.product.pages
+        }
+        stored = SqlPrintRunRepository(self._session).take_all_for_order(
+            order.id, press_formats,
+        )
         if stored:
             order.print_runs = list(stored)
         else:
             order.print_runs = [
                 PrintRun(
                     id=PrintRunID(position),
-                    page_needed=order.count * page_count,
+                    page_needed=order.count * order.product.printed_pieces(
+                        specification,
+                    ),
                     specification=specification,
                     production=block_productions[specification],
+                    press_target=press_formats[specification],
                 )
-                for position, (specification, page_count) in enumerate(
+                for position, (specification, _page_count) in enumerate(
                     order.product.pages.items(),
                 )
             ]
@@ -328,3 +342,63 @@ class SqlOrderRepository:
             )
             return
         order._next_print_run_id = 0  # pylint: disable=protected-access
+
+
+def _binding_row_fields(binding: Binding | None) -> dict[str, object]:
+    """Column values for one optional product binding on the order row.
+
+    :param binding: the product binding, if any.
+
+    :return: keys for ``OrderRow`` constructor or ``_apply_binding_fields``.
+    """
+    if binding is None:
+        return {
+            "binding_type": None,
+            "binding_side": None,
+            "binding_material_price": None,
+            "binding_salary": None,
+        }
+    return {
+        "binding_type": binding.type.name,
+        "binding_side": binding.side.name,
+        "binding_material_price": binding.material_price.amount,
+        "binding_salary": binding.salary.amount,
+    }
+
+
+def _apply_binding_fields(row: OrderRow, binding: Binding | None) -> None:
+    """Writes binding columns on an existing order row.
+
+    :param row: the order row.
+    :param binding: the product binding, if any.
+    """
+    if binding is None:
+        row.binding_type = None
+        row.binding_side = None
+        row.binding_material_price = None
+        row.binding_salary = None
+        return
+    row.binding_type = binding.type.name
+    row.binding_side = binding.side.name
+    row.binding_material_price = binding.material_price.amount
+    row.binding_salary = binding.salary.amount
+
+
+def _binding_from_row(row: OrderRow) -> Binding | None:
+    """Builds a domain binding from stored order columns.
+
+    :param row: the order row.
+
+    :return: the binding, or ``None`` when the order has no binding.
+    """
+    if row.binding_type is None:
+        return None
+    assert row.binding_side is not None
+    assert row.binding_material_price is not None
+    assert row.binding_salary is not None
+    return Binding(
+        type=BindingType[row.binding_type],
+        side=BindingSide[row.binding_side],
+        material_price=Money(row.binding_material_price),
+        salary=Money(row.binding_salary),
+    )
