@@ -14,7 +14,7 @@ __all__ = [
 
 @dataclass(frozen=True, slots=True)
 class LaminatorOperatorID:
-    """Value Object. Stable identifier of a laminator operator."""
+    """Value Object. Identity of a laminator operator entity."""
 
     value: int
 
@@ -32,7 +32,7 @@ class LaminatorOperatorID:
 
 @dataclass(frozen=True)
 class LaminatorOperator:
-    """The person who runs a laminator, and the salary for one operation."""
+    """Entity. The person who runs a laminator, and the salary for one operation."""
 
     id: LaminatorOperatorID
     name: str

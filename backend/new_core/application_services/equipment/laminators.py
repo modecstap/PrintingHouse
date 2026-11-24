@@ -1,4 +1,4 @@
-"""Laminator catalog use cases."""
+"""Laminator entity catalog use cases."""
 
 from __future__ import annotations
 

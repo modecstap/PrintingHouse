@@ -1,4 +1,4 @@
-"""Cutter operator catalog use cases."""
+"""Cutter operator entity catalog use cases."""
 
 from __future__ import annotations
 

@@ -12,7 +12,7 @@ __all__ = [
 
 @dataclass(frozen=True, slots=True)
 class CutterID:
-    """Value Object. Stable identifier of a cutter in the equipment catalog."""
+    """Value Object. Identity of a cutter entity."""
 
     value: int
 
@@ -30,7 +30,7 @@ class CutterID:
 
 @dataclass(frozen=True)
 class Cutter:
-    """A cutter and the tallest stack it can cut."""
+    """Entity. A cutter and the tallest stack it can cut."""
 
     id: CutterID
     name: str

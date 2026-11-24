@@ -1,4 +1,4 @@
-"""Laminator operator catalog use cases."""
+"""Laminator operator entity catalog use cases."""
 
 from __future__ import annotations
 

@@ -13,7 +13,7 @@ __all__ = [
 
 @dataclass(frozen=True, slots=True)
 class EdgesID:
-    """Value Object. Stable identifier of an edges row in the catalog."""
+    """Value Object. Lookup id assigned by the edges value catalog."""
 
     value: int
 
@@ -31,7 +31,9 @@ class EdgesID:
 
 @dataclass(frozen=True, slots=True)
 class Edges:
-    """Entity. One edges catalog row: name, bleeds and spacing in mm."""
+    """Value Object. Name, bleeds and spacing in mm. EdgesID is a catalog
+    lookup handle, not domain identity.
+    """
 
     id: EdgesID
     name: str

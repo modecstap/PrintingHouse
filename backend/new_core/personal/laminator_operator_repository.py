@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Literal, Protocol
 
 from backend.new_core.catalog.errors import CatalogIdOccupied
+from backend.new_core.catalog.store import EntityRepository
 from backend.new_core.personal.laminator_operator import (
     LaminatorOperator,
     LaminatorOperatorID,
@@ -36,8 +37,8 @@ class LaminatorOperatorIdOccupied(CatalogIdOccupied):
         )
 
 
-class LaminatorOperatorRepository(Protocol):
-    """Loads and stores laminator operators by id."""
+class LaminatorOperatorRepository(EntityRepository, Protocol):
+    """Entity repository. Loads and stores laminator operators by identity."""
 
     def take(self, operator_id: LaminatorOperatorID) -> LaminatorOperator:
         """Returns the laminator operator with this id.

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from backend.new_core.catalog.store import ValueCatalog
 from backend.new_core.format import Format
 from backend.new_core.materials.paper import Paper
 from backend.new_core.materials.sheet import Sheet, SheetID
@@ -11,8 +12,8 @@ from backend.new_core.materials.sheet import Sheet, SheetID
 
 __all__ = ["SheetRepository"]
 
-class SheetRepository(Protocol):
-    """Loads and stores sheets by id."""
+class SheetRepository(ValueCatalog, Protocol):
+    """Value catalog. Loads sheet values; the store assigns the lookup id."""
 
     def take(self, sheet_id: SheetID) -> Sheet:
         """Returns the sheet with this id.
@@ -29,7 +30,7 @@ class SheetRepository(Protocol):
         ...
 
     def add(self, paper: Paper, sheet_format: Format) -> SheetID:
-        """Inserts a new sheet; the store assigns the id.
+        """Inserts this sheet value; the store assigns the lookup id.
 
         :param paper: the paper.
         :param sheet_format: the sheet format.

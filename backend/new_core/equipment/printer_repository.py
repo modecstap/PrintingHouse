@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Literal, Protocol
 
 from backend.new_core.catalog.errors import CatalogIdOccupied
+from backend.new_core.catalog.store import EntityRepository
 from backend.new_core.equipment.printer import Printer, PrinterID
 
 __all__ = [
@@ -33,8 +34,8 @@ class PrinterIdOccupied(CatalogIdOccupied):
         )
 
 
-class PrinterRepository(Protocol):
-    """Loads and stores printers by id."""
+class PrinterRepository(EntityRepository, Protocol):
+    """Entity repository. Loads and stores printers by identity."""
 
     def take(self, printer_id: PrinterID) -> Printer:
         """Returns the printer with this id.

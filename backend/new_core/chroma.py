@@ -20,7 +20,7 @@ A4 = 297 * 210
 
 @dataclass(frozen=True, slots=True)
 class ChromaID:
-    """Value Object. Stable identifier of a chroma row in the catalog."""
+    """Value Object. Lookup id assigned by the chroma value catalog."""
 
     value: int
 
@@ -38,7 +38,9 @@ class ChromaID:
 
 @dataclass(frozen=True, slots=True)
 class Chroma:
-    """Entity. One chroma catalog row: name and CMYK fill percents."""
+    """Value Object. Name and CMYK fill percents. ChromaID is a catalog
+    lookup handle, not domain identity.
+    """
 
     id: ChromaID
     name: str

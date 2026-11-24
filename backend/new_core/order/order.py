@@ -51,7 +51,7 @@ class OrderContent:  # pylint: disable=too-few-public-methods
 
 
 class Order:
-    """Order.
+    """Entity. A customer order identified by OrderID.
     """
 
     def __init__(

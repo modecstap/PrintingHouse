@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from backend.new_core.catalog.store import ValueCatalog
 from backend.new_core.edges import Edges, EdgesID
 
 
 __all__ = ["EdgesRepository"]
 
 
-class EdgesRepository(Protocol):
-    """Loads and stores edges rows by id."""
+class EdgesRepository(ValueCatalog, Protocol):
+    """Value catalog. Loads edges values; the store assigns the lookup id."""
 
     def take(self, edges_id: EdgesID) -> Edges:
         """Returns the edges row with this id.
@@ -27,7 +28,7 @@ class EdgesRepository(Protocol):
         ...
 
     def add(self, name: str, bleeds: int, spacing: int) -> EdgesID:
-        """Inserts a new row; the store assigns the id.
+        """Inserts this edges value; the store assigns the lookup id.
 
         :param name: the name.
         :param bleeds: the bleeds.

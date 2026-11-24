@@ -1,4 +1,4 @@
-"""Shared catalog persistence errors."""
+"""Persistence errors for entity repositories (id already stored)."""
 
 
 __all__ = ["CatalogIdOccupied"]

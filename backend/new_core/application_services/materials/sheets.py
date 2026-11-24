@@ -1,4 +1,4 @@
-"""Sheet catalog use cases."""
+"""Sheet value-catalog use cases."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from backend.new_core.materials.sheet_repository import SheetRepository
 __all__ = ["SheetCatalog"]
 
 class SheetCatalog:
-    """Loads and edits sheets."""
+    """Loads and edits sheet values."""
 
     def __init__(self, sheets: SheetRepository) -> None:
         """Remembers the sheet store.

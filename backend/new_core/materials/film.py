@@ -14,7 +14,7 @@ __all__ = [
 
 @dataclass(frozen=True, slots=True)
 class FilmID:
-    """Value Object. Stable identifier of a film in the materials catalog."""
+    """Value Object. Lookup id assigned by the film value catalog."""
 
     value: int
 
@@ -32,9 +32,8 @@ class FilmID:
 
 @dataclass(frozen=True, slots=True)
 class Film:
-    """Entity. A film row in the materials catalog.
-
-    Density does not change the money of a run.
+    """Value Object. Name, price, and density. FilmID is a catalog lookup
+    handle, not domain identity. Density does not change the money of a run.
     """
 
     id: FilmID

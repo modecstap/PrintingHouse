@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Literal, Protocol
 
 from backend.new_core.catalog.errors import CatalogIdOccupied
+from backend.new_core.catalog.store import EntityRepository
 from backend.new_core.personal.die_cutter_operator import (
     DieCutterOperator,
     DieCutterOperatorID,
@@ -36,8 +37,8 @@ class DieCutterOperatorIdOccupied(CatalogIdOccupied):
         )
 
 
-class DieCutterOperatorRepository(Protocol):
-    """Loads and stores die cutter operators by id."""
+class DieCutterOperatorRepository(EntityRepository, Protocol):
+    """Entity repository. Loads and stores die cutter operators by identity."""
 
     def take(self, operator_id: DieCutterOperatorID) -> DieCutterOperator:
         """Returns the die cutter operator with this id.

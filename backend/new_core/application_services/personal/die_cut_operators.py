@@ -1,4 +1,4 @@
-"""Die-cut operator catalog use cases."""
+"""Die-cut operator entity catalog use cases."""
 
 from __future__ import annotations
 

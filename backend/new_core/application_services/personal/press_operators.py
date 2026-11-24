@@ -1,4 +1,4 @@
-"""Press operator catalog use cases."""
+"""Press operator entity catalog use cases."""
 
 from __future__ import annotations
 

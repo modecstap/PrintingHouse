@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Literal, Protocol
 
 from backend.new_core.catalog.errors import CatalogIdOccupied
+from backend.new_core.catalog.store import EntityRepository
 from backend.new_core.equipment.cutter import Cutter, CutterID
 
 __all__ = [
@@ -33,8 +34,8 @@ class CutterIdOccupied(CatalogIdOccupied):
         )
 
 
-class CutterRepository(Protocol):
-    """Loads and stores cutters by id."""
+class CutterRepository(EntityRepository, Protocol):
+    """Entity repository. Loads and stores cutters by identity."""
 
     def take(self, cutter_id: CutterID) -> Cutter:
         """Returns the cutter with this id.

@@ -40,7 +40,7 @@ _WASTE_ALLOWANCE = Percent(3)
 
 
 class PrintRun:
-    """A run that prints one page specification."""
+    """Entity. A press run identified by PrintRunID within its order."""
 
     def __init__(
             self,

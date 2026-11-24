@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from backend.new_core.catalog.store import ValueCatalog
 from backend.new_core.materials.film import Film, FilmID
 from backend.new_core.values.money import Money
 
 
 __all__ = ["FilmRepository"]
 
-class FilmRepository(Protocol):
-    """Loads and stores films by id."""
+class FilmRepository(ValueCatalog, Protocol):
+    """Value catalog. Loads film values; the store assigns the lookup id."""
 
     def take(self, film_id: FilmID) -> Film:
         """Returns the film with this id.
@@ -28,7 +29,7 @@ class FilmRepository(Protocol):
         ...
 
     def add(self, name: str, price: Money, density: int) -> FilmID:
-        """Inserts a new film; the store assigns the id.
+        """Inserts this film value; the store assigns the lookup id.
 
         :param name: the name.
         :param price: the price.

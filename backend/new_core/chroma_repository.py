@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from backend.new_core.catalog.store import ValueCatalog
 from backend.new_core.chroma import Chroma, ChromaID
 
 
 __all__ = ["ChromaRepository"]
 
 
-class ChromaRepository(Protocol):
-    """Loads and stores chroma rows by id."""
+class ChromaRepository(ValueCatalog, Protocol):
+    """Value catalog. Loads chroma values; the store assigns the lookup id."""
 
     def take(self, chroma_id: ChromaID) -> Chroma:
         """Returns the chroma row with this id.
@@ -34,7 +35,7 @@ class ChromaRepository(Protocol):
         yellow: int,
         black: int,
     ) -> ChromaID:
-        """Inserts a new row; the store assigns the id.
+        """Inserts this chroma value; the store assigns the lookup id.
 
         :param name: the name.
         :param cyan: cyan fill percent.

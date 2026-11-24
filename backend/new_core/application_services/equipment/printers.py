@@ -1,4 +1,4 @@
-"""Printer catalog use cases."""
+"""Printer entity catalog use cases."""
 
 from __future__ import annotations
 

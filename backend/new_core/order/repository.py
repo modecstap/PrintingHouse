@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Literal, Protocol
 
+from backend.new_core.catalog.store import EntityRepository
 from backend.new_core.order.order import Order, OrderID
 
 __all__ = [
@@ -48,8 +49,8 @@ class OrderIdOccupied(Exception):
         super().__init__(f"{operation}: заказ уже есть, id={order_id.value}")
 
 
-class OrderRepository(Protocol):
-    """Loads and stores customer orders by id."""
+class OrderRepository(EntityRepository, Protocol):
+    """Entity repository. Loads and stores customer orders by identity."""
 
     def take(self, order_id: OrderID) -> Order:
         """Returns the order with this id.

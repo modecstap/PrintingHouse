@@ -1,4 +1,4 @@
-"""Edges catalog use cases."""
+"""Edges value-catalog use cases."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ __all__ = ["EdgesCatalog"]
 
 
 class EdgesCatalog:
-    """Loads and edits edges catalog rows."""
+    """Loads and edits edges values."""
 
     def __init__(self, edges: EdgesRepository) -> None:
         """Remembers the edges store.

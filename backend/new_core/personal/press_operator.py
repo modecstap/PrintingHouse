@@ -14,7 +14,7 @@ __all__ = [
 
 @dataclass(frozen=True, slots=True)
 class PressOperatorID:
-    """Value Object. Stable identifier of a press operator."""
+    """Value Object. Identity of a press operator entity."""
 
     value: int
 
@@ -32,7 +32,7 @@ class PressOperatorID:
 
 @dataclass(frozen=True)
 class PressOperator:
-    """The person who runs a press, and the salary for one operation."""
+    """Entity. The person who runs a press, and the salary for one operation."""
 
     id: PressOperatorID
     name: str

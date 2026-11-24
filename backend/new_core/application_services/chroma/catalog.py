@@ -1,4 +1,4 @@
-"""Chroma catalog use cases."""
+"""Chroma value-catalog use cases."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ __all__ = ["ChromaCatalog"]
 
 
 class ChromaCatalog:
-    """Loads and edits chroma catalog rows."""
+    """Loads and edits chroma values."""
 
     def __init__(self, chroma: ChromaRepository) -> None:
         """Remembers the chroma store.

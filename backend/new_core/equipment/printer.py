@@ -14,7 +14,7 @@ __all__ = [
 
 @dataclass(frozen=True, slots=True)
 class PrinterID:
-    """Value Object. Stable identifier of a printer in the equipment catalog."""
+    """Value Object. Identity of a printer entity."""
 
     value: int
 
@@ -43,7 +43,7 @@ class PrinterPrices:  # pylint: disable=too-few-public-methods
 
 @dataclass(frozen=True)
 class Printer:
-    """A printer: its startup and the price of each ink."""
+    """Entity. A printer: its startup and the price of each ink."""
 
     id: PrinterID
     name: str

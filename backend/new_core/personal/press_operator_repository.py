@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Literal, Protocol
 
 from backend.new_core.catalog.errors import CatalogIdOccupied
+from backend.new_core.catalog.store import EntityRepository
 from backend.new_core.personal.press_operator import (
     PressOperator,
     PressOperatorID,
@@ -36,8 +37,8 @@ class PressOperatorIdOccupied(CatalogIdOccupied):
         )
 
 
-class PressOperatorRepository(Protocol):
-    """Loads and stores press operators by id."""
+class PressOperatorRepository(EntityRepository, Protocol):
+    """Entity repository. Loads and stores press operators by identity."""
 
     def take(self, operator_id: PressOperatorID) -> PressOperator:
         """Returns the press operator with this id.
