@@ -29,6 +29,7 @@ from backend.new_core.operations.print.print import Print
 
 from backend.new_core.page_specification import PageSpecification
 from backend.new_core.order.additional_work import AdditionalWork
+from backend.new_core.order.binding import Binding, BindingSide, BindingType
 from backend.new_core.order.product import Product
 from backend.new_core.order.order import Order
 
@@ -44,6 +45,9 @@ from backend.new_core.values.percent import Percent
 __all__ = [
     "InvalidInput",
     "AdditionalWork",
+    "Binding",
+    "BindingSide",
+    "BindingType",
     "PageSpecification",
     "Product",
     "Order",
