@@ -178,9 +178,10 @@ def test_press_sheet_material_scales_ink_with_the_sheet_area(
 
 
 def test_list_report_divides_by_the_imposition_count():
-    """One press sheet is divided by the 6 targets on it.
+    """One press sheet is divided by the printed target count on it.
 
-    Then times 3 block sheets.
+    With page_needed 3 on a 6-up sheet that is 3, not 6. Then times 3 pages
+    in the product.
 
     The press sheet is 9.84, 10, 5, and 7.45. The sheet total is 32.29.
     """
@@ -203,11 +204,11 @@ def test_list_report_divides_by_the_imposition_count():
     assert sheet.work == Money(Decimal(5))
     assert sheet.markup == Money(Decimal("7.45"))
     assert sheet.total() == Money(Decimal("32.29"))
-    assert per_item.material == Money(Decimal("9.84") / Decimal(6))
-    assert per_item.startup == Money(Decimal(10) / Decimal(6))
-    assert per_item.work == Money(Decimal(5) / Decimal(6))
-    assert per_item.markup == Money(Decimal("7.45") / Decimal(6))
-    assert per_item.total() == Money(Decimal("32.29") / Decimal(6))
+    assert per_item.material == Money(Decimal("9.84") / Decimal(3))
+    assert per_item.startup == Money(Decimal(10) / Decimal(3))
+    assert per_item.work == Money(Decimal(5) / Decimal(3))
+    assert per_item.markup == Money(Decimal("7.45") / Decimal(3))
+    assert per_item.total() == Money(Decimal("32.29") / Decimal(3))
     assert report.material == per_item.material * 3
     assert report.startup == per_item.startup * 3
     assert report.work == per_item.work * 3
