@@ -28,6 +28,7 @@ __all__ = [
     "DieCutOpDto",
     "PageDto",
     "AdditionalWorkDto",
+    "BindingDto",
     "ProductDto",
     "OrderWriteDto",
     "OrderDto",
@@ -256,6 +257,16 @@ class AdditionalWorkDto(BaseModel):
     markup: int
 
 
+class BindingDto(BaseModel):
+    """Product binding in a write or read payload."""
+    model_config = ConfigDict(extra="ignore")
+
+    type: Literal["STAPLE", "GLUE", "SPIRAL", "HARDCOVER"]
+    side: Literal["SHORT", "LONG"]
+    material_price: str
+    salary: str
+
+
 class ProductDto(BaseModel):
     """Product Dto.
     """
@@ -264,6 +275,7 @@ class ProductDto(BaseModel):
     parts_markup: int
     blocks: tuple[PageDto, ...]
     operations: tuple[AdditionalWorkDto, ...] = ()
+    binding: BindingDto | None = None
 
 
 class OrderWriteDto(BaseModel):

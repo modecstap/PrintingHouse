@@ -1,11 +1,14 @@
 """JSON mapping round-trip and validation rules."""
 
 from dataclasses import replace
+from decimal import Decimal
 
 import pytest
 from pydantic import ValidationError
 
 from backend.new_core import InvalidInput
+from backend.new_core.order.binding import Binding, BindingSide, BindingType
+from backend.new_core.values.money import Money
 from backend.new_core.operations.die_cut.die_cut import DieCut
 from backend.new_core.order.order import Order, OrderID, page_productions
 from backend.new_core.order.product import Product
@@ -24,6 +27,8 @@ from backend.test.storage.helpers import TEST_ORDER_CREATED_AT, product_from_run
 
 
 __all__ = [
+    "test_product_binding_round_trips",
+    "test_omitted_binding_stays_absent",
     "test_product_dto_embeds_press_sheet",
     "test_product_from_dto_round_trips_press_sheet",
     "test_specification_extra_fields_ignored",
@@ -83,6 +88,48 @@ def _product_payload(block: dict) -> dict:
         "blocks": [block],
         "operations": [],
     }
+
+
+def test_product_binding_round_trips():
+    """Binding type, side, and money survive product JSON round-trip."""
+    prepared = product_from_run(build_worked_run()[0])
+    spec = next(iter(prepared.product.pages))
+    binding = Binding(
+        type=BindingType.STAPLE,
+        side=BindingSide.LONG,
+        material_price=Money(Decimal("10.50")),
+        salary=Money(Decimal("0")),
+    )
+    product = Product(
+        parts_markup=prepared.product.parts_markup,
+        pages=prepared.product.pages,
+        operations=prepared.product.operations,
+        binding=binding,
+    )
+    dto = product_to_dto(product, prepared.productions)
+    dumped = dto.model_dump()
+    assert set(dumped["binding"]) == {
+        "type",
+        "side",
+        "material_price",
+        "salary",
+    }
+    restored, _ = product_from_dto(dto)
+    assert restored.binding == binding
+    assert restored.pages[spec] == prepared.product.pages[spec]
+
+
+def test_omitted_binding_stays_absent():
+    """Missing or null binding maps to no binding on the product."""
+    block = _sample_block()
+    payload_without = _product_payload(block)
+    product, _ = product_from_dto(ProductDto.model_validate(payload_without))
+    assert product.binding is None
+
+    payload_null = dict(payload_without)
+    payload_null["binding"] = None
+    product_null, _ = product_from_dto(ProductDto.model_validate(payload_null))
+    assert product_null.binding is None
 
 
 def test_product_dto_embeds_press_sheet():

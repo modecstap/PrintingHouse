@@ -16,6 +16,7 @@ from backend.new_core.operations.laminate.laminate import Laminate
 from backend.new_core.operations.laminate.lamination import Lamination
 from backend.new_core.operations.print.print import Print
 from backend.new_core.order.additional_work import AdditionalWork
+from backend.new_core.order.binding import Binding, BindingSide, BindingType
 from backend.new_core.order.order import Order, OrderID, page_productions
 from backend.new_core.order.product import Product
 from backend.new_core.order.production import ProductionSetup
@@ -40,6 +41,7 @@ from backend.server.catalog_mapping import (
 )
 from backend.server.schemas import (
     AdditionalWorkDto,
+    BindingDto,
     CutOpDto,
     DieCutOpDto,
     FormatDto,
@@ -161,6 +163,36 @@ def _page_from_dto(
     return specification, dto.count, setup
 
 
+def _binding_from_dto(dto: BindingDto) -> Binding:
+    """Builds domain binding from JSON.
+
+    :param dto: the dto.
+
+    :return: the Binding result.
+    """
+    return Binding(
+        type=BindingType[dto.type],
+        side=BindingSide[dto.side],
+        material_price=_money_from_str(dto.material_price),
+        salary=_money_from_str(dto.salary),
+    )
+
+
+def _binding_to_dto(binding: Binding) -> BindingDto:
+    """Serializes domain binding to JSON.
+
+    :param binding: the binding.
+
+    :return: the BindingDto result.
+    """
+    return BindingDto(
+        type=binding.type.name,
+        side=binding.side.name,
+        material_price=_money_to_str(binding.material_price),
+        salary=_money_to_str(binding.salary),
+    )
+
+
 def _additional_work_from_dto(dto: AdditionalWorkDto) -> AdditionalWork:
     """Handles additional work from dto.
 
@@ -201,12 +233,14 @@ def product_from_dto(
             )
         pages[specification] = count
         productions[specification] = setup
+    binding = None if dto.binding is None else _binding_from_dto(dto.binding)
     return Product(
         parts_markup=Percent(dto.parts_markup),
         pages=pages,
         operations=tuple(
             _additional_work_from_dto(op) for op in dto.operations
         ),
+        binding=binding,
     ), productions
 
 
@@ -312,6 +346,9 @@ def product_to_dto(
 
     :return: the ProductDto result.
     """
+    binding_dto = (
+        None if product.binding is None else _binding_to_dto(product.binding)
+    )
     return ProductDto(
         parts_markup=product.parts_markup.value,
         blocks=tuple(
@@ -321,6 +358,7 @@ def product_to_dto(
         operations=tuple(
             _additional_work_to_dto(op) for op in product.operations
         ),
+        binding=binding_dto,
     )
 
 

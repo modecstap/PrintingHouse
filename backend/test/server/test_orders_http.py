@@ -13,7 +13,9 @@ from backend.auth.tokens import create_access_token
 from backend.new_core.accountant.order_report import OrderReport
 from backend.new_core.application_services.order import OrderIdAllocationFailed
 from backend.new_core.catalog.errors import CatalogNotFound
+from backend.new_core.order.binding import Binding, BindingSide, BindingType
 from backend.new_core.order.order import Order, OrderContent, OrderID
+from backend.new_core.order.product import Product
 from backend.new_core.order.repository import OrderNotFound
 from backend.new_core.values.money import Money
 from backend.server import dependencies
@@ -39,6 +41,10 @@ __all__ = [
     "test_quote_404_on_key_error",
     "test_replace_returns_same_id",
     "test_replace_404_when_missing",
+    "test_unknown_binding_type_is_422_and_does_not_save",
+    "test_unknown_binding_side_is_422_and_does_not_save",
+    "test_negative_binding_price_is_422_and_does_not_save",
+    "test_get_and_list_return_binding",
 ]
 
 @dataclass
@@ -315,6 +321,112 @@ def test_replace_returns_same_id():
     assert response.status_code == 200
     assert response.json() == {"id": 17}
     assert fake.calls == ["replace:17:5:"]
+
+
+def test_unknown_binding_type_is_422_and_does_not_save():
+    """Unknown binding type is rejected before save."""
+    fake = _FakeOrderService()
+    client, headers = _client_with_fake(fake)
+    payload = _product_payload()
+    payload["product"]["binding"] = {
+        "type": "CLIP",
+        "side": "LONG",
+        "material_price": "0",
+        "salary": "0",
+    }
+    response = client.post("/api/orders", headers=headers, json=payload)
+    assert response.status_code == 422
+    assert "binding.type" in response.json()["detail"]
+    assert not any(call.startswith("save:") for call in fake.calls)
+
+
+def test_unknown_binding_side_is_422_and_does_not_save():
+    """Unknown binding side is rejected before save."""
+    fake = _FakeOrderService()
+    client, headers = _client_with_fake(fake)
+    payload = _product_payload()
+    payload["product"]["binding"] = {
+        "type": "STAPLE",
+        "side": "MIDDLE",
+        "material_price": "0",
+        "salary": "0",
+    }
+    response = client.post("/api/orders", headers=headers, json=payload)
+    assert response.status_code == 422
+    assert "binding.side" in response.json()["detail"]
+    assert not any(call.startswith("save:") for call in fake.calls)
+
+
+def test_negative_binding_price_is_422_and_does_not_save():
+    """Negative binding money strings are rejected before save."""
+    fake = _FakeOrderService()
+    client, headers = _client_with_fake(fake)
+    for field, other in (("material_price", "salary"), ("salary", "material_price")):
+        payload = _product_payload()
+        payload["product"]["binding"] = {
+            "type": "STAPLE",
+            "side": "LONG",
+            field: "-1",
+            other: "0",
+        }
+        response = client.post("/api/orders", headers=headers, json=payload)
+        assert response.status_code == 422
+        assert "неотрицательным" in response.json()["detail"]
+        assert not any(call.startswith("save:") for call in fake.calls)
+        fake.calls.clear()
+
+
+def test_get_and_list_return_binding():
+    """GET and list return binding on the product; absent binding is null."""
+    run, _, _, _, _ = build_worked_run()
+    prepared = product_from_run(run)
+    spec = next(iter(prepared.product.pages))
+    staple_binding = Binding(
+        type=BindingType.STAPLE,
+        side=BindingSide.LONG,
+        material_price=Money(Decimal("10")),
+        salary=Money(Decimal("3")),
+    )
+    with_binding = Product(
+        parts_markup=prepared.product.parts_markup,
+        pages=prepared.product.pages,
+        operations=prepared.product.operations,
+        binding=staple_binding,
+    )
+    bound_order = make_order(
+        5,
+        OrderContent(
+            product=with_binding,
+            count=1,
+            description="",
+            productions=prepared.productions,
+        ),
+    )
+    plain_order = make_order(
+        6,
+        content_from_run(run, count=1),
+    )
+    fake = _FakeOrderService(orders=(bound_order, plain_order))
+    client, headers = _client_with_fake(fake)
+    expected_binding = {
+        "type": "STAPLE",
+        "side": "LONG",
+        "material_price": "10.00",
+        "salary": "3.00",
+    }
+    get_response = client.get("/api/orders/5", headers=headers)
+    assert get_response.status_code == 200
+    assert get_response.json()["product"]["binding"] == expected_binding
+    assert get_response.json()["product"]["blocks"][0]["count"] == (
+        with_binding.pages[spec]
+    )
+
+    list_response = client.get("/api/orders?limit=2", headers=headers)
+    assert list_response.status_code == 200
+    items = list_response.json()
+    by_id = {item["id"]: item for item in items}
+    assert by_id[5]["product"]["binding"] == expected_binding
+    assert by_id[6]["product"]["binding"] is None
 
 
 def test_replace_404_when_missing():
