@@ -17,13 +17,25 @@ from backend.new_core.order.binding import (
     BindingSide,
     BindingType,
 )
+from backend.new_core.accountant.accountant import Accountant
+from backend.new_core.accountant.cost_report import CostReport
+from backend.new_core.accountant.order_report import OrderReport
+from backend.new_core.application_services.order import OrderService
 from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.new_core.order.product import Product
 from backend.new_core.order.production import ProductionSetup
 from backend.new_core.page_specification import PageSpecification
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
-from backend.test.new_core.test_print_run import build_worked_run
+from backend.test.new_core.in_memory_repositories import InMemoryUnitOfWork
+from backend.test.new_core.test_print_run import (
+    _RunPricingFixtures,
+    _estimate,
+    build_run_without_block_operations,
+    build_worked_run,
+    chroma_zero_zero,
+    order_service,
+)
 from backend.test.storage.helpers import TEST_ORDER_CREATED_AT, make_order
 
 
@@ -39,7 +51,60 @@ __all__ = [
     "test_staple_of_seven_sheets_prints_three_runs_then_five",
     "test_two_blocks_get_four_spreads_and_one_spread",
     "test_glue_keeps_page_imposition_for_an_odd_block",
+    "test_eight_sheets_contribute_sheet_price_over_two_times_four",
+    "test_seven_sheets_are_priced_as_four_spreads",
+    "test_binding_is_added_once_for_two_blocks",
+    "test_binding_material_is_deducted_from_income",
+    "test_binding_salary_stays_in_income",
+    "test_parts_markup_does_not_change_binding",
+    "test_saved_order_report_matches_quote",
+    "test_quote_of_seven_sheets_and_count_two_reports_the_staple_run",
 ]
+
+
+def _long_side_pricing() -> tuple[PageSpecification, ProductionSetup, _RunPricingFixtures]:
+    run, _, _, _, ctx = build_worked_run(
+        target_width=148,
+        target_height=210,
+        press_width=296,
+        press_height=420,
+        press_price=1000,
+        printer_startup=0,
+        press_salary=0,
+        chroma=chroma_zero_zero(),
+        with_laminate=False,
+        with_cut=False,
+    )
+    return run.specification, run.production, ctx
+
+
+def _long_side_zero_print() -> tuple[PageSpecification, ProductionSetup, _RunPricingFixtures]:
+    run, _, _, _, ctx = build_run_without_block_operations(
+        target_width=148,
+        target_height=210,
+        press_width=296,
+        press_height=420,
+    )
+    return run.specification, run.production, ctx
+
+
+def _product_cost_report(order: Order, ctx: _RunPricingFixtures) -> CostReport:
+    estimates = tuple(
+        _estimate(run, ctx, parts_markup=order.product.parts_markup)
+        for run in order.print_runs
+    )
+    return Accountant().product_cost_report(order.product, estimates)
+
+
+def _quote_product(
+    product: Product,
+    productions: dict[PageSpecification, ProductionSetup],
+    ctx: _RunPricingFixtures,
+    *,
+    count: int = 1,
+) -> OrderReport:
+    service = order_service(InMemoryUnitOfWork(), ctx)
+    return service.quote(product, productions, count)
 
 
 def _zero_binding(
@@ -322,6 +387,22 @@ def test_staple_of_seven_sheets_prints_three_runs_then_five():
     assert order_two.print_runs[0].imposition_count() == 5
     assert order_two.product.pages[spec] == 7
 
+    priced_spec, priced_production, ctx = _long_side_pricing()
+    priced_order = _make_bound_order(
+        priced_spec,
+        priced_production,
+        sheet_count=7,
+        count=2,
+        binding=staple,
+    )
+    sheet = _estimate(
+        priced_order.print_runs[0],
+        ctx,
+        parts_markup=priced_order.product.parts_markup,
+    ).sheet_report()
+    base = sheet.material + sheet.startup + sheet.work
+    assert sheet.markup == base * Decimal("0.15")
+
 
 def test_two_blocks_get_four_spreads_and_one_spread():
     """Two blocks share one staple; each block gets its spread count."""
@@ -366,3 +447,219 @@ def test_glue_keeps_page_imposition_for_an_odd_block():
         assert run.imposition.target.width == 148
         assert run.imposition.target.height == 210
         assert run.imposition.count() == 4
+
+
+def test_eight_sheets_contribute_sheet_price_over_two_times_four():
+    """Eight staple sheets price four spreads with volume markup on three runs."""
+    spec, production, ctx = _long_side_pricing()
+    staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
+    product = Product(
+        parts_markup=Percent(0),
+        pages={spec: 8},
+        operations=(),
+        binding=staple,
+    )
+    order = make_order(
+        1,
+        OrderContent(
+            product=product,
+            count=1,
+            productions={spec: production},
+        ),
+    )
+    run = order.print_runs[0]
+    assert run.imposition.count() == 2
+    assert run.imposition_count() == 3
+
+    estimate = _estimate(run, ctx, parts_markup=product.parts_markup)
+    sheet = estimate.sheet_report()
+    per_piece = estimate.page_report()
+    for field in ("material", "startup", "work", "markup"):
+        assert getattr(per_piece, field) == getattr(sheet, field) / 2
+
+    product_report = _product_cost_report(order, ctx)
+    for field in ("material", "startup", "work", "markup"):
+        assert getattr(product_report, field) == getattr(per_piece, field) * 4
+
+    base = sheet.material + sheet.startup + sheet.work
+    assert sheet.markup == base * Decimal("0.30")
+
+
+def test_seven_sheets_are_priced_as_four_spreads():
+    """Seven stored sheets contribute the price of four staple spreads."""
+    spec, production, ctx = _long_side_pricing()
+    staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
+    product = Product(
+        parts_markup=Percent(0),
+        pages={spec: 7},
+        operations=(),
+        binding=staple,
+    )
+    order = make_order(
+        1,
+        OrderContent(product=product, count=1, productions={spec: production}),
+    )
+    assert order.product.pages[spec] == 7
+
+    estimate = _estimate(
+        order.print_runs[0],
+        ctx,
+        parts_markup=product.parts_markup,
+    )
+    per_piece = estimate.page_report()
+    product_report = _product_cost_report(order, ctx)
+    for field in ("material", "startup", "work", "markup"):
+        assert getattr(product_report, field) == getattr(per_piece, field) * 4
+
+
+def test_binding_is_added_once_for_two_blocks():
+    """Binding material and salary apply once for two staple blocks."""
+    spec_a, production, ctx = _long_side_zero_print()
+    spec_b = _second_block_spec(spec_a)
+    binding = Binding(
+        type=BindingType.STAPLE,
+        side=BindingSide.LONG,
+        material_price=Money(Decimal("10")),
+        salary=Money(Decimal("3")),
+    )
+    product = Product(
+        parts_markup=Percent(0),
+        pages={spec_a: 7, spec_b: 1},
+        operations=(),
+        binding=binding,
+    )
+    order = make_order(
+        1,
+        OrderContent(
+            product=product,
+            count=1,
+            productions={spec_a: production, spec_b: production},
+        ),
+    )
+    report = _product_cost_report(order, ctx)
+    assert report.material == Money(Decimal("10"))
+    assert report.work == Money(Decimal("3"))
+    assert report.startup == Money.zero()
+    assert report.markup == Money.zero()
+
+
+def test_binding_material_is_deducted_from_income():
+    """Binding material is in cost price; income is zero at list price 100."""
+    spec, production, ctx = _long_side_zero_print()
+    binding = Binding(
+        type=BindingType.STAPLE,
+        side=BindingSide.LONG,
+        material_price=Money(Decimal("93")),
+        salary=Money(Decimal("0")),
+    )
+    product = Product(
+        parts_markup=Percent(0),
+        pages={spec: 1},
+        operations=(),
+        binding=binding,
+    )
+    report = _quote_product(product, {spec: production}, ctx)
+    assert report.product_price == Money(Decimal("100"))
+    assert report.income == Money(Decimal("0"))
+
+
+def test_binding_salary_stays_in_income():
+    """Binding salary is work, not cost price; income keeps the full list price."""
+    spec, production, ctx = _long_side_zero_print()
+    binding = Binding(
+        type=BindingType.STAPLE,
+        side=BindingSide.LONG,
+        material_price=Money(Decimal("0")),
+        salary=Money(Decimal("93")),
+    )
+    product = Product(
+        parts_markup=Percent(0),
+        pages={spec: 1},
+        operations=(),
+        binding=binding,
+    )
+    report = _quote_product(product, {spec: production}, ctx)
+    assert report.product_price == Money(Decimal("100"))
+    assert report.income == Money(Decimal("100"))
+
+
+def test_parts_markup_does_not_change_binding():
+    """Block markup changes press work only; binding stays unmarked before tax."""
+    spec, production, ctx = _long_side_zero_print()
+    binding = Binding(
+        type=BindingType.STAPLE,
+        side=BindingSide.LONG,
+        material_price=Money(Decimal("93")),
+        salary=Money(Decimal("93")),
+    )
+    product = Product(
+        parts_markup=Percent(30),
+        pages={spec: 1},
+        operations=(),
+        binding=binding,
+    )
+    order = make_order(
+        1,
+        OrderContent(product=product, count=1, productions={spec: production}),
+    )
+    report = _product_cost_report(order, ctx)
+    assert report.material == Money(Decimal("93"))
+    assert report.work == Money(Decimal("93"))
+    assert report.startup == Money.zero()
+    assert report.markup == Money.zero()
+    assert report.total() == Money(Decimal("186"))
+
+    quoted = _quote_product(product, {spec: production}, ctx)
+    assert quoted.product_price == Money(Decimal("200"))
+    assert quoted.income == Money(Decimal("100"))
+
+
+def test_saved_order_report_matches_quote():
+    """Saved order report matches quote for staple geometry and impositions."""
+    spec, production, ctx = _long_side_zero_print()
+    binding = Binding(
+        type=BindingType.STAPLE,
+        side=BindingSide.LONG,
+        material_price=Money(Decimal("93")),
+        salary=Money(Decimal("93")),
+    )
+    product = Product(
+        parts_markup=Percent(30),
+        pages={spec: 1},
+        operations=(),
+        binding=binding,
+    )
+    uow = InMemoryUnitOfWork()
+    service = order_service(uow, ctx)
+    quote = service.quote(product, {spec: production}, count=1)
+
+    order_id = service.save(product, {spec: production}, count=1)
+    stored = service.order_report(order_id)
+
+    assert stored.product_price == quote.product_price
+    assert stored.order_price == quote.order_price
+    assert stored.income == quote.income
+    assert stored.impositions == quote.impositions
+    assert stored.impositions == (2,)
+
+    plain = Product(
+        parts_markup=Percent(0),
+        pages={spec: 1},
+        operations=(),
+    )
+    plain_quote = service.quote(plain, {spec: production}, count=1)
+    assert plain_quote.impositions == (4,)
+
+
+def test_quote_of_seven_sheets_and_count_two_reports_the_staple_run():
+    """Seven sheets at count 2 report spread impositions, not page counts."""
+    spec, production, ctx = _long_side_zero_print()
+    staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
+    product = Product(
+        parts_markup=Percent(0),
+        pages={spec: 7},
+        operations=(),
+        binding=staple,
+    )
+    report = _quote_product(product, {spec: production}, ctx, count=2)
+    assert report.impositions == (2,)

@@ -33,8 +33,9 @@ class Accountant:
     ) -> CostReport:
         """Returns the sum of the page costs and the additional work.
 
-        :param product: the product. Each page cost is the page report
-            times how many of that page the product contains.
+        :param product: the product. Each block cost is the page report
+            times how many printed pieces that block contains. Binding
+            material and salary are added once when binding is present.
         :param estimates: the estimates.
 
         :return: the CostReport result.
@@ -42,9 +43,19 @@ class Accountant:
         total_report = CostReport.zero()
 
         for estimate in estimates:
+            specification = estimate.page_specification()
             total_report += (
-                    estimate.page_report()
-                    * product.pages[estimate.page_specification()]
+                estimate.page_report()
+                * product.printed_pieces(specification)
+            )
+
+        if product.binding is not None:
+            binding = product.binding
+            total_report += CostReport(
+                material=binding.material_price,
+                startup=Money.zero(),
+                work=binding.salary,
+                markup=Money.zero(),
             )
 
         for work in product.operations:
