@@ -15,7 +15,8 @@ from starlette.responses import Response
 
 from backend.auth import AuthConfig
 from backend.new_core.application_services.order import OrderIdAllocationFailed
-from backend.new_core.catalog.errors import CatalogIdOccupied
+from backend.new_core.catalog.errors import CatalogIdOccupied, CatalogNotFound
+from backend.new_core.order.print_run.errors import UnsupportedRunOperation
 from backend.new_core.errors import InvalidInput, InvalidPriceException
 from backend.new_core.order.repository import OrderNotFound
 from backend.server.auth import router as auth_router
@@ -119,11 +120,14 @@ def _register_api_exception_handlers(app: FastAPI) -> None:
         """
         return JSONResponse(status_code=404, content={"detail": str(exc)})
 
-    @app.exception_handler(KeyError)
-    async def catalog_miss(_request: Request, exc: KeyError) -> JSONResponse:
+    @app.exception_handler(CatalogNotFound)
+    async def catalog_miss(
+        _request: Request,
+        exc: CatalogNotFound,
+    ) -> JSONResponse:
         """Maps a missing catalog row to HTTP 404.
 
-        :param exc: the key error from the repository.
+        :param exc: the not-found error from the repository.
 
         :return: JSON body with a ``detail`` field.
         """
@@ -155,21 +159,18 @@ def _register_api_exception_handlers(app: FastAPI) -> None:
         """
         return JSONResponse(status_code=409, content={"detail": str(exc)})
 
-    @app.exception_handler(TypeError)
+    @app.exception_handler(UnsupportedRunOperation)
     async def unsupported_operation(
         _request: Request,
-        exc: TypeError,
+        exc: UnsupportedRunOperation,
     ) -> JSONResponse:
         """Maps unsupported run operations to HTTP 400.
 
-        :param exc: the type error, or re-raised when unrelated.
+        :param exc: the unsupported operation error.
 
-        :return: JSON body with a ``detail`` field when the message matches.
+        :return: JSON body with a ``detail`` field.
         """
-        text = str(exc)
-        if text.startswith("Unsupported run operation type:"):
-            return JSONResponse(status_code=400, content={"detail": text})
-        raise exc
+        return JSONResponse(status_code=400, content={"detail": str(exc)})
 
     @app.exception_handler(RequestValidationError)
     async def request_validation(

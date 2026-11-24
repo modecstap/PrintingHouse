@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal, Protocol
 
-from backend.new_core.catalog.errors import CatalogIdOccupied
+from backend.new_core.catalog.errors import CatalogIdOccupied, CatalogNotFound, CatalogStoreOperation
 from backend.new_core.catalog.store import EntityRepository
 from backend.new_core.personal.laminator_operator import (
     LaminatorOperator,
@@ -13,6 +13,7 @@ from backend.new_core.personal.laminator_operator import (
 
 __all__ = [
     "LaminatorOperatorIdOccupied",
+    "LaminatorOperatorNotFound",
     "LaminatorOperatorRepository",
 ]
 
@@ -37,6 +38,23 @@ class LaminatorOperatorIdOccupied(CatalogIdOccupied):
         )
 
 
+
+
+class LaminatorOperatorNotFound(CatalogNotFound):
+    """Reports that there is no catalog row with this id."""
+
+    def __init__(
+        self,
+        operation: CatalogStoreOperation,
+        operator_id: LaminatorOperatorID,
+    ) -> None:
+        """Builds the repository error text.
+
+        :param operation: the operation.
+        :param operator_id: id of the row.
+        """
+        super().__init__(f"{operation}: оператора ламинации нет, id={operator_id.value}")
+
 class LaminatorOperatorRepository(EntityRepository, Protocol):
     """Entity repository. Loads and stores laminator operators by identity."""
 
@@ -45,7 +63,7 @@ class LaminatorOperatorRepository(EntityRepository, Protocol):
 
         :param operator_id: id of the operator.
 
-        :raises KeyError: if there is no operator.
+        :raises LaminatorOperatorNotFound: if there is no operator.
 """
         ...
 
@@ -73,7 +91,7 @@ class LaminatorOperatorRepository(EntityRepository, Protocol):
 
         :param operator:
 
-        :raises KeyError: if there is no operator with this id.
+        :raises LaminatorOperatorNotFound: if there is no operator with this id.
         """
         ...
 
@@ -82,6 +100,6 @@ class LaminatorOperatorRepository(EntityRepository, Protocol):
 
         :param operator_id:
 
-        :raises KeyError: if there is no operator.
+        :raises LaminatorOperatorNotFound: if there is no operator.
         """
         ...

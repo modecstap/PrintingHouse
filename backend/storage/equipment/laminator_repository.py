@@ -7,7 +7,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.equipment.laminator import Laminator, LaminatorID
-from backend.new_core.equipment.laminator_repository import LaminatorIdOccupied
+from backend.new_core.equipment.laminator_repository import (
+    LaminatorIdOccupied,
+    LaminatorNotFound,
+)
 from backend.new_core.values.money import Money
 from backend.storage.equipment.tables import LaminatorRow
 
@@ -29,13 +32,13 @@ class SqlLaminatorRepository:
 
         :param laminator_id: id of the laminator.
 
-        :raises KeyError: if there is no laminator.
+        :raises LaminatorNotFound: if there is no laminator.
 
         :return: the Laminator result.
         """
         row = self._session.get(LaminatorRow, laminator_id.value)
         if row is None:
-            raise KeyError(laminator_id)
+            raise LaminatorNotFound("take", laminator_id)
         return Laminator(
             id=laminator_id,
             name=row.name,
@@ -92,11 +95,11 @@ class SqlLaminatorRepository:
 
         :param laminator:
 
-        :raises KeyError: if there is no laminator with this id.
+        :raises LaminatorNotFound: if there is no laminator with this id.
         """
         row = self._session.get(LaminatorRow, laminator.id.value)
         if row is None:
-            raise KeyError(laminator.id)
+            raise LaminatorNotFound("replace", laminator.id)
         row.name = laminator.name
         row.startup = laminator.startup.amount
         self._session.flush()
@@ -106,9 +109,9 @@ class SqlLaminatorRepository:
 
         :param laminator_id:
 
-        :raises KeyError: if there is no laminator.
+        :raises LaminatorNotFound: if there is no laminator.
         """
         row = self._session.get(LaminatorRow, laminator_id.value)
         if row is None:
-            raise KeyError(laminator_id)
+            raise LaminatorNotFound("delete", laminator_id)
         self._session.delete(row)

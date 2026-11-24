@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal, Protocol
 
-from backend.new_core.catalog.errors import CatalogIdOccupied
+from backend.new_core.catalog.errors import CatalogIdOccupied, CatalogNotFound, CatalogStoreOperation
 from backend.new_core.catalog.store import EntityRepository
 from backend.new_core.personal.die_cutter_operator import (
     DieCutterOperator,
@@ -13,6 +13,7 @@ from backend.new_core.personal.die_cutter_operator import (
 
 __all__ = [
     "DieCutterOperatorIdOccupied",
+    "DieCutterOperatorNotFound",
     "DieCutterOperatorRepository",
 ]
 
@@ -37,6 +38,23 @@ class DieCutterOperatorIdOccupied(CatalogIdOccupied):
         )
 
 
+
+
+class DieCutterOperatorNotFound(CatalogNotFound):
+    """Reports that there is no catalog row with this id."""
+
+    def __init__(
+        self,
+        operation: CatalogStoreOperation,
+        operator_id: DieCutterOperatorID,
+    ) -> None:
+        """Builds the repository error text.
+
+        :param operation: the operation.
+        :param operator_id: id of the row.
+        """
+        super().__init__(f"{operation}: оператора вырубки нет, id={operator_id.value}")
+
 class DieCutterOperatorRepository(EntityRepository, Protocol):
     """Entity repository. Loads and stores die cutter operators by identity."""
 
@@ -45,7 +63,7 @@ class DieCutterOperatorRepository(EntityRepository, Protocol):
 
         :param operator_id: id of the operator.
 
-        :raises KeyError: if there is no operator.
+        :raises DieCutterOperatorNotFound: if there is no operator.
 """
         ...
 
@@ -73,7 +91,7 @@ class DieCutterOperatorRepository(EntityRepository, Protocol):
 
         :param operator:
 
-        :raises KeyError: if there is no operator with this id.
+        :raises DieCutterOperatorNotFound: if there is no operator with this id.
         """
         ...
 
@@ -82,6 +100,6 @@ class DieCutterOperatorRepository(EntityRepository, Protocol):
 
         :param operator_id:
 
-        :raises KeyError: if there is no operator.
+        :raises DieCutterOperatorNotFound: if there is no operator.
         """
         ...

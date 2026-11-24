@@ -31,7 +31,7 @@ class FilmCatalog:
 
         :param film_id: id of the film.
 
-        :raises KeyError: if there is no film.
+        :raises FilmNotFound: if there is no film.
 
         :return: the Film result.
         """
@@ -53,7 +53,7 @@ class FilmCatalog:
 
         :param film:
 
-        :raises KeyError: if there is no film with this id.
+        :raises FilmNotFound: if there is no film with this id.
         """
         self._films.replace(film)
 
@@ -62,7 +62,7 @@ class FilmCatalog:
 
         :param film_id:
 
-        :raises KeyError: if there is no film.
+        :raises FilmNotFound: if there is no film.
         """
         self._films.delete(film_id)
 

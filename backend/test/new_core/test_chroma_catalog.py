@@ -2,6 +2,7 @@
 
 from backend.new_core.application_services.chroma.catalog import ChromaCatalog
 from backend.new_core.chroma import Chroma, ChromaID
+from backend.new_core.chroma_repository import ChromaNotFound
 from backend.new_core.values.percent import Percent
 from backend.test.new_core.test_print_run import chroma_four_zero
 
@@ -17,7 +18,7 @@ class _FakeChromaRepository:
         for row in self._rows:
             if row.id == chroma_id:
                 return row
-        raise KeyError(chroma_id)
+        raise ChromaNotFound("take", chroma_id)
 
     def add(
         self,

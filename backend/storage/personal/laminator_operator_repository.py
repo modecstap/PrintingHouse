@@ -11,6 +11,7 @@ from backend.new_core.personal.laminator_operator import (
 )
 from backend.new_core.personal.laminator_operator_repository import (
     LaminatorOperatorIdOccupied,
+    LaminatorOperatorNotFound,
 )
 from backend.new_core.values.money import Money
 from backend.storage.personal.operator_row import (
@@ -37,13 +38,13 @@ class SqlLaminatorOperatorRepository:
 
         :param operator_id: id of the operator.
 
-        :raises KeyError: if there is no operator.
+        :raises LaminatorOperatorNotFound: if there is no operator.
 
         :return: the LaminatorOperator result.
         """
         row = self._session.get(LaminatorOperatorRow, operator_id.value)
         if row is None:
-            raise KeyError(operator_id)
+            raise LaminatorOperatorNotFound("take", operator_id)
         return LaminatorOperator(
             id=operator_id,
             name=row.name,
@@ -99,12 +100,13 @@ class SqlLaminatorOperatorRepository:
 
         :param operator:
 
-        :raises KeyError: if there is no operator with this id.
+        :raises LaminatorOperatorNotFound: if there is no operator with this id.
         """
         replace_operator_row(
             self._session,
             self._session.get(LaminatorOperatorRow, operator.id.value),
             operator,
+            LaminatorOperatorNotFound,
         )
 
     def delete(self, operator_id: LaminatorOperatorID) -> None:
@@ -112,9 +114,9 @@ class SqlLaminatorOperatorRepository:
 
         :param operator_id:
 
-        :raises KeyError: if there is no operator.
+        :raises LaminatorOperatorNotFound: if there is no operator.
         """
         row = self._session.get(LaminatorOperatorRow, operator_id.value)
         if row is None:
-            raise KeyError(operator_id)
+            raise LaminatorOperatorNotFound("delete", operator_id)
         self._session.delete(row)

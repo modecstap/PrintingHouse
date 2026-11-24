@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.new_core.edges import Edges, EdgesID
+from backend.new_core.edges_repository import EdgesNotFound
 from backend.storage.edges.tables import EdgesRow
 
 
@@ -27,13 +28,13 @@ class SqlEdgesRepository:
 
         :param edges_id: id of the edges row.
 
-        :raises KeyError: if there is no row.
+        :raises EdgesNotFound: if there is no row.
 
         :return: the Edges result.
         """
         row = self._session.get(EdgesRow, edges_id.value)
         if row is None:
-            raise KeyError(edges_id)
+            raise EdgesNotFound("take", edges_id)
         return self._edges_from_row(edges_id, row)
 
     def take_all(self) -> tuple[Edges, ...]:
@@ -67,11 +68,11 @@ class SqlEdgesRepository:
 
         :param edges:
 
-        :raises KeyError: if there is no row with this id.
+        :raises EdgesNotFound: if there is no row with this id.
         """
         row = self._session.get(EdgesRow, edges.id.value)
         if row is None:
-            raise KeyError(edges.id)
+            raise EdgesNotFound("replace", edges.id)
         row.name = edges.name
         row.bleeds = edges.bleeds
         row.spacing = edges.spacing
@@ -82,11 +83,11 @@ class SqlEdgesRepository:
 
         :param edges_id:
 
-        :raises KeyError: if there is no row.
+        :raises EdgesNotFound: if there is no row.
         """
         row = self._session.get(EdgesRow, edges_id.value)
         if row is None:
-            raise KeyError(edges_id)
+            raise EdgesNotFound("delete", edges_id)
         self._session.delete(row)
 
     def find_or_add(self, name: str, bleeds: int, spacing: int) -> EdgesID:

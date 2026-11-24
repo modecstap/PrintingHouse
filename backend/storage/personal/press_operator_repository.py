@@ -11,6 +11,7 @@ from backend.new_core.personal.press_operator import (
 )
 from backend.new_core.personal.press_operator_repository import (
     PressOperatorIdOccupied,
+    PressOperatorNotFound,
 )
 from backend.new_core.values.money import Money
 from backend.storage.personal.operator_row import (
@@ -37,13 +38,13 @@ class SqlPressOperatorRepository:
 
         :param operator_id: id of the operator.
 
-        :raises KeyError: if there is no operator.
+        :raises PressOperatorNotFound: if there is no operator.
 
         :return: the PressOperator result.
         """
         row = self._session.get(PressOperatorRow, operator_id.value)
         if row is None:
-            raise KeyError(operator_id)
+            raise PressOperatorNotFound("take", operator_id)
         return PressOperator(
             id=operator_id,
             name=row.name,
@@ -99,12 +100,13 @@ class SqlPressOperatorRepository:
 
         :param operator:
 
-        :raises KeyError: if there is no operator with this id.
+        :raises PressOperatorNotFound: if there is no operator with this id.
         """
         replace_operator_row(
             self._session,
             self._session.get(PressOperatorRow, operator.id.value),
             operator,
+            PressOperatorNotFound,
         )
 
     def delete(self, operator_id: PressOperatorID) -> None:
@@ -112,9 +114,9 @@ class SqlPressOperatorRepository:
 
         :param operator_id:
 
-        :raises KeyError: if there is no operator.
+        :raises PressOperatorNotFound: if there is no operator.
         """
         row = self._session.get(PressOperatorRow, operator_id.value)
         if row is None:
-            raise KeyError(operator_id)
+            raise PressOperatorNotFound("delete", operator_id)
         self._session.delete(row)

@@ -7,16 +7,27 @@ from dataclasses import dataclass, field
 from typing import TypeVar
 
 from backend.new_core.equipment.cutter import Cutter, CutterID
-from backend.new_core.equipment.cutter_repository import CutterIdOccupied
+from backend.new_core.equipment.cutter_repository import (
+    CutterIdOccupied,
+    CutterNotFound,
+)
 from backend.new_core.equipment.laminator import Laminator, LaminatorID
-from backend.new_core.equipment.laminator_repository import LaminatorIdOccupied
+from backend.new_core.equipment.laminator_repository import (
+    LaminatorIdOccupied,
+    LaminatorNotFound,
+)
 from backend.new_core.equipment.printer import Printer, PrinterID
-from backend.new_core.equipment.printer_repository import PrinterIdOccupied
+from backend.new_core.equipment.printer_repository import (
+    PrinterIdOccupied,
+    PrinterNotFound,
+)
 from backend.new_core.format import Format
 from backend.new_core.materials.film import Film, FilmID
+from backend.new_core.materials.film_repository import FilmNotFound
 from backend.new_core.materials.film_density import FilmDensity
 from backend.new_core.materials.paper import Paper
 from backend.new_core.materials.sheet import Sheet, SheetID
+from backend.new_core.materials.sheet_repository import SheetNotFound
 from backend.new_core.values.money import Money
 from backend.new_core.order.order import Order, OrderID
 from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
@@ -26,6 +37,7 @@ from backend.new_core.personal.cutter_operator import (
 )
 from backend.new_core.personal.cutter_operator_repository import (
     CutterOperatorIdOccupied,
+    CutterOperatorNotFound,
 )
 from backend.new_core.personal.die_cutter_operator import (
     DieCutterOperator,
@@ -33,6 +45,7 @@ from backend.new_core.personal.die_cutter_operator import (
 )
 from backend.new_core.personal.die_cutter_operator_repository import (
     DieCutterOperatorIdOccupied,
+    DieCutterOperatorNotFound,
 )
 from backend.new_core.personal.laminator_operator import (
     LaminatorOperator,
@@ -40,6 +53,7 @@ from backend.new_core.personal.laminator_operator import (
 )
 from backend.new_core.personal.laminator_operator_repository import (
     LaminatorOperatorIdOccupied,
+    LaminatorOperatorNotFound,
 )
 from backend.new_core.personal.press_operator import (
     PressOperator,
@@ -47,6 +61,7 @@ from backend.new_core.personal.press_operator import (
 )
 from backend.new_core.personal.press_operator_repository import (
     PressOperatorIdOccupied,
+    PressOperatorNotFound,
 )
 from backend.new_core.reference.reference import Reference
 
@@ -172,9 +187,14 @@ class InMemoryFilmRepository:
 
         :param film_id: id of the film.
 
+        :raises FilmNotFound: when the operation fails.
+
         :return: the Film result.
         """
-        return self.items[film_id]
+        try:
+            return self.items[film_id]
+        except KeyError as exc:
+            raise FilmNotFound("take", film_id) from exc
 
     def take_all(self) -> tuple[Film, ...]:
         """Handles take all.
@@ -210,17 +230,21 @@ class InMemoryFilmRepository:
 
         :param film: the film.
 
-        :raises KeyError: when the operation fails.
+        :raises FilmNotFound: when the operation fails.
         """
         if film.id not in self.items:
-            raise KeyError(film.id)
+            raise FilmNotFound("replace", film.id)
         self.items[film.id] = film
 
     def delete(self, film_id: FilmID) -> None:
         """Deletes the delete.
 
         :param film_id: id of the film.
+
+        :raises FilmNotFound: when the operation fails.
         """
+        if film_id not in self.items:
+            raise FilmNotFound("delete", film_id)
         del self.items[film_id]
 
     def distinct_film_densities(self) -> tuple[int, ...]:
@@ -244,9 +268,14 @@ class InMemorySheetRepository:
 
         :param sheet_id: id of the sheet.
 
+        :raises SheetNotFound: when the operation fails.
+
         :return: the Sheet result.
         """
-        return self.items[sheet_id]
+        try:
+            return self.items[sheet_id]
+        except KeyError as exc:
+            raise SheetNotFound("take", sheet_id) from exc
 
     def take_all(self) -> tuple[Sheet, ...]:
         """Handles take all.
@@ -280,17 +309,21 @@ class InMemorySheetRepository:
 
         :param sheet: the sheet.
 
-        :raises KeyError: when the operation fails.
+        :raises SheetNotFound: when the operation fails.
         """
         if sheet.id not in self.items:
-            raise KeyError(sheet.id)
+            raise SheetNotFound("replace", sheet.id)
         self.items[sheet.id] = sheet
 
     def delete(self, sheet_id: SheetID) -> None:
         """Deletes the delete.
 
         :param sheet_id: id of the sheet.
+
+        :raises SheetNotFound: when the operation fails.
         """
+        if sheet_id not in self.items:
+            raise SheetNotFound("delete", sheet_id)
         del self.items[sheet_id]
 
     def distinct_paper_types(self) -> tuple[str, ...]:
@@ -322,9 +355,14 @@ class InMemoryPrinterRepository:
 
         :param printer_id: id of the printer.
 
+        :raises PrinterNotFound: when the operation fails.
+
         :return: the Printer result.
         """
-        return self.items[printer_id]
+        try:
+            return self.items[printer_id]
+        except KeyError as exc:
+            raise PrinterNotFound("take", printer_id) from exc
 
     def take_all(self) -> tuple[Printer, ...]:
         """Handles take all.
@@ -362,7 +400,11 @@ class InMemoryPrinterRepository:
         """Deletes the delete.
 
         :param printer_id: id of the printer.
+
+        :raises PrinterNotFound: when the operation fails.
         """
+        if printer_id not in self.items:
+            raise PrinterNotFound("delete", printer_id)
         del self.items[printer_id]
 
 
@@ -378,9 +420,14 @@ class InMemoryPressOperatorRepository:
 
         :param operator_id: id of the operator.
 
+        :raises PressOperatorNotFound: when the operation fails.
+
         :return: the PressOperator result.
         """
-        return self.items[operator_id]
+        try:
+            return self.items[operator_id]
+        except KeyError as exc:
+            raise PressOperatorNotFound("take", operator_id) from exc
 
     def take_all(self) -> tuple[PressOperator, ...]:
         """Handles take all.
@@ -418,7 +465,11 @@ class InMemoryPressOperatorRepository:
         """Deletes the delete.
 
         :param operator_id: id of the operator.
+
+        :raises PressOperatorNotFound: when the operation fails.
         """
+        if operator_id not in self.items:
+            raise PressOperatorNotFound("delete", operator_id)
         del self.items[operator_id]
 
 
@@ -434,9 +485,14 @@ class InMemoryLaminatorRepository:
 
         :param laminator_id: id of the laminator.
 
+        :raises LaminatorNotFound: when the operation fails.
+
         :return: the Laminator result.
         """
-        return self.items[laminator_id]
+        try:
+            return self.items[laminator_id]
+        except KeyError as exc:
+            raise LaminatorNotFound("take", laminator_id) from exc
 
     def take_all(self) -> tuple[Laminator, ...]:
         """Handles take all.
@@ -474,7 +530,11 @@ class InMemoryLaminatorRepository:
         """Deletes the delete.
 
         :param laminator_id: id of the laminator.
+
+        :raises LaminatorNotFound: when the operation fails.
         """
+        if laminator_id not in self.items:
+            raise LaminatorNotFound("delete", laminator_id)
         del self.items[laminator_id]
 
 
@@ -491,9 +551,14 @@ class InMemoryLaminatorOperatorRepository:
 
         :param operator_id: id of the operator.
 
+        :raises LaminatorOperatorNotFound: when the operation fails.
+
         :return: the LaminatorOperator result.
         """
-        return self.items[operator_id]
+        try:
+            return self.items[operator_id]
+        except KeyError as exc:
+            raise LaminatorOperatorNotFound("take", operator_id) from exc
 
     def take_all(self) -> tuple[LaminatorOperator, ...]:
         """Handles take all.
@@ -531,7 +596,11 @@ class InMemoryLaminatorOperatorRepository:
         """Deletes the delete.
 
         :param operator_id: id of the operator.
+
+        :raises LaminatorOperatorNotFound: when the operation fails.
         """
+        if operator_id not in self.items:
+            raise LaminatorOperatorNotFound("delete", operator_id)
         del self.items[operator_id]
 
 
@@ -547,9 +616,14 @@ class InMemoryCutterRepository:
 
         :param cutter_id: id of the cutter.
 
+        :raises CutterNotFound: when the operation fails.
+
         :return: the Cutter result.
         """
-        return self.items[cutter_id]
+        try:
+            return self.items[cutter_id]
+        except KeyError as exc:
+            raise CutterNotFound("take", cutter_id) from exc
 
     def take_all(self) -> tuple[Cutter, ...]:
         """Handles take all.
@@ -587,7 +661,11 @@ class InMemoryCutterRepository:
         """Deletes the delete.
 
         :param cutter_id: id of the cutter.
+
+        :raises CutterNotFound: when the operation fails.
         """
+        if cutter_id not in self.items:
+            raise CutterNotFound("delete", cutter_id)
         del self.items[cutter_id]
 
 
@@ -603,9 +681,14 @@ class InMemoryCutterOperatorRepository:
 
         :param operator_id: id of the operator.
 
+        :raises CutterOperatorNotFound: when the operation fails.
+
         :return: the CutterOperator result.
         """
-        return self.items[operator_id]
+        try:
+            return self.items[operator_id]
+        except KeyError as exc:
+            raise CutterOperatorNotFound("take", operator_id) from exc
 
     def take_all(self) -> tuple[CutterOperator, ...]:
         """Handles take all.
@@ -643,7 +726,11 @@ class InMemoryCutterOperatorRepository:
         """Deletes the delete.
 
         :param operator_id: id of the operator.
+
+        :raises CutterOperatorNotFound: when the operation fails.
         """
+        if operator_id not in self.items:
+            raise CutterOperatorNotFound("delete", operator_id)
         del self.items[operator_id]
 
 
@@ -661,9 +748,14 @@ class InMemoryDieCutterOperatorRepository:
 
         :param operator_id: id of the operator.
 
+        :raises DieCutterOperatorNotFound: when the operation fails.
+
         :return: the DieCutterOperator result.
         """
-        return self.items[operator_id]
+        try:
+            return self.items[operator_id]
+        except KeyError as exc:
+            raise DieCutterOperatorNotFound("take", operator_id) from exc
 
     def take_all(self) -> tuple[DieCutterOperator, ...]:
         """Handles take all.
@@ -701,7 +793,11 @@ class InMemoryDieCutterOperatorRepository:
         """Deletes the delete.
 
         :param operator_id: id of the operator.
+
+        :raises DieCutterOperatorNotFound: when the operation fails.
         """
+        if operator_id not in self.items:
+            raise DieCutterOperatorNotFound("delete", operator_id)
         del self.items[operator_id]
 
 

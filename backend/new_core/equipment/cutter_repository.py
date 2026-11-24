@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from typing import Literal, Protocol
 
-from backend.new_core.catalog.errors import CatalogIdOccupied
+from backend.new_core.catalog.errors import CatalogIdOccupied, CatalogNotFound, CatalogStoreOperation
 from backend.new_core.catalog.store import EntityRepository
 from backend.new_core.equipment.cutter import Cutter, CutterID
 
 __all__ = [
     "CutterIdOccupied",
+    "CutterNotFound",
     "CutterRepository",
 ]
 
@@ -34,6 +35,23 @@ class CutterIdOccupied(CatalogIdOccupied):
         )
 
 
+
+
+class CutterNotFound(CatalogNotFound):
+    """Reports that there is no catalog row with this id."""
+
+    def __init__(
+        self,
+        operation: CatalogStoreOperation,
+        cutter_id: CutterID,
+    ) -> None:
+        """Builds the repository error text.
+
+        :param operation: the operation.
+        :param cutter_id: id of the row.
+        """
+        super().__init__(f"{operation}: резака нет, id={cutter_id.value}")
+
 class CutterRepository(EntityRepository, Protocol):
     """Entity repository. Loads and stores cutters by identity."""
 
@@ -42,7 +60,7 @@ class CutterRepository(EntityRepository, Protocol):
 
         :param cutter_id: id of the cutter.
 
-        :raises KeyError: if there is no cutter.
+        :raises CutterNotFound: if there is no cutter.
 """
         ...
 
@@ -70,7 +88,7 @@ class CutterRepository(EntityRepository, Protocol):
 
         :param cutter:
 
-        :raises KeyError: if there is no cutter with this id.
+        :raises CutterNotFound: if there is no cutter with this id.
         """
         ...
 
@@ -79,6 +97,6 @@ class CutterRepository(EntityRepository, Protocol):
 
         :param cutter_id:
 
-        :raises KeyError: if there is no cutter.
+        :raises CutterNotFound: if there is no cutter.
         """
         ...

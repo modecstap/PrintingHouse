@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.new_core.chroma import Chroma, ChromaID
+from backend.new_core.chroma_repository import ChromaNotFound
 from backend.new_core.values.percent import Percent
 from backend.storage.chroma.tables import ChromaRow
 
@@ -28,13 +29,13 @@ class SqlChromaRepository:
 
         :param chroma_id: id of the chroma row.
 
-        :raises KeyError: if there is no row.
+        :raises ChromaNotFound: if there is no row.
 
         :return: the Chroma result.
         """
         row = self._session.get(ChromaRow, chroma_id.value)
         if row is None:
-            raise KeyError(chroma_id)
+            raise ChromaNotFound("take", chroma_id)
         return self._chroma_from_row(chroma_id, row)
 
     def take_all(self) -> tuple[Chroma, ...]:
@@ -90,11 +91,11 @@ class SqlChromaRepository:
 
         :param chroma:
 
-        :raises KeyError: if there is no row with this id.
+        :raises ChromaNotFound: if there is no row with this id.
         """
         row = self._session.get(ChromaRow, chroma.id.value)
         if row is None:
-            raise KeyError(chroma.id)
+            raise ChromaNotFound("replace", chroma.id)
         row.name = chroma.name
         row.cyan = chroma.cyan.value
         row.magenta = chroma.magenta.value
@@ -107,11 +108,11 @@ class SqlChromaRepository:
 
         :param chroma_id:
 
-        :raises KeyError: if there is no row.
+        :raises ChromaNotFound: if there is no row.
         """
         row = self._session.get(ChromaRow, chroma_id.value)
         if row is None:
-            raise KeyError(chroma_id)
+            raise ChromaNotFound("delete", chroma_id)
         self._session.delete(row)
 
     def find_or_add(

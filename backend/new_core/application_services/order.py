@@ -83,7 +83,7 @@ class OrderService:
         :param order_id: id of the order.
 
         :raises OrderNotFound: if the order does not exist.
-        :raises KeyError: if a catalog id from a run operation is missing.
+        :raises CatalogNotFound: if a catalog id from a run operation is missing.
 
         :return: the OrderReport result.
         """
@@ -107,8 +107,8 @@ class OrderService:
         :param productions: how each page specification is produced.
         :param count: the count.
 
-        :raises KeyError: if a catalog id is missing.
-        :raises TypeError: if an operation type is not supported.
+        :raises CatalogNotFound: if a catalog id is missing.
+        :raises UnsupportedRunOperation: if an operation type is not supported.
         :raises InvalidInput: if the product or run data is invalid.
 
         :return: the OrderReport result.
@@ -173,8 +173,8 @@ class OrderService:
         :param content: the content.
 
         :raises OrderNotFound: if the order does not exist.
-        :raises KeyError: if a catalog id is missing.
-        :raises TypeError: if an operation type is not supported.
+        :raises CatalogNotFound: if a catalog id is missing.
+        :raises UnsupportedRunOperation: if an operation type is not supported.
         :raises InvalidInput: if the product or run data is invalid.
 
         :return: the OrderID result.
@@ -204,8 +204,8 @@ class OrderService:
         :param run: the run.
         :param parts_markup: the parts markup.
 
-        :raises KeyError: if a catalog id from an operation is missing.
-        :raises TypeError: if an operation type is not supported.
+        :raises CatalogNotFound: if a catalog id from an operation is missing.
+        :raises UnsupportedRunOperation: if an operation type is not supported.
 
         :return: the RunEstimate result.
         """

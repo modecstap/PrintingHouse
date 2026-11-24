@@ -37,7 +37,7 @@ class PrinterCatalog:
 
         :param printer_id: id of the printer.
 
-        :raises KeyError: if there is no printer.
+        :raises PrinterNotFound: if there is no printer.
 
         :return: the Printer result.
         """
@@ -74,7 +74,7 @@ class PrinterCatalog:
 
         :param printer:
 
-        :raises KeyError: if there is no printer with this id.
+        :raises PrinterNotFound: if there is no printer with this id.
         """
         self._printers.replace(printer)
 
@@ -83,6 +83,6 @@ class PrinterCatalog:
 
         :param printer_id:
 
-        :raises KeyError: if there is no printer.
+        :raises PrinterNotFound: if there is no printer.
         """
         self._printers.delete(printer_id)

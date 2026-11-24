@@ -4,13 +4,32 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from backend.new_core.catalog.errors import CatalogNotFound, CatalogStoreOperation
+
 from backend.new_core.catalog.store import ValueCatalog
 from backend.new_core.format import Format
 from backend.new_core.materials.paper import Paper
 from backend.new_core.materials.sheet import Sheet, SheetID
 
 
-__all__ = ["SheetRepository"]
+__all__ = ["SheetNotFound", "SheetRepository"]
+
+
+
+class SheetNotFound(CatalogNotFound):
+    """Reports that there is no catalog row with this id."""
+
+    def __init__(
+        self,
+        operation: CatalogStoreOperation,
+        sheet_id: SheetID,
+    ) -> None:
+        """Builds the repository error text.
+
+        :param operation: the operation.
+        :param sheet_id: id of the row.
+        """
+        super().__init__(f"{operation}: листа нет, id={sheet_id.value}")
 
 class SheetRepository(ValueCatalog, Protocol):
     """Value catalog. Loads sheet values; the store assigns the lookup id."""
@@ -20,7 +39,7 @@ class SheetRepository(ValueCatalog, Protocol):
 
         :param sheet_id: id of the sheet.
 
-        :raises KeyError: if there is no sheet.
+        :raises SheetNotFound: if there is no sheet.
 """
         ...
 
@@ -42,7 +61,7 @@ class SheetRepository(ValueCatalog, Protocol):
 
         :param sheet:
 
-        :raises KeyError: if there is no sheet with this id.
+        :raises SheetNotFound: if there is no sheet with this id.
         """
         ...
 
@@ -51,7 +70,7 @@ class SheetRepository(ValueCatalog, Protocol):
 
         :param sheet_id:
 
-        :raises KeyError: if there is no sheet.
+        :raises SheetNotFound: if there is no sheet.
         """
         ...
 

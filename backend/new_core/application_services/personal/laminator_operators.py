@@ -46,7 +46,7 @@ class LaminatorOperatorCatalog:
 
         :param operator_id: id of the operator.
 
-        :raises KeyError: if there is no operator.
+        :raises LaminatorOperatorNotFound: if there is no operator.
 
         :return: the LaminatorOperator result.
         """
@@ -81,7 +81,7 @@ class LaminatorOperatorCatalog:
 
         :param operator:
 
-        :raises KeyError: if there is no operator with this id.
+        :raises LaminatorOperatorNotFound: if there is no operator with this id.
         """
         self._laminator_operators.replace(operator)
 
@@ -93,6 +93,6 @@ class LaminatorOperatorCatalog:
 
         :param operator_id:
 
-        :raises KeyError: if there is no operator.
+        :raises LaminatorOperatorNotFound: if there is no operator.
         """
         self._laminator_operators.delete(operator_id)

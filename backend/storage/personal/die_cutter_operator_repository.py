@@ -11,6 +11,7 @@ from backend.new_core.personal.die_cutter_operator import (
 )
 from backend.new_core.personal.die_cutter_operator_repository import (
     DieCutterOperatorIdOccupied,
+    DieCutterOperatorNotFound,
 )
 from backend.new_core.values.money import Money
 from backend.storage.personal.operator_row import (
@@ -37,13 +38,13 @@ class SqlDieCutterOperatorRepository:
 
         :param operator_id: id of the operator.
 
-        :raises KeyError: if there is no operator.
+        :raises DieCutterOperatorNotFound: if there is no operator.
 
         :return: the DieCutterOperator result.
         """
         row = self._session.get(DieCutterOperatorRow, operator_id.value)
         if row is None:
-            raise KeyError(operator_id)
+            raise DieCutterOperatorNotFound("take", operator_id)
         return DieCutterOperator(
             id=operator_id,
             name=row.name,
@@ -99,12 +100,13 @@ class SqlDieCutterOperatorRepository:
 
         :param operator:
 
-        :raises KeyError: if there is no operator with this id.
+        :raises DieCutterOperatorNotFound: if there is no operator with this id.
         """
         replace_operator_row(
             self._session,
             self._session.get(DieCutterOperatorRow, operator.id.value),
             operator,
+            DieCutterOperatorNotFound,
         )
 
     def delete(self, operator_id: DieCutterOperatorID) -> None:
@@ -112,9 +114,9 @@ class SqlDieCutterOperatorRepository:
 
         :param operator_id:
 
-        :raises KeyError: if there is no operator.
+        :raises DieCutterOperatorNotFound: if there is no operator.
         """
         row = self._session.get(DieCutterOperatorRow, operator_id.value)
         if row is None:
-            raise KeyError(operator_id)
+            raise DieCutterOperatorNotFound("delete", operator_id)
         self._session.delete(row)

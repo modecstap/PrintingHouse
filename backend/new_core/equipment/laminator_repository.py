@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from typing import Literal, Protocol
 
-from backend.new_core.catalog.errors import CatalogIdOccupied
+from backend.new_core.catalog.errors import CatalogIdOccupied, CatalogNotFound, CatalogStoreOperation
 from backend.new_core.catalog.store import EntityRepository
 from backend.new_core.equipment.laminator import Laminator, LaminatorID
 
 __all__ = [
     "LaminatorIdOccupied",
+    "LaminatorNotFound",
     "LaminatorRepository",
 ]
 
@@ -34,6 +35,23 @@ class LaminatorIdOccupied(CatalogIdOccupied):
         )
 
 
+
+
+class LaminatorNotFound(CatalogNotFound):
+    """Reports that there is no catalog row with this id."""
+
+    def __init__(
+        self,
+        operation: CatalogStoreOperation,
+        laminator_id: LaminatorID,
+    ) -> None:
+        """Builds the repository error text.
+
+        :param operation: the operation.
+        :param laminator_id: id of the row.
+        """
+        super().__init__(f"{operation}: ламинатора нет, id={laminator_id.value}")
+
 class LaminatorRepository(EntityRepository, Protocol):
     """Entity repository. Loads and stores laminators by identity."""
 
@@ -42,7 +60,7 @@ class LaminatorRepository(EntityRepository, Protocol):
 
         :param laminator_id: id of the laminator.
 
-        :raises KeyError: if there is no laminator.
+        :raises LaminatorNotFound: if there is no laminator.
 """
         ...
 
@@ -70,7 +88,7 @@ class LaminatorRepository(EntityRepository, Protocol):
 
         :param laminator:
 
-        :raises KeyError: if there is no laminator with this id.
+        :raises LaminatorNotFound: if there is no laminator with this id.
         """
         ...
 
@@ -79,6 +97,6 @@ class LaminatorRepository(EntityRepository, Protocol):
 
         :param laminator_id:
 
-        :raises KeyError: if there is no laminator.
+        :raises LaminatorNotFound: if there is no laminator.
         """
         ...

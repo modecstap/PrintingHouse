@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.new_core.materials.film import Film, FilmID
+from backend.new_core.materials.film_repository import FilmNotFound
 from backend.new_core.materials.film_density import FilmDensity
 from backend.new_core.values.money import Money
 from backend.storage.materials.tables import FilmRow
@@ -28,13 +29,13 @@ class SqlFilmRepository:
 
         :param film_id: id of the film.
 
-        :raises KeyError: if there is no film.
+        :raises FilmNotFound: if there is no film.
 
         :return: the Film result.
         """
         row = self._session.get(FilmRow, film_id.value)
         if row is None:
-            raise KeyError(film_id)
+            raise FilmNotFound("take", film_id)
         return self._film_from_row(film_id, row)
 
     def take_all(self) -> tuple[Film, ...]:
@@ -70,11 +71,11 @@ class SqlFilmRepository:
 
         :param film:
 
-        :raises KeyError: if there is no film with this id.
+        :raises FilmNotFound: if there is no film with this id.
         """
         row = self._session.get(FilmRow, film.id.value)
         if row is None:
-            raise KeyError(film.id)
+            raise FilmNotFound("replace", film.id)
         row.name = film.name
         row.price = film.price.amount
         row.density = film.density.value
@@ -85,11 +86,11 @@ class SqlFilmRepository:
 
         :param film_id:
 
-        :raises KeyError: if there is no film.
+        :raises FilmNotFound: if there is no film.
         """
         row = self._session.get(FilmRow, film_id.value)
         if row is None:
-            raise KeyError(film_id)
+            raise FilmNotFound("delete", film_id)
         self._session.delete(row)
 
     def distinct_film_densities(self) -> tuple[int, ...]:

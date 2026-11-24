@@ -36,7 +36,7 @@ class ChromaCatalog:
 
         :param chroma_id: id of the chroma row.
 
-        :raises KeyError: if there is no row.
+        :raises ChromaNotFound: if there is no row.
 
         :return: the Chroma result.
         """
@@ -67,7 +67,7 @@ class ChromaCatalog:
 
         :param chroma:
 
-        :raises KeyError: if there is no row with this id.
+        :raises ChromaNotFound: if there is no row with this id.
         """
         self._chroma.replace(chroma)
 
@@ -76,6 +76,6 @@ class ChromaCatalog:
 
         :param chroma_id:
 
-        :raises KeyError: if there is no row.
+        :raises ChromaNotFound: if there is no row.
         """
         self._chroma.delete(chroma_id)

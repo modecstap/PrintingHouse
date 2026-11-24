@@ -12,6 +12,7 @@ from backend.auth.passwords import hash_password
 from backend.auth.tokens import create_access_token
 from backend.new_core.accountant.order_report import OrderReport
 from backend.new_core.application_services.order import OrderIdAllocationFailed
+from backend.new_core.catalog.errors import CatalogNotFound
 from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.new_core.order.repository import OrderNotFound
 from backend.new_core.values.money import Money
@@ -294,7 +295,7 @@ def test_save_409_on_allocation_failure():
 def test_quote_404_on_key_error():
     """Handles test quote 404 on key error.
     """
-    fake = _FakeOrderService(quote_error=KeyError("missing printer"))
+    fake = _FakeOrderService(quote_error=CatalogNotFound("missing printer"))
     client, headers = _client_with_fake(fake)
     response = client.post(
         "/api/orders/quote",

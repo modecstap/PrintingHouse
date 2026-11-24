@@ -4,12 +4,31 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from backend.new_core.catalog.errors import CatalogNotFound, CatalogStoreOperation
+
 from backend.new_core.catalog.store import ValueCatalog
 from backend.new_core.edges import Edges, EdgesID
 
 
-__all__ = ["EdgesRepository"]
+__all__ = ["EdgesNotFound", "EdgesRepository"]
 
+
+
+
+class EdgesNotFound(CatalogNotFound):
+    """Reports that there is no catalog row with this id."""
+
+    def __init__(
+        self,
+        operation: CatalogStoreOperation,
+        edges_id: EdgesID,
+    ) -> None:
+        """Builds the repository error text.
+
+        :param operation: the operation.
+        :param edges_id: id of the row.
+        """
+        super().__init__(f"{operation}: вылетов нет, id={edges_id.value}")
 
 class EdgesRepository(ValueCatalog, Protocol):
     """Value catalog. Loads edges values; the store assigns the lookup id."""
@@ -19,7 +38,7 @@ class EdgesRepository(ValueCatalog, Protocol):
 
         :param edges_id: id of the edges row.
 
-        :raises KeyError: if there is no row.
+        :raises EdgesNotFound: if there is no row.
         """
         ...
 
@@ -41,7 +60,7 @@ class EdgesRepository(ValueCatalog, Protocol):
 
         :param edges:
 
-        :raises KeyError: if there is no row with this id.
+        :raises EdgesNotFound: if there is no row with this id.
         """
         ...
 
@@ -50,7 +69,7 @@ class EdgesRepository(ValueCatalog, Protocol):
 
         :param edges_id:
 
-        :raises KeyError: if there is no row.
+        :raises EdgesNotFound: if there is no row.
         """
         ...
 

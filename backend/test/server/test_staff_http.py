@@ -14,6 +14,7 @@ from backend.new_core.personal.press_operator import (
     PressOperator,
     PressOperatorID,
 )
+from backend.new_core.personal.press_operator_repository import PressOperatorNotFound
 from backend.new_core.values.money import Money
 from backend.server import dependencies
 from backend.server.app import create_app
@@ -47,11 +48,11 @@ class _FakePressOperatorCatalog:
 
         :param operator_id: id of the operator.
 
-        :raises KeyError: when the operation fails.
+        :raises PressOperatorNotFound: when the operation fails.
 
         :return: the PressOperator result.
         """
-        raise KeyError(operator_id)
+        raise PressOperatorNotFound("take", operator_id)
 
     def save_press_operator(self, operator: PressOperator) -> None:
         """Persists the press operator.
@@ -80,10 +81,10 @@ class _FakePressOperatorCatalog:
 
         :param operator: the operator.
 
-        :raises KeyError: when the operation fails.
+        :raises PressOperatorNotFound: when the operation fails.
         """
         if operator.id.value in self.missing_press_operator_ids:
-            raise KeyError(operator.id)
+            raise PressOperatorNotFound("replace", operator.id)
         self.calls.append(f"replace:{operator.id.value}")
         self.last_replace_press_operator = operator
 

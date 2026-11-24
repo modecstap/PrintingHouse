@@ -4,12 +4,17 @@ from __future__ import annotations
 
 from typing import Literal, Protocol
 
-from backend.new_core.catalog.errors import CatalogIdOccupied
+from backend.new_core.catalog.errors import (
+    CatalogIdOccupied,
+    CatalogNotFound,
+    CatalogStoreOperation,
+)
 from backend.new_core.catalog.store import EntityRepository
 from backend.new_core.equipment.printer import Printer, PrinterID
 
 __all__ = [
     "PrinterIdOccupied",
+    "PrinterNotFound",
     "PrinterRepository",
 ]
 
@@ -34,6 +39,22 @@ class PrinterIdOccupied(CatalogIdOccupied):
         )
 
 
+class PrinterNotFound(CatalogNotFound):
+    """Reports that there is no printer with this id."""
+
+    def __init__(
+        self,
+        operation: CatalogStoreOperation,
+        printer_id: PrinterID,
+    ) -> None:
+        """Builds the repository error text.
+
+        :param operation: the operation.
+        :param printer_id: id of the printer.
+        """
+        super().__init__(f"{operation}: принтера нет, id={printer_id.value}")
+
+
 class PrinterRepository(EntityRepository, Protocol):
     """Entity repository. Loads and stores printers by identity."""
 
@@ -42,7 +63,7 @@ class PrinterRepository(EntityRepository, Protocol):
 
         :param printer_id: id of the printer.
 
-        :raises KeyError: if there is no printer.
+        :raises PrinterNotFound: if there is no printer.
 """
         ...
 
@@ -70,7 +91,7 @@ class PrinterRepository(EntityRepository, Protocol):
 
         :param printer:
 
-        :raises KeyError: if there is no printer with this id.
+        :raises PrinterNotFound: if there is no printer with this id.
         """
         ...
 
@@ -79,6 +100,6 @@ class PrinterRepository(EntityRepository, Protocol):
 
         :param printer_id:
 
-        :raises KeyError: if there is no printer.
+        :raises PrinterNotFound: if there is no printer.
         """
         ...

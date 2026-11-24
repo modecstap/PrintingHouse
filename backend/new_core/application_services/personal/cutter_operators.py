@@ -43,7 +43,7 @@ class CutterOperatorCatalog:
 
         :param operator_id: id of the operator.
 
-        :raises KeyError: if there is no operator.
+        :raises CutterOperatorNotFound: if there is no operator.
 
         :return: the CutterOperator result.
         """
@@ -78,7 +78,7 @@ class CutterOperatorCatalog:
 
         :param operator:
 
-        :raises KeyError: if there is no operator with this id.
+        :raises CutterOperatorNotFound: if there is no operator with this id.
         """
         self._cutter_operators.replace(operator)
 
@@ -87,6 +87,6 @@ class CutterOperatorCatalog:
 
         :param operator_id:
 
-        :raises KeyError: if there is no operator.
+        :raises CutterOperatorNotFound: if there is no operator.
         """
         self._cutter_operators.delete(operator_id)

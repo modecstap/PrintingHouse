@@ -38,7 +38,7 @@ class LaminatorCatalog:
 
         :param laminator_id: id of the laminator.
 
-        :raises KeyError: if there is no laminator.
+        :raises LaminatorNotFound: if there is no laminator.
 
         :return: the Laminator result.
         """
@@ -68,7 +68,7 @@ class LaminatorCatalog:
 
         :param laminator:
 
-        :raises KeyError: if there is no laminator with this id.
+        :raises LaminatorNotFound: if there is no laminator with this id.
         """
         self._laminators.replace(laminator)
 
@@ -77,6 +77,6 @@ class LaminatorCatalog:
 
         :param laminator_id:
 
-        :raises KeyError: if there is no laminator.
+        :raises LaminatorNotFound: if there is no laminator.
         """
         self._laminators.delete(laminator_id)

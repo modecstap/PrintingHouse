@@ -11,6 +11,8 @@ from backend.auth.config import AuthConfig
 from backend.auth.passwords import hash_password
 from backend.auth.tokens import create_access_token
 from backend.new_core.materials.film import Film, FilmID
+from backend.new_core.materials.film_repository import FilmNotFound
+from backend.new_core.materials.sheet_repository import SheetNotFound
 from backend.new_core.materials.film_density import FilmDensity
 from backend.new_core.materials.sheet import SheetID
 from backend.new_core.values.money import Money
@@ -61,13 +63,13 @@ class _FakeFilmCatalog:
 
         :param film_id: id of the film.
 
-        :raises KeyError: when the operation fails.
+        :raises FilmNotFound: when the operation fails.
 
         :return: the Film result.
         """
         self.calls.append(f"get_film:{film_id.value}")
         if film_id.value in self.missing_film_ids:
-            raise KeyError(film_id)
+            raise FilmNotFound("take", film_id)
         return self.films_rows[0]
 
     def create_film(self, name: str, price: Money, density: int) -> FilmID:
@@ -96,10 +98,10 @@ class _FakeFilmCatalog:
 
         :param film_id: id of the film.
 
-        :raises KeyError: when the operation fails.
+        :raises FilmNotFound: when the operation fails.
         """
         if film_id.value in self.missing_film_ids:
-            raise KeyError(film_id)
+            raise FilmNotFound("delete", film_id)
         self.calls.append(f"delete:{film_id.value}")
 
     def film_densities(self) -> tuple[int, ...]:
@@ -131,9 +133,9 @@ class _FakeSheetCatalog:
 
         :param sheet_id: id of the sheet.
 
-        :raises KeyError: when the operation fails.
+        :raises SheetNotFound: when the operation fails.
         """
-        raise KeyError(sheet_id)
+        raise SheetNotFound("take", sheet_id)
 
     def create_sheet(self, paper, sheet_format):
         """Creates a sheet.

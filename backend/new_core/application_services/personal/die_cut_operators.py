@@ -46,7 +46,7 @@ class DieCutterOperatorCatalog:
 
         :param operator_id: id of the operator.
 
-        :raises KeyError: if there is no operator.
+        :raises DieCutterOperatorNotFound: if there is no operator.
 
         :return: the DieCutterOperator result.
         """
@@ -81,7 +81,7 @@ class DieCutterOperatorCatalog:
 
         :param operator:
 
-        :raises KeyError: if there is no operator with this id.
+        :raises DieCutterOperatorNotFound: if there is no operator with this id.
         """
         self._die_cut_operators.replace(operator)
 
@@ -93,6 +93,6 @@ class DieCutterOperatorCatalog:
 
         :param operator_id:
 
-        :raises KeyError: if there is no operator.
+        :raises DieCutterOperatorNotFound: if there is no operator.
         """
         self._die_cut_operators.delete(operator_id)

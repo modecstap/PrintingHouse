@@ -1,7 +1,21 @@
-"""Persistence errors for entity repositories (id already stored)."""
+"""Persistence errors for catalog repositories."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+__all__ = [
+    "CatalogIdOccupied",
+    "CatalogNotFound",
+    "CatalogStoreOperation",
+]
+
+CatalogStoreOperation = Literal["take", "replace", "delete"]
 
 
-__all__ = ["CatalogIdOccupied"]
+class CatalogNotFound(Exception):
+    """Reports that a catalog row with this id is missing."""
+
 
 class CatalogIdOccupied(Exception):
     """Reports that a catalog id is already stored."""

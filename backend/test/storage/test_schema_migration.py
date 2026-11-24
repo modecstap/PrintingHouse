@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from backend.new_core.order.order import OrderID
 from backend.new_core.order.repository import OrderNotFound
+from backend.new_core.equipment.printer_repository import PrinterNotFound
 from backend.storage.equipment.printer_repository import SqlPrinterRepository
 from backend.new_core.equipment.printer import PrinterID
 from backend.storage.order.repository import SqlOrderRepository
@@ -14,7 +15,7 @@ from backend.storage.reference.repository import SqlReferenceRepository
 __all__ = ["test_empty_stores_return_protocol_sentinels"]
 
 def test_empty_stores_return_protocol_sentinels(db_session: Session):
-    """Missing rows yield ``OrderNotFound``, ``KeyError``, or empty tuples.
+    """Missing rows yield ``OrderNotFound``, ``PrinterNotFound``, or empty tuples.
 
 
     :param db_session: the db session.
@@ -31,5 +32,5 @@ def test_empty_stores_return_protocol_sentinels(db_session: Session):
     assert not orders.take_latest(-1)
     assert not refs.take_all()
 
-    with pytest.raises(KeyError):
+    with pytest.raises(PrinterNotFound):
         printers.take(PrinterID(1))

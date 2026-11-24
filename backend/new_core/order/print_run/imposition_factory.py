@@ -32,7 +32,7 @@ class ImpositionFactory:
         :param target: the target.
         :param edges: the edges.
 
-        :raises KeyError: if the sheet id is missing.
+        :raises SheetNotFound: if the sheet id is missing.
         :raises InvalidInput: if the target does not fit the sheet.
 
         :return: the Imposition result.

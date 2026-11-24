@@ -36,7 +36,7 @@ class EdgesCatalog:
 
         :param edges_id: id of the edges row.
 
-        :raises KeyError: if there is no row.
+        :raises EdgesNotFound: if there is no row.
 
         :return: the Edges result.
         """
@@ -63,7 +63,7 @@ class EdgesCatalog:
 
         :param edges:
 
-        :raises KeyError: if there is no row with this id.
+        :raises EdgesNotFound: if there is no row with this id.
         """
         self._edges.replace(edges)
 
@@ -72,6 +72,6 @@ class EdgesCatalog:
 
         :param edges_id:
 
-        :raises KeyError: if there is no row.
+        :raises EdgesNotFound: if there is no row.
         """
         self._edges.delete(edges_id)

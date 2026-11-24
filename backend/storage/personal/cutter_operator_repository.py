@@ -11,6 +11,7 @@ from backend.new_core.personal.cutter_operator import (
 )
 from backend.new_core.personal.cutter_operator_repository import (
     CutterOperatorIdOccupied,
+    CutterOperatorNotFound,
 )
 from backend.new_core.values.money import Money
 from backend.storage.personal.operator_row import (
@@ -37,13 +38,13 @@ class SqlCutterOperatorRepository:
 
         :param operator_id: id of the operator.
 
-        :raises KeyError: if there is no operator.
+        :raises CutterOperatorNotFound: if there is no operator.
 
         :return: the CutterOperator result.
         """
         row = self._session.get(CutterOperatorRow, operator_id.value)
         if row is None:
-            raise KeyError(operator_id)
+            raise CutterOperatorNotFound("take", operator_id)
         return CutterOperator(
             id=operator_id,
             name=row.name,
@@ -99,12 +100,13 @@ class SqlCutterOperatorRepository:
 
         :param operator:
 
-        :raises KeyError: if there is no operator with this id.
+        :raises CutterOperatorNotFound: if there is no operator with this id.
         """
         replace_operator_row(
             self._session,
             self._session.get(CutterOperatorRow, operator.id.value),
             operator,
+            CutterOperatorNotFound,
         )
 
     def delete(self, operator_id: CutterOperatorID) -> None:
@@ -112,9 +114,9 @@ class SqlCutterOperatorRepository:
 
         :param operator_id:
 
-        :raises KeyError: if there is no operator.
+        :raises CutterOperatorNotFound: if there is no operator.
         """
         row = self._session.get(CutterOperatorRow, operator_id.value)
         if row is None:
-            raise KeyError(operator_id)
+            raise CutterOperatorNotFound("delete", operator_id)
         self._session.delete(row)

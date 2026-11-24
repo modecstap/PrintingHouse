@@ -7,7 +7,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
-from backend.new_core.equipment.printer_repository import PrinterIdOccupied
+from backend.new_core.equipment.printer_repository import (
+    PrinterIdOccupied,
+    PrinterNotFound,
+)
 from backend.new_core.values.money import Money
 from backend.storage.equipment.printer_row import new_printer_row
 from backend.storage.equipment.tables import PrinterRow
@@ -30,13 +33,13 @@ class SqlPrinterRepository:
 
         :param printer_id: id of the printer.
 
-        :raises KeyError: if there is no printer.
+        :raises PrinterNotFound: if there is no printer.
 
         :return: the Printer result.
         """
         row = self._session.get(PrinterRow, printer_id.value)
         if row is None:
-            raise KeyError(printer_id)
+            raise PrinterNotFound("take", printer_id)
         return self._printer_from_row(printer_id, row)
 
     def take_all(self) -> tuple[Printer, ...]:
@@ -78,11 +81,11 @@ class SqlPrinterRepository:
 
         :param printer:
 
-        :raises KeyError: if there is no printer with this id.
+        :raises PrinterNotFound: if there is no printer with this id.
         """
         row = self._session.get(PrinterRow, printer.id.value)
         if row is None:
-            raise KeyError(printer.id)
+            raise PrinterNotFound("replace", printer.id)
         row.name = printer.name
         row.startup = printer.prices.startup.amount
         row.cyan = printer.prices.cyan.amount
@@ -96,11 +99,11 @@ class SqlPrinterRepository:
 
         :param printer_id:
 
-        :raises KeyError: if there is no printer.
+        :raises PrinterNotFound: if there is no printer.
         """
         row = self._session.get(PrinterRow, printer_id.value)
         if row is None:
-            raise KeyError(printer_id)
+            raise PrinterNotFound("delete", printer_id)
         self._session.delete(row)
 
     @staticmethod

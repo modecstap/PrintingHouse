@@ -37,7 +37,7 @@ class CutterCatalog:
 
         :param cutter_id: id of the cutter.
 
-        :raises KeyError: if there is no cutter.
+        :raises CutterNotFound: if there is no cutter.
 
         :return: the Cutter result.
         """
@@ -67,7 +67,7 @@ class CutterCatalog:
 
         :param cutter:
 
-        :raises KeyError: if there is no cutter with this id.
+        :raises CutterNotFound: if there is no cutter with this id.
         """
         self._cutters.replace(cutter)
 
@@ -76,6 +76,6 @@ class CutterCatalog:
 
         :param cutter_id:
 
-        :raises KeyError: if there is no cutter.
+        :raises CutterNotFound: if there is no cutter.
         """
         self._cutters.delete(cutter_id)

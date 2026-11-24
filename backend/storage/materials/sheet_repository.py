@@ -10,6 +10,7 @@ from backend.new_core.materials.paper import Paper
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
 from backend.new_core.materials.sheet import Sheet, SheetID
+from backend.new_core.materials.sheet_repository import SheetNotFound
 from backend.new_core.values.money import Money
 from backend.storage.materials.tables import SheetRow
 
@@ -31,13 +32,13 @@ class SqlSheetRepository:
 
         :param sheet_id: id of the sheet.
 
-        :raises KeyError: if there is no sheet.
+        :raises SheetNotFound: if there is no sheet.
 
         :return: the Sheet result.
         """
         row = self._session.get(SheetRow, sheet_id.value)
         if row is None:
-            raise KeyError(sheet_id)
+            raise SheetNotFound("take", sheet_id)
         return self._sheet_from_row(sheet_id, row)
 
     def take_all(self) -> tuple[Sheet, ...]:
@@ -75,11 +76,11 @@ class SqlSheetRepository:
 
         :param sheet:
 
-        :raises KeyError: if there is no sheet with this id.
+        :raises SheetNotFound: if there is no sheet with this id.
         """
         row = self._session.get(SheetRow, sheet.id.value)
         if row is None:
-            raise KeyError(sheet.id)
+            raise SheetNotFound("replace", sheet.id)
         row.paper_density = sheet.paper.density.value
         row.paper_thickness = sheet.paper.thickness
         row.paper_name = sheet.paper.type.value
@@ -94,11 +95,11 @@ class SqlSheetRepository:
 
         :param sheet_id:
 
-        :raises KeyError: if there is no sheet.
+        :raises SheetNotFound: if there is no sheet.
         """
         row = self._session.get(SheetRow, sheet_id.value)
         if row is None:
-            raise KeyError(sheet_id)
+            raise SheetNotFound("delete", sheet_id)
         self._session.delete(row)
 
     def distinct_paper_types(self) -> tuple[str, ...]:

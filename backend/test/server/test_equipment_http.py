@@ -11,6 +11,7 @@ from backend.auth.config import AuthConfig
 from backend.auth.passwords import hash_password
 from backend.auth.tokens import create_access_token
 from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
+from backend.new_core.equipment.printer_repository import PrinterNotFound
 from backend.new_core.values.money import Money
 from backend.server import dependencies
 from backend.server.app import create_app
@@ -80,10 +81,10 @@ class _FakePrinterCatalog:
 
         :param printer: the printer.
 
-        :raises KeyError: when the operation fails.
+        :raises PrinterNotFound: when the operation fails.
         """
         if printer.id.value in self.missing_printer_ids:
-            raise KeyError(printer.id)
+            raise PrinterNotFound("replace", printer.id)
         self.calls.append(f"replace:{printer.id.value}")
         self.last_replace_printer = printer
 

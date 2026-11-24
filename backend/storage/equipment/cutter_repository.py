@@ -7,7 +7,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.equipment.cutter import Cutter, CutterID
-from backend.new_core.equipment.cutter_repository import CutterIdOccupied
+from backend.new_core.equipment.cutter_repository import (
+    CutterIdOccupied,
+    CutterNotFound,
+)
 from backend.storage.equipment.tables import CutterRow
 
 
@@ -28,13 +31,13 @@ class SqlCutterRepository:
 
         :param cutter_id: id of the cutter.
 
-        :raises KeyError: if there is no cutter.
+        :raises CutterNotFound: if there is no cutter.
 
         :return: the Cutter result.
         """
         row = self._session.get(CutterRow, cutter_id.value)
         if row is None:
-            raise KeyError(cutter_id)
+            raise CutterNotFound("take", cutter_id)
         return Cutter(id=cutter_id, name=row.name, max_stack=row.max_stack)
 
     def take_all(self) -> tuple[Cutter, ...]:
@@ -83,11 +86,11 @@ class SqlCutterRepository:
 
         :param cutter:
 
-        :raises KeyError: if there is no cutter with this id.
+        :raises CutterNotFound: if there is no cutter with this id.
         """
         row = self._session.get(CutterRow, cutter.id.value)
         if row is None:
-            raise KeyError(cutter.id)
+            raise CutterNotFound("replace", cutter.id)
         row.name = cutter.name
         row.max_stack = cutter.max_stack
         self._session.flush()
@@ -97,9 +100,9 @@ class SqlCutterRepository:
 
         :param cutter_id:
 
-        :raises KeyError: if there is no cutter.
+        :raises CutterNotFound: if there is no cutter.
         """
         row = self._session.get(CutterRow, cutter_id.value)
         if row is None:
-            raise KeyError(cutter_id)
+            raise CutterNotFound("delete", cutter_id)
         self._session.delete(row)

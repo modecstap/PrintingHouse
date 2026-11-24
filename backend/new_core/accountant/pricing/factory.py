@@ -27,6 +27,8 @@ from backend.new_core.personal.laminator_operator_repository import (
 from backend.new_core.personal.press_operator_repository import (
     PressOperatorRepository,
 )
+from backend.new_core.catalog.errors import CatalogNotFound
+from backend.new_core.order.print_run.errors import UnsupportedRunOperation
 from backend.new_core.order.print_run.print_run import PrintRun
 
 
@@ -73,8 +75,8 @@ class PricingStrategyFactory:  # pylint: disable=too-many-instance-attributes
         :param operation: the operation.
         :param print_run: the print run.
 
-        :raises KeyError: if a catalog id from the operation is missing.
-        :raises TypeError: if the operation type is not supported.
+        :raises CatalogNotFound: if a catalog id from the operation is missing.
+        :raises UnsupportedRunOperation: if the operation type is not supported.
 
         :return: the PricingStrategy result.
         """
@@ -86,9 +88,7 @@ class PricingStrategyFactory:  # pylint: disable=too-many-instance-attributes
             return self._cut_pricing(operation, print_run)
         if isinstance(operation, DieCut):
             return self._die_cut_pricing(operation, print_run)
-        raise TypeError(
-            f"Unsupported run operation type: {type(operation).__name__}",
-        )
+        raise UnsupportedRunOperation(type(operation).__name__)
 
     def _print_pricing(
             self,

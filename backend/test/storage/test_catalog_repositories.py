@@ -11,7 +11,12 @@ from sqlalchemy.exc import IntegrityError
 from backend.new_core.equipment.cutter import CutterID
 from backend.new_core.equipment.laminator import LaminatorID
 from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
-from backend.new_core.equipment.printer_repository import PrinterIdOccupied
+from backend.new_core.equipment.printer_repository import (
+    PrinterIdOccupied,
+    PrinterNotFound,
+)
+from backend.new_core.materials.film_repository import FilmNotFound
+from backend.new_core.materials.sheet_repository import SheetNotFound
 from backend.new_core.format import Format
 from backend.new_core.chroma import Chroma, ChromaID
 from backend.new_core.edges import Edges, EdgesID
@@ -28,6 +33,7 @@ from backend.new_core.personal.press_operator import (
     PressOperator,
     PressOperatorID,
 )
+from backend.new_core.personal.press_operator_repository import PressOperatorNotFound
 from backend.storage.equipment.cutter_repository import SqlCutterRepository
 from backend.storage.equipment.laminator_repository import (
     SqlLaminatorRepository,
@@ -110,12 +116,12 @@ def test_catalog_take_round_trips_domain_objects(db_session: Session):
             ctx.cutter_operators.values()), )
 
 
-def test_catalog_take_missing_raises_key_error(db_session: Session):
-    """Unknown catalog ids raise ``KeyError`` like the in-memory dict.
+def test_catalog_take_missing_raises_printer_not_found(db_session: Session):
+    """Unknown catalog ids raise ``PrinterNotFound``.
 
     :param db_session: the db session.
     """
-    with pytest.raises(KeyError):
+    with pytest.raises(PrinterNotFound):
         SqlPrinterRepository(db_session).take(PrinterID(404))
 
 
@@ -131,7 +137,7 @@ def test_printer_save_list_delete_round_trip(db_session: Session):
     assert repo.take_all() == (printer,)
     repo.delete(PrinterID(10))
     db_session.commit()
-    with pytest.raises(KeyError):
+    with pytest.raises(PrinterNotFound):
         repo.take(PrinterID(10))
 
     repo.save(printer)
@@ -415,14 +421,14 @@ def test_material_catalog_take_missing_raises_key_error(
     repo_factory: Callable[[Session], Any],
     missing_id: FilmID | SheetID,
 ):
-    """Unknown film or sheet ids raise ``KeyError``.
+    """Unknown film or sheet ids raise catalog not-found errors.
 
     :param db_session: the db session.
     :param repo_factory: the repo factory.
     :param missing_id: id of the missing.
     """
     repo = repo_factory(db_session)
-    with pytest.raises(KeyError):
+    with pytest.raises((FilmNotFound, SheetNotFound)):
         repo.take(missing_id)
 
 
@@ -458,14 +464,14 @@ def test_material_catalog_replace_missing_raises_key_error(
     repo_factory: Callable[[Session], Any],
     entity: Film | Sheet,
 ):
-    """``replace`` on a missing film or sheet raises ``KeyError``.
+    """``replace`` on a missing film or sheet raises ``FilmNotFound``/``SheetNotFound``.
 
     :param db_session: the db session.
     :param repo_factory: the repo factory.
     :param entity: the entity.
     """
     repo = repo_factory(db_session)
-    with pytest.raises(KeyError):
+    with pytest.raises((FilmNotFound, SheetNotFound)):
         repo.replace(entity)
 
 
@@ -508,7 +514,7 @@ def test_equipment_or_staff_catalog_replace_missing_raises_key_error(
     :param entity: the entity.
     """
     repo = repo_factory(db_session)
-    with pytest.raises(KeyError):
+    with pytest.raises((PrinterNotFound, PressOperatorNotFound)):
         repo.replace(entity)
 
 
@@ -524,14 +530,14 @@ def test_material_catalog_delete_missing_raises_key_error(
     repo_factory: Callable[[Session], Any],
     missing_id: FilmID | SheetID,
 ):
-    """``delete`` on a missing film or sheet raises ``KeyError``.
+    """``delete`` on a missing film or sheet raises ``FilmNotFound``/``SheetNotFound``.
 
     :param db_session: the db session.
     :param repo_factory: the repo factory.
     :param missing_id: id of the missing.
     """
     repo = repo_factory(db_session)
-    with pytest.raises(KeyError):
+    with pytest.raises((FilmNotFound, SheetNotFound)):
         repo.delete(missing_id)
 
 

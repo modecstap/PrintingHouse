@@ -42,6 +42,7 @@ def replace_operator_row(
     session: Session,
     row: object | None,
     operator: object,
+    not_found: Callable[[str, object], BaseException],
 ) -> None:
     """Updates name and salary on an existing operator row.
 
@@ -49,11 +50,12 @@ def replace_operator_row(
     :param row: mapped row or ``None`` when missing.
     :param operator: domain operator with ``id``, ``name``, and
         ``salary_by_operation``.
+    :param not_found: builds the domain missing-row error.
 
-    :raises KeyError: when ``row`` is ``None``.
+    :raises not_found: when ``row`` is ``None``.
     """
     if row is None:
-        raise KeyError(operator.id)
+        raise not_found("replace", operator.id)
     row.name = operator.name
     row.salary_by_operation = operator.salary_by_operation.amount
     session.flush()

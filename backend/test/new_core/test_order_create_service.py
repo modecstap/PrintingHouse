@@ -10,7 +10,10 @@ from backend.new_core import InvalidInput, Percent, RunEstimate
 from backend.new_core.accountant.accountant import Accountant
 from backend.new_core.accountant.order_report import OrderReport
 from backend.new_core.equipment.printer import PrinterID
+from backend.new_core.equipment.printer_repository import PrinterNotFound
 from backend.new_core.materials.film import FilmID
+from backend.new_core.materials.film_repository import FilmNotFound
+from backend.new_core.order.print_run.errors import UnsupportedRunOperation
 from backend.new_core.materials.sheet import SheetID
 from backend.new_core.order.production import ProductionSetup
 from backend.new_core.order.factory import OrderFactory
@@ -233,7 +236,7 @@ def test_quote_applies_product_parts_markup_to_each_block():
 
 
 def test_quote_with_missing_printer_raises_and_leaves_stores_empty():
-    """A missing printer id raises KeyError and does not write stores."""
+    """A missing printer id raises PrinterNotFound and does not write stores."""
     run, _, _, _, ctx = build_worked_run()
     uow = InMemoryUnitOfWork()
     service = _create_service(uow, ctx)
@@ -245,14 +248,14 @@ def test_quote_with_missing_printer_raises_and_leaves_stores_empty():
         operations=(),
     )
 
-    with pytest.raises(KeyError):
+    with pytest.raises(PrinterNotFound):
         service.quote(product, {run.specification: setup}, count=4)
 
     assert not uow.orders.orders
 
 
 def test_quote_with_missing_film_raises_and_leaves_stores_empty():
-    """A missing film id raises KeyError and does not write stores."""
+    """A missing film id raises FilmNotFound and does not write stores."""
     run, _, _, _, ctx = build_worked_run()
     uow = InMemoryUnitOfWork()
     service = _create_service(uow, ctx)
@@ -264,7 +267,7 @@ def test_quote_with_missing_film_raises_and_leaves_stores_empty():
         operations=(),
     )
 
-    with pytest.raises(KeyError):
+    with pytest.raises(FilmNotFound):
         service.quote(product, {spec: run.production}, count=4)
 
     assert not uow.orders.orders
@@ -422,7 +425,7 @@ def test_save_raises_after_three_occupied_ids():
 
 
 def test_build_run_estimate_rejects_unknown_operation() -> None:
-    """An unsupported operation type raises TypeError."""
+    """An unsupported operation type raises UnsupportedRunOperation."""
     run, _, _, _, ctx = build_worked_run()
 
     class _UnknownOperation:  # pylint: disable=too-few-public-methods
@@ -430,7 +433,7 @@ def test_build_run_estimate_rejects_unknown_operation() -> None:
         """
         pass
 
-    with pytest.raises(TypeError, match="Unsupported run operation"):
+    with pytest.raises(UnsupportedRunOperation, match="Unsupported run operation"):
         pricing_strategy_factory(ctx).create(_UnknownOperation(), run)
 
 

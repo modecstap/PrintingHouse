@@ -32,7 +32,7 @@ class SheetCatalog:
 
         :param sheet_id: id of the sheet.
 
-        :raises KeyError: if there is no sheet.
+        :raises SheetNotFound: if there is no sheet.
 
         :return: the Sheet result.
         """
@@ -53,7 +53,7 @@ class SheetCatalog:
 
         :param sheet:
 
-        :raises KeyError: if there is no sheet with this id.
+        :raises SheetNotFound: if there is no sheet with this id.
         """
         self._sheets.replace(sheet)
 
@@ -62,7 +62,7 @@ class SheetCatalog:
 
         :param sheet_id:
 
-        :raises KeyError: if there is no sheet.
+        :raises SheetNotFound: if there is no sheet.
         """
         self._sheets.delete(sheet_id)
 

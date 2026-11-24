@@ -43,7 +43,7 @@ class PressOperatorCatalog:
 
         :param operator_id: id of the operator.
 
-        :raises KeyError: if there is no operator.
+        :raises PressOperatorNotFound: if there is no operator.
 
         :return: the PressOperator result.
         """
@@ -78,7 +78,7 @@ class PressOperatorCatalog:
 
         :param operator:
 
-        :raises KeyError: if there is no operator with this id.
+        :raises PressOperatorNotFound: if there is no operator with this id.
         """
         self._press_operators.replace(operator)
 
@@ -87,6 +87,6 @@ class PressOperatorCatalog:
 
         :param operator_id:
 
-        :raises KeyError: if there is no operator.
+        :raises PressOperatorNotFound: if there is no operator.
         """
         self._press_operators.delete(operator_id)
