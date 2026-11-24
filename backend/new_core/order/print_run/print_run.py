@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from decimal import ROUND_CEILING, Decimal
 
 from backend.new_core.errors import InvalidInput
+from backend.new_core.format import Format
 from backend.new_core.order.production import ProductionSetup
 from backend.new_core.page_specification import PageSpecification
 from backend.new_core.order.print_run.imposition import Imposition
@@ -48,13 +49,16 @@ class PrintRun:
             page_needed: int,
             specification: PageSpecification,
             production: ProductionSetup,
+            press_target: Format | None = None,
     ) -> None:
         """Initializes this instance.
 
         :param id: the id.
-        :param page_needed: how many finished pages the run must yield.
+        :param page_needed: how many press pieces the run must yield; a
+            page, or a staple spread when imposition uses one.
         :param specification: the specification.
         :param production: the production.
+        :param press_target: imposition cell format; defaults to the page.
 
         :raises InvalidInput: if page_needed is below zero or the run
             prints no press sheets.
@@ -63,8 +67,13 @@ class PrintRun:
         self.page_needed = page_needed
         self.specification = specification
         self.production = production
+        imposition_target = (
+            press_target
+            if press_target is not None
+            else specification.target
+        )
         self.imposition = Imposition(
-            target=specification.target,
+            target=imposition_target,
             press_sheet=production.print.sheet,
             edges=specification.edges,
         )

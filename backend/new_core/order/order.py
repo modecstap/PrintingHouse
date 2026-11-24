@@ -91,9 +91,10 @@ class Order:
     ) -> None:
         """Builds one print run for every page of the product.
 
-        ``page_needed`` is the order count times the page count, so waste
-        and volume markup follow the whole job. The page price itself stays
-        per product and is scaled by the order count later.
+        ``page_needed`` is the order count times the product's press-piece
+        count for the block (pages, or staple spreads), so waste and volume
+        markup follow the whole job. The page price itself stays per product
+        and is scaled by the order count later.
 
         :param productions: one setup for each page specification.
 
@@ -109,15 +110,16 @@ class Order:
 
         next_id = self._next_print_run_id
         runs: list[PrintRun] = []
-        for spec, page_count in self.product.pages.items():
+        for spec in self.product.pages:
             setup = productions[spec]
             setup.satisfy(spec)
             runs.append(
                 PrintRun(
                     id=PrintRunID(next_id),
-                    page_needed=self.count * page_count,
+                    page_needed=self.count * self.product.printed_pieces(spec),
                     specification=spec,
                     production=setup,
+                    press_target=self.product.press_format(spec),
                 ),
             )
             next_id += 1
