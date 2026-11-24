@@ -118,7 +118,12 @@ def _page_from_dto(
 ) -> tuple[PageSpecification, int, ProductionSetup]:
     """Builds one page specification, count, and production from JSON.
 
+    Does not check that the setup matches the specification; use
+    ``Order.produce`` for that.
+
     :param dto: the dto.
+
+    :raises InvalidInput: if laminate is set but the specification has no film.
 
     :return: the specification, count, and ProductionSetup.
     """
@@ -153,7 +158,6 @@ def _page_from_dto(
         die_cut=die_cut,
         cut=cut,
     )
-    setup.satisfy(specification)
     return specification, dto.count, setup
 
 
@@ -179,7 +183,10 @@ def product_from_dto(
 
     :param dto: the dto.
 
-    :raises InvalidInput: if two blocks share one page specification.
+    :raises InvalidInput: if two blocks share one page specification, or
+        if a block has laminate without a film on the specification.
+        Whether each setup fits its specification is checked in
+        ``Order.produce``.
 
     :return: the product and the setups, in block order.
     """

@@ -176,13 +176,21 @@ def test_page_print_kind_rejected():
 
 
 def test_product_from_dto_rejects_laminate_mismatch():
-    """ONE_ZERO spec without a laminate object still hits ``satisfy``."""
+    """ONE_ZERO spec without a laminate object is rejected in ``produce``."""
     sample = _sample_block()
     block = dict(sample)
     block["laminate"] = None
     dto = ProductDto.model_validate(_product_payload(block))
+    product, productions = product_from_dto(dto)
+    order = Order(
+        id=OrderID(1),
+        product=product,
+        count=1,
+        description="",
+        created_at=TEST_ORDER_CREATED_AT,
+    )
     with pytest.raises(InvalidInput, match="ProductionSetup: нет ламинации"):
-        product_from_dto(dto)
+        order.produce(productions)
 
 
 def test_dump_print_chroma_as_read_object():

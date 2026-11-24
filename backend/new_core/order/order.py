@@ -97,8 +97,9 @@ class Order:
 
         :param productions: one setup for each page specification.
 
-        :raises InvalidInput: if the setups do not match the pages, or a run
-            cannot be imposed.
+        :raises InvalidInput: if production keys do not match product pages;
+            if a setup does not satisfy its page specification; or if a
+            print run cannot be built.
         """
         if set(productions) != set(self.product.pages):
             raise InvalidInput(
@@ -110,6 +111,7 @@ class Order:
         runs: list[PrintRun] = []
         for spec, page_count in self.product.pages.items():
             setup = productions[spec]
+            setup.satisfy(spec)
             runs.append(
                 PrintRun(
                     id=PrintRunID(next_id),

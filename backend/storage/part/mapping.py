@@ -53,10 +53,14 @@ def load_page(
 ) -> tuple[PageSpecification, int, ProductionSetup]:
     """Loads a page specification, count, and production for a stored row.
 
+    Does not check that the setup matches the specification; use
+    ``Order.produce`` for that.
+
     :param session: database session.
     :param page_id: id of the stored page row.
 
-    :raises LookupError: when the operation fails.
+    :raises LookupError: if ``page_id`` is not found.
+    :raises InvalidInput: if the stored specification or operations are invalid.
 
     :return: the specification, count, and ProductionSetup.
     """
@@ -81,7 +85,6 @@ def load_page(
     )
     operations = _load_operations(session, page_id, sheet, film_id)
     setup = _setup_from_operations(operations)
-    setup.satisfy(specification)
     return specification, row.count, setup
 
 
