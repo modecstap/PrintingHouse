@@ -13,7 +13,8 @@ from backend.auth.tokens import create_access_token
 from backend.new_core.accountant.order_report import OrderReport
 from backend.new_core.application_services.order import OrderIdAllocationFailed
 from backend.new_core.catalog.errors import CatalogNotFound
-from backend.new_core.order.binding import BindingSide, StapleBinding
+from backend.new_core.materials.spring import SpringID
+from backend.new_core.order.binding import BindingSide, SpiralBinding, StapleBinding
 from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.new_core.order.product import Product
 from backend.new_core.order.repository import OrderNotFound
@@ -45,6 +46,8 @@ __all__ = [
     "test_unknown_binding_side_is_422_and_does_not_save",
     "test_negative_binding_price_is_422_and_does_not_save",
     "test_get_and_list_return_binding",
+    "test_get_and_list_return_spiral_binding",
+    "test_spiral_with_material_price_is_422_and_does_not_save",
 ]
 
 @dataclass
@@ -426,6 +429,65 @@ def test_get_and_list_return_binding():
     by_id = {item["id"]: item for item in items}
     assert by_id[5]["product"]["binding"] == expected_binding
     assert by_id[6]["product"]["binding"] is None
+
+
+def test_get_and_list_return_spiral_binding():
+    """GET and list return spiral binding with spring_id, without material_price."""
+    run, _, _, _, _ = build_worked_run()
+    prepared = product_from_run(run)
+    spiral_binding = SpiralBinding(
+        side=BindingSide.SHORT,
+        spring_id=SpringID(4),
+        salary=Money(Decimal("2")),
+    )
+    with_binding = Product(
+        parts_markup=prepared.product.parts_markup,
+        pages=prepared.product.pages,
+        operations=prepared.product.operations,
+        binding=spiral_binding,
+    )
+    bound_order = make_order(
+        8,
+        OrderContent(
+            product=with_binding,
+            count=1,
+            description="",
+            productions=prepared.productions,
+        ),
+    )
+    fake = _FakeOrderService(orders=(bound_order,))
+    client, headers = _client_with_fake(fake)
+    expected_binding = {
+        "type": "SPIRAL",
+        "side": "SHORT",
+        "salary": "2.00",
+        "spring_id": 4,
+    }
+    get_response = client.get("/api/orders/8", headers=headers)
+    assert get_response.status_code == 200
+    assert get_response.json()["product"]["binding"] == expected_binding
+
+    list_response = client.get("/api/orders?limit=1", headers=headers)
+    assert list_response.status_code == 200
+    assert list_response.json()[0]["product"]["binding"] == expected_binding
+
+
+def test_spiral_with_material_price_is_422_and_does_not_save():
+    """SPIRAL that also sends material_price is rejected before save."""
+    fake = _FakeOrderService()
+    client, headers = _client_with_fake(fake)
+    payload = _product_payload()
+    payload["product"]["binding"] = {
+        "type": "SPIRAL",
+        "side": "LONG",
+        "salary": "0",
+        "spring_id": 1,
+        "material_price": "0",
+    }
+    response = client.post("/api/orders", headers=headers, json=payload)
+    assert response.status_code == 422
+    assert "material_price" in response.json()["detail"]
+    assert not any(call.startswith("save:") for call in fake.calls)
 
 
 def test_replace_404_when_missing():

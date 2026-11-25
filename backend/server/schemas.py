@@ -4,9 +4,16 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated, Literal, Union
+from typing import Annotated, Literal, Self, Union
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 
 __all__ = [
@@ -304,8 +311,38 @@ class BindingDto(BaseModel):
 
     type: Literal["STAPLE", "GLUE", "SPIRAL", "HARDCOVER"]
     side: Literal["SHORT", "LONG"]
-    material_price: str
     salary: str
+    material_price: str | None = None
+    spring_id: int | None = None
+
+    @model_validator(mode="after")
+    def validate_price_fields(self) -> Self:
+        """Rejects SPIRAL without ``spring_id`` or priced types without material."""
+        if self.type == "SPIRAL":
+            if self.spring_id is None:
+                msg = "для SPIRAL нужен spring_id"
+                raise ValueError(msg)
+            if self.material_price is not None:
+                msg = "для SPIRAL нельзя передавать material_price"
+                raise ValueError(msg)
+            return self
+        if self.material_price is None:
+            msg = f"для {self.type} нужен material_price"
+            raise ValueError(msg)
+        if self.spring_id is not None:
+            msg = f"для {self.type} нельзя передавать spring_id"
+            raise ValueError(msg)
+        return self
+
+    @model_serializer(mode="wrap")
+    def serialize_binding(self, serializer):
+        """Omits ``material_price`` for spiral and ``spring_id`` for priced types."""
+        data = serializer(self)
+        if self.type == "SPIRAL":
+            data.pop("material_price", None)
+        else:
+            data.pop("spring_id", None)
+        return data
 
 
 class ProductDto(BaseModel):

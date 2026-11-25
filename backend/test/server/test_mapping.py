@@ -7,7 +7,8 @@ import pytest
 from pydantic import ValidationError
 
 from backend.new_core import InvalidInput
-from backend.new_core.order.binding import BindingSide, StapleBinding
+from backend.new_core.materials.spring import SpringID
+from backend.new_core.order.binding import BindingSide, SpiralBinding, StapleBinding
 from backend.new_core.values.money import Money
 from backend.new_core.operations.die_cut.die_cut import DieCut
 from backend.new_core.order.order import Order, OrderID, page_productions
@@ -21,13 +22,15 @@ from backend.server.mapping import (
     reference_from_dto,
     reference_to_dto,
 )
-from backend.server.schemas import ProductDto, ReferenceDto
+from backend.server.schemas import BindingDto, ProductDto, ReferenceDto
 from backend.test.new_core.test_print_run import build_worked_run, chroma_four_zero
 from backend.test.storage.helpers import TEST_ORDER_CREATED_AT, product_from_run
 
 
 __all__ = [
     "test_product_binding_round_trips",
+    "test_product_spiral_binding_round_trips",
+    "test_spiral_binding_dto_rejects_material_price",
     "test_omitted_binding_stays_absent",
     "test_product_dto_embeds_press_sheet",
     "test_product_from_dto_round_trips_press_sheet",
@@ -116,6 +119,49 @@ def test_product_binding_round_trips():
     restored, _ = product_from_dto(dto)
     assert restored.binding == binding
     assert restored.pages[spec] == prepared.product.pages[spec]
+
+
+def test_product_spiral_binding_round_trips():
+    """Spiral binding exposes spring_id and omits material_price in JSON."""
+    prepared = product_from_run(build_worked_run()[0])
+    spec = next(iter(prepared.product.pages))
+    binding = SpiralBinding(
+        side=BindingSide.LONG,
+        spring_id=SpringID(7),
+        salary=Money(Decimal("3")),
+    )
+    product = Product(
+        parts_markup=prepared.product.parts_markup,
+        pages=prepared.product.pages,
+        operations=prepared.product.operations,
+        binding=binding,
+    )
+    dto = product_to_dto(product, prepared.productions)
+    dumped = dto.model_dump()
+    assert set(dumped["binding"]) == {"type", "side", "salary", "spring_id"}
+    assert dumped["binding"] == {
+        "type": "SPIRAL",
+        "side": "LONG",
+        "salary": "3.00",
+        "spring_id": 7,
+    }
+    restored, _ = product_from_dto(dto)
+    assert restored.binding == binding
+    assert restored.pages[spec] == prepared.product.pages[spec]
+
+
+def test_spiral_binding_dto_rejects_material_price():
+    """SPIRAL with material_price is rejected at DTO validation."""
+    with pytest.raises(ValidationError):
+        BindingDto.model_validate(
+            {
+                "type": "SPIRAL",
+                "side": "LONG",
+                "salary": "0",
+                "spring_id": 1,
+                "material_price": "10",
+            }
+        )
 
 
 def test_omitted_binding_stays_absent():
