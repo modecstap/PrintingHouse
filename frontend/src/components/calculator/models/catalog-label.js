@@ -64,6 +64,20 @@ export function filmLabel(film) {
   return `${film.name}, ${formatMoney(film.price)}, плотность ${film.density}`;
 }
 
+const SPRING_KIND_LABELS = {
+  BOBBIN: "Бабина",
+  STRIP: "Полоска",
+};
+
+export function springShortLabel(spring) {
+  return spring.name;
+}
+
+export function springLabel(spring) {
+  const kindRu = SPRING_KIND_LABELS[spring.kind];
+  return `${spring.name}, ${formatMoney(spring.price)}, ${kindRu}`;
+}
+
 export function edgesLabel(edges) {
   const title = edges.name.trim() !== "" ? edges.name : `№ ${edges.id}`;
   return `${title}`;

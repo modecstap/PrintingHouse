@@ -4,6 +4,7 @@ import {
   cutterLabel,
   operatorLabel,
   filmLabel,
+  springLabel,
   sheetLabel,
 } from "./catalog-label";
 
@@ -73,5 +74,14 @@ describe("catalog labels", () => {
     expect(filmLabel({ name: "Глянец", price: "3", density: 25 })).toBe(
       "Глянец, 3.00 ₽, плотность 25",
     );
+  });
+
+  it("should format spring label with bobbin and strip kind", () => {
+    expect(
+      springLabel({ name: "Пружина 6", kind: "BOBBIN", price: "12.5" }),
+    ).toBe("Пружина 6, 12.50 ₽, Бабина");
+    expect(
+      springLabel({ name: "Полоска A4", kind: "STRIP", price: "2", length: 297 }),
+    ).toBe("Полоска A4, 2.00 ₽, Полоска");
   });
 });
