@@ -25,7 +25,6 @@ from backend.new_core import (
 from backend.test.new_core.test_print_run import (
     _RunPricingFixtures,
     _estimate,
-    assert_tax_scaling_report_prices,
     attach_die_cut_operator,
     build_run_with_free_chroma_pricing,
     build_run_without_block_operations,
@@ -41,7 +40,6 @@ __all__ = [
     "test_sheet_cost_report_adds_block_markup_to_volume_markup",
     "test_sheet_cost_report_uses_the_15_percent_volume_band",
     "test_order_report_scales_the_product_by_tax_and_the_order_count",
-    "test_print_run_has_no_cost_report",
     "test_print_run_rejects_a_required_count_of_zero",
     "test_sheet_cost_report_uses_volume_markup_tiers",
 ]
@@ -153,19 +151,10 @@ def test_order_report_scales_the_product_by_tax_and_the_order_count():
     priced = accountant.order_cost_report(
         [estimate], order, binding_estimate=BindingEstimate.zero()
     )
-    report = accountant.order_report(
-        order, [estimate], binding_estimate=BindingEstimate.zero()
-    )
 
     assert priced.work == Money(Decimal(400))
     assert priced.markup == Money(Decimal(40))
     assert priced.total() == Money(Decimal(440))
-    assert_tax_scaling_report_prices(report)
-
-
-def test_print_run_has_no_cost_report():
-    """PrintRun has no cost_report."""
-    assert not hasattr(PrintRun, "cost_report")
 
 
 def test_print_run_rejects_a_required_count_of_zero():

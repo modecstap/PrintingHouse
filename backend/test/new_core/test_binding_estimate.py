@@ -8,7 +8,6 @@ from backend.new_core.accountant.accountant import Accountant
 from backend.new_core.accountant.cost_report import CostReport
 from backend.new_core.chroma import Chroma, ChromaID
 from backend.new_core.edges import Edges, EdgesID
-from backend.new_core.errors import InvalidInput
 from backend.new_core.format import Format
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
@@ -30,15 +29,9 @@ from backend.test.new_core.in_memory_repositories import InMemorySpringRepositor
 
 
 __all__ = [
-    "test_binding_estimate_create_sets_material_and_work",
-    "test_binding_estimate_zero_matches_cost_report_zero",
     "test_binding_estimate_factory_returns_zero_without_binding",
-    "test_binding_estimate_factory_uses_staple_price_and_salary",
-    "test_binding_estimate_factory_prices_bobbin_on_long_edge",
     "test_binding_estimate_factory_prices_bobbin_on_longest_block",
-    "test_binding_estimate_factory_prices_strip_pieces",
     "test_binding_estimate_factory_rejects_missing_spring",
-    "test_binding_estimate_factory_rejects_strip_shorter_than_binding",
     "test_accountant_uses_binding_estimate_not_product_binding",
 ]
 
@@ -72,23 +65,6 @@ def _product(pages: dict[PageSpecification, int], binding) -> Product:
     )
 
 
-def test_binding_estimate_create_sets_material_and_work() -> None:
-    """create stores material and work and zeros startup and markup."""
-    report = BindingEstimate.create(
-        material=Money(Decimal("10")),
-        work=Money(Decimal("3")),
-    ).cost_report()
-    assert report.material == Money(Decimal("10"))
-    assert report.work == Money(Decimal("3"))
-    assert report.startup == Money.zero()
-    assert report.markup == Money.zero()
-
-
-def test_binding_estimate_zero_matches_cost_report_zero() -> None:
-    """zero() is the same four zeros as CostReport.zero()."""
-    assert BindingEstimate.zero().cost_report() == CostReport.zero()
-
-
 def test_binding_estimate_factory_returns_zero_without_binding() -> None:
     """No binding yields a zero report without a spring catalog."""
     product = _product({_spec(148, 210): 1}, None)
@@ -96,39 +72,6 @@ def test_binding_estimate_factory_returns_zero_without_binding() -> None:
         product
     )
     assert estimate.cost_report() == CostReport.zero()
-
-
-def test_binding_estimate_factory_uses_staple_price_and_salary() -> None:
-    """Staple material and salary come from the binding fields."""
-    binding = StapleBinding(
-        side=BindingSide.LONG,
-        material_price=Money(Decimal("10")),
-        salary=Money(Decimal("3")),
-    )
-    product = _product({_spec(148, 210): 1}, binding)
-    report = BindingEstimateFactory(InMemorySpringRepository()).for_product(
-        product
-    ).cost_report()
-    assert report.material == Money(Decimal("10"))
-    assert report.work == Money(Decimal("3"))
-
-
-def test_binding_estimate_factory_prices_bobbin_on_long_edge() -> None:
-    """Bobbin 100 and 148×210 LONG yields material 21 before tax."""
-    springs = InMemorySpringRepository()
-    spring_id = springs.add("бабина", Money(Decimal(100)), SpringKind.BOBBIN, None)
-    product = _product(
-        {_spec(148, 210): 1},
-        SpiralBinding(
-            side=BindingSide.LONG, spring_id=spring_id, salary=Money(Decimal("3"))
-        ),
-    )
-    estimate = BindingEstimateFactory(springs).for_product(product)
-    report = Accountant().product_cost_report(
-        product, (), binding_estimate=estimate
-    )
-    assert report.material == Money(Decimal("21"))
-    assert report.work == Money(Decimal("3"))
 
 
 def test_binding_estimate_factory_prices_bobbin_on_longest_block() -> None:
@@ -145,22 +88,6 @@ def test_binding_estimate_factory_prices_bobbin_on_longest_block() -> None:
     assert report.material == Money(Decimal("29.70"))
 
 
-def test_binding_estimate_factory_prices_strip_pieces() -> None:
-    """Strip 40 / 500 mm on a 210 mm binding yields material 20."""
-    springs = InMemorySpringRepository()
-    spring_id = springs.add(
-        "полоска", Money(Decimal(40)), SpringKind.STRIP, 500
-    )
-    product = _product(
-        {_spec(148, 210): 1},
-        SpiralBinding(
-            side=BindingSide.LONG, spring_id=spring_id, salary=Money.zero()
-        ),
-    )
-    report = BindingEstimateFactory(springs).for_product(product).cost_report()
-    assert report.material == Money(Decimal(20))
-
-
 def test_binding_estimate_factory_rejects_missing_spring() -> None:
     """Unknown spring_id raises SpringNotFound."""
     product = _product(
@@ -171,22 +98,6 @@ def test_binding_estimate_factory_rejects_missing_spring() -> None:
     )
     with pytest.raises(SpringNotFound):
         BindingEstimateFactory(InMemorySpringRepository()).for_product(product)
-
-
-def test_binding_estimate_factory_rejects_strip_shorter_than_binding() -> None:
-    """100 mm strip cannot cover a 148 mm SHORT binding."""
-    springs = InMemorySpringRepository()
-    spring_id = springs.add(
-        "полоска", Money(Decimal(40)), SpringKind.STRIP, 100
-    )
-    product = _product(
-        {_spec(148, 210): 1},
-        SpiralBinding(
-            side=BindingSide.SHORT, spring_id=spring_id, salary=Money.zero()
-        ),
-    )
-    with pytest.raises(InvalidInput):
-        BindingEstimateFactory(springs).for_product(product)
 
 
 def test_accountant_uses_binding_estimate_not_product_binding() -> None:

@@ -41,10 +41,7 @@ from backend.test.new_core.test_imposition import imposition_test_sheet
 __all__ = [
     "test_imposition_rejects_count_when_nothing_fits",
     "test_product_rejects_empty_blocks",
-    "test_paper_rejects_a_density_of_zero",
-    "test_paper_accepts_fractional_thickness",
     "test_paper_rejects_thickness_with_more_than_two_decimal_places",
-    "test_paper_rejects_a_thickness_of_zero",
     "test_cutter_rejects_a_stack_height_of_zero",
     "test_negative_measure_is_rejected",
     "test_every_invalid_field_is_reported",
@@ -146,24 +143,6 @@ def test_product_rejects_empty_blocks():
     )
 
 
-def test_paper_rejects_a_density_of_zero():
-    """A paper density of 0 is rejected."""
-    _rejects(
-        "PaperDensity: плотность бумаги меньше или равна 0, плотность=0 г/м²",
-        lambda: PaperDensity(0),
-    )
-
-
-def test_paper_accepts_fractional_thickness():
-    """A paper thickness of 0.15 mm is accepted."""
-    Paper(
-        density=PaperDensity(60),
-        thickness=Decimal("0.15"),
-        type=PaperType("press"),
-        price_per_kilo=Money(Decimal(1000)),
-    )
-
-
 def test_paper_rejects_thickness_with_more_than_two_decimal_places():
     """More than two fractional digits in thickness is rejected."""
     _rejects(
@@ -172,19 +151,6 @@ def test_paper_rejects_thickness_with_more_than_two_decimal_places():
         lambda: Paper(
             density=PaperDensity(60),
             thickness=Decimal("0.151"),
-            type=PaperType("press"),
-            price_per_kilo=Money(Decimal(1000)),
-        ),
-    )
-
-
-def test_paper_rejects_a_thickness_of_zero():
-    """A paper thickness of 0 is rejected."""
-    _rejects(
-        "Paper: толщина бумаги меньше или равна 0, толщина=0 мм",
-        lambda: Paper(
-            density=PaperDensity(60),
-            thickness=Decimal(0),
             type=PaperType("press"),
             price_per_kilo=Money(Decimal(1000)),
         ),

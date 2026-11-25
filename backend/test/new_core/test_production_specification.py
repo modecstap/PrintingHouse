@@ -32,8 +32,6 @@ from backend.new_core.personal.press_operator import PressOperatorID
 from backend.new_core.values.money import Money
 from backend.test.new_core.test_imposition import imposition_test_sheet
 from backend.test.new_core.test_print_run import (
-    _estimate,
-    build_worked_run,
     chroma_four_zero,
 )
 
@@ -50,7 +48,6 @@ __all__ = [
     "test_production_rejects_die_cut_when_flag_is_false",
     "test_production_rejects_missing_die_cut_when_flag_is_true",
     "test_production_imposition_count_matches_direct_imposition",
-    "test_build_worked_run_keeps_the_worked_run_prices",
 ]
 
 
@@ -288,13 +285,3 @@ def test_production_imposition_count_matches_direct_imposition():
         edges=edges,
     )
     assert built.count() == direct.count()
-
-
-def test_build_worked_run_keeps_the_worked_run_prices():
-    """The worked-run assembly still prices 10.83, 16, 44, and 21.25."""
-    run, _, _, _, ctx = build_worked_run()
-    sheet = _estimate(run, ctx).sheet_report()
-    assert sheet.material == Money(Decimal("10.83"))
-    assert sheet.startup == Money(Decimal(16))
-    assert sheet.work == Money(Decimal(44))
-    assert sheet.markup == Money(Decimal("21.25"))

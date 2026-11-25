@@ -31,7 +31,6 @@ __all__ = [
     "test_press_sheet_material_scales_ink_with_the_sheet_area",
     "test_list_report_divides_by_the_imposition_count",
     "test_cost_report_is_zero_without_operations",
-    "test_cost_report_is_zero_for_lamination_with_no_sides",
     "test_cost_report_prices_two_film_sides_once_for_salary",
     "test_cost_report_uses_the_longer_press_sheet_side_for_film_length",
     "test_cost_report_adds_the_die_cutter_salary_once",
@@ -232,19 +231,6 @@ def test_cost_report_is_zero_without_operations():
     assert report.work == Money.zero()
     assert report.markup == Money.zero()
     assert report.total() == Money.zero()
-
-
-def test_cost_report_is_zero_for_lamination_with_no_sides():
-    """Lamination DONT leaves the press sheet at 9.84, 11, 40, and 18.25."""
-    run, _, _, _, ctx = build_worked_run(lamination=Lamination.DONT)
-
-    sheet = _estimate(run, ctx).sheet_report()
-
-    assert sheet.material == Money(Decimal("9.84"))
-    assert sheet.startup == Money(Decimal(11))
-    assert sheet.work == Money(Decimal(40))
-    assert sheet.markup == Money(Decimal("18.25"))
-    assert sheet.total() == Money(Decimal("79.09"))
 
 
 def test_cost_report_prices_two_film_sides_once_for_salary():

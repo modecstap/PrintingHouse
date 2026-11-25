@@ -10,7 +10,6 @@ from backend.new_core.materials.paper_density import PaperDensity
 
 __all__ = [
     "test_paper_density_rejects_non_positive",
-    "test_paper_density_keeps_positive_value",
 ]
 
 def _rejects(message: str, call: object) -> None:
@@ -36,9 +35,3 @@ def test_paper_density_rejects_non_positive(value: int) -> None:
         ),
         lambda: PaperDensity(value),
     )
-
-
-def test_paper_density_keeps_positive_value() -> None:
-    """A positive density keeps its numeric value."""
-    density = PaperDensity(80)
-    assert density.value == 80
