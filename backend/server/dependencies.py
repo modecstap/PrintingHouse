@@ -24,6 +24,7 @@ from backend.new_core.application_services.chroma.catalog import ChromaCatalog
 from backend.new_core.application_services.edges.catalog import EdgesCatalog
 from backend.new_core.application_services.materials.films import FilmCatalog
 from backend.new_core.application_services.materials.sheets import SheetCatalog
+from backend.new_core.application_services.materials.springs import SpringCatalog
 from backend.new_core.application_services.personal.cutter_operators import (
     CutterOperatorCatalog,
 )
@@ -57,6 +58,7 @@ from backend.storage.chroma.chroma_repository import SqlChromaRepository
 from backend.storage.edges.edges_repository import SqlEdgesRepository
 from backend.storage.materials.film_repository import SqlFilmRepository
 from backend.storage.materials.sheet_repository import SqlSheetRepository
+from backend.storage.materials.spring_repository import SqlSpringRepository
 from backend.storage.equipment.cutter_repository import SqlCutterRepository
 from backend.storage.equipment.laminator_repository import (
     SqlLaminatorRepository,
@@ -90,6 +92,7 @@ __all__ = [
     "get_laminator_catalog",
     "get_cutter_catalog",
     "get_film_catalog",
+    "get_spring_catalog",
     "get_sheet_catalog",
     "get_edges_catalog",
     "get_edges_catalog_and_session",
@@ -103,6 +106,7 @@ __all__ = [
     "get_laminator_catalog_and_session",
     "get_cutter_catalog_and_session",
     "get_film_catalog_and_session",
+    "get_spring_catalog_and_session",
     "get_sheet_catalog_and_session",
     "get_press_operator_catalog_and_session",
     "get_laminator_operator_catalog_and_session",
@@ -252,6 +256,18 @@ def get_film_catalog(
     :return: the FilmCatalog result.
     """
     return FilmCatalog(SqlFilmRepository(session))
+
+
+def get_spring_catalog(
+    session: Annotated[Session, Depends(get_db_session)],
+) -> SpringCatalog:
+    """Builds :class:`SpringCatalog` for this request.
+
+    :param session: database session.
+
+    :return: the SpringCatalog result.
+    """
+    return SpringCatalog(SqlSpringRepository(session))
 
 
 def get_sheet_catalog(
@@ -406,6 +422,20 @@ def get_film_catalog_and_session(
     :param session: database session.
 
     :return: the tuple[FilmCatalog, Session] result.
+    """
+    return catalog, session
+
+
+def get_spring_catalog_and_session(
+    catalog: Annotated[SpringCatalog, Depends(get_spring_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> tuple[SpringCatalog, Session]:
+    """Returns spring catalog and request session for replace routes.
+
+    :param catalog: the catalog.
+    :param session: database session.
+
+    :return: the tuple[SpringCatalog, Session] result.
     """
     return catalog, session
 

@@ -1,4 +1,4 @@
-"""Materials catalog routes with fake film and sheet catalogs."""
+"""Materials catalog routes with fake film, sheet, and spring catalogs."""
 
 from __future__ import annotations
 
@@ -10,12 +10,22 @@ from fastapi.testclient import TestClient
 from backend.auth.config import AuthConfig
 from backend.auth.passwords import hash_password
 from backend.auth.tokens import create_access_token
+from backend.new_core.application_services.materials.springs import SpringCatalog
 from backend.new_core.materials.film import Film, FilmID
 from backend.new_core.materials.film_repository import FilmNotFound
 from backend.new_core.materials.sheet_repository import SheetNotFound
 from backend.new_core.materials.film_density import FilmDensity
 from backend.new_core.materials.sheet import SheetID
+from backend.new_core.materials.spring import (
+    BobbinSpring,
+    Spring,
+    SpringID,
+    SpringKind,
+    StripSpring,
+)
+from backend.new_core.materials.spring_repository import SpringNotFound
 from backend.new_core.values.money import Money
+from backend.test.new_core.in_memory_repositories import InMemorySpringRepository
 from backend.server import dependencies
 from backend.server.app import create_app
 from backend.test.server.conftest import InMemoryUserStore, _DummyDatabase
@@ -36,6 +46,16 @@ __all__ = [
     "test_film_densities_require_token",
     "test_film_densities_200_returns_list_from_service",
     "test_film_densities_empty_catalog_returns_empty_list",
+    "test_materials_springs_require_token",
+    "test_create_bobbin_spring_200_returns_assigned_id",
+    "test_create_strip_spring_200_returns_assigned_id",
+    "test_replace_spring_204",
+    "test_get_spring_404_when_missing",
+    "test_delete_spring_204",
+    "test_create_bobbin_with_length_422",
+    "test_create_strip_without_length_422",
+    "test_create_unknown_spring_kind_422",
+    "test_create_spring_empty_name_422",
 ]
 
 @dataclass
@@ -178,12 +198,61 @@ class _FakeSheetCatalog:
         return self.paper_densities_rows
 
 
+@dataclass
+class _FakeSpringCatalog:
+    """Fake Spring Catalog."""
+
+    springs_rows: tuple[Spring, ...] = ()
+    calls: list[str] = field(default_factory=list)
+    missing_spring_ids: set[int] = field(default_factory=set)
+    created_spring_id: int = 3
+    last_create_spring: tuple[str, Money, SpringKind, int | None] | None = None
+    last_replace_spring: BobbinSpring | StripSpring | None = None
+
+    def springs(self) -> tuple[Spring, ...]:
+        """Returns stored springs."""
+        self.calls.append("list_springs")
+        return self.springs_rows
+
+    def spring(self, spring_id: SpringID) -> Spring:
+        """Returns one spring."""
+        self.calls.append(f"get_spring:{spring_id.value}")
+        if spring_id.value in self.missing_spring_ids:
+            raise SpringNotFound("take", spring_id)
+        return self.springs_rows[0]
+
+    def create_spring(
+        self,
+        name: str,
+        price: Money,
+        kind: SpringKind,
+        length: int | None,
+    ) -> SpringID:
+        """Records create."""
+        self.calls.append("create_spring")
+        self.last_create_spring = (name, price, kind, length)
+        return SpringID(self.created_spring_id)
+
+    def replace_spring(self, spring: BobbinSpring | StripSpring) -> None:
+        """Records replace."""
+        self.calls.append(f"replace:{spring.id.value}")
+        self.last_replace_spring = spring
+
+    def delete_spring(self, spring_id: SpringID) -> None:
+        """Records delete."""
+        if spring_id.value in self.missing_spring_ids:
+            raise SpringNotFound("delete", spring_id)
+        self.calls.append(f"delete:{spring_id.value}")
+
+
 _AUTH = AuthConfig("unit-test-secret", "HS256", 60)
 
 
 def _client_with_fakes(
     film_fake: _FakeFilmCatalog | None = None,
     sheet_fake: _FakeSheetCatalog | None = None,
+    spring_fake: _FakeSpringCatalog | None = None,
+    spring_catalog: SpringCatalog | None = None,
 ) -> tuple[TestClient, dict[str, str]]:
     """Handles client with fakes.
 
@@ -200,6 +269,14 @@ def _client_with_fakes(
     app.dependency_overrides[dependencies.get_sheet_catalog] = lambda: (
         sheet_fake if sheet_fake is not None else _FakeSheetCatalog()
     )
+    if spring_catalog is not None:
+        app.dependency_overrides[dependencies.get_spring_catalog] = (
+            lambda: spring_catalog
+        )
+    else:
+        app.dependency_overrides[dependencies.get_spring_catalog] = lambda: (
+            spring_fake if spring_fake is not None else _FakeSpringCatalog()
+        )
     app.dependency_overrides[dependencies.get_user_store] = lambda: store
     app.dependency_overrides[dependencies.get_auth_config] = lambda: _AUTH
     token = create_access_token("tester", _AUTH)
@@ -363,3 +440,131 @@ def test_film_densities_empty_catalog_returns_empty_list():
     assert response.status_code == 200
     assert response.json() == []
     assert fake.calls == ["list_film_densities"]
+
+
+def test_materials_springs_require_token():
+    """Spring list requires authentication."""
+    client, _ = _client_with_fakes()
+    assert client.get("/api/materials/springs").status_code == 401
+
+
+def test_create_bobbin_spring_200_returns_assigned_id():
+    """Creating a bobbin returns the store-assigned id."""
+    fake = _FakeSpringCatalog(created_spring_id=11)
+    client, headers = _client_with_fakes(spring_fake=fake)
+    body = {"kind": "BOBBIN", "name": "wire", "price": "100"}
+    response = client.post("/api/materials/springs", headers=headers, json=body)
+    assert response.status_code == 200
+    assert response.json() == {"id": 11}
+    assert fake.calls == ["create_spring"]
+    assert fake.last_create_spring == (
+        "wire",
+        Money(Decimal("100")),
+        SpringKind.BOBBIN,
+        None,
+    )
+
+
+def test_create_strip_spring_200_returns_assigned_id():
+    """Creating a strip includes length in the service call."""
+    fake = _FakeSpringCatalog(created_spring_id=12)
+    client, headers = _client_with_fakes(spring_fake=fake)
+    body = {"kind": "STRIP", "name": "cut", "price": "40", "length": 500}
+    response = client.post("/api/materials/springs", headers=headers, json=body)
+    assert response.status_code == 200
+    assert response.json() == {"id": 12}
+    assert fake.last_create_spring == (
+        "cut",
+        Money(Decimal("40")),
+        SpringKind.STRIP,
+        500,
+    )
+
+
+def test_replace_spring_204():
+    """Replace maps DTO to domain and returns 204."""
+    fake = _FakeSpringCatalog()
+    client, headers = _client_with_fakes(spring_fake=fake)
+    response = client.put(
+        "/api/materials/springs/5",
+        headers=headers,
+        json={"kind": "STRIP", "name": "s2", "price": "2", "length": 300},
+    )
+    assert response.status_code == 204
+    assert fake.calls == ["replace:5"]
+    assert fake.last_replace_spring == StripSpring(
+        SpringID(5),
+        "s2",
+        Money(Decimal("2")),
+        length=300,
+    )
+
+
+def test_get_spring_404_when_missing():
+    """Missing spring id maps to HTTP 404."""
+    fake = _FakeSpringCatalog(
+        springs_rows=(
+            BobbinSpring(SpringID(1), "x", Money(Decimal("1"))),
+        ),
+        missing_spring_ids={9},
+    )
+    client, headers = _client_with_fakes(spring_fake=fake)
+    assert client.get(
+        "/api/materials/springs/9",
+        headers=headers,
+    ).status_code == 404
+
+
+def test_delete_spring_204():
+    """Delete returns 204 when the row exists."""
+    fake = _FakeSpringCatalog()
+    client, headers = _client_with_fakes(spring_fake=fake)
+    response = client.delete("/api/materials/springs/3", headers=headers)
+    assert response.status_code == 204
+    assert fake.calls == ["delete:3"]
+
+
+def test_create_bobbin_with_length_422():
+    """Bobbin payload must not include length."""
+    client, headers = _client_with_fakes()
+    response = client.post(
+        "/api/materials/springs",
+        headers=headers,
+        json={"kind": "BOBBIN", "name": "b", "price": "1", "length": 100},
+    )
+    assert response.status_code == 422
+
+
+def test_create_strip_without_length_422():
+    """Strip payload must include length."""
+    client, headers = _client_with_fakes()
+    response = client.post(
+        "/api/materials/springs",
+        headers=headers,
+        json={"kind": "STRIP", "name": "s", "price": "1"},
+    )
+    assert response.status_code == 422
+
+
+def test_create_unknown_spring_kind_422():
+    """Unknown kind is rejected before the catalog runs."""
+    client, headers = _client_with_fakes()
+    response = client.post(
+        "/api/materials/springs",
+        headers=headers,
+        json={"kind": "COIL", "name": "x", "price": "1"},
+    )
+    assert response.status_code == 422
+
+
+def test_create_spring_empty_name_422():
+    """Blank spring name is rejected and nothing is stored."""
+    catalog = SpringCatalog(InMemorySpringRepository())
+    client, headers = _client_with_fakes(spring_catalog=catalog)
+    response = client.post(
+        "/api/materials/springs",
+        headers=headers,
+        json={"kind": "BOBBIN", "name": "   ", "price": "1"},
+    )
+    assert response.status_code == 422
+    assert catalog.springs() == ()

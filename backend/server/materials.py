@@ -7,8 +7,10 @@ from sqlalchemy.orm import Session
 
 from backend.new_core.application_services.materials.films import FilmCatalog
 from backend.new_core.application_services.materials.sheets import SheetCatalog
+from backend.new_core.application_services.materials.springs import SpringCatalog
 from backend.new_core.materials.film import FilmID
 from backend.new_core.materials.sheet import SheetID
+from backend.new_core.materials.spring import SpringID
 from backend.server.catalog_mapping import (
     film_from_write_dto,
     film_replace_from_dto,
@@ -16,6 +18,9 @@ from backend.server.catalog_mapping import (
     sheet_from_write_dto,
     sheet_replace_from_dto,
     sheet_to_read_dto,
+    spring_from_write_dto,
+    spring_replace_from_dto,
+    spring_to_read_dto,
 )
 from backend.server.dependencies import (
     get_db_session,
@@ -23,6 +28,8 @@ from backend.server.dependencies import (
     get_film_catalog_and_session,
     get_sheet_catalog,
     get_sheet_catalog_and_session,
+    get_spring_catalog,
+    get_spring_catalog_and_session,
     require_user,
 )
 from backend.server.schemas import (
@@ -31,6 +38,8 @@ from backend.server.schemas import (
     FilmReadDto,
     SheetDto,
     SheetReadDto,
+    SpringDto,
+    SpringReadDto,
 )
 
 __all__ = [
@@ -39,6 +48,11 @@ __all__ = [
     "create_film",
     "replace_film",
     "delete_film",
+    "list_springs",
+    "get_spring",
+    "create_spring",
+    "replace_spring",
+    "delete_spring",
     "list_paper_types",
     "list_paper_densities",
     "list_film_densities",
@@ -143,6 +157,101 @@ def delete_film(
     :return: the Response result.
     """
     service.delete_film(FilmID(film_id))
+    session.commit()
+    return Response(status_code=204)
+
+
+@router.get("/springs", response_model=list[SpringReadDto])
+def list_springs(
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[SpringCatalog, Depends(get_spring_catalog)],
+) -> list[SpringReadDto]:
+    """Returns every stored spring.
+
+    :param service: the service.
+
+    :return: the list[SpringReadDto] result.
+    """
+    return [spring_to_read_dto(row) for row in service.springs()]
+
+
+@router.get("/springs/{spring_id}", response_model=SpringReadDto)
+def get_spring(
+    spring_id: int,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[SpringCatalog, Depends(get_spring_catalog)],
+) -> SpringReadDto:
+    """Returns one spring by id.
+
+    :param spring_id: id of the spring.
+    :param service: the service.
+
+    :return: the SpringReadDto result.
+    """
+    return spring_to_read_dto(service.spring(SpringID(spring_id)))
+
+
+@router.post("/springs", response_model=CreatedIdDto)
+def create_spring(
+    body: SpringDto,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[SpringCatalog, Depends(get_spring_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> CreatedIdDto:
+    """Inserts a new spring and returns its assigned id.
+
+    :param body: request body payload.
+    :param service: the service.
+    :param session: database session.
+
+    :return: the CreatedIdDto result.
+    """
+    name, price, kind, length = spring_from_write_dto(body)
+    new_id = service.create_spring(name, price, kind, length)
+    session.commit()
+    return CreatedIdDto(id=new_id.value)
+
+
+@router.put("/springs/{spring_id}", status_code=204, response_class=Response)
+def replace_spring(
+    spring_id: int,
+    body: SpringDto,
+    _user: Annotated[str, Depends(require_user)],
+    deps: Annotated[
+        tuple[SpringCatalog, Session],
+        Depends(get_spring_catalog_and_session),
+    ],
+) -> Response:
+    """Replaces non-id fields of an existing spring.
+
+    :param spring_id: id of the spring.
+    :param body: request body payload.
+    :param deps: the deps.
+
+    :return: the Response result.
+    """
+    service, session = deps
+    service.replace_spring(spring_replace_from_dto(spring_id, body))
+    session.commit()
+    return Response(status_code=204)
+
+
+@router.delete("/springs/{spring_id}", status_code=204, response_class=Response)
+def delete_spring(
+    spring_id: int,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[SpringCatalog, Depends(get_spring_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> Response:
+    """Removes a spring.
+
+    :param spring_id: id of the spring.
+    :param service: the service.
+    :param session: database session.
+
+    :return: the Response result.
+    """
+    service.delete_spring(SpringID(spring_id))
     session.commit()
     return Response(status_code=204)
 

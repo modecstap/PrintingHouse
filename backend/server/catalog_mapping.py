@@ -26,6 +26,13 @@ from backend.new_core.edges import Edges, EdgesID
 from backend.new_core.values.percent import Percent
 from backend.new_core.materials.film import Film, FilmID
 from backend.new_core.materials.film_density import FilmDensity
+from backend.new_core.materials.spring import (
+    BobbinSpring,
+    Spring,
+    SpringID,
+    SpringKind,
+    StripSpring,
+)
 from backend.new_core.materials.paper import Paper
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
@@ -44,6 +51,10 @@ from backend.server.schemas import (
     EdgesReadDto,
     FilmDto,
     FilmReadDto,
+    SpringBobbinDto,
+    SpringDto,
+    SpringReadDto,
+    SpringStripDto,
     FormatDto,
     LaminatorDto,
     LaminatorWriteDto,
@@ -83,6 +94,9 @@ __all__ = [
     "film_to_read_dto",
     "film_from_write_dto",
     "film_replace_from_dto",
+    "spring_to_read_dto",
+    "spring_from_write_dto",
+    "spring_replace_from_dto",
     "sheet_to_read_dto",
     "sheet_from_write_dto",
     "sheet_replace_from_dto",
@@ -454,6 +468,64 @@ def film_replace_from_dto(film_id: int, dto: FilmDto) -> Film:
         price=price,
         density=FilmDensity(density),
     )
+
+
+def spring_to_read_dto(spring: Spring) -> SpringReadDto:
+    """Maps a domain spring to a read DTO.
+
+    :param spring: the spring.
+
+    :return: the SpringReadDto result.
+    """
+    if isinstance(spring, BobbinSpring):
+        return SpringReadDto(
+            id=spring.id.value,
+            name=spring.name,
+            kind="BOBBIN",
+            price=str(spring.price.amount),
+            length=None,
+        )
+    assert isinstance(spring, StripSpring)
+    return SpringReadDto(
+        id=spring.id.value,
+        name=spring.name,
+        kind="STRIP",
+        price=str(spring.price.amount),
+        length=spring.length,
+    )
+
+
+def spring_from_write_dto(
+    dto: SpringBobbinDto | SpringStripDto,
+) -> tuple[str, Money, SpringKind, int | None]:
+    """Maps a write DTO to repository arguments.
+
+    :param dto: the dto.
+
+    :return: name, price, kind, and optional strip length.
+    """
+    if isinstance(dto, SpringBobbinDto):
+        return dto.name, _money(dto.price), SpringKind.BOBBIN, None
+    return dto.name, _money(dto.price), SpringKind.STRIP, dto.length
+
+
+def spring_replace_from_dto(
+    spring_id: int,
+    dto: SpringBobbinDto | SpringStripDto,
+) -> BobbinSpring | StripSpring:
+    """Builds a full spring value for replace.
+
+    :param spring_id: id from the URL.
+    :param dto: the dto.
+
+    :return: ``BobbinSpring`` or ``StripSpring``.
+    """
+    name, price, kind, length = spring_from_write_dto(dto)
+    sid = SpringID(spring_id)
+    if kind is SpringKind.BOBBIN:
+        return BobbinSpring(sid, name, price)
+    assert length is not None
+    return StripSpring(sid, name, price, length=length)
 
 
 def _format_from_dto(dto: FormatDto) -> Format:

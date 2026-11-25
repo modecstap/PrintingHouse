@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal, Union
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 __all__ = [
@@ -21,6 +21,10 @@ __all__ = [
     "PrintOpDto",
     "FilmDto",
     "FilmReadDto",
+    "SpringBobbinDto",
+    "SpringStripDto",
+    "SpringDto",
+    "SpringReadDto",
     "SheetReadDto",
     "CreatedIdDto",
     "LaminateOpDto",
@@ -173,6 +177,43 @@ class FilmReadDto(BaseModel):
     name: str
     price: str
     density: int
+
+
+class SpringBobbinDto(BaseModel):
+    """Write payload for a bobbin spring."""
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["BOBBIN"]
+    name: str
+    price: str
+
+
+class SpringStripDto(BaseModel):
+    """Write payload for a strip spring."""
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["STRIP"]
+    name: str
+    price: str
+    length: int
+
+
+SpringDto = Annotated[
+    Union[SpringBobbinDto, SpringStripDto],
+    Field(discriminator="kind"),
+]
+
+
+class SpringReadDto(BaseModel):
+    """Spring Read Dto.
+    """
+    model_config = ConfigDict(extra="ignore")
+
+    id: int
+    name: str
+    kind: Literal["BOBBIN", "STRIP"]
+    price: str
+    length: int | None = None
 
 
 class SheetReadDto(BaseModel):
