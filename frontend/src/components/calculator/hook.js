@@ -23,6 +23,7 @@ const EMPTY_CATALOGS = {
   dieCutOperators: [],
   sheets: [],
   films: [],
+  springs: [],
 };
 
 function applyCatalogsToForm(formState, catalogs) {

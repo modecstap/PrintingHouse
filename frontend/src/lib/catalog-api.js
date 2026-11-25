@@ -4,6 +4,7 @@ import {
   toCutter,
   toEdges,
   toFilm,
+  toSpring,
   toLaminator,
   toOperator,
   toPrinter,
@@ -55,6 +56,11 @@ export async function fetchFilms(signal) {
   return data.map(toFilm);
 }
 
+export async function fetchSprings(signal) {
+  const data = await requestJson("/api/materials/springs", { signal });
+  return data.map(toSpring);
+}
+
 export async function fetchEdges(signal) {
   const data = await requestJson("/api/edges", { signal });
   return data.map(toEdges);
@@ -75,6 +81,7 @@ const CATALOG_LOADERS = [
   ["dieCutOperators", fetchDieCutOperators],
   ["sheets", fetchSheets],
   ["films", fetchFilms],
+  ["springs", fetchSprings],
   ["edges", fetchEdges],
   ["chroma", fetchChroma],
 ];
@@ -90,6 +97,7 @@ export const CATALOG_LIST_LOADERS = {
   "/api/staff/die-cut-operators": fetchDieCutOperators,
   "/api/materials/sheets": fetchSheets,
   "/api/materials/films": fetchFilms,
+  "/api/materials/springs": fetchSprings,
   "/api/edges": fetchEdges,
   "/api/chroma": fetchChroma,
 };

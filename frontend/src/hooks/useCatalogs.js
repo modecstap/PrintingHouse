@@ -11,6 +11,7 @@ export const EMPTY_CATALOGS = {
   dieCutOperators: [],
   sheets: [],
   films: [],
+  springs: [],
   edges: [],
   chroma: [],
 };
