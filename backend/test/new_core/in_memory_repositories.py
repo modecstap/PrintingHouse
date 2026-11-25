@@ -25,6 +25,15 @@ from backend.new_core.format import Format
 from backend.new_core.materials.film import Film, FilmID
 from backend.new_core.materials.film_repository import FilmNotFound
 from backend.new_core.materials.film_density import FilmDensity
+from backend.new_core.materials.spring import (
+    BobbinSpring,
+    Spring,
+    SpringID,
+    SpringKind,
+    StripSpring,
+)
+from backend.new_core.materials.spring_repository import SpringNotFound
+from backend.new_core.errors import InvalidInput
 from backend.new_core.materials.paper import Paper
 from backend.new_core.materials.sheet import Sheet, SheetID
 from backend.new_core.materials.sheet_repository import SheetNotFound
@@ -70,6 +79,7 @@ __all__ = [
     "InMemoryOrderRepository",
     "InMemoryUnitOfWork",
     "InMemoryFilmRepository",
+    "InMemorySpringRepository",
     "InMemorySheetRepository",
     "InMemoryPrinterRepository",
     "InMemoryPressOperatorRepository",
@@ -254,6 +264,97 @@ class InMemoryFilmRepository:
         """
         values = {film.density.value for film in self.items.values()}
         return tuple(sorted(values))
+
+
+@dataclass
+class InMemorySpringRepository:
+    """In-memory spring catalog for behavior tests."""
+
+    items: dict[SpringID, Spring] = field(default_factory=dict)
+    _next_id: int = 1
+
+    def take(self, spring_id: SpringID) -> Spring:
+        """Returns the spring with this id.
+
+        :param spring_id: id of the spring.
+
+        :raises SpringNotFound: when the row is missing.
+
+        :return: the Spring result.
+        """
+        try:
+            return self.items[spring_id]
+        except KeyError as exc:
+            raise SpringNotFound("take", spring_id) from exc
+
+    def take_all(self) -> tuple[Spring, ...]:
+        """Returns every stored spring.
+
+        :return: the tuple[Spring, ...] result.
+        """
+        return tuple(
+            self.items[spring_id]
+            for spring_id in sorted(self.items, key=lambda item: item.value)
+        )
+
+    def add(
+        self,
+        name: str,
+        price: Money,
+        kind: SpringKind,
+        length: int | None,
+    ) -> SpringID:
+        """Inserts a spring; assigns the next id.
+
+        :param name: the name.
+        :param price: the price.
+        :param kind: bobbin or strip.
+        :param length: strip length in mm; must be ``None`` for bobbin.
+
+        :raises InvalidInput: when fields disagree with ``kind``.
+
+        :return: the SpringID result.
+        """
+        spring_id = SpringID(self._next_id)
+        self._next_id += 1
+        if kind is SpringKind.BOBBIN:
+            if length is not None:
+                raise InvalidInput(
+                    subject="BobbinSpring",
+                    reason="у бабины не должно быть длины",
+                )
+            spring: Spring = BobbinSpring(spring_id, name, price)
+        else:
+            if length is None:
+                raise InvalidInput(
+                    subject="StripSpring",
+                    reason="у полоски должна быть длина",
+                )
+            spring = StripSpring(spring_id, name, price, length=length)
+        self.items[spring_id] = spring
+        return spring_id
+
+    def replace(self, spring: BobbinSpring | StripSpring) -> None:
+        """Overwrites non-id fields of an existing spring.
+
+        :param spring: full spring value including id.
+
+        :raises SpringNotFound: when the row is missing.
+        """
+        if spring.id not in self.items:
+            raise SpringNotFound("replace", spring.id)
+        self.items[spring.id] = spring
+
+    def delete(self, spring_id: SpringID) -> None:
+        """Removes the spring with this id.
+
+        :param spring_id: id of the spring.
+
+        :raises SpringNotFound: when the row is missing.
+        """
+        if spring_id not in self.items:
+            raise SpringNotFound("delete", spring_id)
+        del self.items[spring_id]
 
 
 @dataclass

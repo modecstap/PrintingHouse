@@ -17,6 +17,13 @@ from backend.new_core.equipment.printer_repository import (
 )
 from backend.new_core.materials.film_repository import FilmNotFound
 from backend.new_core.materials.sheet_repository import SheetNotFound
+from backend.new_core.materials.spring import (
+    BobbinSpring,
+    SpringID,
+    SpringKind,
+    StripSpring,
+)
+from backend.new_core.materials.spring_repository import SpringNotFound
 from backend.new_core.format import Format
 from backend.new_core.chroma import Chroma, ChromaID
 from backend.new_core.edges import Edges, EdgesID
@@ -43,6 +50,7 @@ from backend.storage.chroma.chroma_repository import SqlChromaRepository
 from backend.storage.edges.edges_repository import SqlEdgesRepository
 from backend.storage.materials.film_repository import SqlFilmRepository
 from backend.storage.materials.sheet_repository import SqlSheetRepository
+from backend.storage.materials.spring_repository import SqlSpringRepository
 from backend.storage.materials.tables import FilmRow, SheetRow
 from backend.storage.part.tables import PartRow
 from backend.storage.personal.cutter_operator_repository import (
@@ -72,6 +80,8 @@ __all__ = [
     "test_edges_add_take_all_replace_take_round_trip",
     "test_chroma_add_take_all_replace_take_round_trip",
     "test_film_add_take_all_replace_take_round_trip",
+    "test_spring_add_take_all_replace_take_round_trip",
+    "test_spring_delete_free_row",
     "test_sheet_add_take_all_replace_take_round_trip",
     "test_sheet_round_trip_fractional_thickness",
     "test_sheet_distinct_paper_types_dedup_and_sort",
@@ -218,6 +228,61 @@ def test_chroma_add_take_all_replace_take_round_trip(db_session: Session):
     repo.replace(updated)
     db_session.commit()
     assert repo.take(first_id) == updated
+
+
+def test_spring_add_take_all_replace_take_round_trip(db_session: Session):
+    """``add``, ``take_all``, ``replace``, and ``take`` round-trip springs.
+
+    :param db_session: the db session.
+    """
+    repo = SqlSpringRepository(db_session)
+    bobbin_id = repo.add(
+        "бабина",
+        Money(Decimal("100")),
+        SpringKind.BOBBIN,
+        length=None,
+    )
+    strip_id = repo.add(
+        "полоска",
+        Money(Decimal("40")),
+        SpringKind.STRIP,
+        length=500,
+    )
+    db_session.commit()
+    assert bobbin_id != strip_id
+    all_springs = repo.take_all()
+    assert len(all_springs) == 2
+    assert isinstance(all_springs[0], BobbinSpring)
+    assert isinstance(all_springs[1], StripSpring)
+
+    updated = StripSpring(
+        strip_id,
+        "полоска 2",
+        Money(Decimal("50")),
+        length=600,
+    )
+    repo.replace(updated)
+    db_session.commit()
+    assert repo.take(strip_id) == updated
+
+
+def test_spring_delete_free_row(db_session: Session):
+    """A spring with no order references can be deleted.
+
+    :param db_session: the db session.
+    """
+    repo = SqlSpringRepository(db_session)
+    spring_id = repo.add(
+        "temp",
+        Money(Decimal("1")),
+        SpringKind.BOBBIN,
+        length=None,
+    )
+    db_session.commit()
+    repo.delete(spring_id)
+    db_session.commit()
+    with pytest.raises(SpringNotFound):
+        repo.take(spring_id)
 
 
 def test_film_add_take_all_replace_take_round_trip(db_session: Session):
@@ -414,12 +479,13 @@ def test_film_distinct_film_densities_dedup_and_sort(db_session: Session):
     [
         (SqlFilmRepository, FilmID(404)),
         (SqlSheetRepository, SheetID(404)),
+        (SqlSpringRepository, SpringID(404)),
     ],
 )
 def test_material_catalog_take_missing_raises_key_error(
     db_session: Session,
     repo_factory: Callable[[Session], Any],
-    missing_id: FilmID | SheetID,
+    missing_id: FilmID | SheetID | SpringID,
 ):
     """Unknown film or sheet ids raise catalog not-found errors.
 
@@ -428,7 +494,7 @@ def test_material_catalog_take_missing_raises_key_error(
     :param missing_id: id of the missing.
     """
     repo = repo_factory(db_session)
-    with pytest.raises((FilmNotFound, SheetNotFound)):
+    with pytest.raises((FilmNotFound, SheetNotFound, SpringNotFound)):
         repo.take(missing_id)
 
 
@@ -523,12 +589,13 @@ def test_equipment_or_staff_catalog_replace_missing_raises_key_error(
     [
         (SqlFilmRepository, FilmID(404)),
         (SqlSheetRepository, SheetID(404)),
+        (SqlSpringRepository, SpringID(404)),
     ],
 )
 def test_material_catalog_delete_missing_raises_key_error(
     db_session: Session,
     repo_factory: Callable[[Session], Any],
-    missing_id: FilmID | SheetID,
+    missing_id: FilmID | SheetID | SpringID,
 ):
     """``delete`` on a missing film or sheet raises ``FilmNotFound``/``SheetNotFound``.
 
@@ -537,7 +604,7 @@ def test_material_catalog_delete_missing_raises_key_error(
     :param missing_id: id of the missing.
     """
     repo = repo_factory(db_session)
-    with pytest.raises((FilmNotFound, SheetNotFound)):
+    with pytest.raises((FilmNotFound, SheetNotFound, SpringNotFound)):
         repo.delete(missing_id)
 
 
