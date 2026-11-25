@@ -202,6 +202,9 @@ export function useCalculator({
   }, [form, catalogState.status, presetBusy]);
 
   const handleSave = async () => {
+    if (!isCalculatorFormReadyForQuote(form)) {
+      return;
+    }
     setSaveState({ status: "loading" });
     setQuoteState((prev) =>
       prev.status === "error" ? { status: "idle" } : prev,

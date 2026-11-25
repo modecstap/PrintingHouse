@@ -342,6 +342,18 @@ describe("Calculator", () => {
     renderWithToken(<Calculator onSaved={onSaved} />);
     await waitForCatalogs();
 
+    await userEvent.clear(screen.getByLabelText("Тираж:"));
+    await userEvent.type(screen.getByLabelText("Тираж:"), "10");
+    await userEvent.clear(screen.getByLabelText("Ширина:"));
+    await userEvent.type(screen.getByLabelText("Ширина:"), "90");
+    await userEvent.clear(screen.getByLabelText("Высота:"));
+    await userEvent.type(screen.getByLabelText("Высота:"), "50");
+    await fillMandatoryPrintAndCut();
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Сохранить" })).toBeEnabled();
+    });
+
     await userEvent.click(screen.getByRole("button", { name: "Сохранить" }));
 
     await waitFor(() => {

@@ -5,6 +5,7 @@ import {
   emptyCalculatorForm,
 } from "./models/order";
 import AdditionalWorkSection from "./components/additional-work-section";
+import BindingSection from "./components/binding-section";
 import BlockSection from "./components/block-section";
 import MissingFieldsView from "./components/missing-fields-view";
 import ReportView from "./components/report-view";
@@ -80,7 +81,7 @@ export default function Calculator({
             <Button
               type="button"
               onClick={handleSave}
-              disabled={actionBusy || presetBusy}
+              disabled={actionBusy || presetBusy || !formReady}
             >
               Сохранить
             </Button>
@@ -91,6 +92,11 @@ export default function Calculator({
             label="Тираж"
             value={form.count}
             onChange={(v) => setForm({ ...form, count: v })}
+          />
+          <BindingSection
+            binding={form.binding}
+            springs={catalogState.catalogs.springs}
+            onChange={(binding) => setForm({ ...form, binding })}
           />
           <TextField
             id="order-description"
