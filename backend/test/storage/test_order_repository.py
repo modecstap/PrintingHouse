@@ -6,12 +6,14 @@ import pytest
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
-from backend.new_core.order.binding import BindingSide, StapleBinding
+from backend.new_core.materials.spring import SpringKind
+from backend.new_core.order.binding import BindingSide, SpiralBinding, StapleBinding
 from backend.new_core.order.order import OrderContent, OrderID, page_productions
 from backend.new_core.order.product import Product
 from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
+from backend.storage.materials.spring_repository import SqlSpringRepository
 from backend.storage.order.repository import SqlOrderRepository
 from backend.test.new_core.test_print_run import build_worked_run
 from backend.test.storage.catalog_insert import insert_catalogs_from_ctx
@@ -31,6 +33,7 @@ __all__ = [
     "test_replace_missing_raises_order_not_found",
     "test_take_latest_orders_by_descending_id",
     "test_save_take_round_trips_staple_and_keeps_sheet_count",
+    "test_save_take_round_trips_spiral_binding",
     "test_replace_without_binding_clears_it",
 ]
 
@@ -308,6 +311,51 @@ def test_save_take_round_trips_staple_and_keeps_sheet_count(db_session: Session)
 
     latest = repo.take_latest(1)[0]
     assert latest.product.binding == binding
+
+
+def test_save_take_round_trips_spiral_binding(db_session: Session):
+    """Spiral binding stores ``spring_id`` and omits material price.
+
+    :param db_session: the db session.
+    """
+    run, _, _, _, ctx = build_worked_run(
+        with_laminate=False,
+        with_cut=False,
+    )
+    insert_catalogs_from_ctx(db_session, ctx)
+    spring_id = SqlSpringRepository(db_session).add(
+        "бабина",
+        Money(Decimal("100")),
+        SpringKind.BOBBIN,
+        length=None,
+    )
+    db_session.commit()
+    binding = SpiralBinding(
+        side=BindingSide.LONG,
+        spring_id=spring_id,
+        salary=Money(Decimal("3")),
+    )
+    spec = run.specification
+    product = Product(
+        parts_markup=Percent(0),
+        pages={spec: 7},
+        operations=(),
+        binding=binding,
+    )
+    content = OrderContent(
+        product=product,
+        count=1,
+        productions={spec: run.production},
+    )
+    repo = SqlOrderRepository(db_session)
+    order_id = 31
+    order = make_order(order_id, content)
+
+    with db_session.begin():
+        repo.save(order)
+
+    loaded = repo.take(OrderID(order_id))
+    assert loaded.product.binding == binding
 
 
 def test_replace_without_binding_clears_it(db_session: Session):

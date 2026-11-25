@@ -24,11 +24,18 @@ class OrderRow(Base):  # pylint: disable=too-few-public-methods
     __table_args__ = (
         CheckConstraint(
             "(binding_type IS NULL AND binding_side IS NULL "
-            "AND binding_material_price IS NULL AND binding_salary IS NULL) OR "
-            "(binding_type IN ('STAPLE', 'GLUE', 'SPIRAL', 'HARDCOVER') "
+            "AND binding_material_price IS NULL AND binding_salary IS NULL "
+            "AND binding_spring_id IS NULL) OR "
+            "(binding_type IN ('STAPLE', 'GLUE', 'HARDCOVER') "
             "AND binding_side IN ('SHORT', 'LONG') "
+            "AND binding_salary IS NOT NULL "
             "AND binding_material_price IS NOT NULL "
-            "AND binding_salary IS NOT NULL)",
+            "AND binding_spring_id IS NULL) OR "
+            "(binding_type = 'SPIRAL' "
+            "AND binding_side IN ('SHORT', 'LONG') "
+            "AND binding_salary IS NOT NULL "
+            "AND binding_spring_id IS NOT NULL "
+            "AND binding_material_price IS NULL)",
             name="ck_orders_binding",
         ),
     )
@@ -48,6 +55,10 @@ class OrderRow(Base):  # pylint: disable=too-few-public-methods
         _MONEY, nullable=True,
     )
     binding_salary: Mapped[Decimal | None] = mapped_column(_MONEY, nullable=True)
+    binding_spring_id: Mapped[int | None] = mapped_column(
+        ForeignKey("springs.id"),
+        nullable=True,
+    )
 
 
 class OrderBlockRow(Base):  # pylint: disable=too-few-public-methods

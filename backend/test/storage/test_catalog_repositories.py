@@ -23,6 +23,9 @@ from backend.new_core.materials.spring import (
     SpringKind,
     StripSpring,
 )
+from backend.new_core.order.binding import BindingSide, SpiralBinding
+from backend.new_core.order.order import OrderContent
+from backend.new_core.order.product import Product
 from backend.new_core.materials.spring_repository import SpringNotFound
 from backend.new_core.format import Format
 from backend.new_core.chroma import Chroma, ChromaID
@@ -51,6 +54,7 @@ from backend.storage.edges.edges_repository import SqlEdgesRepository
 from backend.storage.materials.film_repository import SqlFilmRepository
 from backend.storage.materials.sheet_repository import SqlSheetRepository
 from backend.storage.materials.spring_repository import SqlSpringRepository
+from backend.storage.order.repository import SqlOrderRepository
 from backend.storage.materials.tables import FilmRow, SheetRow
 from backend.storage.part.tables import PartRow
 from backend.storage.personal.cutter_operator_repository import (
@@ -69,7 +73,12 @@ from backend.test.storage.catalog_insert import (
     insert_catalogs_from_ctx,
     insert_chroma,
 )
-from backend.test.storage.helpers import sample_printer, zero_printer_prices
+from backend.test.storage.helpers import (
+    content_from_run,
+    make_order,
+    sample_printer,
+    zero_printer_prices,
+)
 
 
 __all__ = [
@@ -674,5 +683,48 @@ def test_delete_film_referenced_by_part_raises_integrity_error(db_session: Sessi
     db_session.commit()
 
     SqlFilmRepository(db_session).delete(film_id)
+    with pytest.raises(IntegrityError):
+        db_session.commit()
+
+
+def test_delete_spring_referenced_by_order_raises_integrity_error(
+    db_session: Session,
+):
+    """A spring still referenced by ``orders.binding_spring_id`` cannot be removed.
+
+    :param db_session: the db session.
+    """
+    run, _, _, _, ctx = build_worked_run(with_laminate=False, with_cut=False)
+    insert_catalogs_from_ctx(db_session, ctx)
+    spring_repo = SqlSpringRepository(db_session)
+    spring_id = spring_repo.add(
+        "бабина",
+        Money(Decimal("100")),
+        SpringKind.BOBBIN,
+        length=None,
+    )
+    db_session.flush()
+    binding = SpiralBinding(
+        side=BindingSide.LONG,
+        spring_id=spring_id,
+        salary=Money(Decimal("1")),
+    )
+    spec = run.specification
+    product = Product(
+        parts_markup=Percent(0),
+        pages={spec: run.page_needed},
+        operations=(),
+        binding=binding,
+    )
+    content = OrderContent(
+        product=product,
+        count=1,
+        productions={spec: run.production},
+    )
+    order_repo = SqlOrderRepository(db_session)
+    order_repo.save(make_order(50, content))
+    db_session.commit()
+
+    spring_repo.delete(spring_id)
     with pytest.raises(IntegrityError):
         db_session.commit()

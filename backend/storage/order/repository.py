@@ -8,12 +8,14 @@ from sqlalchemy.orm import Session
 
 from backend.new_core.errors import InvalidInput
 from backend.new_core.order.additional_work import AdditionalWork
+from backend.new_core.materials.spring import SpringID
 from backend.new_core.order.binding import (
     Binding,
     BindingSide,
     BindingType,
     GlueBinding,
     HardcoverBinding,
+    SpiralBinding,
     StapleBinding,
 )
 from backend.new_core.order.order import Order, OrderID
@@ -361,25 +363,14 @@ def _binding_type_name(binding: Binding) -> str:
     return type(binding).type.name
 
 
-def _priced_material_price(binding: Binding) -> Money:
+def _priced_material_price(binding: StapleBinding | GlueBinding | HardcoverBinding) -> Money:
     """Returns stored material price for priced binding kinds.
 
     :param binding: staple, glue, or hardcover binding.
 
-    :raises InvalidInput: when the binding is spiral (step 6 adds columns).
-
     :return: the binding material price.
     """
-    if isinstance(binding, StapleBinding):
-        return binding.material_price
-    if isinstance(binding, GlueBinding):
-        return binding.material_price
-    if isinstance(binding, HardcoverBinding):
-        return binding.material_price
-    raise InvalidInput(
-        subject="Order",
-        reason="спиральная пружина сохраняется только со spring_id",
-    )
+    return binding.material_price
 
 
 def _binding_row_fields(binding: Binding | None) -> dict[str, object]:
@@ -395,12 +386,22 @@ def _binding_row_fields(binding: Binding | None) -> dict[str, object]:
             "binding_side": None,
             "binding_material_price": None,
             "binding_salary": None,
+            "binding_spring_id": None,
+        }
+    if isinstance(binding, SpiralBinding):
+        return {
+            "binding_type": _binding_type_name(binding),
+            "binding_side": binding.side.name,
+            "binding_material_price": None,
+            "binding_salary": binding.salary.amount,
+            "binding_spring_id": binding.spring_id.value,
         }
     return {
         "binding_type": _binding_type_name(binding),
         "binding_side": binding.side.name,
         "binding_material_price": _priced_material_price(binding).amount,
         "binding_salary": binding.salary.amount,
+        "binding_spring_id": None,
     }
 
 
@@ -415,11 +416,17 @@ def _apply_binding_fields(row: OrderRow, binding: Binding | None) -> None:
         row.binding_side = None
         row.binding_material_price = None
         row.binding_salary = None
+        row.binding_spring_id = None
         return
     row.binding_type = _binding_type_name(binding)
     row.binding_side = binding.side.name
-    row.binding_material_price = _priced_material_price(binding).amount
     row.binding_salary = binding.salary.amount
+    if isinstance(binding, SpiralBinding):
+        row.binding_material_price = None
+        row.binding_spring_id = binding.spring_id.value
+        return
+    row.binding_material_price = _priced_material_price(binding).amount
+    row.binding_spring_id = None
 
 
 def _binding_from_row(row: OrderRow) -> Binding | None:
@@ -432,12 +439,21 @@ def _binding_from_row(row: OrderRow) -> Binding | None:
     if row.binding_type is None:
         return None
     assert row.binding_side is not None
-    assert row.binding_material_price is not None
     assert row.binding_salary is not None
     binding_type = BindingType[row.binding_type]
     side = BindingSide[row.binding_side]
-    material_price = Money(row.binding_material_price)
     salary = Money(row.binding_salary)
+    if binding_type is BindingType.SPIRAL:
+        assert row.binding_spring_id is not None
+        assert row.binding_material_price is None
+        return SpiralBinding(
+            side=side,
+            spring_id=SpringID(row.binding_spring_id),
+            salary=salary,
+        )
+    assert row.binding_material_price is not None
+    assert row.binding_spring_id is None
+    material_price = Money(row.binding_material_price)
     if binding_type is BindingType.STAPLE:
         return StapleBinding(
             side=side,
@@ -458,5 +474,5 @@ def _binding_from_row(row: OrderRow) -> Binding | None:
         )
     raise InvalidInput(
         subject="Order",
-        reason="спираль из хранилища требует spring_id",
+        reason=f"неизвестный тип переплёта: {row.binding_type}",
     )
