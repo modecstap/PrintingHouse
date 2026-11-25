@@ -86,6 +86,7 @@ function stubCatalogFetch(overrides = {}) {
       },
     ],
     films: [],
+    springs: [],
     edges: [],
     chroma: [
       {
@@ -130,6 +131,9 @@ function stubCatalogFetch(overrides = {}) {
     }
     if (url === "/api/materials/films") {
       return jsonResponse(catalogs.films);
+    }
+    if (url === "/api/materials/springs") {
+      return jsonResponse(catalogs.springs ?? []);
     }
     if (url === "/api/edges") {
       return jsonResponse(catalogs.edges);
@@ -253,6 +257,7 @@ async function waitForCatalogs(fetchMock = global.fetch) {
       "/api/staff/die-cut-operators",
       "/api/materials/sheets",
       "/api/materials/films",
+      "/api/materials/springs",
       "/api/edges",
       "/api/chroma",
     ];
@@ -542,6 +547,7 @@ describe("Calculator", () => {
       "/api/staff/die-cut-operators",
       "/api/materials/sheets",
       "/api/materials/films",
+      "/api/materials/springs",
       "/api/edges",
       "/api/chroma",
     ];

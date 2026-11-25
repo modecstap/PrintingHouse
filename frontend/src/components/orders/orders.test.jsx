@@ -101,6 +101,9 @@ function stubCatalogFetch() {
     if (url === "/api/materials/films") {
       return jsonResponse([]);
     }
+    if (url === "/api/materials/springs") {
+      return jsonResponse([]);
+    }
     if (url === "/api/edges") {
       return jsonResponse([]);
     }
