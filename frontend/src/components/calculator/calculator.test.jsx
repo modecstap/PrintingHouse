@@ -37,6 +37,10 @@ const QUOTE_REPORT_RAW = {
 
 const SHEET_FORMAT = { name: "SRA3", width: 320, height: 450 };
 
+const SAMPLE_SPRINGS = [
+  { id: 7, name: "Пружина 6", kind: "BOBBIN", price: "12.5", length: null },
+];
+
 const FILTER_TEST_SHEETS = [
   {
     id: 1,
@@ -245,6 +249,18 @@ async function fillMandatoryPrintAndCut() {
   );
 }
 
+function quotePostBody(fetchMock) {
+  const quoteCall = fetchMock.mock.calls.find(
+    ([u, o]) => u === "/api/orders/quote" && o?.method === "POST",
+  );
+  return quoteCall ? JSON.parse(quoteCall[1].body) : undefined;
+}
+
+function missingFieldLabels() {
+  const section = screen.getByText("Пропущено:").closest("section");
+  return within(section).getAllByRole("listitem").map((li) => li.textContent);
+}
+
 async function waitForCatalogs(fetchMock = global.fetch) {
   await waitFor(() => {
     const catalogUrls = [
@@ -300,6 +316,8 @@ describe("Calculator", () => {
     await waitFor(() => {
       expect(screen.getByLabelText("Тип:")).toHaveValue("");
     });
+    expect(screen.getByLabelText("Переплёт:")).toHaveValue("");
+    expect(screen.queryByLabelText("Сторона:")).not.toBeInTheDocument();
 
     await userEvent.clear(screen.getByLabelText("Тираж:"));
     await userEvent.type(screen.getByLabelText("Тираж:"), "10");
@@ -320,6 +338,8 @@ describe("Calculator", () => {
     );
     expect(quoteCall).toBeDefined();
     expect(quoteCall[0]).toBe("/api/orders/quote");
+    const quoteBody = quotePostBody(global.fetch);
+    expect(quoteBody.product?.binding).toBeUndefined();
 
     await waitFor(() => {
       expect(screen.getByText("Цена изделия")).toBeInTheDocument();
@@ -569,6 +589,116 @@ describe("Calculator", () => {
         expect.objectContaining({ method: "GET" }),
       );
     }
+  });
+
+  describe("binding", () => {
+    it("should keep staple binding fields empty in missing labels and skip quote", async () => {
+      global.fetch = jest.fn((url, options) => {
+        if (url === "/api/orders/quote" && options?.method === "POST") {
+          return jsonResponse(QUOTE_REPORT_RAW);
+        }
+        return stubCatalogFetch()(url, options);
+      });
+
+      renderWithToken(<Calculator />);
+      await waitForCatalogs();
+
+      await waitFor(() => {
+        expect(screen.getByLabelText("Переплёт:")).toHaveValue("");
+      });
+      expect(screen.getByRole("button", { name: "Сохранить" })).toBeDisabled();
+
+      await userEvent.selectOptions(screen.getByLabelText("Переплёт:"), "STAPLE");
+      expect(screen.getByLabelText("Сторона:")).toBeInTheDocument();
+      expect(screen.getByLabelText("Зарплата:")).toBeInTheDocument();
+      expect(screen.getByLabelText("Цена материала:")).toBeInTheDocument();
+      expect(screen.queryByLabelText("Пружина:")).not.toBeInTheDocument();
+
+      await userEvent.clear(screen.getByLabelText("Тираж:"));
+      await userEvent.type(screen.getByLabelText("Тираж:"), "10");
+      await userEvent.clear(screen.getByLabelText("Ширина:"));
+      await userEvent.type(screen.getByLabelText("Ширина:"), "90");
+      await userEvent.clear(screen.getByLabelText("Высота:"));
+      await userEvent.type(screen.getByLabelText("Высота:"), "50");
+      await fillMandatoryPrintAndCut();
+
+      await waitFor(() => {
+        const labels = missingFieldLabels();
+        expect(labels).toEqual(
+          expect.arrayContaining([
+            "Переплёт: Сторона",
+            "Переплёт: Зарплата",
+            "Переплёт: Цена материала",
+          ]),
+        );
+      });
+      expect(screen.getByRole("button", { name: "Сохранить" })).toBeDisabled();
+
+      await new Promise((r) => setTimeout(r, 400));
+      expect(quotePostBody(global.fetch)).toBeUndefined();
+    });
+
+    it("should quote spiral binding without material price", async () => {
+      let resolveQuote;
+      const quotePending = new Promise((resolve) => {
+        resolveQuote = resolve;
+      });
+
+      global.fetch = jest.fn((url, options) => {
+        if (url === "/api/orders/quote" && options?.method === "POST") {
+          return quotePending.then(() => jsonResponse(QUOTE_REPORT_RAW));
+        }
+        return stubCatalogFetch({ springs: SAMPLE_SPRINGS })(url, options);
+      });
+
+      renderWithToken(<Calculator />);
+      await waitForCatalogs();
+      await waitFor(() => {
+        expect(
+          within(screen.getByLabelText("Цветность:")).getByRole("option", {
+            name: "4+4",
+          }),
+        ).toBeInTheDocument();
+      });
+
+      await userEvent.selectOptions(screen.getByLabelText("Переплёт:"), "SPIRAL");
+      await waitFor(() => {
+        expect(screen.getByLabelText("Пружина:")).toHaveValue("7");
+      });
+      expect(screen.queryByLabelText("Цена материала:")).not.toBeInTheDocument();
+
+      await userEvent.selectOptions(screen.getByLabelText("Сторона:"), "SHORT");
+      await userEvent.clear(screen.getByLabelText("Зарплата:"));
+      await userEvent.type(screen.getByLabelText("Зарплата:"), "5");
+
+      await userEvent.clear(screen.getByLabelText("Тираж:"));
+      await userEvent.type(screen.getByLabelText("Тираж:"), "10");
+      await userEvent.clear(screen.getByLabelText("Ширина:"));
+      await userEvent.type(screen.getByLabelText("Ширина:"), "90");
+      await userEvent.clear(screen.getByLabelText("Высота:"));
+      await userEvent.type(screen.getByLabelText("Высота:"), "50");
+      await fillMandatoryPrintAndCut();
+
+      await waitFor(() => {
+        expect(screen.getByRole("status")).toHaveTextContent("Счёт...");
+      });
+
+      resolveQuote();
+      await waitFor(() => {
+        expect(screen.getByText("Цена изделия")).toBeInTheDocument();
+      });
+
+      const binding = quotePostBody(global.fetch)?.product?.binding;
+      expect(binding).toEqual(
+        expect.objectContaining({
+          type: "SPIRAL",
+          side: "SHORT",
+          salary: "5",
+          spring_id: 7,
+        }),
+      );
+      expect(binding).not.toHaveProperty("material_price");
+    });
   });
 
   describe("paper sheet filters", () => {
