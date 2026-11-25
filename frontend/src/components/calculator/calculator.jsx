@@ -87,31 +87,37 @@ export default function Calculator({
             </Button>
           </div>
 
-          <NumberField
-            id="order-count"
-            label="Тираж"
-            value={form.count}
-            onChange={(v) => setForm({ ...form, count: v })}
-          />
-          <BindingSection
-            binding={form.binding}
-            springs={catalogState.catalogs.springs}
-            onChange={(binding) => setForm({ ...form, binding })}
-          />
-          <TextField
-            id="order-description"
-            label="Описание"
-            value={form.description}
-            onChange={(v) => setForm({ ...form, description: v })}
-          />
-          <div className={profitHidden ? styles.sensitiveBlur : undefined}>
-            <TextField
-              id="order-parts-markup"
-              label="Наценка"
-              type="number"
-              value={form.partsMarkup}
-              onChange={(v) => setForm({ ...form, partsMarkup: v })}
-            />
+          <div className={styles.orderMeta}>
+            <div className={styles.orderMetaPrimary}>
+              <NumberField
+                id="order-count"
+                label="Тираж"
+                value={form.count}
+                onChange={(v) => setForm({ ...form, count: v })}
+              />
+              <TextField
+                id="order-description"
+                label="Описание"
+                value={form.description}
+                onChange={(v) => setForm({ ...form, description: v })}
+              />
+              <div className={profitHidden ? styles.sensitiveBlur : undefined}>
+                <TextField
+                  id="order-parts-markup"
+                  label="Наценка"
+                  type="number"
+                  value={form.partsMarkup}
+                  onChange={(v) => setForm({ ...form, partsMarkup: v })}
+                />
+              </div>
+            </div>
+            <div className={styles.orderMetaBinding}>
+              <BindingSection
+                binding={form.binding}
+                springs={catalogState.catalogs.springs}
+                onChange={(binding) => setForm({ ...form, binding })}
+              />
+            </div>
           </div>
           <div className={styles.addActions}>
             <Button type="button" onClick={addBlock}>
