@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from backend.auth import AuthConfig, CredentialsError, username_from_token
 from backend.new_core.accountant.pricing.factory import PricingStrategyFactory
+from backend.new_core.order.binding_estimate_factory import BindingEstimateFactory
 from backend.new_core.application_services.equipment.cutters import (
     CutterCatalog,
 )
@@ -189,7 +190,7 @@ def get_order_service(
             SqlDieCutterOperatorRepository(session),
             SqlFilmRepository(session),
         ),
-        SqlSpringRepository(session),
+        BindingEstimateFactory(SqlSpringRepository(session)),
     )
 
 

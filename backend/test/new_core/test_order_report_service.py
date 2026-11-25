@@ -5,6 +5,8 @@ from decimal import Decimal
 
 import pytest
 
+from backend.new_core.materials.spring import SpringKind
+from backend.new_core.order.binding import BindingSide, SpiralBinding
 from backend.new_core.order.order import Order, OrderID
 from backend.new_core.order.product import Product
 from backend.new_core.order.repository import OrderNotFound
@@ -15,6 +17,7 @@ from backend.test.new_core.in_memory_repositories import (
     InMemoryFilmRepository,
     InMemoryOrderRepository,
     InMemorySheetRepository,
+    InMemorySpringRepository,
     InMemoryUnitOfWork,
 )
 from backend.test.new_core.test_print_run import (
@@ -35,6 +38,7 @@ __all__ = [
     "test_order_report_prices_die_cut_through_order_service",
     "test_order_report_keeps_stored_sheet_price_after_catalog_replace",
     "test_order_report_reflects_catalog_film_replace_after_save",
+    "test_order_report_reflects_catalog_spring_replace_after_save",
     "test_order_report_raises_when_order_is_missing",
 ]
 
@@ -159,6 +163,36 @@ def test_order_report_reflects_catalog_film_replace_after_save():
     assert film_id is not None
     film = films.take(film_id)
     films.replace(replace(film, price=Money(Decimal(500))))
+    after = service.order_report(order_id)
+    assert after.order_price.amount > before.order_price.amount
+
+
+def test_order_report_reflects_catalog_spring_replace_after_save():
+    """After replace on the spring catalog, report uses the new bobbin price."""
+    run, _, _, _, ctx = build_run_without_block_operations(
+        target_width=148,
+        target_height=210,
+        press_width=296,
+        press_height=420,
+    )
+    springs = InMemorySpringRepository()
+    spring_id = springs.add("бабина", Money(Decimal(100)), SpringKind.BOBBIN, None)
+    uow = InMemoryUnitOfWork()
+    service = order_service(uow, ctx, springs=springs)
+    product = Product(
+        parts_markup=Percent(0),
+        pages={run.specification: 1},
+        operations=(),
+        binding=SpiralBinding(
+            side=BindingSide.LONG,
+            spring_id=spring_id,
+            salary=Money.zero(),
+        ),
+    )
+    order_id = service.save(product, {run.specification: run.production}, count=1)
+    before = service.order_report(order_id)
+    bobbin = springs.take(spring_id)
+    springs.replace(replace(bobbin, price=Money(Decimal(500))))
     after = service.order_report(order_id)
     assert after.order_price.amount > before.order_price.amount
 

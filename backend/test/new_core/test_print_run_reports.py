@@ -17,6 +17,7 @@ from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
 from backend.new_core import (
     Accountant,
+    BindingEstimate,
     InvalidInput,
     Print,
     PrintRun,
@@ -149,8 +150,12 @@ def test_order_report_scales_the_product_by_tax_and_the_order_count():
 
     estimate = _estimate(run, ctx)
     accountant = Accountant()
-    priced = accountant.order_cost_report([estimate], order)
-    report = accountant.order_report(order, [estimate])
+    priced = accountant.order_cost_report(
+        [estimate], order, binding_estimate=BindingEstimate.zero()
+    )
+    report = accountant.order_report(
+        order, [estimate], binding_estimate=BindingEstimate.zero()
+    )
 
     assert priced.work == Money(Decimal(400))
     assert priced.markup == Money(Decimal(40))

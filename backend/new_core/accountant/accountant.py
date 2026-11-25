@@ -10,8 +10,8 @@ from backend.new_core.values.money import Money
 from backend.new_core.accountant.cost_report import CostReport
 from backend.new_core.accountant.order_report import OrderReport
 from backend.new_core.values.percent import Percent
-from backend.new_core.materials.spring import Spring
 from backend.new_core.order.additional_work import AdditionalWork
+from backend.new_core.order.binding_estimate import BindingEstimate
 from backend.new_core.order.order import Order
 
 
@@ -32,15 +32,15 @@ class Accountant:
             product: Product,
             estimates: Sequence[RunEstimate],
             *,
-            spring: Spring | None = None,
+            binding_estimate: BindingEstimate,
     ) -> CostReport:
         """Returns the sum of the page costs and the additional work.
 
         :param product: the product. Each block cost is the page report
-            times how many printed pieces that block contains. Binding
-            material and salary are added once when binding is present.
+            times how many printed pieces that block contains.
         :param estimates: the estimates.
-        :param spring: catalog spring for spiral binding; ignored otherwise.
+        :param binding_estimate: binding cost for one product, including
+            a zero estimate when the product has no binding.
 
         :return: the CostReport result.
         """
@@ -53,17 +53,7 @@ class Accountant:
                 * product.printed_pieces(specification)
             )
 
-        if product.binding is not None:
-            binding = product.binding
-            total_report += CostReport(
-                material=binding.material_cost(
-                    product.binding_length_mm(),
-                    spring,
-                ),
-                startup=Money.zero(),
-                work=binding.salary,
-                markup=Money.zero(),
-            )
+        total_report += binding_estimate.cost_report()
 
         for work in product.operations:
             priced = CostReport(
@@ -80,20 +70,20 @@ class Accountant:
             estimates: Sequence[RunEstimate],
             order: Order,
             *,
-            spring: Spring | None = None,
+            binding_estimate: BindingEstimate,
     ) -> CostReport:
         """Returns the product report times the order count.
 
         :param estimates: the estimates.
         :param order: the order whose count scales the report.
-        :param spring: catalog spring for spiral binding; ignored otherwise.
+        :param binding_estimate: binding cost for one product.
 
         :return: the CostReport result.
         """
         report = self.product_cost_report(
             order.product,
             estimates,
-            spring=spring,
+            binding_estimate=binding_estimate,
         )
         return report * order.count
 
@@ -102,20 +92,20 @@ class Accountant:
             order: Order,
             estimates: Sequence[RunEstimate],
             *,
-            spring: Spring | None = None,
+            binding_estimate: BindingEstimate,
     ) -> OrderReport:
         """Returns the priced order after tax compensation.
 
         :param order: the order whose product work and count are priced.
         :param estimates: the estimates.
-        :param spring: catalog spring for spiral binding; ignored otherwise.
+        :param binding_estimate: binding cost for one product.
 
         :return: the OrderReport result.
         """
         product_report = self.product_cost_report(
             order.product,
             estimates,
-            spring=spring,
+            binding_estimate=binding_estimate,
         )
         product_report = product_report * TAX_COMPENSATION_FACTOR.compensation()
 

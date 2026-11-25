@@ -6,9 +6,8 @@ from backend.new_core.accountant.accountant import Accountant
 from backend.new_core.accountant.order_report import OrderReport
 from backend.new_core.accountant.pricing.factory import PricingStrategyFactory
 from backend.new_core.accountant.run_estimate import RunEstimate
-from backend.new_core.materials.spring import Spring
-from backend.new_core.materials.spring_repository import SpringRepository
-from backend.new_core.order.binding import SpiralBinding
+from backend.new_core.order.binding_estimate import BindingEstimate
+from backend.new_core.order.binding_estimate_factory import BindingEstimateFactory
 from backend.new_core.order.factory import OrderFactory
 from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.new_core.order.product import Product
@@ -50,18 +49,18 @@ class OrderService:
         uow: OrderUnitOfWork,
         order_factory: OrderFactory,
         pricing_factory: PricingStrategyFactory,
-        springs: SpringRepository,
+        binding_factory: BindingEstimateFactory,
     ) -> None:
         """:param uow: the uow.
 
         :param order_factory: the order factory.
         :param pricing_factory: the pricing factory.
-        :param springs: spring catalog for spiral binding material.
+        :param binding_factory: binding estimate factory for the product.
         """
         self._uow = uow
         self._order_factory = order_factory
         self._pricing_factory = pricing_factory
-        self._springs = springs
+        self._binding_factory = binding_factory
 
     def get_orders(self, limit: int) -> tuple[Order, ...]:
         """Returns the latest orders by id.
@@ -89,18 +88,21 @@ class OrderService:
         :param order_id: id of the order.
 
         :raises OrderNotFound: if the order does not exist.
-        :raises CatalogNotFound: if a catalog id from a run operation is missing.
+        :raises CatalogNotFound: if a catalog id from a run or binding is missing.
+        :raises InvalidInput: if a strip spring is shorter than the binding.
 
         :return: the OrderReport result.
         """
         order = self._uow.orders.take(order_id)
-        spring = self._spring_for(order.product)
+        binding_estimate = self._binding_factory.for_product(order.product)
         parts_markup = order.product.parts_markup
         estimates = tuple(
             self._run_estimate(run, parts_markup)
             for run in order.print_runs
         )
-        return Accountant().order_report(order, estimates, spring=spring)
+        return Accountant().order_report(
+            order, estimates, binding_estimate=binding_estimate
+        )
 
     def quote(
             self,
@@ -116,18 +118,21 @@ class OrderService:
 
         :raises CatalogNotFound: if a catalog id is missing.
         :raises UnsupportedRunOperation: if an operation type is not supported.
-        :raises InvalidInput: if the product or run data is invalid.
+        :raises InvalidInput: if the product or run data is invalid,
+            including a strip spring shorter than the binding.
 
         :return: the OrderReport result.
         """
         order = self._order_factory.create(product, count)
         order.produce(productions)
-        spring = self._spring_for(order.product)
+        binding_estimate = self._binding_factory.for_product(order.product)
         parts_markup = order.product.parts_markup
         estimates = tuple(
             self._run_estimate(run, parts_markup) for run in order.print_runs
         )
-        return Accountant().order_report(order, estimates, spring=spring)
+        return Accountant().order_report(
+            order, estimates, binding_estimate=binding_estimate
+        )
 
     def save(
             self,
@@ -144,12 +149,14 @@ class OrderService:
         :param description: the description.
 
         :raises OrderIdAllocationFailed: after three occupied order ids.
-        :raises InvalidInput: if the product or run data is invalid.
+        :raises CatalogNotFound: if a catalog id is missing.
+        :raises InvalidInput: if the product or run data is invalid,
+            including a strip spring shorter than the binding.
         :raises RuntimeError: when the operation fails.
 
         :return: the OrderID result.
         """
-        self._spring_for(product)
+        self._binding_factory.for_product(product)
         last_occupied: OrderIdOccupied | None = None
         for _ in range(_MAX_ORDER_ID_ATTEMPTS):
             try:
@@ -184,11 +191,12 @@ class OrderService:
         :raises OrderNotFound: if the order does not exist.
         :raises CatalogNotFound: if a catalog id is missing.
         :raises UnsupportedRunOperation: if an operation type is not supported.
-        :raises InvalidInput: if the product or run data is invalid.
+        :raises InvalidInput: if the product or run data is invalid,
+            including a strip spring shorter than the binding.
 
         :return: the OrderID result.
         """
-        self._spring_for(content.product)
+        self._binding_factory.for_product(content.product)
 
         def work() -> OrderID:
             """Handles work.
@@ -225,34 +233,3 @@ class OrderService:
         ]
         return RunEstimate.create(
             strategies, run=run, parts_markup=parts_markup)
-
-    def _made_run_for_order(
-        self,
-        order: Order,
-        productions: dict[PageSpecification, ProductionSetup],
-    ) -> tuple[PrintRun, ...]:
-        """Builds one print run per page and stores it on the order.
-
-        :param order: the order.
-        :param productions: how each page specification is produced.
-
-        :return: the tuple[PrintRun, ...] result.
-        """
-        order.produce(productions)
-        return tuple(order.print_runs)
-
-    def _spring_for(self, product: Product) -> Spring | None:
-        """Loads the catalog spring when the product uses spiral binding.
-
-        :param product: the product.
-
-        :raises CatalogNotFound: when ``spring_id`` is missing from the catalog.
-
-        :return: the catalog spring, or ``None`` when binding is absent or not spiral.
-        """
-        binding = product.binding
-        if binding is None:
-            return None
-        if isinstance(binding, SpiralBinding):
-            return self._springs.take(binding.spring_id)
-        return None
