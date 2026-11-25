@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from backend.new_core.format import Format
+from backend.new_core.order.spread import SpreadFactory
 from backend.new_core.values.money import Money
 
 
@@ -28,7 +29,7 @@ class BindingSide(Enum):
 
 @dataclass(frozen=True, slots=True)
 class Binding:
-    """Value object. One binding on a product: kind, side, material and salary."""
+    """Value object. One product binding: kind, side, material and salary."""
 
     type: BindingType
     side: BindingSide
@@ -38,10 +39,9 @@ class Binding:
     def press_format(self, page: Format) -> Format:
         """Returns the imposition target for this binding and page.
 
-        Non-staple bindings keep the page format. Staple doubles one axis:
-        the long side of the page is the greater of height and width, or
-        height when they are equal; LONG spreads along that axis, SHORT
-        along the other.
+        Non-staple bindings keep the page format. Staple returns the spread
+        format from ``SpreadFactory``: LONG uses ``by_long``, SHORT uses
+        ``by_short``.
 
         :param page: the block page format.
 
@@ -49,28 +49,9 @@ class Binding:
         """
         if self.type is not BindingType.STAPLE:
             return page
-
-        if page.height >= page.width:
-            long_axis_is_height = True
-        else:
-            long_axis_is_height = False
-
-        use_long = self.side is BindingSide.LONG
-        spread_on_height = (
-            long_axis_is_height if use_long else not long_axis_is_height
-        )
-
-        if spread_on_height:
-            return Format(
-                name=page.name,
-                height=page.height,
-                width=page.width * 2,
-            )
-        return Format(
-            name=page.name,
-            height=page.height * 2,
-            width=page.width,
-        )
+        if self.side is BindingSide.LONG:
+            return SpreadFactory.by_long(page).format
+        return SpreadFactory.by_short(page).format
 
     def printed_pieces(self, sheet_count: int) -> int:
         """Returns how many press pieces one product needs for a block.
