@@ -16,7 +16,13 @@ from backend.new_core.operations.laminate.laminate import Laminate
 from backend.new_core.operations.laminate.lamination import Lamination
 from backend.new_core.operations.print.print import Print
 from backend.new_core.order.additional_work import AdditionalWork
-from backend.new_core.order.binding import Binding, BindingSide, BindingType
+from backend.new_core.order.binding import (
+    Binding,
+    BindingSide,
+    GlueBinding,
+    HardcoverBinding,
+    StapleBinding,
+)
 from backend.new_core.order.order import Order, OrderID, page_productions
 from backend.new_core.order.product import Product
 from backend.new_core.order.production import ProductionSetup
@@ -168,13 +174,34 @@ def _binding_from_dto(dto: BindingDto) -> Binding:
 
     :param dto: the dto.
 
+    :raises InvalidInput: when the client sends ``SPIRAL`` without ``spring_id``.
+
     :return: the Binding result.
     """
-    return Binding(
-        type=BindingType[dto.type],
-        side=BindingSide[dto.side],
-        material_price=_money_from_str(dto.material_price),
-        salary=_money_from_str(dto.salary),
+    side = BindingSide[dto.side]
+    salary = _money_from_str(dto.salary)
+    material_price = _money_from_str(dto.material_price)
+    if dto.type == "STAPLE":
+        return StapleBinding(
+            side=side,
+            material_price=material_price,
+            salary=salary,
+        )
+    if dto.type == "GLUE":
+        return GlueBinding(
+            side=side,
+            material_price=material_price,
+            salary=salary,
+        )
+    if dto.type == "HARDCOVER":
+        return HardcoverBinding(
+            side=side,
+            material_price=material_price,
+            salary=salary,
+        )
+    raise InvalidInput(
+        subject="Binding",
+        reason="для SPIRAL нужен spring_id, см. обновление API",
     )
 
 
@@ -183,10 +210,19 @@ def _binding_to_dto(binding: Binding) -> BindingDto:
 
     :param binding: the binding.
 
+    :raises InvalidInput: when the binding is spiral (step 7 adds ``spring_id``).
+
     :return: the BindingDto result.
     """
+    if not isinstance(
+        binding, (StapleBinding, GlueBinding, HardcoverBinding)
+    ):
+        raise InvalidInput(
+            subject="Binding",
+            reason="спираль в JSON требует spring_id",
+        )
     return BindingDto(
-        type=binding.type.name,
+        type=type(binding).type.name,
         side=binding.side.name,
         material_price=_money_to_str(binding.material_price),
         salary=_money_to_str(binding.salary),

@@ -7,7 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from backend.new_core import InvalidInput
-from backend.new_core.order.binding import Binding, BindingSide, BindingType
+from backend.new_core.order.binding import BindingSide, StapleBinding
 from backend.new_core.values.money import Money
 from backend.new_core.operations.die_cut.die_cut import DieCut
 from backend.new_core.order.order import Order, OrderID, page_productions
@@ -94,8 +94,7 @@ def test_product_binding_round_trips():
     """Binding type, side, and money survive product JSON round-trip."""
     prepared = product_from_run(build_worked_run()[0])
     spec = next(iter(prepared.product.pages))
-    binding = Binding(
-        type=BindingType.STAPLE,
+    binding = StapleBinding(
         side=BindingSide.LONG,
         material_price=Money(Decimal("10.50")),
         salary=Money(Decimal("0")),

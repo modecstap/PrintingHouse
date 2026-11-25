@@ -12,10 +12,15 @@ from backend.new_core.format import Format
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
 from backend.new_core.operations.laminate.lamination import Lamination
+from backend.new_core.materials.spring import SpringID
 from backend.new_core.order.binding import (
     Binding,
     BindingSide,
     BindingType,
+    GlueBinding,
+    HardcoverBinding,
+    SpiralBinding,
+    StapleBinding,
 )
 from backend.new_core.accountant.accountant import Accountant
 from backend.new_core.accountant.cost_report import CostReport
@@ -111,12 +116,15 @@ def _zero_binding(
     binding_type: BindingType,
     side: BindingSide = BindingSide.LONG,
 ) -> Binding:
-    return Binding(
-        type=binding_type,
-        side=side,
-        material_price=Money(Decimal("0")),
-        salary=Money(Decimal("0")),
-    )
+    zero = Money(Decimal("0"))
+    salary = Money(Decimal("0"))
+    if binding_type is BindingType.STAPLE:
+        return StapleBinding(side=side, material_price=zero, salary=salary)
+    if binding_type is BindingType.GLUE:
+        return GlueBinding(side=side, material_price=zero, salary=salary)
+    if binding_type is BindingType.HARDCOVER:
+        return HardcoverBinding(side=side, material_price=zero, salary=salary)
+    return SpiralBinding(side=side, spring_id=SpringID(1), salary=salary)
 
 
 def _page_spec(
@@ -516,8 +524,7 @@ def test_binding_is_added_once_for_two_blocks():
     """Binding material and salary apply once for two staple blocks."""
     spec_a, production, ctx = _long_side_zero_print()
     spec_b = _second_block_spec(spec_a)
-    binding = Binding(
-        type=BindingType.STAPLE,
+    binding = StapleBinding(
         side=BindingSide.LONG,
         material_price=Money(Decimal("10")),
         salary=Money(Decimal("3")),
@@ -546,8 +553,7 @@ def test_binding_is_added_once_for_two_blocks():
 def test_binding_material_is_deducted_from_income():
     """Binding material is in cost price; income is zero at list price 100."""
     spec, production, ctx = _long_side_zero_print()
-    binding = Binding(
-        type=BindingType.STAPLE,
+    binding = StapleBinding(
         side=BindingSide.LONG,
         material_price=Money(Decimal("93")),
         salary=Money(Decimal("0")),
@@ -566,8 +572,7 @@ def test_binding_material_is_deducted_from_income():
 def test_binding_salary_stays_in_income():
     """Binding salary is work, not cost price; income keeps the full list price."""
     spec, production, ctx = _long_side_zero_print()
-    binding = Binding(
-        type=BindingType.STAPLE,
+    binding = StapleBinding(
         side=BindingSide.LONG,
         material_price=Money(Decimal("0")),
         salary=Money(Decimal("93")),
@@ -586,8 +591,7 @@ def test_binding_salary_stays_in_income():
 def test_parts_markup_does_not_change_binding():
     """Block markup changes press work only; binding stays unmarked before tax."""
     spec, production, ctx = _long_side_zero_print()
-    binding = Binding(
-        type=BindingType.STAPLE,
+    binding = StapleBinding(
         side=BindingSide.LONG,
         material_price=Money(Decimal("93")),
         salary=Money(Decimal("93")),
@@ -617,8 +621,7 @@ def test_parts_markup_does_not_change_binding():
 def test_saved_order_report_matches_quote():
     """Saved order report matches quote for staple geometry and impositions."""
     spec, production, ctx = _long_side_zero_print()
-    binding = Binding(
-        type=BindingType.STAPLE,
+    binding = StapleBinding(
         side=BindingSide.LONG,
         material_price=Money(Decimal("93")),
         salary=Money(Decimal("93")),

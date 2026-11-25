@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
-from backend.new_core.order.binding import Binding, BindingSide, BindingType
+from backend.new_core.order.binding import BindingSide, StapleBinding
 from backend.new_core.order.order import OrderContent, OrderID, page_productions
 from backend.new_core.order.product import Product
 from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
@@ -49,8 +49,7 @@ def _staple_long_graph():
         with_laminate=False,
         with_cut=False,
     )
-    binding = Binding(
-        type=BindingType.STAPLE,
+    binding = StapleBinding(
         side=BindingSide.LONG,
         material_price=Money(Decimal("10")),
         salary=Money(Decimal("3")),

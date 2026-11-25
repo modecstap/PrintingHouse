@@ -54,6 +54,23 @@ class Product:
             return sheet_count
         return self.binding.printed_pieces(sheet_count)
 
+    def binding_length_mm(self) -> int:
+        """Returns the longest binding edge among blocks for this product.
+
+        Uses the binding side on each block page format. Call only when
+        ``binding`` is set.
+
+        :return: maximum binding edge length in millimeters.
+
+        :raises AttributeError: when ``binding`` is ``None``.
+        """
+        binding = self.binding
+        assert binding is not None
+        return max(
+            binding.side.length_mm(specification.target)
+            for specification in self.pages
+        )
+
     def __post_init__(self) -> None:
         """Rejects a product with no pages or a negative page count.
 

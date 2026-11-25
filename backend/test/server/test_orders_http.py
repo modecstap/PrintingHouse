@@ -13,7 +13,7 @@ from backend.auth.tokens import create_access_token
 from backend.new_core.accountant.order_report import OrderReport
 from backend.new_core.application_services.order import OrderIdAllocationFailed
 from backend.new_core.catalog.errors import CatalogNotFound
-from backend.new_core.order.binding import Binding, BindingSide, BindingType
+from backend.new_core.order.binding import BindingSide, StapleBinding
 from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.new_core.order.product import Product
 from backend.new_core.order.repository import OrderNotFound
@@ -381,8 +381,7 @@ def test_get_and_list_return_binding():
     run, _, _, _, _ = build_worked_run()
     prepared = product_from_run(run)
     spec = next(iter(prepared.product.pages))
-    staple_binding = Binding(
-        type=BindingType.STAPLE,
+    staple_binding = StapleBinding(
         side=BindingSide.LONG,
         material_price=Money(Decimal("10")),
         salary=Money(Decimal("3")),

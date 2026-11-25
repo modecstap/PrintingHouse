@@ -52,7 +52,10 @@ class Accountant:
         if product.binding is not None:
             binding = product.binding
             total_report += CostReport(
-                material=binding.material_price,
+                material=binding.material_cost(
+                    product.binding_length_mm(),
+                    None,
+                ),
                 startup=Money.zero(),
                 work=binding.salary,
                 markup=Money.zero(),

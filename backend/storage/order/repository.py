@@ -8,7 +8,14 @@ from sqlalchemy.orm import Session
 
 from backend.new_core.errors import InvalidInput
 from backend.new_core.order.additional_work import AdditionalWork
-from backend.new_core.order.binding import Binding, BindingSide, BindingType
+from backend.new_core.order.binding import (
+    Binding,
+    BindingSide,
+    BindingType,
+    GlueBinding,
+    HardcoverBinding,
+    StapleBinding,
+)
 from backend.new_core.order.order import Order, OrderID
 from backend.new_core.order.product import Product
 from backend.new_core.order.production import ProductionSetup
@@ -344,6 +351,37 @@ class SqlOrderRepository:
         order._next_print_run_id = 0  # pylint: disable=protected-access
 
 
+def _binding_type_name(binding: Binding) -> str:
+    """Returns the persisted binding type name for a domain binding.
+
+    :param binding: the product binding.
+
+    :return: ``STAPLE``, ``GLUE``, ``SPIRAL``, or ``HARDCOVER``.
+    """
+    return type(binding).type.name
+
+
+def _priced_material_price(binding: Binding) -> Money:
+    """Returns stored material price for priced binding kinds.
+
+    :param binding: staple, glue, or hardcover binding.
+
+    :raises InvalidInput: when the binding is spiral (step 6 adds columns).
+
+    :return: the binding material price.
+    """
+    if isinstance(binding, StapleBinding):
+        return binding.material_price
+    if isinstance(binding, GlueBinding):
+        return binding.material_price
+    if isinstance(binding, HardcoverBinding):
+        return binding.material_price
+    raise InvalidInput(
+        subject="Order",
+        reason="спиральная пружина сохраняется только со spring_id",
+    )
+
+
 def _binding_row_fields(binding: Binding | None) -> dict[str, object]:
     """Column values for one optional product binding on the order row.
 
@@ -359,9 +397,9 @@ def _binding_row_fields(binding: Binding | None) -> dict[str, object]:
             "binding_salary": None,
         }
     return {
-        "binding_type": binding.type.name,
+        "binding_type": _binding_type_name(binding),
         "binding_side": binding.side.name,
-        "binding_material_price": binding.material_price.amount,
+        "binding_material_price": _priced_material_price(binding).amount,
         "binding_salary": binding.salary.amount,
     }
 
@@ -378,9 +416,9 @@ def _apply_binding_fields(row: OrderRow, binding: Binding | None) -> None:
         row.binding_material_price = None
         row.binding_salary = None
         return
-    row.binding_type = binding.type.name
+    row.binding_type = _binding_type_name(binding)
     row.binding_side = binding.side.name
-    row.binding_material_price = binding.material_price.amount
+    row.binding_material_price = _priced_material_price(binding).amount
     row.binding_salary = binding.salary.amount
 
 
@@ -396,9 +434,29 @@ def _binding_from_row(row: OrderRow) -> Binding | None:
     assert row.binding_side is not None
     assert row.binding_material_price is not None
     assert row.binding_salary is not None
-    return Binding(
-        type=BindingType[row.binding_type],
-        side=BindingSide[row.binding_side],
-        material_price=Money(row.binding_material_price),
-        salary=Money(row.binding_salary),
+    binding_type = BindingType[row.binding_type]
+    side = BindingSide[row.binding_side]
+    material_price = Money(row.binding_material_price)
+    salary = Money(row.binding_salary)
+    if binding_type is BindingType.STAPLE:
+        return StapleBinding(
+            side=side,
+            material_price=material_price,
+            salary=salary,
+        )
+    if binding_type is BindingType.GLUE:
+        return GlueBinding(
+            side=side,
+            material_price=material_price,
+            salary=salary,
+        )
+    if binding_type is BindingType.HARDCOVER:
+        return HardcoverBinding(
+            side=side,
+            material_price=material_price,
+            salary=salary,
+        )
+    raise InvalidInput(
+        subject="Order",
+        reason="спираль из хранилища требует spring_id",
     )
