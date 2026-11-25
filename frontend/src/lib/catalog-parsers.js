@@ -204,6 +204,36 @@ export function toFilmList(raw) {
   return toList(raw, toFilm, "film");
 }
 
+export function toSpring(raw) {
+  if (typeof raw?.id !== "number") {
+    throw new Error("spring: id must be a number");
+  }
+  if (typeof raw?.name !== "string") {
+    throw new Error("spring: name must be a string");
+  }
+  if (raw?.kind !== "BOBBIN" && raw?.kind !== "STRIP") {
+    throw new Error("spring: kind must be BOBBIN or STRIP");
+  }
+  if (typeof raw?.price !== "string") {
+    throw new Error("spring: price must be a string");
+  }
+  const length = raw?.length;
+  if (raw.kind === "STRIP" && typeof length !== "number") {
+    throw new Error("spring: length must be a number for STRIP");
+  }
+  return {
+    id: raw.id,
+    name: raw.name,
+    kind: raw.kind,
+    price: raw.price,
+    length: raw.kind === "STRIP" ? length : null,
+  };
+}
+
+export function toSpringList(raw) {
+  return toList(raw, toSpring, "spring");
+}
+
 export function toEdgesList(raw) {
   return toList(raw, toEdges, "edges");
 }

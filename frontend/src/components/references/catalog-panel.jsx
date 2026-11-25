@@ -34,7 +34,21 @@ export default function CatalogPanel({ def, onCatalogsInvalidated }) {
   const [deletingId, setDeletingId] = useState(null);
 
   const handleFieldChange = (name, value) => {
-    setForm((prev) => ({ ...prev, [name]: value }));
+    setForm((prev) => {
+      const next = { ...prev, [name]: value };
+      if (name === "kind" && value === "BOBBIN") {
+        next.length = "";
+      }
+      return next;
+    });
+  };
+
+  const isFieldVisible = (field) => {
+    if (!field.visibleWhen) {
+      return true;
+    }
+    const { field: watchField, equals } = field.visibleWhen;
+    return form[watchField] === equals;
   };
 
   const renderField = (field) => {
@@ -45,6 +59,24 @@ export default function CatalogPanel({ def, onCatalogsInvalidated }) {
       value: form[field.name] ?? "",
       onChange: (value) => handleFieldChange(field.name, value),
     };
+    if (field.inputType === "select") {
+      return (
+        <>
+          <label htmlFor={inputId}>{field.label}:</label>
+          <select
+            id={inputId}
+            value={form[field.name] ?? ""}
+            onChange={(e) => handleFieldChange(field.name, e.target.value)}
+          >
+            {(field.options ?? []).map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </>
+      );
+    }
     if (field.inputType === "number") {
       return (
         <NumberField
@@ -176,7 +208,7 @@ export default function CatalogPanel({ def, onCatalogsInvalidated }) {
                 <fieldset key={fieldDef.legend} className={styles.fieldset}>
                   <legend>{fieldDef.legend}</legend>
                   <div className={styles.formRow}>
-                    {fieldDef.fields.map((field) => (
+                    {fieldDef.fields.filter(isFieldVisible).map((field) => (
                       <div key={field.name} className={styles.field}>
                         {renderField(field)}
                       </div>
@@ -184,6 +216,9 @@ export default function CatalogPanel({ def, onCatalogsInvalidated }) {
                   </div>
                 </fieldset>
               );
+            }
+            if (!isFieldVisible(fieldDef)) {
+              return null;
             }
             return (
               <div key={fieldDef.name} className={styles.field}>

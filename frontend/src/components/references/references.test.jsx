@@ -28,6 +28,7 @@ const CATALOG_GET_PATHS = [
   "/api/staff/die-cut-operators",
   "/api/materials/sheets",
   "/api/materials/films",
+  "/api/materials/springs",
   "/api/edges",
   "/api/chroma",
 ];
@@ -235,7 +236,7 @@ describe("Reference pages", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Материалы" })).toBeInTheDocument();
     });
-    for (const title of ["Листы", "Плёнки"]) {
+    for (const title of ["Листы", "Плёнки", "Пружины"]) {
       expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
     }
     expect(screen.queryByRole("heading", { name: "Края" })).not.toBeInTheDocument();
@@ -449,6 +450,106 @@ describe("Reference pages", () => {
       )
     ).toHaveLength(1);
     expect(within(films).getByLabelText("Название:")).toHaveValue("");
+  });
+
+  it("should create springs and hide length field for bobbin kind", async () => {
+    let springGets = 0;
+
+    global.fetch = jest.fn((url, options) => {
+      if (url === "/api/references") {
+        return jsonResponse([]);
+      }
+      if (url === "/api/materials/springs" && options?.method === "POST") {
+        const body = JSON.parse(options.body);
+        if (body.kind === "BOBBIN") {
+          return jsonResponse({ id: 1 });
+        }
+        return jsonResponse({ id: 2 });
+      }
+      if (url === "/api/materials/springs") {
+        springGets += 1;
+        if (springGets <= 1) {
+          return jsonResponse([]);
+        }
+        return jsonResponse([
+          {
+            id: 1,
+            name: "Бобина 1",
+            kind: "BOBBIN",
+            price: "100",
+            length: null,
+          },
+          {
+            id: 2,
+            name: "Полоска 1",
+            kind: "STRIP",
+            price: "40",
+            length: 500,
+          },
+        ]);
+      }
+      const catalog = catalogGets()(url);
+      if (catalog) {
+        return catalog;
+      }
+      return jsonResponse({}, 404);
+    });
+
+    renderWithToken(<ReferencesMaterials />);
+
+    const springs = await screen.findByRole("region", { name: "Пружины" });
+
+    expect(within(springs).queryByLabelText("Длина:")).not.toBeInTheDocument();
+
+    await userEvent.type(within(springs).getByLabelText("Название:"), "Бобина 1");
+    await userEvent.type(within(springs).getByLabelText("Цена:"), "100");
+    await userEvent.click(
+      within(springs).getByRole("button", { name: "Сохранить" }),
+    );
+
+    await waitFor(() => {
+      const postCall = global.fetch.mock.calls.find(
+        ([u, o]) => u === "/api/materials/springs" && o?.method === "POST",
+      );
+      expect(postCall).toBeDefined();
+      const body = JSON.parse(postCall[1].body);
+      expect(body).toEqual({ name: "Бобина 1", kind: "BOBBIN", price: "100" });
+      expect(body).not.toHaveProperty("length");
+    });
+
+    await userEvent.selectOptions(within(springs).getByLabelText("Вид:"), "STRIP");
+    expect(within(springs).getByLabelText("Длина:")).toBeInTheDocument();
+
+    await userEvent.type(within(springs).getByLabelText("Название:"), "Полоска 1");
+    await userEvent.type(within(springs).getByLabelText("Цена:"), "40");
+    await userEvent.type(within(springs).getByLabelText("Длина:"), "500");
+    await userEvent.click(
+      within(springs).getByRole("button", { name: "Сохранить" }),
+    );
+
+    await waitFor(() => {
+      const posts = global.fetch.mock.calls.filter(
+        ([u, o]) => u === "/api/materials/springs" && o?.method === "POST",
+      );
+      const stripPost = posts[posts.length - 1];
+      expect(JSON.parse(stripPost[1].body)).toEqual({
+        name: "Полоска 1",
+        kind: "STRIP",
+        price: "40",
+        length: 500,
+      });
+    });
+
+    await userEvent.selectOptions(within(springs).getByLabelText("Вид:"), "BOBBIN");
+    expect(within(springs).queryByLabelText("Длина:")).not.toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(within(springs).getByText("Бобина 1")).toBeInTheDocument();
+      expect(within(springs).getByText("Полоска 1")).toBeInTheDocument();
+    });
+    const table = within(springs).getByRole("table");
+    expect(within(table).getByRole("cell", { name: "Бабина" })).toBeInTheDocument();
+    expect(within(table).getByRole("cell", { name: "Полоска" })).toBeInTheDocument();
   });
 
   it("should create a sheet with fractional thickness and show it in the table", async () => {

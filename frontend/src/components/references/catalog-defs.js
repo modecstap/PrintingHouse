@@ -11,6 +11,7 @@ import {
   toOperatorList,
   toPrinterList,
   toSheetList,
+  toSpringList,
 } from "./models/catalog";
 
 const MONEY = { inputMode: "decimal" };
@@ -301,6 +302,75 @@ const FILMS = {
   },
 };
 
+const SPRING_KIND_LABELS = {
+  BOBBIN: "Бабина",
+  STRIP: "Полоска",
+};
+
+const SPRINGS = {
+  key: "springs",
+  title: "Пружины",
+  listPath: "/api/materials/springs",
+  itemPath(id) {
+    return `/api/materials/springs/${id}`;
+  },
+  parseList: toSpringList,
+  clientId: false,
+  canReplace: true,
+  columns: [
+    { header: "Номер", render: (row) => row.id },
+    { header: "Название", render: (row) => row.name },
+    {
+      header: "Вид",
+      render: (row) => SPRING_KIND_LABELS[row.kind] ?? row.kind,
+    },
+    { header: "Цена", render: (row) => formatMoney(row.price) },
+    {
+      header: "Длина",
+      render: (row) => (row.kind === "BOBBIN" ? "" : row.length),
+    },
+  ],
+  fields: [
+    { name: "name", label: "Название" },
+    {
+      name: "kind",
+      label: "Вид",
+      inputType: "select",
+      options: [
+        { value: "BOBBIN", label: "Бабина" },
+        { value: "STRIP", label: "Полоска" },
+      ],
+    },
+    { name: "price", label: "Цена", ...MONEY },
+    {
+      name: "length",
+      label: "Длина",
+      ...INT,
+      visibleWhen: { field: "kind", equals: "STRIP" },
+    },
+  ],
+  emptyForm: { name: "", kind: "BOBBIN", price: "", length: "" },
+  formFromRow(row) {
+    return {
+      name: row.name,
+      kind: row.kind,
+      price: row.price,
+      length: row.length != null ? String(row.length) : "",
+    };
+  },
+  toPayload(form) {
+    const base = {
+      name: form.name.trim(),
+      kind: form.kind,
+      price: form.price.trim(),
+    };
+    if (form.kind === "STRIP") {
+      return { ...base, length: toJsonInt(form.length) };
+    }
+    return base;
+  },
+};
+
 export const EQUIPMENT_CATALOGS = [PRINTERS, LAMINATORS, CUTTERS];
 
 export const STAFF_CATALOGS = [
@@ -418,4 +488,4 @@ const EDGES = {
 
 export const VALUE_CATALOGS = [EDGES, CHROMA];
 
-export const MATERIAL_CATALOGS = [SHEETS, FILMS];
+export const MATERIAL_CATALOGS = [SHEETS, FILMS, SPRINGS];
