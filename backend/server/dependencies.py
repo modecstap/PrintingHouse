@@ -189,6 +189,7 @@ def get_order_service(
             SqlDieCutterOperatorRepository(session),
             SqlFilmRepository(session),
         ),
+        SqlSpringRepository(session),
     )
 
 

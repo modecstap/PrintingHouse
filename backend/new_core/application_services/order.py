@@ -6,6 +6,9 @@ from backend.new_core.accountant.accountant import Accountant
 from backend.new_core.accountant.order_report import OrderReport
 from backend.new_core.accountant.pricing.factory import PricingStrategyFactory
 from backend.new_core.accountant.run_estimate import RunEstimate
+from backend.new_core.materials.spring import Spring
+from backend.new_core.materials.spring_repository import SpringRepository
+from backend.new_core.order.binding import SpiralBinding
 from backend.new_core.order.factory import OrderFactory
 from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.new_core.order.product import Product
@@ -47,15 +50,18 @@ class OrderService:
         uow: OrderUnitOfWork,
         order_factory: OrderFactory,
         pricing_factory: PricingStrategyFactory,
+        springs: SpringRepository,
     ) -> None:
         """:param uow: the uow.
 
         :param order_factory: the order factory.
         :param pricing_factory: the pricing factory.
+        :param springs: spring catalog for spiral binding material.
         """
         self._uow = uow
         self._order_factory = order_factory
         self._pricing_factory = pricing_factory
+        self._springs = springs
 
     def get_orders(self, limit: int) -> tuple[Order, ...]:
         """Returns the latest orders by id.
@@ -88,12 +94,13 @@ class OrderService:
         :return: the OrderReport result.
         """
         order = self._uow.orders.take(order_id)
+        spring = self._spring_for(order.product)
         parts_markup = order.product.parts_markup
         estimates = tuple(
             self._run_estimate(run, parts_markup)
             for run in order.print_runs
         )
-        return Accountant().order_report(order, estimates)
+        return Accountant().order_report(order, estimates, spring=spring)
 
     def quote(
             self,
@@ -115,11 +122,12 @@ class OrderService:
         """
         order = self._order_factory.create(product, count)
         order.produce(productions)
+        spring = self._spring_for(order.product)
         parts_markup = order.product.parts_markup
         estimates = tuple(
             self._run_estimate(run, parts_markup) for run in order.print_runs
         )
-        return Accountant().order_report(order, estimates)
+        return Accountant().order_report(order, estimates, spring=spring)
 
     def save(
             self,
@@ -141,6 +149,7 @@ class OrderService:
 
         :return: the OrderID result.
         """
+        self._spring_for(product)
         last_occupied: OrderIdOccupied | None = None
         for _ in range(_MAX_ORDER_ID_ATTEMPTS):
             try:
@@ -179,6 +188,7 @@ class OrderService:
 
         :return: the OrderID result.
         """
+        self._spring_for(content.product)
 
         def work() -> OrderID:
             """Handles work.
@@ -230,3 +240,19 @@ class OrderService:
         """
         order.produce(productions)
         return tuple(order.print_runs)
+
+    def _spring_for(self, product: Product) -> Spring | None:
+        """Loads the catalog spring when the product uses spiral binding.
+
+        :param product: the product.
+
+        :raises CatalogNotFound: when ``spring_id`` is missing from the catalog.
+
+        :return: the catalog spring, or ``None`` when binding is absent or not spiral.
+        """
+        binding = product.binding
+        if binding is None:
+            return None
+        if isinstance(binding, SpiralBinding):
+            return self._springs.take(binding.spring_id)
+        return None

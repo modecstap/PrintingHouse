@@ -17,6 +17,7 @@ from backend.test.new_core.in_memory_repositories import (
     InMemoryLaminatorRepository,
     InMemoryPressOperatorRepository,
     InMemoryPrinterRepository,
+    InMemorySpringRepository,
 )
 from backend.new_core.equipment.cutter import Cutter, CutterID
 from backend.new_core.equipment.laminator import Laminator, LaminatorID
@@ -213,12 +214,14 @@ def order_service(
     ctx: _RunPricingFixtures,
     *,
     films: InMemoryFilmRepository | None = None,
+    springs: InMemorySpringRepository | None = None,
 ) -> OrderService:
     """OrderService wired like production with in-memory catalogs.
 
     :param uow: the uow.
     :param ctx: shared test fixtures.
     :param films: the films.
+    :param springs: the spring catalog.
 
     :return: the OrderService result.
     """
@@ -227,6 +230,7 @@ def order_service(
         uow=uow,
         order_factory=OrderFactory(uow.orders),
         pricing_factory=pricing_factory,
+        springs=springs or InMemorySpringRepository(),
     )
 
 

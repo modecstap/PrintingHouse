@@ -10,6 +10,7 @@ from backend.new_core.values.money import Money
 from backend.new_core.accountant.cost_report import CostReport
 from backend.new_core.accountant.order_report import OrderReport
 from backend.new_core.values.percent import Percent
+from backend.new_core.materials.spring import Spring
 from backend.new_core.order.additional_work import AdditionalWork
 from backend.new_core.order.order import Order
 
@@ -29,7 +30,9 @@ class Accountant:
     def product_cost_report(
             self,
             product: Product,
-            estimates: Sequence[RunEstimate]
+            estimates: Sequence[RunEstimate],
+            *,
+            spring: Spring | None = None,
     ) -> CostReport:
         """Returns the sum of the page costs and the additional work.
 
@@ -37,6 +40,7 @@ class Accountant:
             times how many printed pieces that block contains. Binding
             material and salary are added once when binding is present.
         :param estimates: the estimates.
+        :param spring: catalog spring for spiral binding; ignored otherwise.
 
         :return: the CostReport result.
         """
@@ -54,7 +58,7 @@ class Accountant:
             total_report += CostReport(
                 material=binding.material_cost(
                     product.binding_length_mm(),
-                    None,
+                    spring,
                 ),
                 startup=Money.zero(),
                 work=binding.salary,
@@ -75,32 +79,43 @@ class Accountant:
             self,
             estimates: Sequence[RunEstimate],
             order: Order,
+            *,
+            spring: Spring | None = None,
     ) -> CostReport:
         """Returns the product report times the order count.
 
         :param estimates: the estimates.
         :param order: the order whose count scales the report.
+        :param spring: catalog spring for spiral binding; ignored otherwise.
 
         :return: the CostReport result.
         """
-        report = self.product_cost_report(order.product, estimates)
+        report = self.product_cost_report(
+            order.product,
+            estimates,
+            spring=spring,
+        )
         return report * order.count
 
     def order_report(
             self,
             order: Order,
             estimates: Sequence[RunEstimate],
+            *,
+            spring: Spring | None = None,
     ) -> OrderReport:
         """Returns the priced order after tax compensation.
 
         :param order: the order whose product work and count are priced.
         :param estimates: the estimates.
+        :param spring: catalog spring for spiral binding; ignored otherwise.
 
         :return: the OrderReport result.
         """
         product_report = self.product_cost_report(
             order.product,
             estimates,
+            spring=spring,
         )
         product_report = product_report * TAX_COMPENSATION_FACTOR.compensation()
 
