@@ -114,11 +114,59 @@ export function emptyAdditionalWork() {
   };
 }
 
+export function emptyBinding() {
+  return {
+    type: "",
+    side: "",
+    salary: "",
+    materialPrice: "",
+    springId: "",
+  };
+}
+
+export function applyBindingTypeChange(binding, nextType, springs) {
+  if (!nextType || nextType === "") {
+    return emptyBinding();
+  }
+
+  const side = binding?.side ?? "";
+  const salary = binding?.salary ?? "";
+
+  if (nextType === "SPIRAL") {
+    return {
+      type: "SPIRAL",
+      side,
+      salary,
+      materialPrice: "",
+      springId: catalogFirstId(springs),
+    };
+  }
+
+  if (binding?.type === "SPIRAL") {
+    return {
+      type: nextType,
+      side,
+      salary,
+      materialPrice: "",
+      springId: "",
+    };
+  }
+
+  return {
+    type: nextType,
+    side,
+    salary,
+    materialPrice: binding?.materialPrice ?? "",
+    springId: "",
+  };
+}
+
 export function emptyCalculatorForm() {
   return {
     count: "0",
     description: "",
     partsMarkup: "0",
+    binding: emptyBinding(),
     blocks: [emptyBlock()],
     additionalWorks: [],
   };
@@ -210,20 +258,47 @@ function mapBlockToWrite(block) {
   };
 }
 
+function mapBindingToWrite(binding) {
+  const type = String(binding?.type ?? "").trim();
+  if (!type) {
+    return null;
+  }
+  const payload = {
+    type,
+    side: String(binding.side ?? ""),
+    salary: coerceMoneyField(binding.salary),
+  };
+  if (type === "SPIRAL") {
+    return {
+      ...payload,
+      spring_id: coerceIdField(binding.springId),
+    };
+  }
+  return {
+    ...payload,
+    material_price: coerceMoneyField(binding.materialPrice),
+  };
+}
+
 export function toOrderWrite(form) {
+  const product = {
+    parts_markup: coerceIntegerField(form.partsMarkup),
+    blocks: form.blocks.map(mapBlockToWrite),
+    operations: form.additionalWorks.map((work) => ({
+      name: work.name,
+      price: coerceMoneyField(work.price),
+      description: work.description,
+      markup: coerceIntegerField(work.markup),
+    })),
+  };
+  const binding = mapBindingToWrite(form.binding);
+  if (binding) {
+    product.binding = binding;
+  }
   return {
     count: coerceIntegerField(form.count),
     description: String(form.description ?? ""),
-    product: {
-      parts_markup: coerceIntegerField(form.partsMarkup),
-      blocks: form.blocks.map(mapBlockToWrite),
-      operations: form.additionalWorks.map((work) => ({
-        name: work.name,
-        price: coerceMoneyField(work.price),
-        description: work.description,
-        markup: coerceIntegerField(work.markup),
-      })),
-    },
+    product,
   };
 }
 
@@ -517,9 +592,21 @@ export function applyBlockCatalogDefaults(block, catalogs) {
   };
 }
 
+function applyBindingCatalogDefaults(binding, catalogs) {
+  const base = binding ?? emptyBinding();
+  if (base.type === "SPIRAL" && !base.springId) {
+    return {
+      ...base,
+      springId: catalogFirstId(catalogs.springs),
+    };
+  }
+  return base;
+}
+
 export function applyCatalogDefaultsToForm(form, catalogs) {
   return {
     ...form,
+    binding: applyBindingCatalogDefaults(form.binding, catalogs),
     blocks: form.blocks.map((block) =>
       applyBlockCatalogDefaults(block, catalogs),
     ),
@@ -593,6 +680,25 @@ function mapBlockFromDto(block) {
   };
 }
 
+function mapBindingFromDto(bindingDto) {
+  if (!bindingDto) {
+    return emptyBinding();
+  }
+  return {
+    type: String(bindingDto.type ?? ""),
+    side: String(bindingDto.side ?? ""),
+    salary: bindingDto.salary != null ? String(bindingDto.salary) : "",
+    materialPrice:
+      bindingDto.material_price != null
+        ? String(bindingDto.material_price)
+        : "",
+    springId:
+      bindingDto.spring_id != null
+        ? numberToFormString(bindingDto.spring_id)
+        : "",
+  };
+}
+
 export function toCalculatorForm(order) {
   const blocks = order.product?.blocks;
   if (!Array.isArray(blocks) || blocks.length === 0) {
@@ -602,6 +708,7 @@ export function toCalculatorForm(order) {
     count: numberToFormString(order.count),
     description: order.description ?? "",
     partsMarkup: numberToFormString(order.product.parts_markup),
+    binding: mapBindingFromDto(order.product?.binding),
     blocks: blocks.map(mapBlockFromDto),
     additionalWorks: (order.product.operations ?? []).map((work) => ({
       clientKey: newClientKey(),
@@ -800,6 +907,36 @@ function collectAdditionalWorkMissingLabels(work, workCount, workIndex, missing)
   );
 }
 
+function collectBindingMissingLabels(binding, missing) {
+  const type = String(binding?.type ?? "").trim();
+  if (!type) {
+    return;
+  }
+  pushWhenInvalid(
+    missing,
+    isNonEmptyStringField(binding.side),
+    "Переплёт: Сторона",
+  );
+  pushWhenInvalid(
+    missing,
+    isCoercibleMoneyField(binding.salary),
+    "Переплёт: Зарплата",
+  );
+  if (type === "SPIRAL") {
+    pushWhenInvalid(
+      missing,
+      isCoercibleIdField(binding.springId),
+      "Переплёт: Пружина",
+    );
+    return;
+  }
+  pushWhenInvalid(
+    missing,
+    isCoercibleMoneyField(binding.materialPrice),
+    "Переплёт: Цена материала",
+  );
+}
+
 export function calculatorFormMissingFieldLabels(form) {
   const missing = [];
   if (!form?.blocks?.length) {
@@ -807,6 +944,7 @@ export function calculatorFormMissingFieldLabels(form) {
     return missing;
   }
   pushWhenInvalid(missing, isPositiveIntegerField(form.count), "Тираж");
+  collectBindingMissingLabels(form.binding, missing);
   pushWhenInvalid(missing, isCoercibleIntegerField(form.partsMarkup), "Наценка");
   form.blocks.forEach((block, index) => {
     collectBlockMissingLabels(block, form.blocks.length, index, missing);
