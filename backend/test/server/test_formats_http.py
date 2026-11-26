@@ -17,7 +17,7 @@ from backend.test.server.conftest import InMemoryUserStore, _DummyDatabase
 __all__ = [
     "test_formats_require_token",
     "test_list_formats_returns_dtos",
-    "test_create_format_200_returns_assigned_id",
+    "test_create_format_204_returns_empty_body",
     "test_delete_format_204_calls_catalog",
 ]
 
@@ -30,7 +30,6 @@ class _FakeFormatCatalog:
 
     calls: list[str] = field(default_factory=list)
     rows: tuple[Format, ...] = ()
-    created_format_id: int = 5
     last_create: Format | None = None
     last_delete: Format | None = None
 
@@ -38,10 +37,9 @@ class _FakeFormatCatalog:
         self.calls.append("list")
         return self.rows
 
-    def create_format(self, format: Format) -> int:
+    def create_format(self, format: Format) -> None:
         self.calls.append("create")
         self.last_create = format
-        return self.created_format_id
 
     def delete_format(self, format: Format) -> None:
         self.calls.append("delete")
@@ -92,17 +90,17 @@ def test_list_formats_returns_dtos() -> None:
     assert fake.calls == ["list"]
 
 
-def test_create_format_200_returns_assigned_id() -> None:
-    """POST /api/formats returns the id from the catalog service."""
-    fake = _FakeFormatCatalog(created_format_id=9)
+def test_create_format_204_returns_empty_body() -> None:
+    """POST /api/formats returns 204 with an empty body."""
+    fake = _FakeFormatCatalog()
     client, headers = _client_with_fake(fake)
     response = client.post(
         "/api/formats",
         headers=headers,
         json={"name": "SRA3", "height": 450, "width": 320},
     )
-    assert response.status_code == 200
-    assert response.json() == {"id": 9}
+    assert response.status_code == 204
+    assert response.content == b""
     assert fake.last_create == Format("SRA3", 450, 320)
 
 

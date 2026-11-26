@@ -21,9 +21,7 @@ __all__ = [
     "PaperDto",
     "SheetDto",
     "EdgesDto",
-    "EdgesReadDto",
     "ChromaDto",
-    "ChromaReadDto",
     "PageSpecificationDto",
     "PrintOpDto",
     "FilmDto",
@@ -120,35 +118,11 @@ class EdgesDto(BaseModel):
     spacing: int
 
 
-class EdgesReadDto(BaseModel):
-    """Edges Read Dto.
-    """
-    model_config = ConfigDict(extra="ignore")
-
-    id: int
-    name: str
-    bleeds: int
-    spacing: int
-
-
 class ChromaDto(BaseModel):
     """Chroma Dto.
     """
     model_config = ConfigDict(extra="ignore")
 
-    name: str
-    cyan: int
-    magenta: int
-    yellow: int
-    black: int
-
-
-class ChromaReadDto(BaseModel):
-    """Chroma Read Dto.
-    """
-    model_config = ConfigDict(extra="ignore")
-
-    id: int
     name: str
     cyan: int
     magenta: int
@@ -273,11 +247,11 @@ class PageSpecificationDto(BaseModel):
     target: FormatDto
     paper_type: str
     paper_density: int
-    chroma: ChromaReadDto
+    chroma: ChromaDto
     lamination: Literal["DONT", "ONE_ZERO", "ONE_ONE"]
     film_id: int | None = None
     die_cut: bool
-    edges: EdgesReadDto
+    edges: EdgesDto
 
 
 class PageDto(BaseModel):

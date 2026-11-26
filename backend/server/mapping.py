@@ -40,10 +40,10 @@ from backend.new_core.personal.die_cutter_operator import DieCutterOperatorID
 from backend.new_core.personal.laminator_operator import LaminatorOperatorID
 from backend.new_core.personal.press_operator import PressOperatorID
 from backend.server.catalog_mapping import (
-    chroma_from_read_dto,
-    chroma_to_read_dto,
-    edges_from_read_dto,
-    edges_to_read_dto,
+    chroma_from_dto,
+    chroma_to_dto,
+    edges_from_dto,
+    edges_to_dto,
     sheet_from_read_dto,
     sheet_to_read_dto,
 )
@@ -115,11 +115,11 @@ def _specification_from_dto(dto: PageSpecificationDto) -> PageSpecification:
         target=_format_from_dto(dto.target),
         paper_type=PaperType(dto.paper_type),
         paper_density=PaperDensity(dto.paper_density),
-        chroma=chroma_from_read_dto(dto.chroma),
+        chroma=chroma_from_dto(dto.chroma),
         lamination=Lamination[dto.lamination],
         film_id=film_id,
         die_cut=dto.die_cut,
-        edges=edges_from_read_dto(dto.edges),
+        edges=edges_from_dto(dto.edges),
     )
 
 
@@ -305,11 +305,11 @@ def _specification_to_dto(specification: PageSpecification) -> PageSpecification
         target=_format_to_dto(specification.target),
         paper_type=specification.paper_type.value,
         paper_density=specification.paper_density.value,
-        chroma=chroma_to_read_dto(specification.chroma),
+        chroma=chroma_to_dto(specification.chroma),
         lamination=specification.lamination.name,
         film_id=film_id,
         die_cut=specification.die_cut,
-        edges=edges_to_read_dto(specification.edges),
+        edges=edges_to_dto(specification.edges),
     )
 
 

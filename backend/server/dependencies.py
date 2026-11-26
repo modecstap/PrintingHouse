@@ -462,7 +462,7 @@ def get_edges_catalog_and_session(
     catalog: Annotated[EdgesCatalog, Depends(get_edges_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> tuple[EdgesCatalog, Session]:
-    """Returns edges catalog and request session for replace routes.
+    """Returns edges catalog and request session for delete routes.
 
     :param catalog: the catalog.
     :param session: database session.
@@ -476,7 +476,7 @@ def get_chroma_catalog_and_session(
     catalog: Annotated[ChromaCatalog, Depends(get_chroma_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> tuple[ChromaCatalog, Session]:
-    """Returns chroma catalog and request session for replace routes.
+    """Returns chroma catalog and request session for delete routes.
 
     :param catalog: the catalog.
     :param session: database session.

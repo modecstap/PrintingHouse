@@ -286,12 +286,11 @@ def test_product_from_dto_rejects_laminate_mismatch():
 
 
 def test_dump_print_chroma_as_read_object():
-    """Print chroma serializes as id, name, and CMYK ints, not an enum name."""
+    """Print chroma serializes as name and CMYK ints, not an enum name."""
     prepared = product_from_run(build_worked_run()[0])
     dto = product_to_dto(prepared.product, prepared.productions)
     chroma = dto.blocks[0].specification.chroma
     expected = chroma_four_zero()
-    assert chroma.id == expected.id.value
     assert chroma.name == expected.name
     assert chroma.cyan == expected.cyan.value
     assert chroma.magenta == expected.magenta.value

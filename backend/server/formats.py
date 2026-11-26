@@ -13,7 +13,7 @@ from backend.server.dependencies import (
     get_format_catalog_and_session,
     require_user,
 )
-from backend.server.schemas import CreatedIdDto, FormatDto
+from backend.server.schemas import FormatDto
 
 __all__ = [
     "list_formats",
@@ -38,24 +38,24 @@ def list_formats(
     return [format_to_dto(row) for row in service.formats()]
 
 
-@router.post("", response_model=CreatedIdDto)
+@router.post("", status_code=204, response_class=Response)
 def create_format(
     body: FormatDto,
     _user: Annotated[str, Depends(require_user)],
     service: Annotated[FormatCatalog, Depends(get_format_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
-) -> CreatedIdDto:
-    """Inserts a new format row and returns its assigned id.
+) -> Response:
+    """Inserts a new format row identified by its field values.
 
     :param body: request body payload.
     :param service: the service.
     :param session: database session.
 
-    :return: the CreatedIdDto result.
+    :return: the Response result.
     """
-    new_id = service.create_format(format_from_dto(body))
+    service.create_format(format_from_dto(body))
     session.commit()
-    return CreatedIdDto(id=new_id)
+    return Response(status_code=204)
 
 
 @router.delete("", status_code=204, response_class=Response)

@@ -124,6 +124,7 @@ __all__ = [
     "test_delete_format_referenced_by_part_raises_integrity_error",
     "test_sheet_add_creates_format_row_and_round_trips",
     "test_persist_page_load_page_round_trips_target",
+    "test_should_round_trip_edges_and_chroma_when_page_is_saved",
     "test_part_target_same_as_sheet_format_shares_one_catalog_row",
 ]
 
@@ -1070,6 +1071,37 @@ def test_persist_page_load_page_round_trips_target(db_session: Session):
     loaded_spec, loaded_count, _ = load_page(db_session, part_id)
     assert loaded_spec.target == spec.target
     assert loaded_count == count
+
+
+def test_should_round_trip_edges_and_chroma_when_page_is_saved(db_session: Session):
+    """``persist_page`` and ``load_page`` round-trip edges and chroma by value.
+
+    :param db_session: the db session.
+    """
+    run, _, _, _, ctx = build_worked_run(with_laminate=False, with_cut=False)
+    insert_catalogs_from_ctx(db_session, ctx)
+    prepared = product_from_run(run)
+    spec = run.specification
+    setup = prepared.productions[spec]
+    count = prepared.product.pages[spec]
+    edges_repo = SqlEdgesRepository(db_session)
+    chroma_repo = SqlChromaRepository(db_session)
+
+    with db_session.begin():
+        part_id = persist_page(db_session, spec, count, setup)
+
+    loaded_spec, loaded_count, _ = load_page(db_session, part_id)
+    assert loaded_spec.edges == spec.edges
+    assert loaded_spec.chroma == spec.chroma
+    assert loaded_count == count
+    edges_after_first = len(edges_repo.all())
+    chroma_after_first = len(chroma_repo.all())
+
+    persist_page(db_session, spec, count, setup)
+    db_session.commit()
+
+    assert len(edges_repo.all()) == edges_after_first
+    assert len(chroma_repo.all()) == chroma_after_first
 
 
 def test_part_target_same_as_sheet_format_shares_one_catalog_row(

@@ -21,8 +21,8 @@ from backend.new_core.personal.laminator_operator import (
     LaminatorOperator,
     LaminatorOperatorID,
 )
-from backend.new_core.chroma import Chroma, ChromaID
-from backend.new_core.edges import Edges, EdgesID
+from backend.new_core.chroma import Chroma
+from backend.new_core.edges import Edges
 from backend.new_core.values.percent import Percent
 from backend.new_core.materials.film import Film, FilmID
 from backend.new_core.materials.film_density import FilmDensity
@@ -46,9 +46,7 @@ from backend.server.schemas import (
     CutterDto,
     CutterWriteDto,
     ChromaDto,
-    ChromaReadDto,
     EdgesDto,
-    EdgesReadDto,
     FilmDto,
     FilmReadDto,
     SpringBobbinDto,
@@ -101,14 +99,10 @@ __all__ = [
     "sheet_from_write_dto",
     "sheet_replace_from_dto",
     "sheet_from_read_dto",
-    "edges_to_read_dto",
-    "edges_from_write_dto",
-    "edges_replace_from_dto",
-    "edges_from_read_dto",
-    "chroma_to_read_dto",
-    "chroma_from_write_dto",
-    "chroma_replace_from_dto",
-    "chroma_from_read_dto",
+    "edges_from_dto",
+    "edges_to_dto",
+    "chroma_from_dto",
+    "chroma_to_dto",
     "format_from_dto",
     "format_to_dto",
 ]
@@ -610,123 +604,57 @@ def sheet_from_read_dto(dto: SheetReadDto) -> Sheet:
     return Sheet(id=SheetID(dto.id), paper=paper, format=sheet_format)
 
 
-def edges_to_read_dto(edges: Edges) -> EdgesReadDto:
-    """Handles edges to read dto.
+def edges_from_dto(dto: EdgesDto) -> Edges:
+    """Handles edges from dto.
+
+    :param dto: the dto.
+
+    :return: the Edges result.
+    """
+    return Edges(name=dto.name, bleeds=dto.bleeds, spacing=dto.spacing)
+
+
+def edges_to_dto(edges: Edges) -> EdgesDto:
+    """Handles edges to dto.
 
     :param edges: the edges row.
 
-    :return: the EdgesReadDto result.
+    :return: the EdgesDto result.
     """
-    return EdgesReadDto(
-        id=edges.id.value,
+    return EdgesDto(
         name=edges.name,
         bleeds=edges.bleeds,
         spacing=edges.spacing,
     )
 
 
-def edges_from_write_dto(dto: EdgesDto) -> tuple[str, int, int]:
-    """Handles edges from write dto.
-
-    :param dto: the dto.
-
-    :return: the tuple[str, int, int] result.
-    """
-    return dto.name, dto.bleeds, dto.spacing
-
-
-def edges_replace_from_dto(edges_id: int, dto: EdgesDto) -> Edges:
-    """Handles edges replace from dto.
-
-    :param edges_id: id of the edges row.
-    :param dto: the dto.
-
-    :return: the Edges result.
-    """
-    name, bleeds, spacing = edges_from_write_dto(dto)
-    return Edges(
-        id=EdgesID(edges_id),
-        name=name,
-        bleeds=bleeds,
-        spacing=spacing,
-    )
-
-
-def edges_from_read_dto(dto: EdgesReadDto) -> Edges:
-    """Builds domain edges from a read DTO.
-
-    :param dto: the dto.
-
-    :return: the Edges result.
-    """
-    return Edges(
-        id=EdgesID(dto.id),
-        name=dto.name,
-        bleeds=dto.bleeds,
-        spacing=dto.spacing,
-    )
-
-
-def chroma_to_read_dto(chroma: Chroma) -> ChromaReadDto:
-    """Maps a domain chroma row to a read DTO.
-
-    :param chroma: the chroma row.
-
-    :return: the ChromaReadDto result.
-    """
-    return ChromaReadDto(
-        id=chroma.id.value,
-        name=chroma.name,
-        cyan=chroma.cyan.value,
-        magenta=chroma.magenta.value,
-        yellow=chroma.yellow.value,
-        black=chroma.black.value,
-    )
-
-
-def chroma_from_write_dto(
-    dto: ChromaDto,
-) -> tuple[str, int, int, int, int]:
-    """Extracts write payload fields for chroma catalog create.
-
-    :param dto: the dto.
-
-    :return: name and four fill ints.
-    """
-    return dto.name, dto.cyan, dto.magenta, dto.yellow, dto.black
-
-
-def chroma_replace_from_dto(chroma_id: int, dto: ChromaDto) -> Chroma:
-    """Builds a domain chroma for replace from a write DTO.
-
-    :param chroma_id: id of the chroma row.
-    :param dto: the dto.
-
-    :return: the Chroma result.
-    """
-    name, cyan, magenta, yellow, black = chroma_from_write_dto(dto)
-    return Chroma(
-        id=ChromaID(chroma_id),
-        name=name,
-        cyan=Percent(cyan),
-        magenta=Percent(magenta),
-        yellow=Percent(yellow),
-        black=Percent(black),
-    )
-
-
-def chroma_from_read_dto(dto: ChromaReadDto) -> Chroma:
-    """Builds domain chroma from a read DTO.
+def chroma_from_dto(dto: ChromaDto) -> Chroma:
+    """Handles chroma from dto.
 
     :param dto: the dto.
 
     :return: the Chroma result.
     """
     return Chroma(
-        id=ChromaID(dto.id),
         name=dto.name,
         cyan=Percent(dto.cyan),
         magenta=Percent(dto.magenta),
         yellow=Percent(dto.yellow),
         black=Percent(dto.black),
+    )
+
+
+def chroma_to_dto(chroma: Chroma) -> ChromaDto:
+    """Maps a domain chroma row to a catalog DTO.
+
+    :param chroma: the chroma row.
+
+    :return: the ChromaDto result.
+    """
+    return ChromaDto(
+        name=chroma.name,
+        cyan=chroma.cyan.value,
+        magenta=chroma.magenta.value,
+        yellow=chroma.yellow.value,
+        black=chroma.black.value,
     )
