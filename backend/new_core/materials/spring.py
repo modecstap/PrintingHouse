@@ -28,7 +28,7 @@ class SpringKind(Enum):
 
 @dataclass(frozen=True, slots=True)
 class SpringID:
-    """Value Object. Lookup id assigned by the spring catalog."""
+    """Value Object. Identity of a spring entity."""
 
     value: int
 

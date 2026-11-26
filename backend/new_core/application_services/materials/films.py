@@ -1,4 +1,4 @@
-"""Film value-catalog use cases."""
+"""Film entity catalog use cases."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from backend.new_core.values.money import Money
 __all__ = ["FilmCatalog"]
 
 class FilmCatalog:
-    """Loads and edits film values."""
+    """Loads and edits films."""
 
     def __init__(self, films: FilmRepository) -> None:
         """Remembers the film store.

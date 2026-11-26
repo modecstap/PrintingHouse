@@ -16,7 +16,7 @@ __all__ = [
 
 @dataclass(frozen=True, slots=True)
 class SheetID:
-    """Value Object. Lookup id assigned by the sheet value catalog."""
+    """Value Object. Identity of a sheet entity."""
 
     value: int
 
@@ -34,9 +34,7 @@ class SheetID:
 
 @dataclass(frozen=True, slots=True)
 class Sheet:
-    """Value Object. Paper grade and format. SheetID is a catalog lookup
-    handle, not domain identity.
-    """
+    """Entity. Paper grade and format."""
 
     id: SheetID
     paper: Paper

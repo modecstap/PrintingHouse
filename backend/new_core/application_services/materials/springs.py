@@ -1,4 +1,4 @@
-"""Spring value-catalog use cases."""
+"""Spring entity catalog use cases."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ __all__ = ["SpringCatalog"]
 
 
 class SpringCatalog:
-    """Loads and edits spring values."""
+    """Loads and edits springs."""
 
     def __init__(self, springs: SpringRepository) -> None:
         """Remembers the spring store.

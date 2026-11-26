@@ -31,7 +31,7 @@ class FilmNotFound(CatalogNotFound):
         super().__init__(f"{operation}: плёнки нет, id={film_id.value}")
 
 class FilmRepository(ValueCatalog, Protocol):
-    """Value catalog. Loads film values; the store assigns the lookup id."""
+    """Entity repository. Loads films by identity. The store assigns that id on add."""
 
     def take(self, film_id: FilmID) -> Film:
         """Returns the film with this id.
@@ -48,7 +48,7 @@ class FilmRepository(ValueCatalog, Protocol):
         ...
 
     def add(self, name: str, price: Money, density: int) -> FilmID:
-        """Inserts this film value; the store assigns the lookup id.
+        """Inserts this film; the store assigns the id.
 
         :param name: the name.
         :param price: the price.

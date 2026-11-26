@@ -36,7 +36,7 @@ class SpringNotFound(CatalogNotFound):
 
 
 class SpringRepository(ValueCatalog, Protocol):
-    """Value catalog. Loads spring values; the store assigns the lookup id."""
+    """Entity repository. Loads springs by identity. The store assigns that id on add."""
 
     def take(self, spring_id: SpringID) -> Spring:
         """Returns the spring with this id.
@@ -58,7 +58,7 @@ class SpringRepository(ValueCatalog, Protocol):
         kind: SpringKind,
         length: int | None,
     ) -> SpringID:
-        """Inserts this spring value; the store assigns the lookup id.
+        """Inserts this spring; the store assigns the id.
 
         :param name: the name.
         :param price: the price.

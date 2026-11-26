@@ -32,7 +32,7 @@ class SheetNotFound(CatalogNotFound):
         super().__init__(f"{operation}: листа нет, id={sheet_id.value}")
 
 class SheetRepository(ValueCatalog, Protocol):
-    """Value catalog. Loads sheet values; the store assigns the lookup id."""
+    """Entity repository. Loads sheets by identity. The store assigns that id on add."""
 
     def take(self, sheet_id: SheetID) -> Sheet:
         """Returns the sheet with this id.
@@ -49,7 +49,7 @@ class SheetRepository(ValueCatalog, Protocol):
         ...
 
     def add(self, paper: Paper, sheet_format: Format) -> SheetID:
-        """Inserts this sheet value; the store assigns the lookup id.
+        """Inserts this sheet; the store assigns the id.
 
         :param paper: the paper.
         :param sheet_format: the sheet format.
