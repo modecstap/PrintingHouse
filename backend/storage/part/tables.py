@@ -43,9 +43,7 @@ class PartRow(Base):  # pylint: disable=too-few-public-methods
 
     id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     count: Mapped[int] = mapped_column(Integer)
-    target_name: Mapped[str] = mapped_column(Text)
-    target_height: Mapped[int] = mapped_column(Integer)
-    target_width: Mapped[int] = mapped_column(Integer)
+    format_id: Mapped[int] = mapped_column(ForeignKey("formats.id"))
     sheet_id: Mapped[int] = mapped_column(ForeignKey("sheets.id"))
     edges_id: Mapped[int] = mapped_column(ForeignKey("edges.id"))
     paper_type: Mapped[str] = mapped_column(Text)

@@ -27,6 +27,7 @@ from backend.new_core.edges import Edges, EdgesID
 from backend.new_core.values.percent import Percent
 from backend.storage.chroma.tables import ChromaRow
 from backend.storage.edges.tables import EdgesRow
+from backend.storage.format.format_repository import SqlFormatRepository
 from backend.storage.materials.tables import FilmRow, SheetRow
 from backend.storage.personal.tables import (
     CutterOperatorRow,
@@ -246,6 +247,7 @@ def insert_sheet(session: Session, sheet: Sheet) -> None:
     :param session: the SQLAlchemy session.
     :param sheet: the sheet to insert.
     """
+    format_id = SqlFormatRepository(session).find_or_add(sheet.format)
     session.add(
         SheetRow(
             id=sheet.id.value,
@@ -253,9 +255,7 @@ def insert_sheet(session: Session, sheet: Sheet) -> None:
             paper_thickness=sheet.paper.thickness,
             paper_name=sheet.paper.type.value,
             paper_price_per_kilo=sheet.paper.price_per_kilo.amount,
-            format_name=sheet.format.name,
-            format_height=sheet.format.height,
-            format_width=sheet.format.width,
+            format_id=format_id,
         ),
     )
 

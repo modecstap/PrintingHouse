@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, Identity, Integer, Numeric, Text
+from sqlalchemy import CheckConstraint, ForeignKey, Identity, Integer, Numeric, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.storage.base import Base
@@ -61,6 +61,4 @@ class SheetRow(Base):  # pylint: disable=too-few-public-methods
     paper_thickness: Mapped[Decimal] = mapped_column(_THICKNESS_MM)
     paper_name: Mapped[str] = mapped_column(Text)
     paper_price_per_kilo: Mapped[Decimal] = mapped_column(_MONEY)
-    format_name: Mapped[str] = mapped_column(Text)
-    format_height: Mapped[int] = mapped_column(Integer)
-    format_width: Mapped[int] = mapped_column(Integer)
+    format_id: Mapped[int] = mapped_column(ForeignKey("formats.id"))

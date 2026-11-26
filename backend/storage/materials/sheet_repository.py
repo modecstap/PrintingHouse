@@ -12,6 +12,7 @@ from backend.new_core.materials.paper_type import PaperType
 from backend.new_core.materials.sheet import Sheet, SheetID
 from backend.new_core.materials.sheet_repository import SheetNotFound
 from backend.new_core.values.money import Money
+from backend.storage.format.format_repository import SqlFormatRepository
 from backend.storage.materials.tables import SheetRow
 
 
@@ -39,7 +40,7 @@ class SqlSheetRepository:
         row = self._session.get(SheetRow, sheet_id.value)
         if row is None:
             raise SheetNotFound("take", sheet_id)
-        return self._sheet_from_row(sheet_id, row)
+        return self._sheet_from_row(row, sheet_id)
 
     def take_all(self) -> tuple[Sheet, ...]:
         """Returns every stored sheet.
@@ -48,7 +49,7 @@ class SqlSheetRepository:
         """
         stmt = select(SheetRow).order_by(SheetRow.id)
         rows = self._session.execute(stmt).scalars().all()
-        return tuple(self._sheet_from_row(SheetID(row.id), row) for row in rows)
+        return tuple(self._sheet_from_row(row, SheetID(row.id)) for row in rows)
 
     def add(self, paper: Paper, sheet_format: Format) -> SheetID:
         """Inserts a new sheet; the database assigns the id.
@@ -58,14 +59,13 @@ class SqlSheetRepository:
 
         :return: the SheetID result.
         """
+        format_id = SqlFormatRepository(self._session).find_or_add(sheet_format)
         row = SheetRow(
             paper_density=paper.density.value,
             paper_thickness=paper.thickness,
             paper_name=paper.type.value,
             paper_price_per_kilo=paper.price_per_kilo.amount,
-            format_name=sheet_format.name,
-            format_height=sheet_format.height,
-            format_width=sheet_format.width,
+            format_id=format_id,
         )
         self._session.add(row)
         self._session.flush()
@@ -85,9 +85,9 @@ class SqlSheetRepository:
         row.paper_thickness = sheet.paper.thickness
         row.paper_name = sheet.paper.type.value
         row.paper_price_per_kilo = sheet.paper.price_per_kilo.amount
-        row.format_name = sheet.format.name
-        row.format_height = sheet.format.height
-        row.format_width = sheet.format.width
+        row.format_id = SqlFormatRepository(self._session).find_or_add(
+            sheet.format,
+        )
         self._session.flush()
 
     def delete(self, sheet_id: SheetID) -> None:
@@ -135,15 +135,17 @@ class SqlSheetRepository:
         )
         return tuple(self._session.execute(stmt).scalars().all())
 
-    @staticmethod
-    def _sheet_from_row(sheet_id: SheetID, row: SheetRow) -> Sheet:
+    def _sheet_from_row(self, row: SheetRow, sheet_id: SheetID) -> Sheet:
         """Handles sheet from row.
 
-        :param sheet_id: id of the sheet.
         :param row: the row.
+        :param sheet_id: id of the sheet.
 
         :return: the Sheet result.
         """
+        sheet_format = SqlFormatRepository(self._session).format_from_row_id(
+            row.format_id,
+        )
         return Sheet(
             id=sheet_id,
             paper=Paper(
@@ -152,9 +154,5 @@ class SqlSheetRepository:
                 type=PaperType(row.paper_name),
                 price_per_kilo=Money(row.paper_price_per_kilo),
             ),
-            format=Format(
-                name=row.format_name,
-                height=row.format_height,
-                width=row.format_width,
-            ),
+            format=sheet_format,
         )

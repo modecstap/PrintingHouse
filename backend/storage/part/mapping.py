@@ -29,6 +29,7 @@ from backend.new_core.personal.press_operator import PressOperatorID
 from backend.new_core.chroma import ChromaID
 from backend.new_core.edges import EdgesID
 from backend.storage.chroma.chroma_repository import SqlChromaRepository
+from backend.storage.format.format_repository import SqlFormatRepository
 from backend.storage.edges.edges_repository import SqlEdgesRepository
 from backend.storage.materials.sheet_repository import SqlSheetRepository
 from backend.storage.part.tables import (
@@ -74,7 +75,7 @@ def load_page(
     chroma = SqlChromaRepository(session).take(ChromaID(row.chroma_id))
     film_id = FilmID(row.film_id) if row.film_id is not None else None
     specification = PageSpecification(
-        target=Format(row.target_name, row.target_height, row.target_width),
+        target=SqlFormatRepository(session).format_from_row_id(row.format_id),
         paper_type=PaperType(row.paper_type),
         paper_density=PaperDensity(row.paper_density),
         chroma=chroma,
@@ -126,11 +127,10 @@ def persist_page(
             chroma.black.value,
         ).value
     film_id = spec.film_id.value if spec.film_id is not None else None
+    format_id = SqlFormatRepository(session).find_or_add(spec.target)
     row = PartRow(
         count=count,
-        target_name=spec.target.name,
-        target_height=spec.target.height,
-        target_width=spec.target.width,
+        format_id=format_id,
         sheet_id=production.print.sheet.id.value,
         edges_id=edges_id,
         paper_type=spec.paper_type.value,

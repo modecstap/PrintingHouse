@@ -51,6 +51,7 @@ from backend.storage.equipment.laminator_repository import (
 from backend.storage.equipment.printer_repository import SqlPrinterRepository
 from backend.storage.chroma.chroma_repository import SqlChromaRepository
 from backend.storage.edges.edges_repository import SqlEdgesRepository
+from backend.storage.format.format_repository import SqlFormatRepository
 from backend.storage.materials.film_repository import SqlFilmRepository
 from backend.storage.materials.sheet_repository import SqlSheetRepository
 from backend.storage.materials.spring_repository import SqlSpringRepository
@@ -400,15 +401,14 @@ def test_sheet_distinct_paper_types_dedup_and_sort(db_session: Session):
     fmt_b = Format(name="A2", height=594, width=420)
     repo.add(paper, fmt_a)
     repo.add(paper, fmt_b)
+    fmt_repo = SqlFormatRepository(db_session)
     db_session.add(
         SheetRow(
             paper_density=80,
             paper_thickness=Decimal(1),
             paper_name="  офсет  ",
             paper_price_per_kilo=Decimal("5"),
-            format_name="A3",
-            format_height=420,
-            format_width=297,
+            format_id=fmt_repo.find_or_add(Format("A3", 420, 297)),
         ),
     )
     db_session.add(
@@ -417,9 +417,7 @@ def test_sheet_distinct_paper_types_dedup_and_sort(db_session: Session):
             paper_thickness=Decimal(1),
             paper_name="мелованная",
             paper_price_per_kilo=Decimal("6"),
-            format_name="A4",
-            format_height=297,
-            format_width=210,
+            format_id=fmt_repo.find_or_add(Format("A4", 297, 210)),
         ),
     )
     db_session.commit()
@@ -442,15 +440,14 @@ def test_sheet_distinct_paper_densities_dedup_and_sort(db_session: Session):
     fmt_b = Format(name="A2", height=594, width=420)
     repo.add(paper, fmt_a)
     repo.add(paper, fmt_b)
+    fmt_repo = SqlFormatRepository(db_session)
     db_session.add(
         SheetRow(
             paper_density=80,
             paper_thickness=Decimal(1),
             paper_name="офсет",
             paper_price_per_kilo=Decimal("5"),
-            format_name="A3",
-            format_height=420,
-            format_width=297,
+            format_id=fmt_repo.find_or_add(Format("A3", 420, 297)),
         ),
     )
     db_session.add(
@@ -459,9 +456,7 @@ def test_sheet_distinct_paper_densities_dedup_and_sort(db_session: Session):
             paper_thickness=Decimal(1),
             paper_name="мелованная",
             paper_price_per_kilo=Decimal("6"),
-            format_name="A4",
-            format_height=297,
-            format_width=210,
+            format_id=fmt_repo.find_or_add(Format("A4", 297, 210)),
         ),
     )
     db_session.commit()
@@ -632,12 +627,13 @@ def test_delete_sheet_referenced_by_part_raises_integrity_error(db_session: Sess
                 Decimal("1"))), Format(
             "press", 300, 200), )
     db_session.flush()
+    target_format_id = SqlFormatRepository(db_session).find_or_add(
+        Format("target", 100, 100),
+    )
     db_session.add(
         PartRow(
             count=1,
-            target_name="target",
-            target_height=100,
-            target_width=100,
+            format_id=target_format_id,
             sheet_id=sheet_id.value,
             edges_id=1,
             paper_type="press",
@@ -667,9 +663,9 @@ def test_delete_film_referenced_by_part_raises_integrity_error(db_session: Sessi
 
     part = PartRow(
         count=1,
-        target_name="target",
-        target_height=100,
-        target_width=100,
+        format_id=SqlFormatRepository(db_session).find_or_add(
+            Format("target", 100, 100),
+        ),
         sheet_id=sheet.id.value,
         edges_id=1,
         paper_type=sheet.paper.type.value,
