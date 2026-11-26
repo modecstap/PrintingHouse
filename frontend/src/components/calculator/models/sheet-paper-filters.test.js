@@ -2,6 +2,7 @@ import {
   uniquePaperTypeOptionsFromSheets,
   uniquePaperDensityOptionsFromSheets,
   uniquePaperDensityOptionsForType,
+  uniquePaperTypeOptionsForDensity,
   filterSheetsByPaperFilters,
   isSelectedPaperSheetInFilteredList,
   pressSheetForTypeAndDensity,
@@ -63,6 +64,16 @@ describe("sheet paper filters", () => {
     expect(uniquePaperDensityOptionsForType(SHEETS, "офсет")).toEqual([
       { value: "80", label: "80" },
       { value: "120", label: "120" },
+    ]);
+  });
+
+  it("should return no types when the paper density is empty", () => {
+    expect(uniquePaperTypeOptionsForDensity(SHEETS, "")).toEqual([]);
+  });
+
+  it("should return only types of the selected paper density", () => {
+    expect(uniquePaperTypeOptionsForDensity(SHEETS, "80")).toEqual([
+      { value: "офсет", label: "офсет" },
     ]);
   });
 

@@ -207,11 +207,11 @@ async function openEquipment(container) {
 }
 
 async function selectTypeAndDensity(section, type, density) {
-  await userEvent.selectOptions(within(section).getByLabelText("Тип:"), type);
   await userEvent.selectOptions(
     within(section).getByLabelText("Плотность:"),
     density,
   );
+  await userEvent.selectOptions(within(section).getByLabelText("Тип:"), type);
 }
 
 async function selectPressSheet(section, sheetId) {
@@ -768,17 +768,17 @@ describe("Calculator", () => {
       expect(within(section).getByLabelText("Печатный лист:")).toHaveValue("");
     });
 
-    it("should clear density when the new type does not have it", async () => {
+    it("should clear type when the new density does not have it", async () => {
       await renderWithFilterSheets();
 
       const section = blockSection(1);
       await selectTypeAndDensity(section, "офсет", "80");
       await userEvent.selectOptions(
-        within(section).getByLabelText("Тип:"),
-        "мелованная",
+        within(section).getByLabelText("Плотность:"),
+        "150",
       );
 
-      expect(within(section).getByLabelText("Плотность:")).toHaveValue("");
+      expect(within(section).getByLabelText("Тип:")).toHaveValue("");
     });
 
     it("should keep paper type independent across blocks", async () => {
@@ -790,10 +790,15 @@ describe("Calculator", () => {
       const section2 = blockSection(2);
 
       await userEvent.selectOptions(
+        within(section1).getByLabelText("Плотность:"),
+        "80",
+      );
+      await userEvent.selectOptions(
         within(section1).getByLabelText("Тип:"),
         "офсет",
       );
 
+      expect(within(section2).getByLabelText("Плотность:")).toHaveValue("");
       expect(within(section2).getByLabelText("Тип:")).toHaveValue("");
     });
   });

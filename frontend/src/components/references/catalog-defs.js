@@ -197,8 +197,8 @@ const SHEETS = {
   canReplace: true,
   columns: [
     { header: "Номер", render: (row) => row.id },
-    { header: "Название", render: (row) => row.paper.name },
     { header: "Плотность", render: (row) => row.paper.density },
+    { header: "Название", render: (row) => row.paper.name },
     { header: "Толщина", render: (row) => formatThicknessMm(row.paper.thickness) },
     {
       header: "Цена за кг",
@@ -212,8 +212,8 @@ const SHEETS = {
     {
       legend: "Бумага",
       fields: [
-        { name: "paper_name", label: "Название" },
         { name: "paper_density", label: "Плотность", ...INT },
+        { name: "paper_name", label: "Название" },
         { name: "paper_thickness", label: "Толщина", ...THICKNESS_MM },
         { name: "paper_price_per_kilo", label: "Цена за кг", ...MONEY },
       ],

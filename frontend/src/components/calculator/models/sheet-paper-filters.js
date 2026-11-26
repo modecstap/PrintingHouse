@@ -39,6 +39,17 @@ export function uniquePaperDensityOptionsForType(sheets, paperType) {
   );
 }
 
+export function uniquePaperTypeOptionsForDensity(sheets, paperDensity) {
+  if (!paperDensity) {
+    return [];
+  }
+  return uniquePaperTypeOptionsFromSheets(
+    (sheets ?? []).filter(
+      (sheet) => String(sheet.paper.density) === String(paperDensity),
+    ),
+  );
+}
+
 export function pressSheetForTypeAndDensity(
   sheets,
   paperType,
@@ -68,7 +79,7 @@ export function paperFiltersAfterTypeChange(
   nextType,
 ) {
   if (!nextType) {
-    return { paperType: "", paperDensity: "", keepSheet: false };
+    return { paperType: "", paperDensity: currentDensity, keepSheet: false };
   }
   const densityOptions = uniquePaperDensityOptionsForType(sheets, nextType);
   const densityStillValid = densityOptions.some(
@@ -90,14 +101,23 @@ export function paperFiltersAfterTypeChange(
 
 export function paperFiltersAfterDensityChange(
   sheets,
-  paperType,
+  currentType,
   paperSheetId,
   paper,
   nextDensity,
 ) {
+  if (!nextDensity) {
+    return { paperDensity: "", paperType: "", keepSheet: false };
+  }
+  const typeOptions = uniquePaperTypeOptionsForDensity(sheets, nextDensity);
+  const typeStillValid = typeOptions.some(
+    (opt) => opt.value === String(currentType),
+  );
+  const paperType = typeStillValid ? currentType : "";
   const filtered = filterSheetsByPaperFilters(sheets, paperType, nextDensity);
   return {
     paperDensity: nextDensity,
+    paperType,
     keepSheet: isSelectedPaperSheetInFilteredList(
       paperSheetId,
       paper,

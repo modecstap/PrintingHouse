@@ -25,8 +25,8 @@ import {
   paperFiltersAfterTypeChange,
   pressSheetForTypeAndDensity,
   resolvePaperSheetId,
-  uniquePaperDensityOptionsForType,
-  uniquePaperTypeOptionsFromSheets,
+  uniquePaperDensityOptionsFromSheets,
+  uniquePaperTypeOptionsForDensity,
 } from "../models/sheet-paper-filters";
 import OperationFields from "./operation-fields";
 import { Dropdown } from "../../generic/dropdown/dropdown";
@@ -83,13 +83,13 @@ export default function BlockSection({
 
   const laminationActive = isLaminationActive(block.lamination);
 
-  const paperTypeOptions = useMemo(
-    () => uniquePaperTypeOptionsFromSheets(sheets),
+  const paperDensityOptions = useMemo(
+    () => uniquePaperDensityOptionsFromSheets(sheets),
     [sheets],
   );
-  const paperDensityOptions = useMemo(
-    () => uniquePaperDensityOptionsForType(sheets, block.paperType),
-    [sheets, block.paperType],
+  const paperTypeOptions = useMemo(
+    () => uniquePaperTypeOptionsForDensity(sheets, block.paperDensity),
+    [sheets, block.paperDensity],
   );
   const filteredSheets = useMemo(
     () =>
@@ -282,6 +282,7 @@ export default function BlockSection({
     const next = {
       ...block,
       paperDensity: nextFilters.paperDensity,
+      paperType: nextFilters.paperType,
     };
     onChange(
       applyPressSheetToBlock(
@@ -368,21 +369,21 @@ export default function BlockSection({
         </div>
         <div className={styles.right}>
           <Dropdown
-            id={`${idPrefix}-paper-type-filter`}
-            label="Тип"
-            value={block.paperType}
-            onChange={onPaperTypeChange}
-            emptyOptionLabel="—"
-            options={paperTypeOptions}
-          />
-          <Dropdown
             id={`${idPrefix}-paper-density-filter`}
             label="Плотность"
             value={block.paperDensity}
             onChange={onPaperDensityChange}
             emptyOptionLabel="—"
             options={paperDensityOptions}
-            disabled={!block.paperType}
+          />
+          <Dropdown
+            id={`${idPrefix}-paper-type-filter`}
+            label="Тип"
+            value={block.paperType}
+            onChange={onPaperTypeChange}
+            emptyOptionLabel="—"
+            options={paperTypeOptions}
+            disabled={!block.paperDensity}
           />
           {laminationActive && (
             <Dropdown
