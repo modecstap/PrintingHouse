@@ -5,8 +5,8 @@ from decimal import Decimal
 
 import pytest
 
-from backend.new_core.chroma import Chroma, ChromaID
-from backend.new_core.edges import Edges, EdgesID
+from backend.new_core.chroma import Chroma
+from backend.new_core.edges import Edges
 from backend.new_core.errors import InvalidInput
 from backend.new_core.format import Format
 from backend.new_core.materials.paper_density import PaperDensity
@@ -148,7 +148,6 @@ def _page_spec(
         paper_type=PaperType("offset"),
         paper_density=PaperDensity(80),
         chroma=Chroma(
-            id=ChromaID(1),
             name="0+0",
             cyan=Percent(0),
             magenta=Percent(0),
@@ -159,7 +158,7 @@ def _page_spec(
         film_id=None,
         die_cut=False,
         edges=edges
-        or Edges(id=EdgesID(1), name="", bleeds=0, spacing=0),
+        or Edges(name="", bleeds=0, spacing=0),
     )
 
 
@@ -205,7 +204,6 @@ def _second_block_spec(spec: PageSpecification) -> PageSpecification:
     return replace(
         spec,
         chroma=Chroma(
-            id=ChromaID(2),
             name="0+0-b",
             cyan=Percent(0),
             magenta=Percent(0),
@@ -265,7 +263,7 @@ def test_staple_long_side_imposes_count_two_not_four():
 
 def test_bleeds_go_around_the_spread_and_not_across_the_fold():
     """Bleeds wrap the spread cell; a fold bleed would reject this sheet."""
-    edges = Edges(id=EdgesID(2), name="", bleeds=10, spacing=0)
+    edges = Edges(name="", bleeds=10, spacing=0)
     run, _, _, _, _ = build_worked_run(
         target_width=100,
         target_height=100,

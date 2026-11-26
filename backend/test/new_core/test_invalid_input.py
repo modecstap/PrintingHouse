@@ -35,8 +35,8 @@ from backend.new_core import (
     Product,
 )
 from backend.new_core.operations.laminate.lamination import Lamination
-from backend.new_core.chroma import Chroma, ChromaID
-from backend.new_core.edges import Edges, EdgesID
+from backend.new_core.chroma import Chroma
+from backend.new_core.edges import Edges
 from backend.test.new_core.test_imposition import imposition_test_sheet
 __all__ = [
     "test_imposition_rejects_count_when_nothing_fits",
@@ -63,7 +63,7 @@ def _fitting_imposition() -> Imposition:
     return Imposition(
         target=Format(name="t", height=100, width=100),
         press_sheet=press_sheet,
-        edges=Edges(id=EdgesID(0), name="", bleeds=0, spacing=0),
+        edges=Edges(name="", bleeds=0, spacing=0),
     )
 
 
@@ -78,7 +78,6 @@ def _fitting_spec() -> PageSpecification:
         paper_type=imposition.press_sheet.paper.type,
         paper_density=imposition.press_sheet.paper.density,
         chroma=Chroma(
-            id=ChromaID(1),
             name="0+0",
             cyan=Percent(0),
             magenta=Percent(0),
@@ -129,7 +128,7 @@ def test_imposition_rejects_count_when_nothing_fits():
         Imposition(
             target=Format(name="t", height=100, width=100),
             press_sheet=press_sheet,
-            edges=Edges(id=EdgesID(0), name="", bleeds=0, spacing=0),
+            edges=Edges(name="", bleeds=0, spacing=0),
         )
 
     _rejects(message, _build)
@@ -173,7 +172,7 @@ def test_cutter_rejects_a_stack_height_of_zero():
             lambda: Imposition(
                 target=Format(name="t", height=10, width=10),
                 press_sheet=imposition_test_sheet(30, 40),
-                edges=Edges(id=EdgesID(0), name="", bleeds=-1, spacing=0),
+                edges=Edges(name="", bleeds=-1, spacing=0),
             ),
             id="bleeds",
         ),
@@ -182,7 +181,7 @@ def test_cutter_rejects_a_stack_height_of_zero():
             lambda: Imposition(
                 target=Format(name="t", height=10, width=10),
                 press_sheet=imposition_test_sheet(30, 40),
-                edges=Edges(id=EdgesID(0), name="", bleeds=0, spacing=-1),
+                edges=Edges(name="", bleeds=0, spacing=-1),
             ),
             id="spacing",
         ),
@@ -230,7 +229,6 @@ def test_cutter_rejects_a_stack_height_of_zero():
         pytest.param(
             "Chroma: C меньше 0, C=-1%",
             lambda: Chroma(
-                id=ChromaID(0),
                 name="",
                 cyan=Percent(-1),
                 magenta=Percent(0),
@@ -271,7 +269,7 @@ def test_negative_measure_is_rejected(message: str, build: bool):
             lambda: Imposition(
                 target=Format(name="t", height=10, width=10),
                 press_sheet=imposition_test_sheet(30, 40),
-                edges=Edges(id=EdgesID(0), name="", bleeds=-1, spacing=-1),
+                edges=Edges(name="", bleeds=-1, spacing=-1),
             ),
             id="imposition",
         ),
@@ -281,7 +279,6 @@ def test_negative_measure_is_rejected(message: str, build: bool):
                 "Y меньше 0, Y=-1%; K меньше 0, K=-1%"
             ),
             lambda: Chroma(
-                id=ChromaID(0),
                 name="",
                 cyan=Percent(-1),
                 magenta=Percent(-1),
@@ -346,11 +343,6 @@ def test_every_invalid_field_is_reported(message: str, build: bool):
             "die cutter operator id",
             lambda: DieCutterOperatorID(-1),
             id="die cutter operator id",
-        ),
-        pytest.param(
-            "chroma id",
-            lambda: ChromaID(-1),
-            id="chroma id",
         ),
     ],
 )

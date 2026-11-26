@@ -19,7 +19,7 @@ from backend.new_core import (
 )
 from backend.new_core.order.production import ProductionSetup
 from backend.new_core.chroma import Chroma
-from backend.new_core.edges import Edges, EdgesID
+from backend.new_core.edges import Edges
 from backend.new_core.equipment.laminator import LaminatorID
 from backend.new_core.equipment.printer import PrinterID
 from backend.new_core.materials.film import FilmID
@@ -91,7 +91,7 @@ def _spec(
         lamination=lamination,
         film_id=film_id,
         die_cut=die_cut,
-        edges=edges or Edges(id=EdgesID(0), name="", bleeds=0, spacing=0),
+        edges=edges or Edges(name="", bleeds=0, spacing=0),
     )
 
 
@@ -272,7 +272,7 @@ def test_production_rejects_missing_die_cut_when_flag_is_true():
 def test_production_imposition_count_matches_direct_imposition():
     """The same sizes yield the same imposition count as Imposition."""
     sheet = imposition_test_sheet(320, 450)
-    edges = Edges(id=EdgesID(0), name="", bleeds=5, spacing=11)
+    edges = Edges(name="", bleeds=5, spacing=11)
     target = Format(name="t", height=100, width=100)
     setup = _setup(
         sheet=sheet,

@@ -6,8 +6,8 @@ import pytest
 
 from backend.new_core.accountant.accountant import Accountant
 from backend.new_core.accountant.cost_report import CostReport
-from backend.new_core.chroma import Chroma, ChromaID
-from backend.new_core.edges import Edges, EdgesID
+from backend.new_core.chroma import Chroma
+from backend.new_core.edges import Edges
 from backend.new_core.format import Format
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
@@ -42,7 +42,6 @@ def _spec(width: int, height: int, *, chroma_id: int = 1) -> PageSpecification:
         paper_type=PaperType("offset"),
         paper_density=PaperDensity(80),
         chroma=Chroma(
-            id=ChromaID(chroma_id),
             name=f"0+0-{chroma_id}",
             cyan=Percent(0),
             magenta=Percent(0),
@@ -52,7 +51,7 @@ def _spec(width: int, height: int, *, chroma_id: int = 1) -> PageSpecification:
         lamination=Lamination.DONT,
         film_id=None,
         die_cut=False,
-        edges=Edges(id=EdgesID(1), name="", bleeds=0, spacing=0),
+        edges=Edges(name="", bleeds=0, spacing=0),
     )
 
 
