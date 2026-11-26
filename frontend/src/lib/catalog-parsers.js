@@ -131,7 +131,7 @@ export function toSheet(raw) {
   };
 }
 
-function formatCatalogId(name, height, width) {
+export function formatCatalogId(name, height, width) {
   return `${name}\u241f${height}\u241f${width}`;
 }
 

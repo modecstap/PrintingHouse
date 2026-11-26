@@ -24,6 +24,9 @@ const EMPTY_CATALOGS = {
   sheets: [],
   films: [],
   springs: [],
+  edges: [],
+  chroma: [],
+  formats: [],
 };
 
 function applyCatalogsToForm(formState, catalogs) {

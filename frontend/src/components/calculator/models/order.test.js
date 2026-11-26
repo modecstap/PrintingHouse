@@ -21,7 +21,7 @@ const sampleWriteJson = {
     blocks: [
       {
         specification: {
-          target: { name: "", width: 90, height: 50 },
+          target: { name: "Визитка", width: 90, height: 50 },
           paper_type: "Мелованная",
           paper_density: 150,
           chroma: {
@@ -71,6 +71,8 @@ function sampleForm() {
         clientKey: "block-key",
         count: "2",
         target: { name: "Визитка", width: "90", height: "50" },
+        targetFormatId: "Визитка\u241f50\u241f90",
+        targetManual: false,
         paperType: "Мелованная",
         paperDensity: "150",
         paperSheetId: "1",
@@ -129,6 +131,7 @@ describe("applyCatalogDefaultsToForm", () => {
       sheets: [{ id: 2, paper: { name: "A", density: 1, thickness: 1, price_per_kilo: "1" }, format: null }],
       films: [],
       edges: [{ id: 5, name: "std", bleeds: 2, spacing: 3 }],
+      formats: [{ id: "A4\u241f297\u241f210", name: "A4", height: 297, width: 210 }],
       chroma: [
         {
           id: 6,
@@ -144,6 +147,10 @@ describe("applyCatalogDefaultsToForm", () => {
     expect(next.blocks[0].paperSheetId).toBe("");
     expect(next.blocks[0].paperType).toBe("");
     expect(next.blocks[0].paperDensity).toBe("");
+    expect(next.blocks[0].targetManual).toBe(false);
+    expect(next.blocks[0].target.name).toBe("A4");
+    expect(next.blocks[0].target.width).toBe("210");
+    expect(next.blocks[0].target.height).toBe("297");
     expect(next.blocks[0].edgesManual).toBe(false);
     expect(next.blocks[0].edgesId).toBe("5");
     expect(next.blocks[0].bleeds).toBe("2");
@@ -169,6 +176,8 @@ describe("emptyCalculatorForm", () => {
     const block = form.blocks[0];
     expect(block.count).toBe("0");
     expect(block.target).toEqual({ name: "", width: "0", height: "0" });
+    expect(block.targetFormatId).toBe("");
+    expect(block.targetManual).toBe(false);
     expect(block.paperType).toBe("");
     expect(block.paperDensity).toBe("");
     expect(block.paperSheetId).toBe("");

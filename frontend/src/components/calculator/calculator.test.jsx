@@ -102,6 +102,7 @@ function stubCatalogFetch(overrides = {}) {
         black: 200,
       },
     ],
+    formats: [],
     ...overrides,
   };
 
@@ -144,6 +145,9 @@ function stubCatalogFetch(overrides = {}) {
     }
     if (url === "/api/chroma") {
       return jsonResponse(catalogs.chroma);
+    }
+    if (url === "/api/formats") {
+      return jsonResponse(catalogs.formats);
     }
     if (url === "/api/references") {
       return jsonResponse([]);

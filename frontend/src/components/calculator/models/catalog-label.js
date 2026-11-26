@@ -87,3 +87,11 @@ export function chromaLabel(chroma) {
   const title = chroma.name.trim() !== "" ? chroma.name : `№ ${chroma.id}`;
   return `${title}`;
 }
+
+export function formatLabel(format) {
+  return format.name;
+}
+
+export function formatDetailLabel(format) {
+  return `${format.name} (${format.width}×${format.height})`;
+}

@@ -1,3 +1,5 @@
+import { formatCatalogId } from "../../../lib/catalog-parsers";
+
 function newClientKey() {
   return crypto.randomUUID();
 }
@@ -71,6 +73,8 @@ export function emptyBlock() {
     clientKey: newClientKey(),
     count: "0",
     target: { name: "", width: "0", height: "0" },
+    targetFormatId: "",
+    targetManual: false,
     paperType: "",
     paperDensity: "",
     paperSheetId: "",
@@ -218,7 +222,7 @@ function mapBlockToWrite(block) {
   return {
     specification: {
       target: {
-        name: "",
+        name: block.targetManual ? "" : String(block.target.name ?? ""),
         width: coerceIntegerField(block.target.width),
         height: coerceIntegerField(block.target.height),
       },
@@ -471,6 +475,57 @@ export function applyOperationCatalogDefaults(step, operation, catalogs, block) 
   return operation;
 }
 
+function targetFieldsFromFormatRow(row) {
+  return {
+    targetFormatId: row.id,
+    targetManual: false,
+    target: {
+      name: row.name,
+      width: String(row.width),
+      height: String(row.height),
+    },
+  };
+}
+
+function applyTargetCatalogDefaults(block, catalogs) {
+  const rows = catalogs.formats ?? [];
+  if (rows.length === 0) {
+    return {
+      ...block,
+      targetManual: true,
+      targetFormatId: "",
+      target: { ...block.target, name: "" },
+    };
+  }
+  if (block.targetManual) {
+    return {
+      ...block,
+      targetFormatId: "",
+      target: { ...block.target, name: "" },
+    };
+  }
+  const selected = rows.find((row) => row.id === block.targetFormatId);
+  if (selected) {
+    return {
+      ...block,
+      ...targetFieldsFromFormatRow(selected),
+    };
+  }
+  if (block.targetFormatId === "" || block.targetFormatId === undefined) {
+    return {
+      ...block,
+      targetManual: false,
+      ...targetFieldsFromFormatRow(rows[0]),
+    };
+  }
+  return {
+    ...block,
+    targetManual: true,
+    targetFormatId: "",
+    target: { ...block.target, name: "" },
+  };
+}
+
 function blockFieldsFromEdgesRow(row) {
   return {
     edgesId: String(row.id),
@@ -565,7 +620,8 @@ function applyEdgesCatalogDefaults(block, catalogs) {
 }
 
 export function applyBlockCatalogDefaults(block, catalogs) {
-  let next = applyEdgesCatalogDefaults({ ...block }, catalogs);
+  let next = applyTargetCatalogDefaults({ ...block }, catalogs);
+  next = applyEdgesCatalogDefaults(next, catalogs);
   next = applyChromaCatalogDefaults(next, catalogs);
   if (isLaminationActive(next.lamination)) {
     next = {
@@ -627,6 +683,21 @@ function mapChromaFromDto(chroma) {
   };
 }
 
+function mapTargetFromDto(target) {
+  const name = target?.name ?? "";
+  const width = numberToFormString(target?.width ?? 0);
+  const height = numberToFormString(target?.height ?? 0);
+  const trimmedName = name.trim();
+  return {
+    target: { name, width, height },
+    targetFormatId:
+      trimmedName !== ""
+        ? formatCatalogId(name, target.height, target.width)
+        : "",
+    targetManual: trimmedName === "",
+  };
+}
+
 function mapBlockFromDto(block) {
   const specification = block.specification;
   const pressSheet = block.press_sheet;
@@ -634,11 +705,7 @@ function mapBlockFromDto(block) {
   return {
     clientKey: newClientKey(),
     count: numberToFormString(block.count),
-    target: {
-      name: specification.target.name,
-      width: numberToFormString(specification.target.width),
-      height: numberToFormString(specification.target.height),
-    },
+    ...mapTargetFromDto(specification.target),
     paperType: specification.paper_type ?? "",
     paperDensity:
       specification.paper_density != null

@@ -14,6 +14,7 @@ export const EMPTY_CATALOGS = {
   springs: [],
   edges: [],
   chroma: [],
+  formats: [],
 };
 
 function toCatalogLoadState({ catalogs, error, errors }) {

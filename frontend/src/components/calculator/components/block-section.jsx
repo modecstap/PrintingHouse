@@ -15,6 +15,8 @@ import {
   chromaLabel,
   edgesLabel,
   filmLabel,
+  formatDetailLabel,
+  formatLabel,
   filmShortLabel,
   sheetLabel,
 } from "../models/catalog-label";
@@ -151,6 +153,10 @@ export default function BlockSection({
     });
   };
 
+  const formatRows = catalogs.formats ?? [];
+  const showFormatDropdown = formatRows.length > 0;
+  const showManualTargetFields = !showFormatDropdown || block.targetManual;
+
   const edgesRows = catalogs.edges ?? [];
   const showEdgesDropdown = edgesRows.length > 0;
   const showManualEdgeFields = !showEdgesDropdown || block.edgesManual;
@@ -158,6 +164,30 @@ export default function BlockSection({
   const chromaRows = catalogs.chroma ?? [];
   const showChromaDropdown = chromaRows.length > 0;
   const showManualChromaFields = !showChromaDropdown || block.chromaManual;
+
+  const selectTargetFormat = (formatId) => {
+    if (formatId === "") {
+      update({
+        targetManual: true,
+        targetFormatId: "",
+        target: { ...block.target, name: "" },
+      });
+      return;
+    }
+    const row = formatRows.find((item) => item.id === formatId);
+    if (!row) {
+      return;
+    }
+    update({
+      targetFormatId: formatId,
+      targetManual: false,
+      target: {
+        name: row.name,
+        width: String(row.width),
+        height: String(row.height),
+      },
+    });
+  };
 
   const selectChromaProfile = (chromaId) => {
     if (chromaId === "") {
@@ -321,20 +351,46 @@ export default function BlockSection({
 
       <div className={styles.blockContent}>
         <div className={styles.left}>
-          <TextField
-            id={`${idPrefix}-target-width`}
-            label="Ширина"
-            value={block.target.width}
-            type="number"
-            onChange={(v) => update({ target: { ...block.target, width: v } })}
-          />
-          <TextField
-            id={`${idPrefix}-target-height`}
-            label="Высота"
-            value={block.target.height}
-            type="number"
-            onChange={(v) => update({ target: { ...block.target, height: v } })}
-          />
+          {showFormatDropdown && (
+            <Dropdown
+              id={`${idPrefix}-target-format`}
+              label="Формат"
+              value={block.targetManual ? "" : block.targetFormatId}
+              onChange={selectTargetFormat}
+              emptyOptionLabel="Вручную"
+              options={formatRows.map((row) => ({
+                value: row.id,
+                label: catalogSelectOptionLabel({
+                  value: block.targetManual ? "" : block.targetFormatId,
+                  optionValue: row.id,
+                  shortLabel: formatLabel(row),
+                  detailLabel: formatDetailLabel(row),
+                }),
+              }))}
+            />
+          )}
+          {showManualTargetFields && (
+            <>
+              <TextField
+                id={`${idPrefix}-target-width`}
+                label="Ширина"
+                value={block.target.width}
+                type="number"
+                onChange={(v) =>
+                  update({ target: { ...block.target, width: v } })
+                }
+              />
+              <TextField
+                id={`${idPrefix}-target-height`}
+                label="Высота"
+                value={block.target.height}
+                type="number"
+                onChange={(v) =>
+                  update({ target: { ...block.target, height: v } })
+                }
+              />
+            </>
+          )}
           {showEdgesDropdown && (
             <Dropdown
               id={`${idPrefix}-edges-profile`}

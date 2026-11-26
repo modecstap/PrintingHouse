@@ -74,7 +74,7 @@ export async function fetchChroma(signal) {
 
 export async function fetchFormats(signal) {
   const data = await requestJson("/api/formats", { signal });
-  return data.map(toFormat);
+  return data.map(toFormat).filter((row) => row.name.trim() !== "");
 }
 
 const CATALOG_LOADERS = [
