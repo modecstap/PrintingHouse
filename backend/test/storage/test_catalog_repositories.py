@@ -28,6 +28,7 @@ from backend.new_core.order.order import OrderContent
 from backend.new_core.order.product import Product
 from backend.new_core.materials.spring_repository import SpringNotFound
 from backend.new_core.format import Format
+from backend.new_core.format_repository import FormatNotFound
 from backend.new_core.chroma import Chroma, ChromaID
 from backend.new_core.edges import Edges, EdgesID
 from backend.new_core.values.percent import Percent
@@ -52,6 +53,8 @@ from backend.storage.equipment.printer_repository import SqlPrinterRepository
 from backend.storage.chroma.chroma_repository import SqlChromaRepository
 from backend.storage.edges.edges_repository import SqlEdgesRepository
 from backend.storage.format.format_repository import SqlFormatRepository
+from backend.storage.format.tables import FormatRow
+from backend.storage.part.mapping import load_page, persist_page
 from backend.storage.materials.film_repository import SqlFilmRepository
 from backend.storage.materials.sheet_repository import SqlSheetRepository
 from backend.storage.materials.spring_repository import SqlSpringRepository
@@ -77,6 +80,7 @@ from backend.test.storage.catalog_insert import (
 from backend.test.storage.helpers import (
     content_from_run,
     make_order,
+    product_from_run,
     sample_printer,
     zero_printer_prices,
 )
@@ -103,6 +107,18 @@ __all__ = [
     "test_material_catalog_delete_missing_raises_key_error",
     "test_delete_sheet_referenced_by_part_raises_integrity_error",
     "test_delete_film_referenced_by_part_raises_integrity_error",
+    "test_format_take_all_empty",
+    "test_format_take_all_ordered_by_id",
+    "test_format_delete_removes_row",
+    "test_format_delete_missing_raises_format_not_found",
+    "test_format_find_or_add_reuses_same_triple",
+    "test_format_find_or_add_different_name_same_size",
+    "test_format_duplicate_triple_raises_integrity_error",
+    "test_delete_format_referenced_by_sheet_raises_integrity_error",
+    "test_delete_format_referenced_by_part_raises_integrity_error",
+    "test_sheet_add_creates_format_row_and_round_trips",
+    "test_persist_page_load_page_round_trips_target",
+    "test_part_target_same_as_sheet_format_shares_one_catalog_row",
 ]
 
 def test_catalog_take_round_trips_domain_objects(db_session: Session):
@@ -724,3 +740,257 @@ def test_delete_spring_referenced_by_order_raises_integrity_error(
     spring_repo.delete(spring_id)
     with pytest.raises(IntegrityError):
         db_session.commit()
+
+
+def test_format_take_all_empty(db_session: Session):
+    """An empty formats table yields an empty ``take_all``.
+
+    :param db_session: the db session.
+    """
+    assert SqlFormatRepository(db_session).take_all() == ()
+
+
+def test_format_take_all_ordered_by_id(db_session: Session):
+    """``take_all`` returns rows in ascending table id order.
+
+    :param db_session: the db session.
+    """
+    repo = SqlFormatRepository(db_session)
+    first = Format("A4", 297, 210)
+    second = Format("A3", 420, 297)
+    repo.find_or_add(first)
+    repo.find_or_add(second)
+    db_session.commit()
+
+    assert repo.take_all() == (first, second)
+
+
+def test_format_delete_removes_row(db_session: Session):
+    """``delete`` removes the matching catalog row.
+
+    :param db_session: the db session.
+    """
+    repo = SqlFormatRepository(db_session)
+    target = Format("A4", 297, 210)
+    repo.find_or_add(target)
+    other = Format("A3", 420, 297)
+    repo.find_or_add(other)
+    db_session.commit()
+
+    repo.delete(target)
+    db_session.commit()
+
+    assert repo.take_all() == (other,)
+
+
+def test_format_delete_missing_raises_format_not_found(db_session: Session):
+    """``delete`` on an absent triple raises ``FormatNotFound``.
+
+    :param db_session: the db session.
+    """
+    repo = SqlFormatRepository(db_session)
+    with pytest.raises(FormatNotFound):
+        repo.delete(Format("A4", 297, 210))
+
+
+def test_format_find_or_add_reuses_same_triple(db_session: Session):
+    """``find_or_add`` returns the same id for an identical triple.
+
+    :param db_session: the db session.
+    """
+    repo = SqlFormatRepository(db_session)
+    fmt = Format("A4", 297, 210)
+    first_id = repo.find_or_add(fmt)
+    second_id = repo.find_or_add(fmt)
+    db_session.commit()
+
+    assert first_id == second_id
+    assert len(repo.take_all()) == 1
+
+
+def test_format_find_or_add_different_name_same_size(db_session: Session):
+    """Same height and width with different names are separate rows.
+
+    :param db_session: the db session.
+    """
+    repo = SqlFormatRepository(db_session)
+    first_id = repo.find_or_add(Format("A4", 297, 210))
+    second_id = repo.find_or_add(Format("B4", 297, 210))
+    db_session.commit()
+
+    assert first_id != second_id
+    assert len(repo.take_all()) == 2
+
+
+def test_format_duplicate_triple_raises_integrity_error(db_session: Session):
+    """The unique constraint blocks two rows with the same triple.
+
+    :param db_session: the db session.
+    """
+    db_session.add(FormatRow(name="A4", height=297, width=210))
+    db_session.flush()
+    db_session.add(FormatRow(name="A4", height=297, width=210))
+    with pytest.raises(IntegrityError):
+        db_session.flush()
+
+
+def test_delete_format_referenced_by_sheet_raises_integrity_error(
+    db_session: Session,
+):
+    """A format still referenced by ``sheets.format_id`` cannot be removed.
+
+    :param db_session: the db session.
+    """
+    fmt = Format("press", 300, 200)
+    fmt_repo = SqlFormatRepository(db_session)
+    sheet_repo = SqlSheetRepository(db_session)
+    sheet_repo.add(
+        Paper(
+            PaperDensity(100),
+            Decimal(1),
+            PaperType("press"),
+            Money(Decimal("1")),
+        ),
+        fmt,
+    )
+    db_session.commit()
+
+    fmt_repo.delete(fmt)
+    with pytest.raises(IntegrityError):
+        db_session.commit()
+    db_session.rollback()
+
+    assert fmt_repo.take_all() == (fmt,)
+
+
+def test_delete_format_referenced_by_part_raises_integrity_error(
+    db_session: Session,
+):
+    """A format still referenced by ``parts.format_id`` cannot be removed.
+
+    :param db_session: the db session.
+    """
+    SqlEdgesRepository(db_session).add("", 0, 0)
+    insert_chroma(db_session, DEFAULT_CHROMA)
+    fmt = Format("target", 100, 100)
+    fmt_repo = SqlFormatRepository(db_session)
+    fmt_id = fmt_repo.find_or_add(fmt)
+    sheet_repo = SqlSheetRepository(db_session)
+    sheet_id = sheet_repo.add(
+        Paper(
+            PaperDensity(100),
+            Decimal(1),
+            PaperType("press"),
+            Money(Decimal("1")),
+        ),
+        Format("sheet", 400, 300),
+    )
+    db_session.flush()
+    db_session.add(
+        PartRow(
+            count=1,
+            format_id=fmt_id,
+            sheet_id=sheet_id.value,
+            edges_id=1,
+            paper_type="press",
+            paper_density=100,
+            chroma_id=DEFAULT_CHROMA.id.value,
+            lamination="DONT",
+            film_id=None,
+            die_cut=False,
+        ),
+    )
+    db_session.commit()
+
+    fmt_repo.delete(fmt)
+    with pytest.raises(IntegrityError):
+        db_session.commit()
+    db_session.rollback()
+
+    assert fmt in fmt_repo.take_all()
+
+
+def test_sheet_add_creates_format_row_and_round_trips(db_session: Session):
+    """Saving a sheet with a new format inserts a catalog row and round-trips.
+
+    :param db_session: the db session.
+    """
+    fmt_repo = SqlFormatRepository(db_session)
+    fmt = Format("catalog", 450, 320)
+    assert fmt_repo.take_all() == ()
+
+    sheet_repo = SqlSheetRepository(db_session)
+    paper = Paper(
+        PaperDensity(100),
+        Decimal(1),
+        PaperType("dup"),
+        Money(Decimal("10")),
+    )
+    sheet_id = sheet_repo.add(paper, fmt)
+    db_session.commit()
+
+    assert fmt_repo.take_all() == (fmt,)
+    assert sheet_repo.take(sheet_id).format == fmt
+
+
+def test_persist_page_load_page_round_trips_target(db_session: Session):
+    """``persist_page`` and ``load_page`` preserve ``PageSpecification.target``.
+
+    :param db_session: the db session.
+    """
+    run, _, _, _, ctx = build_worked_run(with_laminate=False, with_cut=False)
+    insert_catalogs_from_ctx(db_session, ctx)
+    prepared = product_from_run(run)
+    spec = run.specification
+    setup = prepared.productions[spec]
+    count = prepared.product.pages[spec]
+
+    with db_session.begin():
+        part_id = persist_page(db_session, spec, count, setup)
+
+    loaded_spec, loaded_count, _ = load_page(db_session, part_id)
+    assert loaded_spec.target == spec.target
+    assert loaded_count == count
+
+
+def test_part_target_same_as_sheet_format_shares_one_catalog_row(
+    db_session: Session,
+):
+    """Sheet and part pointing at the same triple share one ``formats`` row.
+
+    :param db_session: the db session.
+    """
+    SqlEdgesRepository(db_session).add("", 0, 0)
+    insert_chroma(db_session, DEFAULT_CHROMA)
+    shared = Format("shared", 300, 200)
+    fmt_repo = SqlFormatRepository(db_session)
+    sheet_repo = SqlSheetRepository(db_session)
+    sheet_id = sheet_repo.add(
+        Paper(
+            PaperDensity(100),
+            Decimal(1),
+            PaperType("press"),
+            Money(Decimal("1")),
+        ),
+        shared,
+    )
+    db_session.flush()
+    part_format_id = fmt_repo.find_or_add(shared)
+    db_session.add(
+        PartRow(
+            count=1,
+            format_id=part_format_id,
+            sheet_id=sheet_id.value,
+            edges_id=1,
+            paper_type="press",
+            paper_density=100,
+            chroma_id=DEFAULT_CHROMA.id.value,
+            lamination="DONT",
+            film_id=None,
+            die_cut=False,
+        ),
+    )
+    db_session.commit()
+
+    assert len(fmt_repo.take_all()) == 1
+    assert fmt_repo.take_all() == (shared,)
