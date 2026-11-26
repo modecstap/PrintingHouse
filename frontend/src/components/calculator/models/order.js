@@ -1,4 +1,8 @@
-import { formatCatalogId } from "../../../lib/catalog-parsers";
+import {
+  chromaCatalogId,
+  edgesCatalogId,
+  formatCatalogId,
+} from "../../../lib/catalog-parsers";
 
 function newClientKey() {
   return crypto.randomUUID();
@@ -85,7 +89,7 @@ export function emptyBlock() {
       price_per_kilo: "0",
     },
     sheetFormat: { name: "", width: "0", height: "0" },
-    chromaId: "",
+    chromaCatalogId: "",
     chromaName: "",
     chromaManual: false,
     cyan: "",
@@ -96,7 +100,7 @@ export function emptyBlock() {
     filmId: "",
     film: { name: "", price: "0", density: "0" },
     dieCut: false,
-    edgesId: "",
+    edgesCatalogId: "",
     edgesName: "",
     edgesManual: false,
     bleeds: "0",
@@ -195,7 +199,6 @@ function mapPressSheetToWrite(block) {
 
 function mapChromaToWrite(block) {
   return {
-    id: coerceIdField(block.chromaId) || 0,
     name: String(block.chromaName ?? ""),
     cyan: coerceIntegerField(block.cyan),
     magenta: coerceIntegerField(block.magenta),
@@ -235,7 +238,6 @@ function mapBlockToWrite(block) {
         : null,
       die_cut: Boolean(block.dieCut),
       edges: {
-        id: coerceIdField(block.edgesId) || 0,
         name: String(block.edgesName ?? ""),
         bleeds: coerceIntegerField(block.bleeds),
         spacing: coerceIntegerField(block.spacing),
@@ -528,7 +530,7 @@ function applyTargetCatalogDefaults(block, catalogs) {
 
 function blockFieldsFromEdgesRow(row) {
   return {
-    edgesId: String(row.id),
+    edgesCatalogId: String(row.id),
     edgesName: row.name,
     bleeds: String(row.bleeds),
     spacing: String(row.spacing),
@@ -541,7 +543,7 @@ export function isManualEdgesBlock(block) {
 
 function chromaFieldsFromRow(row) {
   return {
-    chromaId: String(row.id),
+    chromaCatalogId: String(row.id),
     chromaName: row.name,
     chromaManual: false,
     cyan: String(row.cyan),
@@ -557,24 +559,29 @@ function applyChromaCatalogDefaults(block, catalogs) {
     return {
       ...block,
       chromaManual: true,
-      chromaId: "",
+      chromaCatalogId: "",
     };
   }
   if (block.chromaManual) {
     return {
       ...block,
-      chromaId: "",
+      chromaCatalogId: "",
       chromaName: String(block.chromaName ?? ""),
     };
   }
-  const selected = rows.find((row) => String(row.id) === block.chromaId);
+  const selected = rows.find(
+    (row) => String(row.id) === block.chromaCatalogId,
+  );
   if (selected) {
     return {
       ...block,
       ...chromaFieldsFromRow(selected),
     };
   }
-  if (block.chromaId === "" || block.chromaId === undefined) {
+  if (
+    block.chromaCatalogId === "" ||
+    block.chromaCatalogId === undefined
+  ) {
     return {
       ...block,
       ...chromaFieldsFromRow(rows[0]),
@@ -583,7 +590,7 @@ function applyChromaCatalogDefaults(block, catalogs) {
   return {
     ...block,
     chromaManual: true,
-    chromaId: "",
+    chromaCatalogId: "",
   };
 }
 
@@ -592,7 +599,7 @@ function applyEdgesCatalogDefaults(block, catalogs) {
   if (rows.length === 0) {
     return {
       ...block,
-      edgesId: "",
+      edgesCatalogId: "",
       edgesName: "",
       edgesManual: true,
     };
@@ -600,11 +607,13 @@ function applyEdgesCatalogDefaults(block, catalogs) {
   if (block.edgesManual) {
     return {
       ...block,
-      edgesId: "",
+      edgesCatalogId: "",
       edgesName: String(block.edgesName ?? ""),
     };
   }
-  const selected = rows.find((row) => String(row.id) === block.edgesId);
+  const selected = rows.find(
+    (row) => String(row.id) === block.edgesCatalogId,
+  );
   if (selected) {
     return {
       ...block,
@@ -612,10 +621,20 @@ function applyEdgesCatalogDefaults(block, catalogs) {
       ...blockFieldsFromEdgesRow(selected),
     };
   }
+  if (
+    block.edgesCatalogId === "" ||
+    block.edgesCatalogId === undefined
+  ) {
+    return {
+      ...block,
+      edgesManual: false,
+      ...blockFieldsFromEdgesRow(rows[0]),
+    };
+  }
   return {
     ...block,
-    edgesManual: false,
-    ...blockFieldsFromEdgesRow(rows[0]),
+    edgesManual: true,
+    edgesCatalogId: "",
   };
 }
 
@@ -670,11 +689,15 @@ export function applyCatalogDefaultsToForm(form, catalogs) {
 }
 
 function mapChromaFromDto(chroma) {
-  const catalogChroma = chroma?.id != null && Number(chroma.id) > 0;
+  const name = chroma?.name ?? "";
+  const cyan = chroma?.cyan ?? 0;
+  const magenta = chroma?.magenta ?? 0;
+  const yellow = chroma?.yellow ?? 0;
+  const black = chroma?.black ?? 0;
   return {
-    chromaManual: !catalogChroma,
-    chromaId: catalogChroma ? numberToFormString(chroma.id) : "",
-    chromaName: chroma?.name ?? "",
+    chromaManual: false,
+    chromaCatalogId: chromaCatalogId(name, cyan, magenta, yellow, black),
+    chromaName: name,
     cyan: chroma?.cyan != null ? numberToFormString(chroma.cyan) : "",
     magenta:
       chroma?.magenta != null ? numberToFormString(chroma.magenta) : "",
@@ -732,11 +755,12 @@ function mapBlockFromDto(block) {
         : "",
     film: { name: "", price: "0", density: "0" },
     dieCut: Boolean(specification.die_cut),
-    edgesManual: !(edges?.id != null && Number(edges.id) > 0),
-    edgesId:
-      edges?.id != null && Number(edges.id) > 0
-        ? numberToFormString(edges.id)
-        : "",
+    edgesManual: false,
+    edgesCatalogId: edgesCatalogId(
+      edges?.name ?? "",
+      edges?.bleeds ?? 0,
+      edges?.spacing ?? 0,
+    ),
     edgesName: edges?.name ?? "",
     bleeds: numberToFormString(edges?.bleeds ?? 0),
     spacing: numberToFormString(edges?.spacing ?? 0),
@@ -923,8 +947,12 @@ function collectBlockMissingLabels(block, blockCount, blockIndex, missing) {
     isCoercibleIdField(block.paperSheetId),
     `${prefix}Печатный лист`,
   );
+  const chromaCatalogSelected =
+    !block.chromaManual &&
+    typeof block.chromaCatalogId === "string" &&
+    block.chromaCatalogId.trim() !== "";
   const chromaFilled =
-    (!block.chromaManual && isCoercibleIdField(block.chromaId)) ||
+    chromaCatalogSelected ||
     (isCoercibleIntegerField(block.cyan) &&
       isCoercibleIntegerField(block.magenta) &&
       isCoercibleIntegerField(block.yellow) &&

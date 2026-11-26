@@ -189,21 +189,21 @@ export default function BlockSection({
     });
   };
 
-  const selectChromaProfile = (chromaId) => {
-    if (chromaId === "") {
+  const selectChromaProfile = (chromaCatalogId) => {
+    if (chromaCatalogId === "") {
       update({
         chromaManual: true,
-        chromaId: "",
+        chromaCatalogId: "",
         chromaName: "",
       });
       return;
     }
-    const row = chromaRows.find((item) => String(item.id) === chromaId);
+    const row = chromaRows.find((item) => String(item.id) === chromaCatalogId);
     if (!row) {
       return;
     }
     update({
-      chromaId,
+      chromaCatalogId,
       chromaName: row.name,
       chromaManual: false,
       cyan: String(row.cyan),
@@ -213,17 +213,17 @@ export default function BlockSection({
     });
   };
 
-  const selectEdgesProfile = (edgesId) => {
-    if (edgesId === "") {
-      update({ edgesId: "", edgesName: "", edgesManual: true });
+  const selectEdgesProfile = (edgesCatalogId) => {
+    if (edgesCatalogId === "") {
+      update({ edgesCatalogId: "", edgesName: "", edgesManual: true });
       return;
     }
-    const row = edgesRows.find((item) => String(item.id) === edgesId);
+    const row = edgesRows.find((item) => String(item.id) === edgesCatalogId);
     if (!row) {
       return;
     }
     update({
-      edgesId,
+      edgesCatalogId,
       edgesName: row.name,
       edgesManual: false,
       bleeds: String(row.bleeds),
@@ -395,7 +395,7 @@ export default function BlockSection({
             <Dropdown
               id={`${idPrefix}-edges-profile`}
               label="Края"
-              value={block.edgesManual ? "" : block.edgesId}
+              value={block.edgesManual ? "" : block.edgesCatalogId}
               onChange={selectEdgesProfile}
               emptyOptionLabel="Вручную"
               options={edgesRows.map((row) => ({
@@ -465,7 +465,7 @@ export default function BlockSection({
             <Dropdown
               id={`${idPrefix}-chroma`}
               label="Цветность"
-              value={block.chromaManual ? "" : block.chromaId}
+              value={block.chromaManual ? "" : block.chromaCatalogId}
               onChange={selectChromaProfile}
               emptyOptionLabel="Вручную"
               options={chromaRows.map((row) => ({

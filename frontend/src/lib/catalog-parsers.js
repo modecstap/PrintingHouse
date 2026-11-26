@@ -159,10 +159,11 @@ export function toFormatList(raw) {
   );
 }
 
+export function edgesCatalogId(name, bleeds, spacing) {
+  return `${name}\u241f${bleeds}\u241f${spacing}`;
+}
+
 export function toEdges(raw) {
-  if (typeof raw?.id !== "number") {
-    throw new Error("edges: id must be a number");
-  }
   if (typeof raw?.name !== "string") {
     throw new Error("edges: name must be a string");
   }
@@ -173,7 +174,7 @@ export function toEdges(raw) {
     throw new Error("edges: spacing must be a number");
   }
   return {
-    id: raw.id,
+    id: edgesCatalogId(raw.name, raw.bleeds, raw.spacing),
     name: raw.name,
     bleeds: raw.bleeds,
     spacing: raw.spacing,
@@ -266,10 +267,11 @@ export function toEdgesList(raw) {
   return toList(raw, toEdges, "edges");
 }
 
+export function chromaCatalogId(name, cyan, magenta, yellow, black) {
+  return `${name}\u241f${cyan}\u241f${magenta}\u241f${yellow}\u241f${black}`;
+}
+
 export function toChroma(raw) {
-  if (typeof raw?.id !== "number") {
-    throw new Error("chroma: id must be a number");
-  }
   if (typeof raw?.name !== "string") {
     throw new Error("chroma: name must be a string");
   }
@@ -286,7 +288,13 @@ export function toChroma(raw) {
     throw new Error("chroma: black must be a number");
   }
   return {
-    id: raw.id,
+    id: chromaCatalogId(
+      raw.name,
+      raw.cyan,
+      raw.magenta,
+      raw.yellow,
+      raw.black,
+    ),
     name: raw.name,
     cyan: raw.cyan,
     magenta: raw.magenta,

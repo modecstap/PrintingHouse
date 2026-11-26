@@ -401,14 +401,11 @@ const CHROMA = {
   key: "chroma",
   title: "Цветность",
   listPath: "/api/chroma",
-  itemPath(id) {
-    return `/api/chroma/${id}`;
-  },
   parseList: toChromaList,
   clientId: false,
-  canReplace: true,
+  canReplace: false,
+  deleteWithBody: true,
   columns: [
-    { header: "Номер", render: (row) => row.id },
     { header: "Название", render: (row) => row.name },
     { header: "C", render: (row) => row.cyan },
     { header: "M", render: (row) => row.magenta },
@@ -445,6 +442,15 @@ const CHROMA = {
       magenta: toJsonInt(form.magenta),
       yellow: toJsonInt(form.yellow),
       black: toJsonInt(form.black),
+    };
+  },
+  toDeleteBody(row) {
+    return {
+      name: row.name,
+      cyan: row.cyan,
+      magenta: row.magenta,
+      yellow: row.yellow,
+      black: row.black,
     };
   },
 };
@@ -495,14 +501,11 @@ const EDGES = {
   key: "edges",
   title: "Края",
   listPath: "/api/edges",
-  itemPath(id) {
-    return `/api/edges/${id}`;
-  },
   parseList: toEdgesList,
   clientId: false,
-  canReplace: true,
+  canReplace: false,
+  deleteWithBody: true,
   columns: [
-    { header: "Номер", render: (row) => row.id },
     { header: "Название", render: (row) => row.name },
     { header: "Вылеты", render: (row) => row.bleeds },
     { header: "Поля", render: (row) => row.spacing },
@@ -525,6 +528,13 @@ const EDGES = {
       name: form.name.trim(),
       bleeds: toJsonInt(form.bleeds),
       spacing: toJsonInt(form.spacing),
+    };
+  },
+  toDeleteBody(row) {
+    return {
+      name: row.name,
+      bleeds: row.bleeds,
+      spacing: row.spacing,
     };
   },
 };

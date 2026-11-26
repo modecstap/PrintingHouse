@@ -222,9 +222,9 @@ describe("toSheet", () => {
 });
 
 describe("toEdges", () => {
-  it("should parse edges row", () => {
-    expect(toEdges({ id: 1, name: "std", bleeds: 2, spacing: 5 })).toEqual({
-      id: 1,
+  it("should parse edges row with synthetic id", () => {
+    expect(toEdges({ name: "std", bleeds: 2, spacing: 5 })).toEqual({
+      id: "std\u241f2\u241f5",
       name: "std",
       bleeds: 2,
       spacing: 5,
@@ -263,10 +263,9 @@ describe("toFormatList", () => {
 });
 
 describe("toChroma", () => {
-  it("should parse chroma row", () => {
+  it("should parse chroma row with synthetic id", () => {
     expect(
       toChroma({
-        id: 4,
         name: "4+0",
         cyan: 100,
         magenta: 100,
@@ -274,7 +273,7 @@ describe("toChroma", () => {
         black: 100,
       }),
     ).toEqual({
-      id: 4,
+      id: "4+0\u241f100\u241f100\u241f100\u241f100",
       name: "4+0",
       cyan: 100,
       magenta: 100,

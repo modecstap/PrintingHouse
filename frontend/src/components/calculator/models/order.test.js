@@ -25,7 +25,6 @@ const sampleWriteJson = {
           paper_type: "Мелованная",
           paper_density: 150,
           chroma: {
-            id: 4,
             name: "4+0",
             cyan: 100,
             magenta: 100,
@@ -35,7 +34,7 @@ const sampleWriteJson = {
           lamination: "ONE_ZERO",
           film_id: 2,
           die_cut: true,
-          edges: { id: 0, name: "", bleeds: 2, spacing: 0 },
+          edges: { name: "", bleeds: 2, spacing: 0 },
         },
         count: 2,
         press_sheet: {
@@ -83,7 +82,7 @@ function sampleForm() {
           price_per_kilo: "80.50",
         },
         sheetFormat: { name: "SRA3", width: "320", height: "450" },
-        chromaId: "4",
+        chromaCatalogId: "4+0\u241f100\u241f100\u241f100\u241f100",
         chromaName: "4+0",
         chromaManual: false,
         cyan: "100",
@@ -96,7 +95,7 @@ function sampleForm() {
         dieCut: true,
         bleeds: "2",
         spacing: "0",
-        edgesId: "",
+        edgesCatalogId: "",
         edgesName: "",
         edgesManual: true,
         print: { printerId: "1", operatorId: "4" },
@@ -130,11 +129,13 @@ describe("applyCatalogDefaultsToForm", () => {
       dieCutOperators: [],
       sheets: [{ id: 2, paper: { name: "A", density: 1, thickness: 1, price_per_kilo: "1" }, format: null }],
       films: [],
-      edges: [{ id: 5, name: "std", bleeds: 2, spacing: 3 }],
+      edges: [
+        { id: "std\u241f2\u241f3", name: "std", bleeds: 2, spacing: 3 },
+      ],
       formats: [{ id: "A4\u241f297\u241f210", name: "A4", height: 297, width: 210 }],
       chroma: [
         {
-          id: 6,
+          id: "4+4\u241f200\u241f200\u241f200\u241f200",
           name: "4+4",
           cyan: 200,
           magenta: 200,
@@ -152,10 +153,12 @@ describe("applyCatalogDefaultsToForm", () => {
     expect(next.blocks[0].target.width).toBe("210");
     expect(next.blocks[0].target.height).toBe("297");
     expect(next.blocks[0].edgesManual).toBe(false);
-    expect(next.blocks[0].edgesId).toBe("5");
+    expect(next.blocks[0].edgesCatalogId).toBe("std\u241f2\u241f3");
     expect(next.blocks[0].bleeds).toBe("2");
     expect(next.blocks[0].spacing).toBe("3");
-    expect(next.blocks[0].chromaId).toBe("6");
+    expect(next.blocks[0].chromaCatalogId).toBe(
+      "4+4\u241f200\u241f200\u241f200\u241f200",
+    );
     expect(next.blocks[0].chromaManual).toBe(false);
     expect(next.blocks[0].print.printerId).toBe("7");
     expect(next.blocks[0].print.operatorId).toBe("3");
@@ -192,7 +195,7 @@ describe("emptyCalculatorForm", () => {
     expect(block.dieCut).toBe(false);
     expect(block.bleeds).toBe("0");
     expect(block.spacing).toBe("0");
-    expect(block.edgesId).toBe("");
+    expect(block.edgesCatalogId).toBe("");
     expect(block.edgesManual).toBe(false);
     expect(block.print).toEqual({ printerId: "", operatorId: "" });
     expect(block.laminate).toEqual({ laminatorId: "", operatorId: "" });
@@ -341,7 +344,6 @@ describe("toOrderWrite", () => {
               paper_type: "",
               paper_density: "",
               chroma: {
-                id: 0,
                 name: "",
                 cyan: "",
                 magenta: "",
@@ -351,7 +353,7 @@ describe("toOrderWrite", () => {
               lamination: "DONT",
               film_id: null,
               die_cut: false,
-              edges: { id: 0, name: "", bleeds: 0, spacing: 0 },
+              edges: { name: "", bleeds: 0, spacing: 0 },
             },
             count: 0,
             press_sheet: {
@@ -439,7 +441,9 @@ describe("toCalculatorForm", () => {
     expect(form.blocks[0].paperType).toBe("Мелованная");
     expect(form.blocks[0].paperDensity).toBe("150");
     expect(form.blocks[0].paperSheetId).toBe("1");
-    expect(form.blocks[0].chromaId).toBe("4");
+    expect(form.blocks[0].chromaCatalogId).toBe(
+      "4+0\u241f100\u241f100\u241f100\u241f100",
+    );
     expect(form.blocks[0].chromaName).toBe("4+0");
     expect(form.blocks[0].cyan).toBe("100");
     expect(form.blocks[0].lamination).toBe("ONE_ZERO");

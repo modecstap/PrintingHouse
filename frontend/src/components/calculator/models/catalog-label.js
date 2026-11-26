@@ -79,13 +79,11 @@ export function springLabel(spring) {
 }
 
 export function edgesLabel(edges) {
-  const title = edges.name.trim() !== "" ? edges.name : `№ ${edges.id}`;
-  return `${title}`;
+  return edges.name;
 }
 
 export function chromaLabel(chroma) {
-  const title = chroma.name.trim() !== "" ? chroma.name : `№ ${chroma.id}`;
-  return `${title}`;
+  return chroma.name;
 }
 
 export function formatLabel(format) {

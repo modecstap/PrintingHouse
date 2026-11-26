@@ -67,6 +67,16 @@ const FILTER_TEST_SHEETS = [
     paper: { name: "офсет", density: 80, thickness: 1, price_per_kilo: "55" },
     format: { name: "A3", width: 297, height: 420 },
   },
+  {
+    id: 5,
+    paper: {
+      name: "мелованная",
+      density: 80,
+      thickness: 1,
+      price_per_kilo: "70",
+    },
+    format: SHEET_FORMAT,
+  },
 ];
 
 function blockSection(partNumber) {
@@ -94,7 +104,6 @@ function stubCatalogFetch(overrides = {}) {
     edges: [],
     chroma: [
       {
-        id: 6,
         name: "4+4",
         cyan: 200,
         magenta: 200,
@@ -168,7 +177,6 @@ const SAMPLE_PRODUCT = {
         paper_type: "A",
         paper_density: 150,
         chroma: {
-          id: 6,
           name: "4+4",
           cyan: 200,
           magenta: 200,
@@ -178,7 +186,7 @@ const SAMPLE_PRODUCT = {
         lamination: "DONT",
         film_id: null,
         die_cut: false,
-        edges: { id: 1, name: "", bleeds: 2, spacing: 5 },
+        edges: { name: "", bleeds: 2, spacing: 5 },
       },
       press_sheet: {
         id: 1,
@@ -241,7 +249,10 @@ async function fillMandatoryPrintAndCut() {
     within(printRegion).getByLabelText("печатник:"),
     "4",
   );
-  await userEvent.selectOptions(screen.getByLabelText("Цветность:"), "6");
+  await userEvent.selectOptions(
+    screen.getByLabelText("Цветность:"),
+    "4+4\u241f200\u241f200\u241f200\u241f200",
+  );
   const cutRegion = screen.getByRole("region", { name: /^Рез$/i });
   await userEvent.selectOptions(
     within(cutRegion).getByLabelText("Резак:"),
@@ -756,20 +767,20 @@ describe("Calculator", () => {
       expect(optionValues).toEqual(["", "1", "4"]);
     });
 
-    it("should clear the press sheet when the type no longer matches", async () => {
+    it("should pick the first press sheet of the new type when the current sheet does not match", async () => {
       await renderWithFilterSheets();
 
       const section = blockSection(1);
-      await selectTypeAndDensity(section, "мелованная", "150");
-      await selectPressSheet(section, "3");
-      expect(within(section).getByLabelText("Печатный лист:")).toHaveValue("3");
+      await selectTypeAndDensity(section, "офсет", "80");
+      await selectPressSheet(section, "1");
+      expect(within(section).getByLabelText("Печатный лист:")).toHaveValue("1");
 
       await userEvent.selectOptions(
         within(section).getByLabelText("Тип:"),
-        "офсет",
+        "мелованная",
       );
 
-      expect(within(section).getByLabelText("Печатный лист:")).toHaveValue("");
+      expect(within(section).getByLabelText("Печатный лист:")).toHaveValue("5");
     });
 
     it("should clear type when the new density does not have it", async () => {
