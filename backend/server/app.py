@@ -22,6 +22,7 @@ from backend.new_core.order.repository import OrderNotFound
 from backend.server.auth import router as auth_router
 from backend.server.chroma import router as chroma_router
 from backend.server.edges import router as edges_router
+from backend.server.formats import router as formats_router
 from backend.server.equipment import router as equipment_router
 from backend.server.materials import router as materials_router
 from backend.server.orders import router as orders_router
@@ -236,6 +237,7 @@ def create_app(auth_config: AuthConfig, database: Database) -> FastAPI:
     app.include_router(materials_router)
     app.include_router(edges_router)
     app.include_router(chroma_router)
+    app.include_router(formats_router)
     app.include_router(staff_router)
     return app
 

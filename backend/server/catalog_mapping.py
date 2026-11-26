@@ -109,6 +109,8 @@ __all__ = [
     "chroma_from_write_dto",
     "chroma_replace_from_dto",
     "chroma_from_read_dto",
+    "format_from_dto",
+    "format_to_dto",
 ]
 
 def _money(amount: str) -> Money:
@@ -528,7 +530,7 @@ def spring_replace_from_dto(
     return StripSpring(sid, name, price, length=length)
 
 
-def _format_from_dto(dto: FormatDto) -> Format:
+def format_from_dto(dto: FormatDto) -> Format:
     """Handles format from dto.
 
     :param dto: the dto.
@@ -538,7 +540,7 @@ def _format_from_dto(dto: FormatDto) -> Format:
     return Format(name=dto.name, height=dto.height, width=dto.width)
 
 
-def _format_to_dto(fmt: Format) -> FormatDto:
+def format_to_dto(fmt: Format) -> FormatDto:
     """Handles format to dto.
 
     :param fmt: the fmt.
@@ -563,7 +565,7 @@ def sheet_to_read_dto(sheet: Sheet) -> SheetReadDto:
             name=sheet.paper.type.value,
             price_per_kilo=str(sheet.paper.price_per_kilo.amount),
         ),
-        format=_format_to_dto(sheet.format),
+        format=format_to_dto(sheet.format),
     )
 
 
@@ -580,7 +582,7 @@ def sheet_from_write_dto(dto: SheetDto) -> tuple[Paper, Format]:
         type=PaperType(dto.paper.name),
         price_per_kilo=_money(dto.paper.price_per_kilo),
     )
-    return paper, _format_from_dto(dto.format)
+    return paper, format_from_dto(dto.format)
 
 
 def sheet_replace_from_dto(sheet_id: int, dto: SheetDto) -> Sheet:

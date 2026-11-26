@@ -23,6 +23,7 @@ from backend.new_core.application_services.equipment.printers import (
 )
 from backend.new_core.application_services.chroma.catalog import ChromaCatalog
 from backend.new_core.application_services.edges.catalog import EdgesCatalog
+from backend.new_core.application_services.format.catalog import FormatCatalog
 from backend.new_core.application_services.materials.films import FilmCatalog
 from backend.new_core.application_services.materials.sheets import SheetCatalog
 from backend.new_core.application_services.materials.springs import SpringCatalog
@@ -57,6 +58,7 @@ from backend.new_core.application_services.reference import (
 from backend.storage.database import Database
 from backend.storage.chroma.chroma_repository import SqlChromaRepository
 from backend.storage.edges.edges_repository import SqlEdgesRepository
+from backend.storage.format.format_repository import SqlFormatRepository
 from backend.storage.materials.film_repository import SqlFilmRepository
 from backend.storage.materials.sheet_repository import SqlSheetRepository
 from backend.storage.materials.spring_repository import SqlSpringRepository
@@ -99,6 +101,8 @@ __all__ = [
     "get_edges_catalog_and_session",
     "get_chroma_catalog",
     "get_chroma_catalog_and_session",
+    "get_format_catalog",
+    "get_format_catalog_and_session",
     "get_press_operator_catalog",
     "get_laminator_operator_catalog",
     "get_cutter_operator_catalog",
@@ -308,6 +312,18 @@ def get_chroma_catalog(
     return ChromaCatalog(SqlChromaRepository(session))
 
 
+def get_format_catalog(
+    session: Annotated[Session, Depends(get_db_session)],
+) -> FormatCatalog:
+    """Builds :class:`FormatCatalog` for this request.
+
+    :param session: database session.
+
+    :return: the FormatCatalog result.
+    """
+    return FormatCatalog(SqlFormatRepository(session))
+
+
 def get_press_operator_catalog(
     session: Annotated[Session, Depends(get_db_session)],
 ) -> PressOperatorCatalog:
@@ -466,6 +482,20 @@ def get_chroma_catalog_and_session(
     :param session: database session.
 
     :return: the tuple[ChromaCatalog, Session] result.
+    """
+    return catalog, session
+
+
+def get_format_catalog_and_session(
+    catalog: Annotated[FormatCatalog, Depends(get_format_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> tuple[FormatCatalog, Session]:
+    """Returns format catalog and request session for mutating routes.
+
+    :param catalog: the catalog.
+    :param session: database session.
+
+    :return: the tuple[FormatCatalog, Session] result.
     """
     return catalog, session
 
