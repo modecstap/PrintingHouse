@@ -6,6 +6,7 @@ export {
   toSheet,
   toFilm,
   toSpring,
+  toFormat,
   toEdges,
   toChroma,
   toPrinterList,
@@ -15,6 +16,7 @@ export {
   toSheetList,
   toFilmList,
   toSpringList,
+  toFormatList,
   toEdgesList,
   toChromaList,
 } from "../../../lib/catalog-parsers";

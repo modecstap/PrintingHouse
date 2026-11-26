@@ -135,7 +135,9 @@ export default function CatalogPanel({ def, onCatalogsInvalidated }) {
   const handleDelete = (row) => {
     setDeleteError(null);
     setDeletingId(row.id);
-    deleteCatalog(def.itemPath(row.id))
+    (def.deleteWithBody
+      ? deleteCatalog(def.listPath, def.toDeleteBody(row))
+      : deleteCatalog(def.itemPath(row.id)))
       .then(() => {
         reloadList();
         onCatalogsInvalidated?.();

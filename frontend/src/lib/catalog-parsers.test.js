@@ -6,6 +6,8 @@ import {
   toSheet,
   toFilm,
   toChroma,
+  toFormat,
+  toFormatList,
   toEdges,
   toPrinterList,
 } from "./catalog-parsers";
@@ -227,6 +229,36 @@ describe("toEdges", () => {
       bleeds: 2,
       spacing: 5,
     });
+  });
+});
+
+describe("toFormat", () => {
+  it("should parse a format row without server id", () => {
+    expect(toFormat({ name: "SRA3", height: 450, width: 320 })).toEqual({
+      id: "SRA3\u241f450\u241f320",
+      name: "SRA3",
+      height: 450,
+      width: 320,
+    });
+  });
+});
+
+describe("toFormatList", () => {
+  it("should omit formats without a name", () => {
+    expect(
+      toFormatList([
+        { name: "A4", height: 297, width: 210 },
+        { name: "", height: 100, width: 200 },
+        { name: "   ", height: 50, width: 50 },
+      ]),
+    ).toEqual([
+      {
+        id: "A4\u241f297\u241f210",
+        name: "A4",
+        height: 297,
+        width: 210,
+      },
+    ]);
   });
 });
 

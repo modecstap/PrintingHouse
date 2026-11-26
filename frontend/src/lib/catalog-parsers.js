@@ -131,6 +131,34 @@ export function toSheet(raw) {
   };
 }
 
+function formatCatalogId(name, height, width) {
+  return `${name}\u241f${height}\u241f${width}`;
+}
+
+export function toFormat(raw) {
+  if (typeof raw?.name !== "string") {
+    throw new Error("format: name must be a string");
+  }
+  if (typeof raw?.height !== "number") {
+    throw new Error("format: height must be a number");
+  }
+  if (typeof raw?.width !== "number") {
+    throw new Error("format: width must be a number");
+  }
+  return {
+    id: formatCatalogId(raw.name, raw.height, raw.width),
+    name: raw.name,
+    height: raw.height,
+    width: raw.width,
+  };
+}
+
+export function toFormatList(raw) {
+  return toList(raw, toFormat, "format").filter(
+    (row) => row.name.trim() !== "",
+  );
+}
+
 export function toEdges(raw) {
   if (typeof raw?.id !== "number") {
     throw new Error("edges: id must be a number");

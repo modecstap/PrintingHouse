@@ -3,6 +3,7 @@ import {
   toChroma,
   toCutter,
   toEdges,
+  toFormat,
   toFilm,
   toSpring,
   toLaminator,
@@ -71,6 +72,11 @@ export async function fetchChroma(signal) {
   return data.map(toChroma);
 }
 
+export async function fetchFormats(signal) {
+  const data = await requestJson("/api/formats", { signal });
+  return data.map(toFormat);
+}
+
 const CATALOG_LOADERS = [
   ["printers", fetchPrinters],
   ["laminators", fetchLaminators],
@@ -84,6 +90,7 @@ const CATALOG_LOADERS = [
   ["springs", fetchSprings],
   ["edges", fetchEdges],
   ["chroma", fetchChroma],
+  ["formats", fetchFormats],
 ];
 
 /** @type {Record<string, (signal?: AbortSignal) => Promise<unknown[]>>} */

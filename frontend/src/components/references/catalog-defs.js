@@ -4,6 +4,7 @@ import {
   toChromaList,
   toCutterList,
   toEdgesList,
+  toFormatList,
   toFilmList,
   toJsonDecimal,
   toJsonInt,
@@ -448,6 +449,48 @@ const CHROMA = {
   },
 };
 
+const FORMATS = {
+  key: "formats",
+  title: "Форматы",
+  listPath: "/api/formats",
+  parseList: toFormatList,
+  clientId: false,
+  canReplace: false,
+  deleteWithBody: true,
+  columns: [
+    { header: "Название", render: (row) => row.name },
+    { header: "Ширина", render: (row) => row.width },
+    { header: "Высота", render: (row) => row.height },
+  ],
+  fields: [
+    { name: "name", label: "Название" },
+    { name: "width", label: "Ширина", ...INT },
+    { name: "height", label: "Высота", ...INT },
+  ],
+  emptyForm: { name: "", width: "", height: "" },
+  formFromRow(row) {
+    return {
+      name: row.name,
+      width: String(row.width),
+      height: String(row.height),
+    };
+  },
+  toPayload(form) {
+    return {
+      name: form.name.trim(),
+      height: toJsonInt(form.height),
+      width: toJsonInt(form.width),
+    };
+  },
+  toDeleteBody(row) {
+    return {
+      name: row.name,
+      height: row.height,
+      width: row.width,
+    };
+  },
+};
+
 const EDGES = {
   key: "edges",
   title: "Края",
@@ -486,6 +529,6 @@ const EDGES = {
   },
 };
 
-export const VALUE_CATALOGS = [EDGES, CHROMA];
+export const VALUE_CATALOGS = [FORMATS, EDGES, CHROMA];
 
 export const MATERIAL_CATALOGS = [SHEETS, FILMS, SPRINGS];

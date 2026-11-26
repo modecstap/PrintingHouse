@@ -31,6 +31,7 @@ const CATALOG_GET_PATHS = [
   "/api/materials/springs",
   "/api/edges",
   "/api/chroma",
+  "/api/formats",
 ];
 
 function catalogGets(body = []) {
@@ -199,6 +200,7 @@ describe("Reference pages", () => {
     ).toBeInTheDocument();
 
     await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "Форматы" })).toBeInTheDocument();
       expect(screen.getByRole("heading", { name: "Края" })).toBeInTheDocument();
       expect(screen.getByRole("heading", { name: "Цветность" })).toBeInTheDocument();
     });

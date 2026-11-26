@@ -20,6 +20,6 @@ export async function replaceCatalog(path, body) {
   return requestJson(path, { method: "PUT", body });
 }
 
-export async function deleteCatalog(path) {
-  return requestJson(path, { method: "DELETE" });
+export async function deleteCatalog(path, body) {
+  return requestJson(path, { method: "DELETE", body });
 }
