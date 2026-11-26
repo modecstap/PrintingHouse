@@ -21,7 +21,18 @@ from backend.new_core.equipment.printer_repository import (
     PrinterIdOccupied,
     PrinterNotFound,
 )
+from backend.new_core.chroma import Chroma
+from backend.new_core.chroma_repository import (
+    ChromaAlreadyExists,
+    ChromaNotFound,
+)
+from backend.new_core.edges import Edges
+from backend.new_core.edges_repository import (
+    EdgesNotFound,
+    EdgesTripleExists,
+)
 from backend.new_core.format import Format
+from backend.new_core.format_repository import FormatNotFound, FormatTripleExists
 from backend.new_core.materials.film import Film, FilmID
 from backend.new_core.materials.film_repository import FilmNotFound
 from backend.new_core.materials.film_density import FilmDensity
@@ -78,6 +89,9 @@ __all__ = [
     "T",
     "InMemoryOrderRepository",
     "InMemoryUnitOfWork",
+    "InMemoryFormatRepository",
+    "InMemoryEdgesRepository",
+    "InMemoryChromaRepository",
     "InMemoryFilmRepository",
     "InMemorySpringRepository",
     "InMemorySheetRepository",
@@ -92,6 +106,81 @@ __all__ = [
 ]
 
 T = TypeVar("T")
+
+
+@dataclass
+class InMemoryFormatRepository:
+    """In-memory format value catalog."""
+
+    _items: list[Format] = field(default_factory=list)
+
+    def __init__(self, items: tuple[Format, ...] = ()) -> None:
+        self._items = list(items)
+
+    def all(self) -> tuple[Format, ...]:
+        return tuple(self._items)
+
+    def new(self, value: Format) -> None:
+        if value in self._items:
+            raise FormatTripleExists(value)
+        self._items.append(value)
+
+    def delete(self, value: Format) -> None:
+        for index, item in enumerate(self._items):
+            if item == value:
+                del self._items[index]
+                return
+        raise FormatNotFound("delete", value)
+
+
+@dataclass
+class InMemoryEdgesRepository:
+    """In-memory edges value catalog."""
+
+    _items: list[Edges] = field(default_factory=list)
+
+    def __init__(self, items: tuple[Edges, ...] = ()) -> None:
+        self._items = list(items)
+
+    def all(self) -> tuple[Edges, ...]:
+        return tuple(self._items)
+
+    def new(self, value: Edges) -> None:
+        if value in self._items:
+            raise EdgesTripleExists(value)
+        self._items.append(value)
+
+    def delete(self, value: Edges) -> None:
+        for index, item in enumerate(self._items):
+            if item == value:
+                del self._items[index]
+                return
+        raise EdgesNotFound("delete", value)
+
+
+@dataclass
+class InMemoryChromaRepository:
+    """In-memory chroma value catalog."""
+
+    _items: list[Chroma] = field(default_factory=list)
+
+    def __init__(self, items: tuple[Chroma, ...] = ()) -> None:
+        self._items = list(items)
+
+    def all(self) -> tuple[Chroma, ...]:
+        return tuple(self._items)
+
+    def new(self, value: Chroma) -> None:
+        if value in self._items:
+            raise ChromaAlreadyExists(value)
+        self._items.append(value)
+
+    def delete(self, value: Chroma) -> None:
+        for index, item in enumerate(self._items):
+            if item == value:
+                del self._items[index]
+                return
+        raise ChromaNotFound("delete", value)
 
 
 @dataclass

@@ -22,11 +22,11 @@ from backend.storage.equipment.tables import (
     CutterRow,
     LaminatorRow,
 )
-from backend.new_core.chroma import Chroma, ChromaID
-from backend.new_core.edges import Edges, EdgesID
+from backend.new_core.chroma import Chroma
+from backend.new_core.edges import Edges
 from backend.new_core.values.percent import Percent
-from backend.storage.chroma.tables import ChromaRow
-from backend.storage.edges.tables import EdgesRow
+from backend.storage.chroma.chroma_repository import SqlChromaRepository
+from backend.storage.edges.edges_repository import SqlEdgesRepository
 from backend.storage.format.format_repository import SqlFormatRepository
 from backend.storage.materials.tables import FilmRow, SheetRow
 from backend.storage.personal.tables import (
@@ -194,11 +194,10 @@ def insert_film(session: Session, film: Film) -> None:
     )
 
 
-DEFAULT_EDGES = Edges(id=EdgesID(1), name="", bleeds=0, spacing=0)
+DEFAULT_EDGES = Edges(name="", bleeds=0, spacing=0)
 
 
 DEFAULT_CHROMA = Chroma(
-    id=ChromaID(4),
     name="4+0",
     cyan=Percent(100),
     magenta=Percent(100),
@@ -207,38 +206,26 @@ DEFAULT_CHROMA = Chroma(
 )
 
 
-def insert_edges(session: Session, edges: Edges) -> None:
+def insert_edges(session: Session, edges: Edges) -> int:
     """Persists one edges row from a domain ``Edges``.
 
     :param session: the SQLAlchemy session.
     :param edges: the edges row to insert.
+
+    :return: the table primary key.
     """
-    session.add(
-        EdgesRow(
-            id=edges.id.value,
-            name=edges.name,
-            bleeds=edges.bleeds,
-            spacing=edges.spacing,
-        ),
-    )
+    return SqlEdgesRepository(session).find_or_add(edges)
 
 
-def insert_chroma(session: Session, chroma: Chroma) -> None:
+def insert_chroma(session: Session, chroma: Chroma) -> int:
     """Persists one chroma row from a domain ``Chroma``.
 
     :param session: the SQLAlchemy session.
     :param chroma: the chroma row to insert.
+
+    :return: the table primary key.
     """
-    session.add(
-        ChromaRow(
-            id=chroma.id.value,
-            name=chroma.name,
-            cyan=chroma.cyan.value,
-            magenta=chroma.magenta.value,
-            yellow=chroma.yellow.value,
-            black=chroma.black.value,
-        ),
-    )
+    return SqlChromaRepository(session).find_or_add(chroma)
 
 
 def insert_sheet(session: Session, sheet: Sheet) -> None:

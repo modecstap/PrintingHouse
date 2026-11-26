@@ -9,8 +9,7 @@ from backend.new_core.catalog.errors import (
     CatalogNotFound,
     CatalogStoreOperation,
 )
-
-from backend.new_core.catalog.store import ValueCatalog
+from backend.new_core.catalog.value import ValueRepository
 from backend.new_core.format import Format
 
 
@@ -50,23 +49,16 @@ class FormatNotFound(CatalogNotFound):
         )
 
 
-class FormatRepository(ValueCatalog, Protocol):
+class FormatRepository(ValueRepository[Format], Protocol):
     """Value catalog. Loads format values; matching is by name, height, and width."""
 
-    def take_all(self) -> tuple[Format, ...]:
-        """Returns every stored format row."""
-        ...
-
-    def row_id_matching(self, format: Format) -> int | None:
-        """Returns the table id for a row with this triple, if one exists."""
-        ...
-
-    def add(self, format: Format) -> int:
-        """Inserts this format value; the store assigns the lookup id.
+    def new(self, format: Format) -> None:
+        """Stores this format or rejects a duplicate triple.
 
         :param format: the format value.
+
+        :raises FormatTripleExists: if this triple is already stored.
         """
-        ...
 
     def delete(self, format: Format) -> None:
         """Removes the row whose name, height, and width equal this value.
@@ -75,4 +67,3 @@ class FormatRepository(ValueCatalog, Protocol):
 
         :raises FormatNotFound: if there is no matching row.
         """
-        ...

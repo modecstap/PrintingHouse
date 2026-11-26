@@ -26,8 +26,6 @@ from backend.new_core.personal.cutter_operator import CutterOperatorID
 from backend.new_core.personal.die_cutter_operator import DieCutterOperatorID
 from backend.new_core.personal.laminator_operator import LaminatorOperatorID
 from backend.new_core.personal.press_operator import PressOperatorID
-from backend.new_core.chroma import ChromaID
-from backend.new_core.edges import EdgesID
 from backend.storage.chroma.chroma_repository import SqlChromaRepository
 from backend.storage.format.format_repository import SqlFormatRepository
 from backend.storage.edges.edges_repository import SqlEdgesRepository
@@ -71,8 +69,8 @@ def load_page(
 
     sheet_id = SheetID(row.sheet_id)
     sheet = SqlSheetRepository(session).take(sheet_id)
-    edges = SqlEdgesRepository(session).take(EdgesID(row.edges_id))
-    chroma = SqlChromaRepository(session).take(ChromaID(row.chroma_id))
+    edges = SqlEdgesRepository(session).edges_from_row_id(row.edges_id)
+    chroma = SqlChromaRepository(session).chroma_from_row_id(row.chroma_id)
     film_id = FilmID(row.film_id) if row.film_id is not None else None
     specification = PageSpecification(
         target=SqlFormatRepository(session).format_from_row_id(row.format_id),
@@ -105,27 +103,8 @@ def persist_page(
     :return: the int result.
     """
     spec = specification
-    edges_repo = SqlEdgesRepository(session)
-    if spec.edges.id.value > 0:
-        edges_id = spec.edges.id.value
-    else:
-        edges_id = edges_repo.find_or_add(
-            spec.edges.name,
-            spec.edges.bleeds,
-            spec.edges.spacing,
-        ).value
-    chroma_repo = SqlChromaRepository(session)
-    chroma = spec.chroma
-    if chroma.id.value > 0:
-        chroma_id = chroma.id.value
-    else:
-        chroma_id = chroma_repo.find_or_add(
-            chroma.name,
-            chroma.cyan.value,
-            chroma.magenta.value,
-            chroma.yellow.value,
-            chroma.black.value,
-        ).value
+    edges_id = SqlEdgesRepository(session).find_or_add(spec.edges)
+    chroma_id = SqlChromaRepository(session).find_or_add(spec.chroma)
     film_id = spec.film_id.value if spec.film_id is not None else None
     format_id = SqlFormatRepository(session).find_or_add(spec.target)
     row = PartRow(

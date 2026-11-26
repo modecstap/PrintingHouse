@@ -2,13 +2,14 @@
 
 from dataclasses import dataclass
 
+from backend.new_core.catalog.value import ValueObject
 from backend.new_core.errors import InvalidInput
 
 
 __all__ = ["Format"]
 
 @dataclass(frozen=True, slots=True)
-class Format:
+class Format(ValueObject):
     """Value Object. The name and the height and width of a target, in millimeters.
     """
 

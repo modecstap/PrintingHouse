@@ -5,8 +5,8 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.new_core.edges import Edges, EdgesID
-from backend.new_core.edges_repository import EdgesNotFound
+from backend.new_core.edges import Edges
+from backend.new_core.edges_repository import EdgesNotFound, EdgesTripleExists
 from backend.storage.edges.tables import EdgesRow
 
 
@@ -23,21 +23,7 @@ class SqlEdgesRepository:
         """
         self._session = session
 
-    def take(self, edges_id: EdgesID) -> Edges:
-        """Returns the edges row with this id.
-
-        :param edges_id: id of the edges row.
-
-        :raises EdgesNotFound: if there is no row.
-
-        :return: the Edges result.
-        """
-        row = self._session.get(EdgesRow, edges_id.value)
-        if row is None:
-            raise EdgesNotFound("take", edges_id)
-        return self._edges_from_row(edges_id, row)
-
-    def take_all(self) -> tuple[Edges, ...]:
+    def all(self) -> tuple[Edges, ...]:
         """Returns every stored edges row.
 
         :return: the tuple[Edges, ...] result.
@@ -45,86 +31,86 @@ class SqlEdgesRepository:
         stmt = select(EdgesRow).order_by(EdgesRow.id)
         rows = self._session.execute(stmt).scalars().all()
         return tuple(
-            self._edges_from_row(EdgesID(row.id), row) for row in rows
+            Edges(name=row.name, bleeds=row.bleeds, spacing=row.spacing)
+            for row in rows
         )
 
-    def add(self, name: str, bleeds: int, spacing: int) -> EdgesID:
-        """Inserts a new row; the database assigns the id.
+    def new(self, edges: Edges) -> None:
+        """Inserts a new row or rejects a duplicate triple.
 
-        :param name: the name.
-        :param bleeds: the bleeds.
-        :param spacing: the spacing.
+        :param edges: the edges value.
 
-        :return: the EdgesID result.
+        :raises EdgesTripleExists: if a matching row already exists.
         """
-        Edges(id=EdgesID(0), name=name, bleeds=bleeds, spacing=spacing)
-        row = EdgesRow(name=name, bleeds=bleeds, spacing=spacing)
+        if self._matching_row(edges) is not None:
+            raise EdgesTripleExists(edges)
+        row = EdgesRow(
+            name=edges.name,
+            bleeds=edges.bleeds,
+            spacing=edges.spacing,
+        )
         self._session.add(row)
         self._session.flush()
-        return EdgesID(row.id)
 
-    def replace(self, edges: Edges) -> None:
-        """Overwrites non-id fields of an existing row.
+    def delete(self, edges: Edges) -> None:
+        """Removes the row matching this edges value.
 
         :param edges:
 
-        :raises EdgesNotFound: if there is no row with this id.
+        :raises EdgesNotFound: if there is no matching row.
         """
-        row = self._session.get(EdgesRow, edges.id.value)
+        row = self._matching_row(edges)
         if row is None:
-            raise EdgesNotFound("replace", edges.id)
-        row.name = edges.name
-        row.bleeds = edges.bleeds
-        row.spacing = edges.spacing
-        self._session.flush()
-
-    def delete(self, edges_id: EdgesID) -> None:
-        """Removes the row with this id.
-
-        :param edges_id:
-
-        :raises EdgesNotFound: if there is no row.
-        """
-        row = self._session.get(EdgesRow, edges_id.value)
-        if row is None:
-            raise EdgesNotFound("delete", edges_id)
+            raise EdgesNotFound("delete", edges)
         self._session.delete(row)
 
-    def find_or_add(self, name: str, bleeds: int, spacing: int) -> EdgesID:
-        """Returns an existing row matching name/bleeds/spacing or inserts one.
+    def find_or_add(self, edges: Edges) -> int:
+        """Returns an existing row matching this value or inserts one.
 
-        :param name: the name.
-        :param bleeds: the bleeds.
-        :param spacing: the spacing.
+        :param edges: the edges value.
 
-        :return: the EdgesID result.
+        :return: the table primary key.
+        """
+        row = self._matching_row(edges)
+        if row is not None:
+            return row.id
+        row = EdgesRow(
+            name=edges.name,
+            bleeds=edges.bleeds,
+            spacing=edges.spacing,
+        )
+        self._session.add(row)
+        self._session.flush()
+        return row.id
+
+    def edges_from_row_id(self, edges_id: int) -> Edges:
+        """Loads edges by catalog table id.
+
+        :param edges_id: ``edges.id``.
+
+        :raises RuntimeError: if the row is missing (broken FK).
+
+        :return: the Edges value.
+        """
+        row = self._session.get(EdgesRow, edges_id)
+        if row is None:
+            raise RuntimeError(f"edges.id={edges_id} missing")
+        return Edges(name=row.name, bleeds=row.bleeds, spacing=row.spacing)
+
+    def _matching_row(self, edges: Edges) -> EdgesRow | None:
+        """Returns the row matching this edges value, if any.
+
+        :param edges: the edges value.
+
+        :return: the EdgesRow or None.
         """
         stmt = (
             select(EdgesRow)
             .where(
-                EdgesRow.name == name,
-                EdgesRow.bleeds == bleeds,
-                EdgesRow.spacing == spacing,
+                EdgesRow.name == edges.name,
+                EdgesRow.bleeds == edges.bleeds,
+                EdgesRow.spacing == edges.spacing,
             )
             .limit(1)
         )
-        row = self._session.execute(stmt).scalars().first()
-        if row is not None:
-            return EdgesID(row.id)
-        return self.add(name, bleeds, spacing)
-
-    @staticmethod
-    def _edges_from_row(edges_id: EdgesID, row: EdgesRow) -> Edges:
-        """Handles edges from row.
-
-        :param edges_id: id of the edges row.
-        :param row: the row.
-
-        :return: the Edges result.
-        """
-        return Edges(
-            id=edges_id,
-            name=row.name,
-            bleeds=row.bleeds,
-            spacing=row.spacing,
-        )
+        return self._session.execute(stmt).scalars().first()

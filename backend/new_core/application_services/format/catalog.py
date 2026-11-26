@@ -3,10 +3,7 @@
 from __future__ import annotations
 
 from backend.new_core.format import Format
-from backend.new_core.format_repository import (
-    FormatRepository,
-    FormatTripleExists,
-)
+from backend.new_core.format_repository import FormatRepository
 
 
 __all__ = ["FormatCatalog"]
@@ -27,21 +24,16 @@ class FormatCatalog:
 
         :return: the tuple[Format, ...] result.
         """
-        return self._formats.take_all()
+        return self._formats.all()
 
-    def create_format(self, format: Format) -> int:
-        """Inserts a new catalog row; the store assigns the table id.
+    def create_format(self, format: Format) -> None:
+        """Inserts a new catalog row identified by its field values.
 
         :param format: the format value.
 
         :raises FormatTripleExists: if this triple is already stored.
-
-        :return: the assigned ``formats.id``.
         """
-        existing_id = self._formats.row_id_matching(format)
-        if existing_id is not None:
-            raise FormatTripleExists(format)
-        return self._formats.add(format)
+        self._formats.new(format)
 
     def delete_format(self, format: Format) -> None:
         """Removes the catalog row matching this format value.

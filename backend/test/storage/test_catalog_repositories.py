@@ -29,8 +29,10 @@ from backend.new_core.order.product import Product
 from backend.new_core.materials.spring_repository import SpringNotFound
 from backend.new_core.format import Format
 from backend.new_core.format_repository import FormatNotFound
-from backend.new_core.chroma import Chroma, ChromaID
-from backend.new_core.edges import Edges, EdgesID
+from backend.new_core.chroma import Chroma
+from backend.new_core.chroma_repository import ChromaAlreadyExists, ChromaNotFound
+from backend.new_core.edges import Edges
+from backend.new_core.edges_repository import EdgesNotFound, EdgesTripleExists
 from backend.new_core.values.percent import Percent
 from backend.new_core.materials.film import Film, FilmID
 from backend.new_core.materials.paper import Paper
@@ -53,6 +55,8 @@ from backend.storage.equipment.printer_repository import SqlPrinterRepository
 from backend.storage.chroma.chroma_repository import SqlChromaRepository
 from backend.storage.edges.edges_repository import SqlEdgesRepository
 from backend.storage.format.format_repository import SqlFormatRepository
+from backend.storage.chroma.tables import ChromaRow
+from backend.storage.edges.tables import EdgesRow
 from backend.storage.format.tables import FormatRow
 from backend.storage.part.mapping import load_page, persist_page
 from backend.storage.materials.film_repository import SqlFilmRepository
@@ -74,8 +78,10 @@ from backend.test.new_core.test_print_run import build_worked_run
 from backend.new_core.values.money import Money
 from backend.test.storage.catalog_insert import (
     DEFAULT_CHROMA,
+    DEFAULT_EDGES,
     insert_catalogs_from_ctx,
     insert_chroma,
+    insert_edges,
 )
 from backend.test.storage.helpers import (
     content_from_run,
@@ -209,51 +215,162 @@ def test_printer_save_replace_take_round_trip(db_session: Session):
 
 
 def test_edges_add_take_all_replace_take_round_trip(db_session: Session):
-    """``add``, ``take_all``, ``replace``, and ``take`` round-trip edges.
+    """``new``, ``all``, and ``delete`` round-trip edges values.
 
     :param db_session: the db session.
     """
     repo = SqlEdgesRepository(db_session)
-    first_id = repo.add("std", 2, 5)
-    second_id = repo.add("wide", 3, 11)
+    first = Edges("std", 2, 5)
+    second = Edges("wide", 3, 11)
+    repo.new(first)
+    repo.new(second)
+    db_session.commit()
+    assert repo.all() == (first, second)
+
+    with pytest.raises(EdgesTripleExists):
+        repo.new(first)
+
+    repo.delete(first)
+    db_session.commit()
+    assert repo.all() == (second,)
+
+    with pytest.raises(EdgesNotFound):
+        repo.delete(first)
+
+
+def test_edges_find_or_add_reuses_same_value(db_session: Session):
+    """``find_or_add`` returns the same id twice for an identical triple.
+
+    :param db_session: the db session.
+    """
+    repo = SqlEdgesRepository(db_session)
+    edges = Edges("std", 2, 5)
+    first_id = repo.find_or_add(edges)
+    second_id = repo.find_or_add(edges)
+    db_session.commit()
+    assert first_id == second_id
+    assert len(repo.all()) == 1
+
+
+def test_edges_find_or_add_different_name(db_session: Session):
+    """Different names with the same bleeds and spacing are separate rows.
+
+    :param db_session: the db session.
+    """
+    repo = SqlEdgesRepository(db_session)
+    first_id = repo.find_or_add(Edges("std", 2, 5))
+    second_id = repo.find_or_add(Edges("other", 2, 5))
     db_session.commit()
     assert first_id != second_id
-    assert len(repo.take_all()) == 2
 
-    updated = Edges(
-        id=first_id,
-        name="renamed",
-        bleeds=4,
-        spacing=6,
-    )
-    repo.replace(updated)
-    db_session.commit()
-    assert repo.take(first_id) == updated
+
+def test_edges_duplicate_triple_raises_integrity_error(db_session: Session):
+    """The unique constraint blocks two rows with the same triple.
+
+    :param db_session: the db session.
+    """
+    db_session.add(EdgesRow(name="std", bleeds=2, spacing=5))
+    db_session.flush()
+    db_session.add(EdgesRow(name="std", bleeds=2, spacing=5))
+    with pytest.raises(IntegrityError):
+        db_session.flush()
 
 
 def test_chroma_add_take_all_replace_take_round_trip(db_session: Session):
-    """``add``, ``take_all``, ``replace``, and ``take`` round-trip chroma.
+    """``new``, ``all``, and ``delete`` round-trip chroma values.
 
     :param db_session: the db session.
     """
     repo = SqlChromaRepository(db_session)
-    first_id = repo.add("4+0", 100, 100, 100, 100)
-    second_id = repo.add("4+4", 200, 200, 200, 200)
-    db_session.commit()
-    assert first_id != second_id
-    assert len(repo.take_all()) == 2
-
-    updated = Chroma(
-        id=first_id,
-        name="4+1",
+    first = Chroma(
+        name="4+0",
         cyan=Percent(100),
         magenta=Percent(100),
         yellow=Percent(100),
+        black=Percent(100),
+    )
+    second = Chroma(
+        name="4+4",
+        cyan=Percent(200),
+        magenta=Percent(200),
+        yellow=Percent(200),
         black=Percent(200),
     )
-    repo.replace(updated)
+    repo.new(first)
+    repo.new(second)
     db_session.commit()
-    assert repo.take(first_id) == updated
+    assert repo.all() == (first, second)
+
+    with pytest.raises(ChromaAlreadyExists):
+        repo.new(first)
+
+    repo.delete(first)
+    db_session.commit()
+    assert repo.all() == (second,)
+
+    with pytest.raises(ChromaNotFound):
+        repo.delete(first)
+
+
+def test_chroma_find_or_add_reuses_same_value(db_session: Session):
+    """``find_or_add`` returns the same id twice for an identical tuple.
+
+    :param db_session: the db session.
+    """
+    repo = SqlChromaRepository(db_session)
+    chroma = Chroma(
+        name="4+0",
+        cyan=Percent(100),
+        magenta=Percent(100),
+        yellow=Percent(100),
+        black=Percent(100),
+    )
+    first_id = repo.find_or_add(chroma)
+    second_id = repo.find_or_add(chroma)
+    db_session.commit()
+    assert first_id == second_id
+    assert len(repo.all()) == 1
+
+
+def test_chroma_find_or_add_different_name(db_session: Session):
+    """Different names with the same fills are separate rows.
+
+    :param db_session: the db session.
+    """
+    repo = SqlChromaRepository(db_session)
+    fills = (Percent(100), Percent(100), Percent(100), Percent(100))
+    first_id = repo.find_or_add(Chroma(name="4+0", cyan=fills[0], magenta=fills[1], yellow=fills[2], black=fills[3]))
+    second_id = repo.find_or_add(Chroma(name="4+1", cyan=fills[0], magenta=fills[1], yellow=fills[2], black=fills[3]))
+    db_session.commit()
+    assert first_id != second_id
+
+
+def test_chroma_duplicate_tuple_raises_integrity_error(db_session: Session):
+    """The unique constraint blocks two rows with the same tuple.
+
+    :param db_session: the db session.
+    """
+    db_session.add(
+        ChromaRow(
+            name="4+0",
+            cyan=100,
+            magenta=100,
+            yellow=100,
+            black=100,
+        ),
+    )
+    db_session.flush()
+    db_session.add(
+        ChromaRow(
+            name="4+0",
+            cyan=100,
+            magenta=100,
+            yellow=100,
+            black=100,
+        ),
+    )
+    with pytest.raises(IntegrityError):
+        db_session.flush()
 
 
 def test_spring_add_take_all_replace_take_round_trip(db_session: Session):
@@ -633,8 +750,8 @@ def test_delete_sheet_referenced_by_part_raises_integrity_error(db_session: Sess
 
     :param db_session: the db session.
     """
-    SqlEdgesRepository(db_session).add("", 0, 0)
-    insert_chroma(db_session, DEFAULT_CHROMA)
+    edges_id = insert_edges(db_session, DEFAULT_EDGES)
+    chroma_id = insert_chroma(db_session, DEFAULT_CHROMA)
     db_session.flush()
     sheet_repo = SqlSheetRepository(db_session)
     sheet_id = sheet_repo.add(
@@ -651,10 +768,10 @@ def test_delete_sheet_referenced_by_part_raises_integrity_error(db_session: Sess
             count=1,
             format_id=target_format_id,
             sheet_id=sheet_id.value,
-            edges_id=1,
+            edges_id=edges_id,
             paper_type="press",
             paper_density=100,
-            chroma_id=DEFAULT_CHROMA.id.value,
+            chroma_id=chroma_id,
             lamination="DONT",
             film_id=None,
             die_cut=False,
@@ -676,6 +793,8 @@ def test_delete_film_referenced_by_part_raises_integrity_error(db_session: Sessi
     insert_catalogs_from_ctx(db_session, ctx)
     film_id = next(iter(ctx.films.keys()))
     sheet = next(iter(ctx.sheets.values()))
+    edges_id = SqlEdgesRepository(db_session).find_or_add(DEFAULT_EDGES)
+    chroma_id = SqlChromaRepository(db_session).find_or_add(DEFAULT_CHROMA)
 
     part = PartRow(
         count=1,
@@ -683,10 +802,10 @@ def test_delete_film_referenced_by_part_raises_integrity_error(db_session: Sessi
             Format("target", 100, 100),
         ),
         sheet_id=sheet.id.value,
-        edges_id=1,
+        edges_id=edges_id,
         paper_type=sheet.paper.type.value,
         paper_density=sheet.paper.density.value,
-        chroma_id=DEFAULT_CHROMA.id.value,
+        chroma_id=chroma_id,
         lamination="ONE_ZERO",
         film_id=film_id.value,
         die_cut=False,
@@ -747,7 +866,7 @@ def test_format_take_all_empty(db_session: Session):
 
     :param db_session: the db session.
     """
-    assert SqlFormatRepository(db_session).take_all() == ()
+    assert SqlFormatRepository(db_session).all() == ()
 
 
 def test_format_take_all_ordered_by_id(db_session: Session):
@@ -762,7 +881,7 @@ def test_format_take_all_ordered_by_id(db_session: Session):
     repo.find_or_add(second)
     db_session.commit()
 
-    assert repo.take_all() == (first, second)
+    assert repo.all() == (first, second)
 
 
 def test_format_delete_removes_row(db_session: Session):
@@ -780,7 +899,7 @@ def test_format_delete_removes_row(db_session: Session):
     repo.delete(target)
     db_session.commit()
 
-    assert repo.take_all() == (other,)
+    assert repo.all() == (other,)
 
 
 def test_format_delete_missing_raises_format_not_found(db_session: Session):
@@ -805,7 +924,7 @@ def test_format_find_or_add_reuses_same_triple(db_session: Session):
     db_session.commit()
 
     assert first_id == second_id
-    assert len(repo.take_all()) == 1
+    assert len(repo.all()) == 1
 
 
 def test_format_find_or_add_different_name_same_size(db_session: Session):
@@ -819,7 +938,7 @@ def test_format_find_or_add_different_name_same_size(db_session: Session):
     db_session.commit()
 
     assert first_id != second_id
-    assert len(repo.take_all()) == 2
+    assert len(repo.all()) == 2
 
 
 def test_format_duplicate_triple_raises_integrity_error(db_session: Session):
@@ -860,7 +979,7 @@ def test_delete_format_referenced_by_sheet_raises_integrity_error(
         db_session.commit()
     db_session.rollback()
 
-    assert fmt_repo.take_all() == (fmt,)
+    assert fmt_repo.all() == (fmt,)
 
 
 def test_delete_format_referenced_by_part_raises_integrity_error(
@@ -870,8 +989,8 @@ def test_delete_format_referenced_by_part_raises_integrity_error(
 
     :param db_session: the db session.
     """
-    SqlEdgesRepository(db_session).add("", 0, 0)
-    insert_chroma(db_session, DEFAULT_CHROMA)
+    edges_id = insert_edges(db_session, DEFAULT_EDGES)
+    chroma_id = insert_chroma(db_session, DEFAULT_CHROMA)
     fmt = Format("target", 100, 100)
     fmt_repo = SqlFormatRepository(db_session)
     fmt_id = fmt_repo.find_or_add(fmt)
@@ -891,10 +1010,10 @@ def test_delete_format_referenced_by_part_raises_integrity_error(
             count=1,
             format_id=fmt_id,
             sheet_id=sheet_id.value,
-            edges_id=1,
+            edges_id=edges_id,
             paper_type="press",
             paper_density=100,
-            chroma_id=DEFAULT_CHROMA.id.value,
+            chroma_id=chroma_id,
             lamination="DONT",
             film_id=None,
             die_cut=False,
@@ -907,7 +1026,7 @@ def test_delete_format_referenced_by_part_raises_integrity_error(
         db_session.commit()
     db_session.rollback()
 
-    assert fmt in fmt_repo.take_all()
+    assert fmt in fmt_repo.all()
 
 
 def test_sheet_add_creates_format_row_and_round_trips(db_session: Session):
@@ -917,7 +1036,7 @@ def test_sheet_add_creates_format_row_and_round_trips(db_session: Session):
     """
     fmt_repo = SqlFormatRepository(db_session)
     fmt = Format("catalog", 450, 320)
-    assert fmt_repo.take_all() == ()
+    assert fmt_repo.all() == ()
 
     sheet_repo = SqlSheetRepository(db_session)
     paper = Paper(
@@ -929,7 +1048,7 @@ def test_sheet_add_creates_format_row_and_round_trips(db_session: Session):
     sheet_id = sheet_repo.add(paper, fmt)
     db_session.commit()
 
-    assert fmt_repo.take_all() == (fmt,)
+    assert fmt_repo.all() == (fmt,)
     assert sheet_repo.take(sheet_id).format == fmt
 
 
@@ -960,8 +1079,8 @@ def test_part_target_same_as_sheet_format_shares_one_catalog_row(
 
     :param db_session: the db session.
     """
-    SqlEdgesRepository(db_session).add("", 0, 0)
-    insert_chroma(db_session, DEFAULT_CHROMA)
+    edges_id = insert_edges(db_session, DEFAULT_EDGES)
+    chroma_id = insert_chroma(db_session, DEFAULT_CHROMA)
     shared = Format("shared", 300, 200)
     fmt_repo = SqlFormatRepository(db_session)
     sheet_repo = SqlSheetRepository(db_session)
@@ -981,10 +1100,10 @@ def test_part_target_same_as_sheet_format_shares_one_catalog_row(
             count=1,
             format_id=part_format_id,
             sheet_id=sheet_id.value,
-            edges_id=1,
+            edges_id=edges_id,
             paper_type="press",
             paper_density=100,
-            chroma_id=DEFAULT_CHROMA.id.value,
+            chroma_id=chroma_id,
             lamination="DONT",
             film_id=None,
             die_cut=False,
@@ -992,5 +1111,5 @@ def test_part_target_same_as_sheet_format_shares_one_catalog_row(
     )
     db_session.commit()
 
-    assert len(fmt_repo.take_all()) == 1
-    assert fmt_repo.take_all() == (shared,)
+    assert len(fmt_repo.all()) == 1
+    assert fmt_repo.all() == (shared,)

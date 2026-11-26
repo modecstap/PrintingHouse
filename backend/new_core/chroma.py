@@ -5,13 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
 
+from backend.new_core.catalog.value import ValueObject
 from backend.new_core.errors import InvalidInput
 from backend.new_core.format import Format
 from backend.new_core.values.percent import Percent
 
 
 __all__ = [
-    "ChromaID",
     "Chroma",
 ]
 
@@ -19,30 +19,9 @@ A4 = 297 * 210
 
 
 @dataclass(frozen=True, slots=True)
-class ChromaID:
-    """Value Object. Lookup id assigned by the chroma value catalog."""
+class Chroma(ValueObject):
+    """Value Object. Name and CMYK fill percents."""
 
-    value: int
-
-    def __post_init__(self) -> None:
-        """Rejects negative ids.
-
-        :raises InvalidInput: when ``value`` is below zero.
-        """
-        if self.value < 0:
-            raise InvalidInput(
-                "chroma id",
-                f"id меньше 0, id={self.value}",
-            )
-
-
-@dataclass(frozen=True, slots=True)
-class Chroma:
-    """Value Object. Name and CMYK fill percents. ChromaID is a catalog
-    lookup handle, not domain identity.
-    """
-
-    id: ChromaID
     name: str
     cyan: Percent
     magenta: Percent

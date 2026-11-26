@@ -132,7 +132,7 @@ def test_formats_catalog_upgrade_dedupes_and_drops_inline_columns():
         factory = sessionmaker(bind=engine)
         with factory() as session:
             repo = SqlFormatRepository(session)
-            assert repo.take_all() == (_SHARED, _OTHER)
+            assert repo.all() == (_SHARED, _OTHER)
             assert repo.format_from_row_id(part_rows[0].format_id) == _SHARED
             assert repo.format_from_row_id(part_rows[1].format_id) == _OTHER
         engine.dispose()

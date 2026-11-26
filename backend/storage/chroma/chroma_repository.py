@@ -5,8 +5,8 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.new_core.chroma import Chroma, ChromaID
-from backend.new_core.chroma_repository import ChromaNotFound
+from backend.new_core.chroma import Chroma
+from backend.new_core.chroma_repository import ChromaAlreadyExists, ChromaNotFound
 from backend.new_core.values.percent import Percent
 from backend.storage.chroma.tables import ChromaRow
 
@@ -24,145 +24,113 @@ class SqlChromaRepository:
         """
         self._session = session
 
-    def take(self, chroma_id: ChromaID) -> Chroma:
-        """Returns the chroma row with this id.
-
-        :param chroma_id: id of the chroma row.
-
-        :raises ChromaNotFound: if there is no row.
-
-        :return: the Chroma result.
-        """
-        row = self._session.get(ChromaRow, chroma_id.value)
-        if row is None:
-            raise ChromaNotFound("take", chroma_id)
-        return self._chroma_from_row(chroma_id, row)
-
-    def take_all(self) -> tuple[Chroma, ...]:
+    def all(self) -> tuple[Chroma, ...]:
         """Returns every stored chroma row.
 
         :return: the tuple[Chroma, ...] result.
         """
         stmt = select(ChromaRow).order_by(ChromaRow.id)
         rows = self._session.execute(stmt).scalars().all()
-        return tuple(
-            self._chroma_from_row(ChromaID(row.id), row) for row in rows
-        )
+        return tuple(self._chroma_from_row(row) for row in rows)
 
-    def add(
-        self,
-        name: str,
-        cyan: int,
-        magenta: int,
-        yellow: int,
-        black: int,
-    ) -> ChromaID:
-        """Inserts a new row; the database assigns the id.
+    def new(self, chroma: Chroma) -> None:
+        """Inserts a new row or rejects a duplicate tuple.
 
-        :param name: the name.
-        :param cyan: cyan fill percent.
-        :param magenta: magenta fill percent.
-        :param yellow: yellow fill percent.
-        :param black: black fill percent.
+        :param chroma: the chroma value.
 
-        :return: the ChromaID result.
+        :raises ChromaAlreadyExists: if a matching row already exists.
         """
-        Chroma(
-            id=ChromaID(0),
-            name=name,
-            cyan=Percent(cyan),
-            magenta=Percent(magenta),
-            yellow=Percent(yellow),
-            black=Percent(black),
-        )
+        if self._matching_row(chroma) is not None:
+            raise ChromaAlreadyExists(chroma)
         row = ChromaRow(
-            name=name,
-            cyan=cyan,
-            magenta=magenta,
-            yellow=yellow,
-            black=black,
+            name=chroma.name,
+            cyan=chroma.cyan.value,
+            magenta=chroma.magenta.value,
+            yellow=chroma.yellow.value,
+            black=chroma.black.value,
         )
         self._session.add(row)
         self._session.flush()
-        return ChromaID(row.id)
 
-    def replace(self, chroma: Chroma) -> None:
-        """Overwrites non-id fields of an existing row.
+    def delete(self, chroma: Chroma) -> None:
+        """Removes the row matching this chroma value.
 
         :param chroma:
 
-        :raises ChromaNotFound: if there is no row with this id.
+        :raises ChromaNotFound: if there is no matching row.
         """
-        row = self._session.get(ChromaRow, chroma.id.value)
+        row = self._matching_row(chroma)
         if row is None:
-            raise ChromaNotFound("replace", chroma.id)
-        row.name = chroma.name
-        row.cyan = chroma.cyan.value
-        row.magenta = chroma.magenta.value
-        row.yellow = chroma.yellow.value
-        row.black = chroma.black.value
-        self._session.flush()
-
-    def delete(self, chroma_id: ChromaID) -> None:
-        """Removes the row with this id.
-
-        :param chroma_id:
-
-        :raises ChromaNotFound: if there is no row.
-        """
-        row = self._session.get(ChromaRow, chroma_id.value)
-        if row is None:
-            raise ChromaNotFound("delete", chroma_id)
+            raise ChromaNotFound("delete", chroma)
         self._session.delete(row)
 
-    def find_or_add(
-        self,
-        name: str,
-        cyan: int,
-        magenta: int,
-        yellow: int,
-        black: int,
-    ) -> ChromaID:
-        """Returns an existing row matching name and fills or inserts one.
+    def find_or_add(self, chroma: Chroma) -> int:
+        """Returns an existing row matching this value or inserts one.
 
-        :param name: the name.
-        :param cyan: cyan fill percent.
-        :param magenta: magenta fill percent.
-        :param yellow: yellow fill percent.
-        :param black: black fill percent.
+        :param chroma: the chroma value.
 
-        :return: the ChromaID result.
+        :return: the table primary key.
         """
-        stmt = (
-            select(ChromaRow)
-            .where(
-                ChromaRow.name == name,
-                ChromaRow.cyan == cyan,
-                ChromaRow.magenta == magenta,
-                ChromaRow.yellow == yellow,
-                ChromaRow.black == black,
-            )
-            .limit(1)
-        )
-        row = self._session.execute(stmt).scalars().first()
+        row = self._matching_row(chroma)
         if row is not None:
-            return ChromaID(row.id)
-        return self.add(name, cyan, magenta, yellow, black)
+            return row.id
+        row = ChromaRow(
+            name=chroma.name,
+            cyan=chroma.cyan.value,
+            magenta=chroma.magenta.value,
+            yellow=chroma.yellow.value,
+            black=chroma.black.value,
+        )
+        self._session.add(row)
+        self._session.flush()
+        return row.id
+
+    def chroma_from_row_id(self, chroma_id: int) -> Chroma:
+        """Loads chroma by catalog table id.
+
+        :param chroma_id: ``chroma.id``.
+
+        :raises RuntimeError: if the row is missing (broken FK).
+
+        :return: the Chroma value.
+        """
+        row = self._session.get(ChromaRow, chroma_id)
+        if row is None:
+            raise RuntimeError(f"chroma.id={chroma_id} missing")
+        return self._chroma_from_row(row)
 
     @staticmethod
-    def _chroma_from_row(chroma_id: ChromaID, row: ChromaRow) -> Chroma:
-        """Handles chroma from row.
+    def _chroma_from_row(row: ChromaRow) -> Chroma:
+        """Builds a domain chroma from a table row.
 
-        :param chroma_id: id of the chroma row.
-        :param row: the row.
+        :param row: the chroma row.
 
-        :return: the Chroma result.
+        :return: the Chroma value.
         """
         return Chroma(
-            id=chroma_id,
             name=row.name,
             cyan=Percent(row.cyan),
             magenta=Percent(row.magenta),
             yellow=Percent(row.yellow),
             black=Percent(row.black),
         )
+
+    def _matching_row(self, chroma: Chroma) -> ChromaRow | None:
+        """Returns the row matching this chroma value, if any.
+
+        :param chroma: the chroma value.
+
+        :return: the ChromaRow or None.
+        """
+        stmt = (
+            select(ChromaRow)
+            .where(
+                ChromaRow.name == chroma.name,
+                ChromaRow.cyan == chroma.cyan.value,
+                ChromaRow.magenta == chroma.magenta.value,
+                ChromaRow.yellow == chroma.yellow.value,
+                ChromaRow.black == chroma.black.value,
+            )
+            .limit(1)
+        )
+        return self._session.execute(stmt).scalars().first()

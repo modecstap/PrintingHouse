@@ -4,91 +4,72 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from backend.new_core.catalog.errors import CatalogNotFound, CatalogStoreOperation
+from backend.new_core.catalog.errors import (
+    CatalogIdOccupied,
+    CatalogNotFound,
+    CatalogStoreOperation,
+)
+from backend.new_core.catalog.value import ValueRepository
+from backend.new_core.chroma import Chroma
 
-from backend.new_core.catalog.store import ValueCatalog
-from backend.new_core.chroma import Chroma, ChromaID
+
+__all__ = [
+    "ChromaAlreadyExists",
+    "ChromaNotFound",
+    "ChromaRepository",
+]
 
 
-__all__ = ["ChromaNotFound", "ChromaRepository"]
+class ChromaAlreadyExists(CatalogIdOccupied):
+    """Reports that this name and CMYK fill tuple is already stored."""
 
+    def __init__(self, chroma: Chroma) -> None:
+        """Builds the repository error text.
 
+        :param chroma: the occupied chroma value.
+        """
+        super().__init__(
+            f"new: хрома уже есть, name={chroma.name}, "
+            f"C={chroma.cyan.value}, M={chroma.magenta.value}, "
+            f"Y={chroma.yellow.value}, K={chroma.black.value}",
+        )
 
 
 class ChromaNotFound(CatalogNotFound):
-    """Reports that there is no catalog row with this id."""
+    """Reports that there is no catalog row matching this chroma value."""
 
     def __init__(
         self,
         operation: CatalogStoreOperation,
-        chroma_id: ChromaID,
+        chroma: Chroma,
     ) -> None:
         """Builds the repository error text.
 
         :param operation: the operation.
-        :param chroma_id: id of the row.
+        :param chroma: the missing chroma value.
         """
-        super().__init__(f"{operation}: хромы нет, id={chroma_id.value}")
+        super().__init__(
+            f"{operation}: хромы нет, name={chroma.name}, "
+            f"C={chroma.cyan.value}, M={chroma.magenta.value}, "
+            f"Y={chroma.yellow.value}, K={chroma.black.value}",
+        )
 
-class ChromaRepository(ValueCatalog, Protocol):
-    """Value catalog. Loads chroma values; the store assigns the lookup id."""
 
-    def take(self, chroma_id: ChromaID) -> Chroma:
-        """Returns the chroma row with this id.
+class ChromaRepository(ValueRepository[Chroma], Protocol):
+    """Value catalog. Loads chroma values; matching is by name and CMYK fills."""
 
-        :param chroma_id: id of the chroma row.
+    def new(self, chroma: Chroma) -> None:
+        """Stores this chroma value or rejects a duplicate.
 
-        :raises ChromaNotFound: if there is no row.
+        :param chroma: the chroma value.
+
+        :raises ChromaAlreadyExists: if this tuple is already stored.
         """
-        ...
 
-    def take_all(self) -> tuple[Chroma, ...]:
-        """Returns every stored chroma row."""
-        ...
-
-    def add(
-        self,
-        name: str,
-        cyan: int,
-        magenta: int,
-        yellow: int,
-        black: int,
-    ) -> ChromaID:
-        """Inserts this chroma value; the store assigns the lookup id.
-
-        :param name: the name.
-        :param cyan: cyan fill percent.
-        :param magenta: magenta fill percent.
-        :param yellow: yellow fill percent.
-        :param black: black fill percent.
-        """
-        ...
-
-    def replace(self, chroma: Chroma) -> None:
-        """Overwrites non-id fields of an existing row.
+    def delete(self, chroma: Chroma) -> None:
+        """Removes the row matching this chroma value.
 
         :param chroma:
 
-        :raises ChromaNotFound: if there is no row with this id.
+        :raises ChromaNotFound: if there is no matching row.
         """
-        ...
-
-    def delete(self, chroma_id: ChromaID) -> None:
-        """Removes the row with this id.
-
-        :param chroma_id:
-
-        :raises ChromaNotFound: if there is no row.
-        """
-        ...
-
-    def find_or_add(
-        self,
-        name: str,
-        cyan: int,
-        magenta: int,
-        yellow: int,
-        black: int,
-    ) -> ChromaID:
-        """Returns an existing row matching name and fills or inserts one."""
-        ...

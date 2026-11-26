@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from backend.new_core.edges import Edges, EdgesID
+from backend.new_core.edges import Edges
 from backend.new_core.edges_repository import EdgesRepository
 
 
@@ -10,7 +10,7 @@ __all__ = ["EdgesCatalog"]
 
 
 class EdgesCatalog:
-    """Loads and edits edges values."""
+    """Loads, creates, and deletes edges values."""
 
     def __init__(self, edges: EdgesRepository) -> None:
         """Remembers the edges store.
@@ -20,58 +20,30 @@ class EdgesCatalog:
         self._edges = edges
 
     def edges_rows(self) -> tuple[Edges, ...]:
-        """Returns every stored edges row.
+        """Returns every stored edges row with a non-empty name.
 
         :return: the tuple[Edges, ...] result.
         """
-        named = (
+        return tuple(
             edge
-            for edge in self._edges.take_all()
+            for edge in self._edges.all()
             if edge.name != ""
         )
-        return named
 
-    def edges_row(self, edges_id: EdgesID) -> Edges:
-        """Returns one edges row.
+    def create_edges(self, edges: Edges) -> None:
+        """Inserts a new catalog row identified by its field values.
 
-        :param edges_id: id of the edges row.
+        :param edges: the edges value.
 
-        :raises EdgesNotFound: if there is no row.
-
-        :return: the Edges result.
+        :raises EdgesTripleExists: if this triple is already stored.
         """
-        return self._edges.take(edges_id)
+        self._edges.new(edges)
 
-    def create_edges(
-        self,
-        name: str,
-        bleeds: int,
-        spacing: int,
-    ) -> EdgesID:
-        """Inserts a new row; the store assigns the id.
-
-        :param name: the name.
-        :param bleeds: the bleeds.
-        :param spacing: the spacing.
-
-        :return: the EdgesID result.
-        """
-        return self._edges.add(name, bleeds, spacing)
-
-    def replace_edges(self, edges: Edges) -> None:
-        """Overwrites non-id fields of an existing row.
+    def delete_edges(self, edges: Edges) -> None:
+        """Removes the catalog row matching this edges value.
 
         :param edges:
 
-        :raises EdgesNotFound: if there is no row with this id.
+        :raises EdgesNotFound: if there is no matching row.
         """
-        self._edges.replace(edges)
-
-    def delete_edges(self, edges_id: EdgesID) -> None:
-        """Removes an edges row.
-
-        :param edges_id:
-
-        :raises EdgesNotFound: if there is no row.
-        """
-        self._edges.delete(edges_id)
+        self._edges.delete(edges)

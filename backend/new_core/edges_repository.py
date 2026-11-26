@@ -4,75 +4,70 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from backend.new_core.catalog.errors import CatalogNotFound, CatalogStoreOperation
+from backend.new_core.catalog.errors import (
+    CatalogIdOccupied,
+    CatalogNotFound,
+    CatalogStoreOperation,
+)
+from backend.new_core.catalog.value import ValueRepository
+from backend.new_core.edges import Edges
 
-from backend.new_core.catalog.store import ValueCatalog
-from backend.new_core.edges import Edges, EdgesID
+
+__all__ = [
+    "EdgesNotFound",
+    "EdgesRepository",
+    "EdgesTripleExists",
+]
 
 
-__all__ = ["EdgesNotFound", "EdgesRepository"]
+class EdgesTripleExists(CatalogIdOccupied):
+    """Reports that this name, bleeds, and spacing triple is already stored."""
 
+    def __init__(self, edges: Edges) -> None:
+        """Builds the repository error text.
 
+        :param edges: the occupied edges value.
+        """
+        super().__init__(
+            f"new: вылеты уже есть, name={edges.name}, "
+            f"bleeds={edges.bleeds}, spacing={edges.spacing}",
+        )
 
 
 class EdgesNotFound(CatalogNotFound):
-    """Reports that there is no catalog row with this id."""
+    """Reports that there is no catalog row matching this edges value."""
 
     def __init__(
         self,
         operation: CatalogStoreOperation,
-        edges_id: EdgesID,
+        edges: Edges,
     ) -> None:
         """Builds the repository error text.
 
         :param operation: the operation.
-        :param edges_id: id of the row.
+        :param edges: the missing edges value.
         """
-        super().__init__(f"{operation}: вылетов нет, id={edges_id.value}")
+        super().__init__(
+            f"{operation}: вылетов нет, name={edges.name}, "
+            f"bleeds={edges.bleeds}, spacing={edges.spacing}",
+        )
 
-class EdgesRepository(ValueCatalog, Protocol):
-    """Value catalog. Loads edges values; the store assigns the lookup id."""
 
-    def take(self, edges_id: EdgesID) -> Edges:
-        """Returns the edges row with this id.
+class EdgesRepository(ValueRepository[Edges], Protocol):
+    """Value catalog. Loads edges values; matching is by name, bleeds, and spacing."""
 
-        :param edges_id: id of the edges row.
+    def new(self, edges: Edges) -> None:
+        """Stores this edges value or rejects a duplicate.
 
-        :raises EdgesNotFound: if there is no row.
+        :param edges: the edges value.
+
+        :raises EdgesTripleExists: if this triple is already stored.
         """
-        ...
 
-    def take_all(self) -> tuple[Edges, ...]:
-        """Returns every stored edges row."""
-        ...
-
-    def add(self, name: str, bleeds: int, spacing: int) -> EdgesID:
-        """Inserts this edges value; the store assigns the lookup id.
-
-        :param name: the name.
-        :param bleeds: the bleeds.
-        :param spacing: the spacing.
-        """
-        ...
-
-    def replace(self, edges: Edges) -> None:
-        """Overwrites non-id fields of an existing row.
+    def delete(self, edges: Edges) -> None:
+        """Removes the row matching this edges value.
 
         :param edges:
 
-        :raises EdgesNotFound: if there is no row with this id.
+        :raises EdgesNotFound: if there is no matching row.
         """
-        ...
-
-    def delete(self, edges_id: EdgesID) -> None:
-        """Removes the row with this id.
-
-        :param edges_id:
-
-        :raises EdgesNotFound: if there is no row.
-        """
-        ...
-
-    def find_or_add(self, name: str, bleeds: int, spacing: int) -> EdgesID:
-        """Returns an existing row matching name/bleeds/spacing or inserts one."""
-        ...

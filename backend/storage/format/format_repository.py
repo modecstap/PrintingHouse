@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.new_core.format import Format
-from backend.new_core.format_repository import FormatNotFound
+from backend.new_core.format_repository import FormatNotFound, FormatTripleExists
 from backend.storage.format.tables import FormatRow
 
 
@@ -23,7 +23,7 @@ class SqlFormatRepository:
         """
         self._session = session
 
-    def take_all(self) -> tuple[Format, ...]:
+    def all(self) -> tuple[Format, ...]:
         """Returns every stored format row.
 
         :return: the tuple[Format, ...] result.
@@ -35,27 +35,15 @@ class SqlFormatRepository:
             for row in rows
         )
 
-    def row_id_matching(self, format: Format) -> int | None:
-        """Returns the table id for a row with this triple, if one exists.
+    def new(self, format: Format) -> None:
+        """Inserts a new row or rejects a duplicate triple.
 
         :param format: the format value.
 
-        :return: ``formats.id`` or None.
+        :raises FormatTripleExists: if a matching row already exists.
         """
-        row = self._matching_row(format)
-        if row is None:
-            return None
-        return row.id
-
-    def add(self, format: Format) -> int:
-        """Inserts a new row; the database assigns the id.
-
-        Duplicate triples are rejected by the unique constraint on flush.
-
-        :param format: the format value.
-
-        :return: the table primary key.
-        """
+        if self._matching_row(format) is not None:
+            raise FormatTripleExists(format)
         row = FormatRow(
             name=format.name,
             height=format.height,
@@ -63,7 +51,6 @@ class SqlFormatRepository:
         )
         self._session.add(row)
         self._session.flush()
-        return row.id
 
     def delete(self, format: Format) -> None:
         """Removes the row whose name, height, and width equal this value.

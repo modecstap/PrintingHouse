@@ -47,8 +47,8 @@ from backend.new_core.personal.press_operator import (
 from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
 from backend.new_core.values.money import Money
 from backend.new_core.operations.laminate.lamination import Lamination
-from backend.new_core.chroma import Chroma, ChromaID
-from backend.new_core.edges import Edges, EdgesID
+from backend.new_core.chroma import Chroma
+from backend.new_core.edges import Edges
 from backend.new_core import (
     Cut,
     Format,
@@ -93,12 +93,9 @@ def chroma_fill(
     magenta: int,
     yellow: int,
     black: int,
-    *,
-    chroma_id: int = 1,
 ) -> Chroma:
     """Builds one ``Chroma`` preset for pricing tests."""
     return Chroma(
-        id=ChromaID(chroma_id),
         name=name,
         cyan=Percent(cyan),
         magenta=Percent(magenta),
@@ -109,32 +106,32 @@ def chroma_fill(
 
 def chroma_zero_zero() -> Chroma:
     """0+0 — no ink, no press salary."""
-    return chroma_fill("0+0", 0, 0, 0, 0, chroma_id=1)
+    return chroma_fill("0+0", 0, 0, 0, 0)
 
 
 def chroma_one_zero() -> Chroma:
     """1+0 — black only."""
-    return chroma_fill("1+0", 0, 0, 0, 100, chroma_id=2)
+    return chroma_fill("1+0", 0, 0, 0, 100)
 
 
 def chroma_one_one() -> Chroma:
     """1+1 — double black."""
-    return chroma_fill("1+1", 0, 0, 0, 200, chroma_id=3)
+    return chroma_fill("1+1", 0, 0, 0, 200)
 
 
 def chroma_four_zero() -> Chroma:
     """4+0 — full CMYK once each."""
-    return chroma_fill("4+0", 100, 100, 100, 100, chroma_id=4)
+    return chroma_fill("4+0", 100, 100, 100, 100)
 
 
 def chroma_four_one() -> Chroma:
     """4+1 — full CMYK with double black."""
-    return chroma_fill("4+1", 100, 100, 100, 200, chroma_id=5)
+    return chroma_fill("4+1", 100, 100, 100, 200)
 
 
 def chroma_four_four() -> Chroma:
     """4+4 — double CMYK."""
-    return chroma_fill("4+4", 200, 200, 200, 200, chroma_id=6)
+    return chroma_fill("4+4", 200, 200, 200, 200)
 
 
 _DEFAULT_CHROMA = chroma_four_zero()
@@ -440,7 +437,7 @@ def build_worked_run(  # pylint: disable=too-many-arguments
         height=target_height,
         width=target_width,
     )
-    edges = Edges(id=EdgesID(1), name="", bleeds=0, spacing=0)
+    edges = Edges(name="", bleeds=0, spacing=0)
     include_laminate = with_laminate and lamination is not Lamination.DONT
     specification = PageSpecification(
         target=target,
