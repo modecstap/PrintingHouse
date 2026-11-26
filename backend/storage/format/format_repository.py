@@ -35,6 +35,36 @@ class SqlFormatRepository:
             for row in rows
         )
 
+    def row_id_matching(self, format: Format) -> int | None:
+        """Returns the table id for a row with this triple, if one exists.
+
+        :param format: the format value.
+
+        :return: ``formats.id`` or None.
+        """
+        row = self._matching_row(format)
+        if row is None:
+            return None
+        return row.id
+
+    def add(self, format: Format) -> int:
+        """Inserts a new row; the database assigns the id.
+
+        Duplicate triples are rejected by the unique constraint on flush.
+
+        :param format: the format value.
+
+        :return: the table primary key.
+        """
+        row = FormatRow(
+            name=format.name,
+            height=format.height,
+            width=format.width,
+        )
+        self._session.add(row)
+        self._session.flush()
+        return row.id
+
     def delete(self, format: Format) -> None:
         """Removes the row whose name, height, and width equal this value.
 

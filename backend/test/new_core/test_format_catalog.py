@@ -4,15 +4,28 @@ import pytest
 
 from backend.new_core.application_services.format.catalog import FormatCatalog
 from backend.new_core.format import Format
-from backend.new_core.format_repository import FormatNotFound
+from backend.new_core.format_repository import FormatNotFound, FormatTripleExists
 
 
 class _FakeFormatRepository:
     def __init__(self, rows: tuple[Format, ...]) -> None:
         self._rows = list(rows)
+        self._next_id = 1
 
     def take_all(self) -> tuple[Format, ...]:
         return tuple(self._rows)
+
+    def row_id_matching(self, format: Format) -> int | None:
+        for index, row in enumerate(self._rows):
+            if row == format:
+                return index + 1
+        return None
+
+    def add(self, format: Format) -> int:
+        assigned_id = self._next_id
+        self._next_id += 1
+        self._rows.append(format)
+        return assigned_id
 
     def delete(self, format: Format) -> None:
         for index, row in enumerate(self._rows):
@@ -52,3 +65,21 @@ def test_delete_format_raises_format_not_found_when_missing():
 
     with pytest.raises(FormatNotFound):
         catalog.delete_format(missing)
+
+
+def test_create_format_appends_row_and_returns_assigned_id():
+    catalog = FormatCatalog(_FakeFormatRepository(()))
+    new_format = Format("A4", 297, 210)
+
+    new_id = catalog.create_format(new_format)
+
+    assert new_id == 1
+    assert catalog.formats() == (new_format,)
+
+
+def test_create_format_raises_format_triple_exists_when_duplicate():
+    existing = Format("A4", 297, 210)
+    catalog = FormatCatalog(_FakeFormatRepository((existing,)))
+
+    with pytest.raises(FormatTripleExists):
+        catalog.create_format(Format("A4", 297, 210))
