@@ -17,10 +17,7 @@ from backend.new_core.format import Format
 from backend.new_core.format_repository import FormatNotFound, FormatTripleExists
 from backend.new_core.order.order import OrderID
 from backend.new_core.reference.reference import Reference
-from backend.new_core.reference.repository import (
-    ReferenceAlreadyExists,
-    ReferenceNotFound,
-)
+from backend.new_core.reference.repository import ReferenceAlreadyExists, ReferenceNotFound
 from backend.new_core.values.percent import Percent
 from backend.storage.chroma.chroma_repository import SqlChromaRepository
 from backend.storage.edges.edges_repository import SqlEdgesRepository
@@ -35,28 +32,20 @@ from backend.test.new_core.in_memory_repositories import (
     InMemoryReferenceRepository,
 )
 from backend.test.repository_contracts.entity_cases import BackendKind
-from backend.test.repository_contracts.order_seed import (
-    build_contract_order,
-    persist_ctx_catalogs,
-)
+from backend.test.repository_contracts.order_seed import build_contract_order, persist_ctx_catalogs
 from backend.test.repository_contracts.session_commit import CommitAfterMutation
 
 ValueT = TypeVar("ValueT")
 
-__all__ = [
-    "VALUE_CASES",
-    "ValueCase",
-    "reference_samples",
-    "seed_order_for_reference",
-]
+__all__ = ["VALUE_CASES", "ValueCase", "reference_samples", "seed_order_for_reference"]
 
-_REFERENCE_ORDER_ID = 1
+_REF_ORDER = 1
+_FILL100 = (Percent(100),) * 4
+_FILL200 = (Percent(200),) * 4
 
 
 @dataclass(frozen=True, slots=True)
 class ValueCase[ValueT]:
-    """Samples and factories for one value catalog contract."""
-
     id: str
     duplicate_error: type[BaseException]
     not_found_error: type[BaseException]
@@ -65,57 +54,23 @@ class ValueCase[ValueT]:
     _in_memory_factory: Callable[[], object]
     _sql_factory: Callable[[Session], object]
 
-    def open(
-        self,
-        kind: BackendKind,
-        request: pytest.FixtureRequest,
-    ) -> object:
-        """Returns an empty in-memory repo or a commit-wrapped SQL repo.
-
-        :param kind: ``in_memory`` or ``sql``.
-        :param request: pytest request for lazy ``db_session``.
-
-        :return: repository implementing the value protocol.
-        """
+    def open(self, kind: BackendKind, request: pytest.FixtureRequest) -> object:
         if kind == "in_memory":
             return self._in_memory_factory()
         session: Session = request.getfixturevalue("db_session")
-        inner = self._sql_factory(session)
-        return CommitAfterMutation(inner, session)
+        return CommitAfterMutation(self._sql_factory(session), session)
 
 
 def reference_samples(order_id: OrderID) -> tuple[Reference, Reference]:
-    """Builds the two reference rows used in contract tests.
-
-    :param order_id: persisted order the references point at.
-
-    :return: first and second reference values.
-    """
-    first = Reference(name="first", description="a", order_id=order_id)
-    second = Reference(name="second", description="b", order_id=order_id)
-    return first, second
+    return Reference("first", "a", order_id), Reference("second", "b", order_id)
 
 
 def reference_absent() -> Reference:
-    """Reference value that was never stored (for delete-not-found).
-
-    :return: a reference triple with no matching row.
-    """
-    return Reference(name="gone", description="y", order_id=OrderID(1))
+    return Reference("gone", "y", OrderID(1))
 
 
-def seed_order_for_reference(
-    kind: BackendKind,
-    request: pytest.FixtureRequest,
-) -> OrderID:
-    """Persists one worked-run order and returns its id for reference tests.
-
-    :param kind: ``in_memory`` or ``sql``.
-    :param request: pytest request for lazy ``db_session``.
-
-    :return: id of the stored order.
-    """
-    order, ctx = build_contract_order(_REFERENCE_ORDER_ID)
+def seed_order_for_reference(kind: BackendKind, request: pytest.FixtureRequest) -> OrderID:
+    order, ctx = build_contract_order(_REF_ORDER)
     if kind == "in_memory":
         InMemoryOrderRepository().save(order)
         return order.id
@@ -125,70 +80,21 @@ def seed_order_for_reference(
     return order.id
 
 
-def _format_case() -> ValueCase[Format]:
-    return ValueCase(
-        id="format",
-        duplicate_error=FormatTripleExists,
-        not_found_error=FormatNotFound,
-        first=Format("A", 210, 297),
-        second=Format("B", 450, 320),
-        _in_memory_factory=InMemoryFormatRepository,
-        _sql_factory=SqlFormatRepository,
-    )
-
-
-def _edges_case() -> ValueCase[Edges]:
-    return ValueCase(
-        id="edges",
-        duplicate_error=EdgesTripleExists,
-        not_found_error=EdgesNotFound,
-        first=Edges("std", 2, 5),
-        second=Edges("wide", 3, 11),
-        _in_memory_factory=InMemoryEdgesRepository,
-        _sql_factory=SqlEdgesRepository,
-    )
-
-
-def _chroma_case() -> ValueCase[Chroma]:
-    return ValueCase(
-        id="chroma",
-        duplicate_error=ChromaAlreadyExists,
-        not_found_error=ChromaNotFound,
-        first=Chroma(
-            name="4+0",
-            cyan=Percent(100),
-            magenta=Percent(100),
-            yellow=Percent(100),
-            black=Percent(100),
-        ),
-        second=Chroma(
-            name="4+4",
-            cyan=Percent(200),
-            magenta=Percent(200),
-            yellow=Percent(200),
-            black=Percent(200),
-        ),
-        _in_memory_factory=InMemoryChromaRepository,
-        _sql_factory=SqlChromaRepository,
-    )
-
-
-def _reference_case() -> ValueCase[Reference]:
-    placeholder = Reference(name="", description="", order_id=OrderID(0))
-    return ValueCase(
-        id="reference",
-        duplicate_error=ReferenceAlreadyExists,
-        not_found_error=ReferenceNotFound,
-        first=placeholder,
-        second=placeholder,
-        _in_memory_factory=InMemoryReferenceRepository,
-        _sql_factory=SqlReferenceRepository,
-    )
+def _chroma(name: str, fills: tuple[Percent, Percent, Percent, Percent]) -> Chroma:
+    return Chroma(name=name, cyan=fills[0], magenta=fills[1], yellow=fills[2], black=fills[3])
 
 
 VALUE_CASES: tuple[ValueCase[Any], ...] = (
-    _format_case(),
-    _edges_case(),
-    _chroma_case(),
-    _reference_case(),
+    ValueCase("format", FormatTripleExists, FormatNotFound, Format("A", 210, 297), Format("B", 450, 320), InMemoryFormatRepository, SqlFormatRepository),
+    ValueCase("edges", EdgesTripleExists, EdgesNotFound, Edges("std", 2, 5), Edges("wide", 3, 11), InMemoryEdgesRepository, SqlEdgesRepository),
+    ValueCase("chroma", ChromaAlreadyExists, ChromaNotFound, _chroma("4+0", _FILL100), _chroma("4+4", _FILL200), InMemoryChromaRepository, SqlChromaRepository),
+    ValueCase(
+        "reference",
+        ReferenceAlreadyExists,
+        ReferenceNotFound,
+        Reference("", "", OrderID(0)),
+        Reference("", "", OrderID(0)),
+        InMemoryReferenceRepository,
+        SqlReferenceRepository,
+    ),
 )

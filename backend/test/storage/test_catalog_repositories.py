@@ -79,39 +79,13 @@ __all__ = [
 ]
 
 
-def _insert_film(
-    repo: SqlFilmRepository,
-    name: str,
-    price: Money,
-    density: int,
-) -> FilmID:
-    """Inserts a film via factory and save.
-
-    :param repo: the film repository.
-    :param name: the name.
-    :param price: the price.
-    :param density: the density.
-
-    :return: the new film id.
-    """
+def _insert_film(repo: SqlFilmRepository, name: str, price: Money, density: int) -> FilmID:
     film = FilmFactory(repo).create(name, price, density)
     repo.save(film)
     return film.id
 
 
-def _insert_sheet(
-    repo: SqlSheetRepository,
-    paper: Paper,
-    fmt: Format,
-) -> SheetID:
-    """Inserts a sheet via factory and save.
-
-    :param repo: the sheet repository.
-    :param paper: the paper.
-    :param fmt: the format.
-
-    :return: the new sheet id.
-    """
+def _insert_sheet(repo: SqlSheetRepository, paper: Paper, fmt: Format) -> SheetID:
     sheet = SheetFactory(repo).create(paper, fmt)
     repo.save(sheet)
     return sheet.id
@@ -124,32 +98,13 @@ def _insert_spring(
     kind: SpringKind,
     length: int | None,
 ) -> SpringID:
-    """Inserts a spring via factory and save.
-
-    :param repo: the spring repository.
-    :param name: the name.
-    :param price: the price.
-    :param kind: bobbin or strip.
-    :param length: strip length or ``None`` for bobbin.
-
-    :return: the new spring id.
-    """
     spring = SpringFactory(repo).create(name, price, kind, length)
     repo.save(spring)
     return spring.id
 
 
 def _catalog_next_id(db_session: Session, sequence: str) -> int:
-    """Returns the next id from a catalog sequence.
-
-    :param db_session: the db session.
-    :param sequence: sequence name.
-
-    :return: the int result.
-    """
-    return int(
-        db_session.execute(text(f"SELECT nextval('{sequence}')")).scalar_one(),
-    )
+    return int(db_session.execute(text(f"SELECT nextval('{sequence}')")).scalar_one())
 
 
 def test_edges_find_or_add_reuses_same_value(db_session: Session):

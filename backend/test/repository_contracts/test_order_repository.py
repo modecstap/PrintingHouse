@@ -55,18 +55,6 @@ def _save_with_catalogs(
     description: str = "",
     seed_sql_catalogs: bool = True,
 ):
-    """Persists one contract order, seeding SQL catalogs when needed.
-
-    :param repo: order repository under test.
-    :param kind: ``in_memory`` or ``sql``.
-    :param request: pytest request for lazy ``db_session``.
-    :param order_id: id to assign on the built order.
-    :param count: order copy count.
-    :param description: order description.
-    :param seed_sql_catalogs: when false, skips catalog seeding (second order in SQL).
-
-    :return: the saved order.
-    """
     order, ctx = build_contract_order(order_id, count=count, description=description)
     if kind == "sql" and seed_sql_catalogs:
         session: Session = request.getfixturevalue("db_session")
