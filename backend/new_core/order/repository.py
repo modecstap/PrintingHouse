@@ -13,7 +13,7 @@ __all__ = [
     "OrderRepository",
 ]
 
-OrderStoreOperation = Literal["take", "save", "replace"]
+OrderStoreOperation = Literal["take", "save", "replace", "delete"]
 
 
 class OrderNotFound(Exception):
@@ -89,4 +89,13 @@ class OrderRepository(EntityRepository[Order, OrderID], Protocol):
 
         :param limit: maximum row count. Zero: an empty tuple.
 """
+        ...
+
+    def delete(self, order_id: OrderID) -> None:
+        """Removes the order with this id.
+
+        :param order_id:
+
+        :raises OrderNotFound: if there is no order.
+        """
         ...

@@ -167,6 +167,28 @@ class SqlOrderRepository:
         )
         self._sync_print_run_id_counter(order)
 
+    def delete(self, order_id: OrderID) -> None:
+        """Removes the order with this id.
+
+        :param order_id:
+
+        :raises OrderNotFound: if there is no order.
+        """
+        row = self._session.get(OrderRow, order_id.value)
+        if row is None:
+            raise OrderNotFound("delete", order_id)
+
+        part_ids = self._session.execute(
+            select(OrderBlockRow.part_id).where(
+                OrderBlockRow.order_id == order_id.value,
+            ),
+        ).scalars().all()
+
+        self._session.delete(row)
+        for part_id in part_ids:
+            self._session.execute(delete(PartRow).where(PartRow.id == part_id))
+        self._session.flush()
+
     def _save_pages(self, order: Order) -> None:
         """Writes one page row for each page specification.
 

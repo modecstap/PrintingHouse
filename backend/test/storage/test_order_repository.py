@@ -3,6 +3,7 @@
 from decimal import Decimal
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
@@ -16,6 +17,8 @@ from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
 from backend.storage.materials.spring_repository import SqlSpringRepository
 from backend.storage.order.repository import SqlOrderRepository
+from backend.storage.order.tables import OrderBlockRow
+from backend.storage.part.tables import PartRow
 from backend.test.new_core.test_print_run import build_worked_run
 from backend.test.storage.catalog_insert import insert_catalogs_from_ctx
 from backend.test.storage.helpers import content_from_run, make_order, product_from_run
@@ -36,6 +39,8 @@ __all__ = [
     "test_save_take_round_trips_staple_and_keeps_sheet_count",
     "test_save_take_round_trips_spiral_binding",
     "test_replace_without_binding_clears_it",
+    "test_delete_removes_order_parts_and_print_runs",
+    "test_delete_missing_raises_order_not_found",
 ]
 
 
@@ -401,3 +406,43 @@ def test_replace_without_binding_clears_it(db_session: Session):
     assert run.imposition.spread.width == 148
     assert run.imposition.spread.height == 210
     assert run.imposition.count() == 4
+
+
+def test_delete_removes_order_parts_and_print_runs(db_session: Session):
+    """Delete drops the order row and orphan product parts.
+
+    :param db_session: the db session.
+    """
+    run, _, _, _, ctx = build_worked_run()
+    insert_catalogs_from_ctx(db_session, ctx)
+    repo = SqlOrderRepository(db_session)
+    order_id = OrderID(40)
+    order = make_order(order_id.value, content_from_run(run, count=2))
+
+    with db_session.begin():
+        repo.save(order)
+        part_ids = db_session.execute(
+            select(OrderBlockRow.part_id).where(
+                OrderBlockRow.order_id == order_id.value,
+            ),
+        ).scalars().all()
+    assert part_ids
+
+    with db_session.begin():
+        repo.delete(order_id)
+
+    with pytest.raises(OrderNotFound, match="take: заказа нет, id=40"):
+        repo.take(order_id)
+    for part_id in part_ids:
+        assert db_session.get(PartRow, part_id) is None
+
+
+def test_delete_missing_raises_order_not_found(db_session: Session):
+    """Missing id on delete uses ``delete: заказа нет``.
+
+    :param db_session: the db session.
+    """
+    repo = SqlOrderRepository(db_session)
+    with pytest.raises(OrderNotFound, match="delete: заказа нет, id=88"):
+        with db_session.begin():
+            repo.delete(OrderID(88))

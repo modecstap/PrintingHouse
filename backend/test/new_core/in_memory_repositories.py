@@ -256,6 +256,17 @@ class InMemoryOrderRepository:
             reverse=True)
         return tuple(self.orders[order_id] for order_id in ids[:limit])
 
+    def delete(self, order_id: OrderID) -> None:
+        """Removes the order with this id.
+
+        :param order_id:
+
+        :raises OrderNotFound: when the operation fails.
+        """
+        if order_id not in self.orders:
+            raise OrderNotFound("delete", order_id)
+        del self.orders[order_id]
+
 
 @dataclass
 class InMemoryUnitOfWork:
