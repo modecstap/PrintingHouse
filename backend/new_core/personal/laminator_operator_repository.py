@@ -75,7 +75,7 @@ class LaminatorOperatorRepository(
 """
         ...
 
-    def generate_id(self) -> LaminatorOperatorID:
+    def next_id(self) -> LaminatorOperatorID:
         """Returns the next laminator operator id from the store sequence.
 """
         ...

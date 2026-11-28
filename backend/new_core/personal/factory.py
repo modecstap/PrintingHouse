@@ -47,7 +47,7 @@ class PressOperatorFactory:
         :return: the PressOperator result.
         """
         return PressOperator(
-            id=self._press_operators.generate_id(),
+            id=self._press_operators.next_id(),
             name=name,
             salary_by_operation=salary_by_operation,
         )
@@ -77,7 +77,7 @@ class LaminatorOperatorFactory:
         :return: the LaminatorOperator result.
         """
         return LaminatorOperator(
-            id=self._laminator_operators.generate_id(),
+            id=self._laminator_operators.next_id(),
             name=name,
             salary_by_operation=salary_by_operation,
         )
@@ -102,7 +102,7 @@ class CutterOperatorFactory:
         :return: the CutterOperator result.
         """
         return CutterOperator(
-            id=self._cutter_operators.generate_id(),
+            id=self._cutter_operators.next_id(),
             name=name,
             salary_by_operation=salary_by_operation,
         )
@@ -130,7 +130,7 @@ class DieCutterOperatorFactory:
         :return: the DieCutterOperator result.
         """
         return DieCutterOperator(
-            id=self._die_cut_operators.generate_id(),
+            id=self._die_cut_operators.next_id(),
             name=name,
             salary_by_operation=salary_by_operation,
         )

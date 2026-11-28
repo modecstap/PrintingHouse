@@ -75,7 +75,7 @@ class CutterOperatorRepository(
 """
         ...
 
-    def generate_id(self) -> CutterOperatorID:
+    def next_id(self) -> CutterOperatorID:
         """Returns the next cutter operator id from the store sequence.
 """
         ...

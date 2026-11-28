@@ -26,7 +26,7 @@ __all__ = [
     "test_save_print_only_graph_round_trips",
     "test_second_save_same_id_raises_order_id_occupied",
     "test_take_missing_raises_order_not_found",
-    "test_generate_id_starts_at_zero_and_advances",
+    "test_next_id_starts_at_zero_and_advances",
     "test_save_with_unknown_printer_raises_integrity_error",
     "test_replace_updates_count_and_product",
     "test_replace_updates_description_and_count_keeps_created_at",
@@ -163,13 +163,13 @@ def test_take_missing_raises_order_not_found(db_session: Session):
         repo.take(OrderID(99))
 
 
-def test_generate_id_starts_at_zero_and_advances(db_session: Session):
+def test_next_id_starts_at_zero_and_advances(db_session: Session):
     """Sequence first value is zero and moves independently of saves.
 
     :param db_session: the db session.
     """
     repo = SqlOrderRepository(db_session)
-    assert repo.generate_id() == OrderID(0)
+    assert repo.next_id() == OrderID(0)
 
     run, _, _, _, ctx = build_worked_run()
     insert_catalogs_from_ctx(db_session, ctx)
@@ -179,7 +179,7 @@ def test_generate_id_starts_at_zero_and_advances(db_session: Session):
                 0,
                 content_from_run(run, count=1)))
 
-    assert repo.generate_id() == OrderID(1)
+    assert repo.next_id() == OrderID(1)
 
 
 def test_save_with_unknown_printer_raises_integrity_error(db_session: Session):

@@ -204,7 +204,7 @@ class InMemoryOrderRepository:
         except KeyError as exc:
             raise OrderNotFound("take", order_id) from exc
 
-    def generate_id(self) -> OrderID:
+    def next_id(self) -> OrderID:
         """Handles generate id.
 
         :return: the OrderID result.
@@ -564,7 +564,7 @@ class InMemoryPrinterRepository:
             for printer_id in sorted(self.items, key=lambda item: item.value)
         )
 
-    def generate_id(self) -> PrinterID:
+    def next_id(self) -> PrinterID:
         """Handles generate id.
 
         :return: the PrinterID result.
@@ -629,7 +629,7 @@ class InMemoryPressOperatorRepository:
             for operator_id in sorted(self.items, key=lambda item: item.value)
         )
 
-    def generate_id(self) -> PressOperatorID:
+    def next_id(self) -> PressOperatorID:
         """Handles generate id.
 
         :return: the PressOperatorID result.
@@ -694,7 +694,7 @@ class InMemoryLaminatorRepository:
             for laminator_id in sorted(self.items, key=lambda item: item.value)
         )
 
-    def generate_id(self) -> LaminatorID:
+    def next_id(self) -> LaminatorID:
         """Handles generate id.
 
         :return: the LaminatorID result.
@@ -760,7 +760,7 @@ class InMemoryLaminatorOperatorRepository:
             for operator_id in sorted(self.items, key=lambda item: item.value)
         )
 
-    def generate_id(self) -> LaminatorOperatorID:
+    def next_id(self) -> LaminatorOperatorID:
         """Handles generate id.
 
         :return: the LaminatorOperatorID result.
@@ -825,7 +825,7 @@ class InMemoryCutterRepository:
             for cutter_id in sorted(self.items, key=lambda item: item.value)
         )
 
-    def generate_id(self) -> CutterID:
+    def next_id(self) -> CutterID:
         """Handles generate id.
 
         :return: the CutterID result.
@@ -890,7 +890,7 @@ class InMemoryCutterOperatorRepository:
             for operator_id in sorted(self.items, key=lambda item: item.value)
         )
 
-    def generate_id(self) -> CutterOperatorID:
+    def next_id(self) -> CutterOperatorID:
         """Handles generate id.
 
         :return: the CutterOperatorID result.
@@ -957,7 +957,7 @@ class InMemoryDieCutterOperatorRepository:
             for operator_id in sorted(self.items, key=lambda item: item.value)
         )
 
-    def generate_id(self) -> DieCutterOperatorID:
+    def next_id(self) -> DieCutterOperatorID:
         """Handles generate id.
 
         :return: the DieCutterOperatorID result.

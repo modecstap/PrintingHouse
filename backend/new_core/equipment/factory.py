@@ -40,7 +40,7 @@ class PrinterFactory:
         :return: the Printer result.
         """
         return Printer(
-            id=self._printers.generate_id(),
+            id=self._printers.next_id(),
             name=name,
             prices=prices,
         )
@@ -65,7 +65,7 @@ class LaminatorFactory:
         :return: the Laminator result.
         """
         return Laminator(
-            id=self._laminators.generate_id(),
+            id=self._laminators.next_id(),
             name=name,
             startup=startup,
         )
@@ -90,7 +90,7 @@ class CutterFactory:
         :return: the Cutter result.
         """
         return Cutter(
-            id=self._cutters.generate_id(),
+            id=self._cutters.next_id(),
             name=name,
             max_stack=max_stack,
         )

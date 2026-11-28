@@ -72,7 +72,7 @@ class PrinterRepository(EntityRepository[Printer, PrinterID], Protocol):
 """
         ...
 
-    def generate_id(self) -> PrinterID:
+    def next_id(self) -> PrinterID:
         """Returns the next printer id from the store sequence.
 """
         ...

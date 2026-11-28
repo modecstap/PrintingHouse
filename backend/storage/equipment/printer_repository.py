@@ -53,7 +53,7 @@ class SqlPrinterRepository:
             self._printer_from_row(PrinterID(row.id), row) for row in rows
         )
 
-    def generate_id(self) -> PrinterID:
+    def next_id(self) -> PrinterID:
         """Returns the next printer id from the store sequence.
 
         :return: the PrinterID result.

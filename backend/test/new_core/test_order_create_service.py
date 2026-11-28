@@ -357,14 +357,14 @@ class _SeededOrderRepository(InMemoryOrderRepository):
 
     preset: list[int] = field(default_factory=list)
 
-    def generate_id(self) -> OrderID:
+    def next_id(self) -> OrderID:
         """Handles generate id.
 
         :return: the OrderID result.
         """
         if self.preset:
             return OrderID(self.preset.pop(0))
-        return super().generate_id()
+        return super().next_id()
 
 
 def test_save_retries_on_occupied_order_id():
@@ -395,7 +395,7 @@ class _AlwaysOccupiedOrderRepository(InMemoryOrderRepository):
 
     fixed_id: int = 1
 
-    def generate_id(self) -> OrderID:
+    def next_id(self) -> OrderID:
         """Handles generate id.
 
         :return: the OrderID result.

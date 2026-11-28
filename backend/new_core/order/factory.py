@@ -33,7 +33,7 @@ class OrderFactory:
         :return: the Order result.
         """
         return Order(
-            id=self._orders.generate_id(),
+            id=self._orders.next_id(),
             product=product,
             count=count,
             description=description,

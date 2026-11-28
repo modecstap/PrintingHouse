@@ -78,7 +78,7 @@ def test_rollback_does_not_rewind_order_id_sequence(db_session: Session):
     uow = SqlOrderUnitOfWork(db_session)
     order = make_order(0, content_from_run(run, count=1))
 
-    assert uow.orders.generate_id() == OrderID(0)
+    assert uow.orders.next_id() == OrderID(0)
     db_session.commit()
 
     def work() -> None:
@@ -92,4 +92,4 @@ def test_rollback_does_not_rewind_order_id_sequence(db_session: Session):
     with pytest.raises(RuntimeError):
         uow.transaction(work)
 
-    assert uow.orders.generate_id() == OrderID(1)
+    assert uow.orders.next_id() == OrderID(1)

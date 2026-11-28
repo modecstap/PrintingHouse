@@ -69,7 +69,7 @@ class CutterRepository(EntityRepository[Cutter, CutterID], Protocol):
 """
         ...
 
-    def generate_id(self) -> CutterID:
+    def next_id(self) -> CutterID:
         """Returns the next cutter id from the store sequence.
 """
         ...

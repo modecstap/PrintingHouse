@@ -67,7 +67,7 @@ class SqlCutterOperatorRepository:
             for row in rows
         )
 
-    def generate_id(self) -> CutterOperatorID:
+    def next_id(self) -> CutterOperatorID:
         """Returns the next cutter operator id from the store sequence.
 
         :return: the CutterOperatorID result.

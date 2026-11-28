@@ -52,7 +52,7 @@ class SqlCutterRepository:
             for row in rows
         )
 
-    def generate_id(self) -> CutterID:
+    def next_id(self) -> CutterID:
         """Returns the next cutter id from the store sequence.
 
         :return: the CutterID result.

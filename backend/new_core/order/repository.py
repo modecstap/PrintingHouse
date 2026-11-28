@@ -61,7 +61,7 @@ class OrderRepository(EntityRepository[Order, OrderID], Protocol):
 """
         ...
 
-    def generate_id(self) -> OrderID:
+    def next_id(self) -> OrderID:
         """Returns the next order id from the store sequence.
 """
         ...

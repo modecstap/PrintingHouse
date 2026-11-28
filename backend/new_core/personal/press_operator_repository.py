@@ -75,7 +75,7 @@ class PressOperatorRepository(
 """
         ...
 
-    def generate_id(self) -> PressOperatorID:
+    def next_id(self) -> PressOperatorID:
         """Returns the next press operator id from the store sequence.
 """
         ...

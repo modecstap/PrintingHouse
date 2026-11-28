@@ -63,7 +63,7 @@ class SqlOrderRepository:
             raise OrderNotFound("take", order_id)
         return self._order_from_rows(order_id, row)
 
-    def generate_id(self) -> OrderID:
+    def next_id(self) -> OrderID:
         """Returns the next order id from the store sequence.
 
         :return: the OrderID result.

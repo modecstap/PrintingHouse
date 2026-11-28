@@ -75,7 +75,7 @@ class DieCutterOperatorRepository(
 """
         ...
 
-    def generate_id(self) -> DieCutterOperatorID:
+    def next_id(self) -> DieCutterOperatorID:
         """Returns the next die cutter operator id from the store sequence.
 """
         ...

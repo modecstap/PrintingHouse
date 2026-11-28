@@ -61,7 +61,7 @@ class SqlLaminatorRepository:
             for row in rows
         )
 
-    def generate_id(self) -> LaminatorID:
+    def next_id(self) -> LaminatorID:
         """Returns the next laminator id from the store sequence.
 
         :return: the LaminatorID result.
