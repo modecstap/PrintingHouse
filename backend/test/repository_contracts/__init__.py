@@ -1,0 +1,1 @@
+"""Shared repository protocol contract tests."""
