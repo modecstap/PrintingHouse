@@ -19,8 +19,8 @@ from backend.new_core.order.binding import (
     SpiralBinding,
     StapleBinding,
 )
-from backend.new_core.order.binding_estimate import BindingEstimate
-from backend.new_core.order.binding_estimate_factory import BindingEstimateFactory
+from backend.new_core.accountant.binding_estimate import BindingEstimate
+from backend.new_core.accountant.binding_estimate_factory import BindingEstimateFactory
 from backend.new_core.order.product import Product
 from backend.new_core.page_specification import PageSpecification
 from backend.new_core.values.money import Money

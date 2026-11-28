@@ -10,8 +10,7 @@ from backend.new_core.values.money import Money
 from backend.new_core.accountant.cost_report import CostReport
 from backend.new_core.accountant.order_report import OrderReport
 from backend.new_core.values.percent import Percent
-from backend.new_core.order.additional_work import AdditionalWork
-from backend.new_core.order.binding_estimate import BindingEstimate
+from backend.new_core.accountant.binding_estimate import BindingEstimate
 from backend.new_core.order.order import Order
 
 

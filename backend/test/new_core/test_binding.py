@@ -26,14 +26,13 @@ from backend.new_core.order.binding import (
 from backend.new_core.accountant.accountant import Accountant
 from backend.new_core.accountant.cost_report import CostReport
 from backend.new_core.accountant.order_report import OrderReport
-from backend.new_core.application_services.order import OrderService
 from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.new_core.order.product import Product
 from backend.new_core.order.production import ProductionSetup
 from backend.new_core.page_specification import PageSpecification
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
-from backend.new_core.order.binding_estimate_factory import BindingEstimateFactory
+from backend.new_core.accountant.binding_estimate_factory import BindingEstimateFactory
 from backend.test.new_core.in_memory_repositories import (
     InMemorySpringRepository,
     InMemoryUnitOfWork,

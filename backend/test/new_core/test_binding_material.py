@@ -13,7 +13,7 @@ from backend.new_core.order.binding import (
     SpiralBinding,
     StapleBinding,
 )
-from backend.new_core.order.binding_material import material
+from backend.new_core.accountant.binding_material import material
 from backend.new_core.values.money import Money
 
 
