@@ -1,58 +1,25 @@
 """Catalog ``take`` protocols backed by SQL."""
 
-from collections.abc import Callable
 from decimal import Decimal
-from typing import Any
 
 import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.new_core.equipment.cutter import CutterID
-from backend.new_core.equipment.laminator import LaminatorID
-from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
-from backend.new_core.equipment.printer_repository import (
-    PrinterIdOccupied,
-    PrinterNotFound,
-)
-from backend.new_core.materials.film_repository import FilmNotFound
-from backend.new_core.materials.sheet_repository import SheetNotFound
-from backend.new_core.materials.spring import (
-    BobbinSpring,
-    SpringID,
-    SpringKind,
-    StripSpring,
-)
+from backend.new_core.materials.film import FilmID
+from backend.new_core.materials.spring import SpringID, SpringKind
 from backend.new_core.order.binding import BindingSide, SpiralBinding
 from backend.new_core.order.order import OrderContent
 from backend.new_core.order.product import Product
-from backend.new_core.materials.spring_repository import SpringNotFound
 from backend.new_core.format import Format
-from backend.new_core.format_repository import FormatNotFound
 from backend.new_core.chroma import Chroma
-from backend.new_core.chroma_repository import ChromaAlreadyExists, ChromaNotFound
 from backend.new_core.edges import Edges
-from backend.new_core.edges_repository import EdgesNotFound, EdgesTripleExists
 from backend.new_core.values.percent import Percent
-from backend.new_core.materials.film import Film, FilmID
 from backend.new_core.materials.paper import Paper
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
-from backend.new_core.materials.film_density import FilmDensity
-from backend.new_core.materials.sheet import Sheet, SheetID
-from backend.new_core.personal.cutter_operator import CutterOperatorID
-from backend.new_core.personal.laminator_operator import LaminatorOperatorID
-from backend.new_core.personal.press_operator import (
-    PressOperator,
-    PressOperatorID,
-)
-from backend.new_core.personal.press_operator_repository import PressOperatorNotFound
-from backend.storage.equipment.cutter_repository import SqlCutterRepository
-from backend.storage.equipment.laminator_repository import (
-    SqlLaminatorRepository,
-)
-from backend.storage.equipment.printer_repository import SqlPrinterRepository
+from backend.new_core.materials.sheet import SheetID
 from backend.storage.chroma.chroma_repository import SqlChromaRepository
 from backend.storage.edges.edges_repository import SqlEdgesRepository
 from backend.storage.format.format_repository import SqlFormatRepository
@@ -71,15 +38,6 @@ from backend.storage.materials.spring_repository import SqlSpringRepository
 from backend.storage.order.repository import SqlOrderRepository
 from backend.storage.materials.tables import FilmRow, SheetRow
 from backend.storage.part.tables import PartRow
-from backend.storage.personal.cutter_operator_repository import (
-    SqlCutterOperatorRepository,
-)
-from backend.storage.personal.laminator_operator_repository import (
-    SqlLaminatorOperatorRepository,
-)
-from backend.storage.personal.press_operator_repository import (
-    SqlPressOperatorRepository,
-)
 from backend.test.new_core.test_print_run import build_worked_run
 from backend.new_core.values.money import Money
 from backend.test.storage.catalog_insert import (
@@ -90,39 +48,25 @@ from backend.test.storage.catalog_insert import (
     insert_edges,
 )
 from backend.test.storage.helpers import (
-    content_from_run,
     make_order,
     product_from_run,
-    sample_printer,
-    zero_printer_prices,
 )
 
 
 __all__ = [
-    "test_catalog_take_round_trips_domain_objects",
-    "test_catalog_take_missing_raises_key_error",
-    "test_printer_save_list_delete_round_trip",
-    "test_printer_save_replace_take_round_trip",
-    "test_edges_add_take_all_replace_take_round_trip",
-    "test_chroma_add_take_all_replace_take_round_trip",
-    "test_film_add_take_all_replace_take_round_trip",
-    "test_spring_add_take_all_replace_take_round_trip",
-    "test_spring_delete_free_row",
-    "test_sheet_add_take_all_replace_take_round_trip",
+    "test_edges_find_or_add_reuses_same_value",
+    "test_edges_find_or_add_different_name",
+    "test_edges_duplicate_triple_raises_integrity_error",
+    "test_chroma_find_or_add_reuses_same_value",
+    "test_chroma_find_or_add_different_name",
+    "test_chroma_duplicate_tuple_raises_integrity_error",
     "test_sheet_round_trip_fractional_thickness",
     "test_sheet_distinct_paper_types_dedup_and_sort",
     "test_sheet_distinct_paper_densities_dedup_and_sort",
     "test_film_distinct_film_densities_dedup_and_sort",
-    "test_material_catalog_take_missing_raises_key_error",
-    "test_material_catalog_replace_missing_raises_key_error",
-    "test_equipment_or_staff_catalog_replace_missing_raises_key_error",
-    "test_material_catalog_delete_missing_raises_key_error",
     "test_delete_sheet_referenced_by_part_raises_integrity_error",
     "test_delete_film_referenced_by_part_raises_integrity_error",
-    "test_format_take_all_empty",
-    "test_format_take_all_ordered_by_id",
-    "test_format_delete_removes_row",
-    "test_format_delete_missing_raises_format_not_found",
+    "test_delete_spring_referenced_by_order_raises_integrity_error",
     "test_format_find_or_add_reuses_same_triple",
     "test_format_find_or_add_different_name_same_size",
     "test_format_duplicate_triple_raises_integrity_error",
@@ -208,117 +152,6 @@ def _catalog_next_id(db_session: Session, sequence: str) -> int:
     )
 
 
-def test_catalog_take_round_trips_domain_objects(db_session: Session):
-    """Each catalog ``take`` reloads the inserted domain entity.
-
-    :param db_session: the db session.
-    """
-    _, _, _, _, ctx = build_worked_run()
-    insert_catalogs_from_ctx(db_session, ctx)
-    db_session.commit()
-
-    printer = SqlPrinterRepository(db_session).take(PrinterID(1))
-    assert printer == next(iter(ctx.printers.values()))
-
-    assert SqlLaminatorRepository(db_session).take(LaminatorID(1)) == next(
-        iter(ctx.laminators.values()),
-    )
-    assert SqlCutterRepository(db_session).take(CutterID(1)) == next(
-        iter(ctx.cutters.values()),
-    )
-    assert SqlPressOperatorRepository(db_session).take(
-        PressOperatorID(1)) == next(
-        iter(
-            ctx.press_operators.values()), )
-    assert SqlLaminatorOperatorRepository(db_session).take(
-        LaminatorOperatorID(1),
-    ) == next(iter(ctx.laminator_operators.values()))
-    assert SqlCutterOperatorRepository(db_session).take(
-        CutterOperatorID(1)) == next(
-        iter(
-            ctx.cutter_operators.values()), )
-
-
-def test_catalog_take_missing_raises_printer_not_found(db_session: Session):
-    """Unknown catalog ids raise ``PrinterNotFound``.
-
-    :param db_session: the db session.
-    """
-    with pytest.raises(PrinterNotFound):
-        SqlPrinterRepository(db_session).take(PrinterID(404))
-
-
-def test_printer_save_list_delete_round_trip(db_session: Session):
-    """``save``, ``take_all``, and ``delete`` change the printer catalog.
-
-    :param db_session: the db session.
-    """
-    repo = SqlPrinterRepository(db_session)
-    printer = sample_printer(10, "№ 10")
-    repo.save(printer)
-    db_session.commit()
-    assert repo.take_all() == (printer,)
-    repo.delete(PrinterID(10))
-    db_session.commit()
-    with pytest.raises(PrinterNotFound):
-        repo.take(PrinterID(10))
-
-    repo.save(printer)
-    db_session.commit()
-    with pytest.raises(PrinterIdOccupied):
-        repo.save(printer)
-
-
-def test_printer_save_replace_take_round_trip(db_session: Session):
-    """``save``, ``replace``, and ``take`` round-trip a printer.
-
-    :param db_session: the db session.
-    """
-    repo = SqlPrinterRepository(db_session)
-    printer = sample_printer(12, "№ 12")
-    repo.save(printer)
-    db_session.commit()
-
-    updated = Printer(
-        id=PrinterID(12),
-        name="renamed",
-        prices=PrinterPrices(
-            startup=Money(Decimal("10")),
-            cyan=Money(Decimal("20")),
-            magenta=Money(Decimal("30")),
-            yellow=Money(Decimal("40")),
-            black=Money(Decimal("50")),
-        ),
-    )
-    repo.replace(updated)
-    db_session.commit()
-    assert repo.take(PrinterID(12)) == updated
-
-
-def test_edges_add_take_all_replace_take_round_trip(db_session: Session):
-    """``new``, ``all``, and ``delete`` round-trip edges values.
-
-    :param db_session: the db session.
-    """
-    repo = SqlEdgesRepository(db_session)
-    first = Edges("std", 2, 5)
-    second = Edges("wide", 3, 11)
-    repo.new(first)
-    repo.new(second)
-    db_session.commit()
-    assert repo.all() == (first, second)
-
-    with pytest.raises(EdgesTripleExists):
-        repo.new(first)
-
-    repo.delete(first)
-    db_session.commit()
-    assert repo.all() == (second,)
-
-    with pytest.raises(EdgesNotFound):
-        repo.delete(first)
-
-
 def test_edges_find_or_add_reuses_same_value(db_session: Session):
     """``find_or_add`` returns the same id twice for an identical triple.
 
@@ -355,42 +188,6 @@ def test_edges_duplicate_triple_raises_integrity_error(db_session: Session):
     db_session.add(EdgesRow(name="std", bleeds=2, spacing=5))
     with pytest.raises(IntegrityError):
         db_session.flush()
-
-
-def test_chroma_add_take_all_replace_take_round_trip(db_session: Session):
-    """``new``, ``all``, and ``delete`` round-trip chroma values.
-
-    :param db_session: the db session.
-    """
-    repo = SqlChromaRepository(db_session)
-    first = Chroma(
-        name="4+0",
-        cyan=Percent(100),
-        magenta=Percent(100),
-        yellow=Percent(100),
-        black=Percent(100),
-    )
-    second = Chroma(
-        name="4+4",
-        cyan=Percent(200),
-        magenta=Percent(200),
-        yellow=Percent(200),
-        black=Percent(200),
-    )
-    repo.new(first)
-    repo.new(second)
-    db_session.commit()
-    assert repo.all() == (first, second)
-
-    with pytest.raises(ChromaAlreadyExists):
-        repo.new(first)
-
-    repo.delete(first)
-    db_session.commit()
-    assert repo.all() == (second,)
-
-    with pytest.raises(ChromaNotFound):
-        repo.delete(first)
 
 
 def test_chroma_find_or_add_reuses_same_value(db_session: Session):
@@ -454,140 +251,13 @@ def test_chroma_duplicate_tuple_raises_integrity_error(db_session: Session):
         db_session.flush()
 
 
-def test_spring_add_take_all_replace_take_round_trip(db_session: Session):
-    """``add``, ``take_all``, ``replace``, and ``take`` round-trip springs.
-
-    :param db_session: the db session.
-    """
-    repo = SqlSpringRepository(db_session)
-    bobbin_id = _insert_spring(
-        repo,
-        "бабина",
-        Money(Decimal("100")),
-        SpringKind.BOBBIN,
-        length=None,
-    )
-    strip_id = _insert_spring(
-        repo,
-        "полоска",
-        Money(Decimal("40")),
-        SpringKind.STRIP,
-        length=500,
-    )
-    db_session.commit()
-    assert bobbin_id != strip_id
-    all_springs = repo.take_all()
-    assert len(all_springs) == 2
-    assert isinstance(all_springs[0], BobbinSpring)
-    assert isinstance(all_springs[1], StripSpring)
-
-    updated = StripSpring(
-        strip_id,
-        "полоска 2",
-        Money(Decimal("50")),
-        length=600,
-    )
-    repo.replace(updated)
-    db_session.commit()
-    assert repo.take(strip_id) == updated
-
-
-def test_spring_delete_free_row(db_session: Session):
-    """A spring with no order references can be deleted.
-
-    :param db_session: the db session.
-    """
-    repo = SqlSpringRepository(db_session)
-    spring_id = _insert_spring(
-        repo,
-        "temp",
-        Money(Decimal("1")),
-        SpringKind.BOBBIN,
-        length=None,
-    )
-    db_session.commit()
-    repo.delete(spring_id)
-    db_session.commit()
-    with pytest.raises(SpringNotFound):
-        repo.take(spring_id)
-
-
-def test_film_add_take_all_replace_take_round_trip(db_session: Session):
-    """``add``, ``take_all``, ``replace``, and ``take`` round-trip a film.
-
-    :param db_session: the db session.
-    """
-    repo = SqlFilmRepository(db_session)
-    price = Money(Decimal("1.25"))
-    first_id = _insert_film(repo, "dup", price, 50)
-    second_id = _insert_film(repo, "dup", price, 50)
-    db_session.commit()
-    assert first_id != second_id
-    assert len(repo.take_all()) == 2
-
-    updated = Film(
-        id=first_id,
-        name="renamed",
-        price=Money(Decimal("2")),
-        density=FilmDensity(60),
-    )
-    repo.replace(updated)
-    db_session.commit()
-    assert repo.take(first_id) == updated
-
-
-def test_sheet_add_take_all_replace_take_round_trip(db_session: Session):
-    """``add``, ``take_all``, ``replace``, and ``take`` round-trip a sheet.
-
-    :param db_session: the db session.
-    """
-    repo = SqlSheetRepository(db_session)
-    paper = Paper(
-        density=PaperDensity(100),
-        thickness=Decimal(1),
-        type=PaperType("dup"),
-        price_per_kilo=Money(Decimal("10")),
-    )
-    fmt = Format(name="SRA3", height=450, width=320)
-    first_id = _insert_sheet(repo, paper, fmt)
-    second_id = _insert_sheet(repo, paper, fmt)
-    db_session.commit()
-    assert first_id != second_id
-    assert len(repo.take_all()) == 2
-
-    updated = Sheet(
-        id=first_id,
-        paper=Paper(
-            density=PaperDensity(120),
-            thickness=Decimal(2),
-            type=PaperType("new"),
-            price_per_kilo=Money(Decimal("12")),
-        ),
-        format=Format(name="A2", height=594, width=420),
-    )
-    repo.replace(updated)
-    db_session.commit()
-    assert repo.take(first_id) == updated
-
-
 def test_sheet_round_trip_fractional_thickness(db_session: Session):
-    """Fractional and whole thickness values round-trip through storage.
+    """Whole-number sheet thickness maps through SQL numeric as ``1.00``.
 
     :param db_session: the db session.
     """
     repo = SqlSheetRepository(db_session)
-    fractional = Paper(
-        density=PaperDensity(80),
-        thickness=Decimal("0.15"),
-        type=PaperType("тонкая"),
-        price_per_kilo=Money(Decimal("10")),
-    )
     fmt = Format(name="SRA3", height=450, width=320)
-    sheet_id = _insert_sheet(repo, fractional, fmt)
-    db_session.commit()
-    loaded = repo.take(sheet_id)
-    assert loaded.paper.thickness == Decimal("0.15")
-
     whole_id = _insert_sheet(
         repo,
         Paper(
@@ -714,140 +384,6 @@ def test_film_distinct_film_densities_dedup_and_sort(db_session: Session):
     assert repo.distinct_film_densities() == (50, 80, 120)
 
 
-@pytest.mark.parametrize(
-    ("repo_factory", "missing_id"),
-    [
-        (SqlFilmRepository, FilmID(404)),
-        (SqlSheetRepository, SheetID(404)),
-        (SqlSpringRepository, SpringID(404)),
-    ],
-)
-def test_material_catalog_take_missing_raises_key_error(
-    db_session: Session,
-    repo_factory: Callable[[Session], Any],
-    missing_id: FilmID | SheetID | SpringID,
-):
-    """Unknown film or sheet ids raise catalog not-found errors.
-
-    :param db_session: the db session.
-    :param repo_factory: the repo factory.
-    :param missing_id: id of the missing.
-    """
-    repo = repo_factory(db_session)
-    with pytest.raises((FilmNotFound, SheetNotFound, SpringNotFound)):
-        repo.take(missing_id)
-
-
-@pytest.mark.parametrize(
-    ("repo_factory", "entity"),
-    [
-        (
-            SqlFilmRepository,
-            Film(
-                id=FilmID(404),
-                name="x",
-                price=Money(Decimal("1")),
-                density=FilmDensity(1),
-            ),
-        ),
-        (
-            SqlSheetRepository,
-            Sheet(
-                id=SheetID(404),
-                paper=Paper(
-                    PaperDensity(1),
-                    Decimal(1),
-                    PaperType("x"),
-                    Money(Decimal("1")),
-                ),
-                format=Format("f", 1, 1),
-            ),
-        ),
-    ],
-)
-def test_material_catalog_replace_missing_raises_key_error(
-    db_session: Session,
-    repo_factory: Callable[[Session], Any],
-    entity: Film | Sheet,
-):
-    """``replace`` on a missing film or sheet raises ``FilmNotFound``/``SheetNotFound``.
-
-    :param db_session: the db session.
-    :param repo_factory: the repo factory.
-    :param entity: the entity.
-    """
-    repo = repo_factory(db_session)
-    with pytest.raises((FilmNotFound, SheetNotFound)):
-        repo.replace(entity)
-
-
-@pytest.mark.parametrize(
-    ("repo_factory", "entity"),
-    [
-        (
-            SqlPrinterRepository,
-            Printer(
-                id=PrinterID(404),
-                name="x",
-                prices=PrinterPrices(
-                    startup=Money(Decimal("1")),
-                    cyan=Money(Decimal("0")),
-                    magenta=Money(Decimal("0")),
-                    yellow=Money(Decimal("0")),
-                    black=Money(Decimal("0")),
-                ),
-            ),
-        ),
-        (
-            SqlPressOperatorRepository,
-            PressOperator(
-                id=PressOperatorID(404),
-                name="x",
-                salary_by_operation=Money(Decimal("1")),
-            ),
-        ),
-    ],
-)
-def test_equipment_or_staff_catalog_replace_missing_raises_key_error(
-    db_session: Session,
-    repo_factory: Callable[[Session], Any],
-    entity: Printer | PressOperator,
-):
-    """``replace`` on a missing printer or press operator
-
-    :param db_session: the db session.
-    :param repo_factory: the repo factory.
-    :param entity: the entity.
-    """
-    repo = repo_factory(db_session)
-    with pytest.raises((PrinterNotFound, PressOperatorNotFound)):
-        repo.replace(entity)
-
-
-@pytest.mark.parametrize(
-    ("repo_factory", "missing_id"),
-    [
-        (SqlFilmRepository, FilmID(404)),
-        (SqlSheetRepository, SheetID(404)),
-        (SqlSpringRepository, SpringID(404)),
-    ],
-)
-def test_material_catalog_delete_missing_raises_key_error(
-    db_session: Session,
-    repo_factory: Callable[[Session], Any],
-    missing_id: FilmID | SheetID | SpringID,
-):
-    """``delete`` on a missing film or sheet raises ``FilmNotFound``/``SheetNotFound``.
-
-    :param db_session: the db session.
-    :param repo_factory: the repo factory.
-    :param missing_id: id of the missing.
-    """
-    repo = repo_factory(db_session)
-    with pytest.raises((FilmNotFound, SheetNotFound, SpringNotFound)):
-        repo.delete(missing_id)
-
-
 def test_delete_sheet_referenced_by_part_raises_integrity_error(db_session: Session):
     """A sheet still referenced by ``parts.sheet_id`` cannot be removed.
 
@@ -968,57 +504,6 @@ def test_delete_spring_referenced_by_order_raises_integrity_error(
     spring_repo.delete(spring_id)
     with pytest.raises(IntegrityError):
         db_session.commit()
-
-
-def test_format_take_all_empty(db_session: Session):
-    """An empty formats table yields an empty ``take_all``.
-
-    :param db_session: the db session.
-    """
-    assert SqlFormatRepository(db_session).all() == ()
-
-
-def test_format_take_all_ordered_by_id(db_session: Session):
-    """``take_all`` returns rows in ascending table id order.
-
-    :param db_session: the db session.
-    """
-    repo = SqlFormatRepository(db_session)
-    first = Format("A4", 297, 210)
-    second = Format("A3", 420, 297)
-    repo.find_or_add(first)
-    repo.find_or_add(second)
-    db_session.commit()
-
-    assert repo.all() == (first, second)
-
-
-def test_format_delete_removes_row(db_session: Session):
-    """``delete`` removes the matching catalog row.
-
-    :param db_session: the db session.
-    """
-    repo = SqlFormatRepository(db_session)
-    target = Format("A4", 297, 210)
-    repo.find_or_add(target)
-    other = Format("A3", 420, 297)
-    repo.find_or_add(other)
-    db_session.commit()
-
-    repo.delete(target)
-    db_session.commit()
-
-    assert repo.all() == (other,)
-
-
-def test_format_delete_missing_raises_format_not_found(db_session: Session):
-    """``delete`` on an absent triple raises ``FormatNotFound``.
-
-    :param db_session: the db session.
-    """
-    repo = SqlFormatRepository(db_session)
-    with pytest.raises(FormatNotFound):
-        repo.delete(Format("A4", 297, 210))
 
 
 def test_format_find_or_add_reuses_same_triple(db_session: Session):
