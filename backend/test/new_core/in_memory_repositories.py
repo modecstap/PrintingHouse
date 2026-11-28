@@ -600,6 +600,17 @@ class InMemoryPrinterRepository:
             raise PrinterIdOccupied("save", printer.id)
         self.items[printer.id] = printer
 
+    def replace(self, printer: Printer) -> None:
+        """Replaces the replace.
+
+        :param printer: the printer.
+
+        :raises PrinterNotFound: when the operation fails.
+        """
+        if printer.id not in self.items:
+            raise PrinterNotFound("replace", printer.id)
+        self.items[printer.id] = printer
+
     def delete(self, printer_id: PrinterID) -> None:
         """Deletes the delete.
 
@@ -665,6 +676,17 @@ class InMemoryPressOperatorRepository:
             raise PressOperatorIdOccupied("save", operator.id)
         self.items[operator.id] = operator
 
+    def replace(self, operator: PressOperator) -> None:
+        """Replaces the replace.
+
+        :param operator: the operator.
+
+        :raises PressOperatorNotFound: when the operation fails.
+        """
+        if operator.id not in self.items:
+            raise PressOperatorNotFound("replace", operator.id)
+        self.items[operator.id] = operator
+
     def delete(self, operator_id: PressOperatorID) -> None:
         """Deletes the delete.
 
@@ -728,6 +750,17 @@ class InMemoryLaminatorRepository:
         """
         if laminator.id in self.items:
             raise LaminatorIdOccupied("save", laminator.id)
+        self.items[laminator.id] = laminator
+
+    def replace(self, laminator: Laminator) -> None:
+        """Replaces the replace.
+
+        :param laminator: the laminator.
+
+        :raises LaminatorNotFound: when the operation fails.
+        """
+        if laminator.id not in self.items:
+            raise LaminatorNotFound("replace", laminator.id)
         self.items[laminator.id] = laminator
 
     def delete(self, laminator_id: LaminatorID) -> None:
@@ -796,6 +829,17 @@ class InMemoryLaminatorOperatorRepository:
             raise LaminatorOperatorIdOccupied("save", operator.id)
         self.items[operator.id] = operator
 
+    def replace(self, operator: LaminatorOperator) -> None:
+        """Replaces the replace.
+
+        :param operator: the operator.
+
+        :raises LaminatorOperatorNotFound: when the operation fails.
+        """
+        if operator.id not in self.items:
+            raise LaminatorOperatorNotFound("replace", operator.id)
+        self.items[operator.id] = operator
+
     def delete(self, operator_id: LaminatorOperatorID) -> None:
         """Deletes the delete.
 
@@ -859,6 +903,17 @@ class InMemoryCutterRepository:
         """
         if cutter.id in self.items:
             raise CutterIdOccupied("save", cutter.id)
+        self.items[cutter.id] = cutter
+
+    def replace(self, cutter: Cutter) -> None:
+        """Replaces the replace.
+
+        :param cutter: the cutter.
+
+        :raises CutterNotFound: when the operation fails.
+        """
+        if cutter.id not in self.items:
+            raise CutterNotFound("replace", cutter.id)
         self.items[cutter.id] = cutter
 
     def delete(self, cutter_id: CutterID) -> None:
@@ -926,6 +981,17 @@ class InMemoryCutterOperatorRepository:
             raise CutterOperatorIdOccupied("save", operator.id)
         self.items[operator.id] = operator
 
+    def replace(self, operator: CutterOperator) -> None:
+        """Replaces the replace.
+
+        :param operator: the operator.
+
+        :raises CutterOperatorNotFound: when the operation fails.
+        """
+        if operator.id not in self.items:
+            raise CutterOperatorNotFound("replace", operator.id)
+        self.items[operator.id] = operator
+
     def delete(self, operator_id: CutterOperatorID) -> None:
         """Deletes the delete.
 
@@ -991,6 +1057,17 @@ class InMemoryDieCutterOperatorRepository:
         """
         if operator.id in self.items:
             raise DieCutterOperatorIdOccupied("save", operator.id)
+        self.items[operator.id] = operator
+
+    def replace(self, operator: DieCutterOperator) -> None:
+        """Replaces the replace.
+
+        :param operator: the operator.
+
+        :raises DieCutterOperatorNotFound: when the operation fails.
+        """
+        if operator.id not in self.items:
+            raise DieCutterOperatorNotFound("replace", operator.id)
         self.items[operator.id] = operator
 
     def delete(self, operator_id: DieCutterOperatorID) -> None:
