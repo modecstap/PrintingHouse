@@ -55,7 +55,10 @@ class DieCutterOperatorNotFound(CatalogNotFound):
         """
         super().__init__(f"{operation}: оператора вырубки нет, id={operator_id.value}")
 
-class DieCutterOperatorRepository(EntityRepository, Protocol):
+class DieCutterOperatorRepository(
+    EntityRepository[DieCutterOperator, DieCutterOperatorID],
+    Protocol,
+):
     """Entity repository. Loads and stores die cutter operators by identity."""
 
     def take(self, operator_id: DieCutterOperatorID) -> DieCutterOperator:

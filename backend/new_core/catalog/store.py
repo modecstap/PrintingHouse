@@ -1,31 +1,33 @@
-"""Three persistence shapes in new_core.
+"""Two persistence marker protocols in new_core.
 
-``EntityRepository``: the caller takes ``generate_id()``, then ``save``.
-Printers, other equipment, staff, and orders. The id is domain identity.
-
-``ValueCatalog``: the store assigns the id on ``add``. Sheet, Film, and Spring.
-That id is the entity's identity. They are not switched to ``generate_id`` +
-``save``.
+``EntityRepository``: ``next_id``, then ``save`` under ``entity.id``, ``take``,
+``delete`` by identity. Orders, equipment, staff, sheet, film, and spring.
 
 ``ValueRepository``: ``all``, ``new``, and ``delete`` by field equality. Format,
-Edges, and Chroma. The table primary key is not on the domain object.
+edges, chroma, and reference. The table primary key is not on the domain object.
 """
 
-from typing import Protocol
+from __future__ import annotations
 
+from typing import Protocol, TypeVar
+
+EntityT = TypeVar("EntityT")
+IdT = TypeVar("IdT")
 
 __all__ = [
     "EntityRepository",
-    "ValueCatalog",
+    "EntityT",
+    "IdT",
 ]
 
 
-class EntityRepository(Protocol):
+class EntityRepository(Protocol[EntityT, IdT]):
     """Persistence for an entity: lookup and insert by identity."""
 
+    def next_id(self) -> IdT: ...
 
-class ValueCatalog(Protocol):
-    """Persistence for sheet, film, and spring: the store assigns the id on add.
+    def save(self, entity: EntityT) -> None: ...
 
-    For those three catalogs that id is entity identity.
-    """
+    def take(self, entity_id: IdT) -> EntityT: ...
+
+    def delete(self, entity_id: IdT) -> None: ...

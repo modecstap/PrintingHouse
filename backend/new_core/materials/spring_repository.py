@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Protocol
 
 from backend.new_core.catalog.errors import CatalogNotFound, CatalogStoreOperation
-from backend.new_core.catalog.store import ValueCatalog
+from backend.new_core.catalog.store import EntityRepository
 from backend.new_core.materials.spring import (
     BobbinSpring,
     Spring,
@@ -35,7 +35,7 @@ class SpringNotFound(CatalogNotFound):
         super().__init__(f"{operation}: пружины нет, id={spring_id.value}")
 
 
-class SpringRepository(ValueCatalog, Protocol):
+class SpringRepository(EntityRepository[Spring, SpringID], Protocol):
     """Entity repository. Loads springs by identity. The store assigns that id on add."""
 
     def take(self, spring_id: SpringID) -> Spring:

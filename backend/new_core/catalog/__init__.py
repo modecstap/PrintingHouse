@@ -1,11 +1,12 @@
-"""Catalog persistence: entity repositories, value catalogs, and value repositories."""
+"""Catalog persistence: entity repositories and value repositories."""
 
-from backend.new_core.catalog.store import EntityRepository, ValueCatalog
+from backend.new_core.catalog.store import EntityRepository, EntityT, IdT
 from backend.new_core.catalog.value import ValueObject, ValueRepository
 
 __all__ = [
     "EntityRepository",
-    "ValueCatalog",
+    "EntityT",
+    "IdT",
     "ValueObject",
     "ValueRepository",
 ]

@@ -55,7 +55,10 @@ class LaminatorOperatorNotFound(CatalogNotFound):
         """
         super().__init__(f"{operation}: оператора ламинации нет, id={operator_id.value}")
 
-class LaminatorOperatorRepository(EntityRepository, Protocol):
+class LaminatorOperatorRepository(
+    EntityRepository[LaminatorOperator, LaminatorOperatorID],
+    Protocol,
+):
     """Entity repository. Loads and stores laminator operators by identity."""
 
     def take(self, operator_id: LaminatorOperatorID) -> LaminatorOperator:

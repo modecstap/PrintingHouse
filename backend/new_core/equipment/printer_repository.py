@@ -55,7 +55,7 @@ class PrinterNotFound(CatalogNotFound):
         super().__init__(f"{operation}: принтера нет, id={printer_id.value}")
 
 
-class PrinterRepository(EntityRepository, Protocol):
+class PrinterRepository(EntityRepository[Printer, PrinterID], Protocol):
     """Entity repository. Loads and stores printers by identity."""
 
     def take(self, printer_id: PrinterID) -> Printer:

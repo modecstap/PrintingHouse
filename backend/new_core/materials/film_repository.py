@@ -6,7 +6,7 @@ from typing import Protocol
 
 from backend.new_core.catalog.errors import CatalogNotFound, CatalogStoreOperation
 
-from backend.new_core.catalog.store import ValueCatalog
+from backend.new_core.catalog.store import EntityRepository
 from backend.new_core.materials.film import Film, FilmID
 from backend.new_core.values.money import Money
 
@@ -30,7 +30,7 @@ class FilmNotFound(CatalogNotFound):
         """
         super().__init__(f"{operation}: плёнки нет, id={film_id.value}")
 
-class FilmRepository(ValueCatalog, Protocol):
+class FilmRepository(EntityRepository[Film, FilmID], Protocol):
     """Entity repository. Loads films by identity. The store assigns that id on add."""
 
     def take(self, film_id: FilmID) -> Film:

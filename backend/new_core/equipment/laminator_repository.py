@@ -52,7 +52,7 @@ class LaminatorNotFound(CatalogNotFound):
         """
         super().__init__(f"{operation}: ламинатора нет, id={laminator_id.value}")
 
-class LaminatorRepository(EntityRepository, Protocol):
+class LaminatorRepository(EntityRepository[Laminator, LaminatorID], Protocol):
     """Entity repository. Loads and stores laminators by identity."""
 
     def take(self, laminator_id: LaminatorID) -> Laminator:

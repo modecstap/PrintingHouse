@@ -52,7 +52,7 @@ class CutterNotFound(CatalogNotFound):
         """
         super().__init__(f"{operation}: резака нет, id={cutter_id.value}")
 
-class CutterRepository(EntityRepository, Protocol):
+class CutterRepository(EntityRepository[Cutter, CutterID], Protocol):
     """Entity repository. Loads and stores cutters by identity."""
 
     def take(self, cutter_id: CutterID) -> Cutter:

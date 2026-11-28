@@ -55,7 +55,10 @@ class CutterOperatorNotFound(CatalogNotFound):
         """
         super().__init__(f"{operation}: оператора резки нет, id={operator_id.value}")
 
-class CutterOperatorRepository(EntityRepository, Protocol):
+class CutterOperatorRepository(
+    EntityRepository[CutterOperator, CutterOperatorID],
+    Protocol,
+):
     """Entity repository. Loads and stores cutter operators by identity."""
 
     def take(self, operator_id: CutterOperatorID) -> CutterOperator:

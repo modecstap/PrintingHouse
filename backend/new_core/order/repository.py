@@ -49,7 +49,7 @@ class OrderIdOccupied(Exception):
         super().__init__(f"{operation}: заказ уже есть, id={order_id.value}")
 
 
-class OrderRepository(EntityRepository, Protocol):
+class OrderRepository(EntityRepository[Order, OrderID], Protocol):
     """Entity repository. Loads and stores customer orders by identity."""
 
     def take(self, order_id: OrderID) -> Order:

@@ -55,7 +55,10 @@ class PressOperatorNotFound(CatalogNotFound):
         """
         super().__init__(f"{operation}: оператора печати нет, id={operator_id.value}")
 
-class PressOperatorRepository(EntityRepository, Protocol):
+class PressOperatorRepository(
+    EntityRepository[PressOperator, PressOperatorID],
+    Protocol,
+):
     """Entity repository. Loads and stores press operators by identity."""
 
     def take(self, operator_id: PressOperatorID) -> PressOperator:

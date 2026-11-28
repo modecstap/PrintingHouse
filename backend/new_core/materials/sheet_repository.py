@@ -6,7 +6,7 @@ from typing import Protocol
 
 from backend.new_core.catalog.errors import CatalogNotFound, CatalogStoreOperation
 
-from backend.new_core.catalog.store import ValueCatalog
+from backend.new_core.catalog.store import EntityRepository
 from backend.new_core.format import Format
 from backend.new_core.materials.paper import Paper
 from backend.new_core.materials.sheet import Sheet, SheetID
@@ -31,7 +31,7 @@ class SheetNotFound(CatalogNotFound):
         """
         super().__init__(f"{operation}: листа нет, id={sheet_id.value}")
 
-class SheetRepository(ValueCatalog, Protocol):
+class SheetRepository(EntityRepository[Sheet, SheetID], Protocol):
     """Entity repository. Loads sheets by identity. The store assigns that id on add."""
 
     def take(self, sheet_id: SheetID) -> Sheet:
