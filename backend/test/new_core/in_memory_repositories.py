@@ -90,6 +90,10 @@ from backend.new_core.personal.press_operator_repository import (
     PressOperatorNotFound,
 )
 from backend.new_core.reference.reference import Reference
+from backend.new_core.reference.repository import (
+    ReferenceAlreadyExists,
+    ReferenceNotFound,
+)
 
 __all__ = [
     "T",
@@ -1003,20 +1007,36 @@ class InMemoryDieCutterOperatorRepository:
 
 @dataclass
 class InMemoryReferenceRepository:
-    """Stores references in insertion order."""
+    """In-memory reference value catalog."""
 
-    rows: list[Reference] = field(default_factory=list)
+    _items: list[Reference] = field(default_factory=list)
 
-    def take_all(self) -> tuple[Reference, ...]:
-        """Handles take all.
+    def __init__(self, items: tuple[Reference, ...] = ()) -> None:
+        self._items = list(items)
+
+    def all(self) -> tuple[Reference, ...]:
+        """Handles all.
 
         :return: the tuple[Reference, ...] result.
         """
-        return tuple(self.rows)
+        return tuple(self._items)
 
-    def save(self, reference: Reference) -> None:
-        """Persists the save.
+    def new(self, reference: Reference) -> None:
+        """Persists the reference or rejects a duplicate.
 
         :param reference: the reference.
         """
-        self.rows.append(reference)
+        if reference in self._items:
+            raise ReferenceAlreadyExists(reference)
+        self._items.append(reference)
+
+    def delete(self, reference: Reference) -> None:
+        """Removes a matching reference.
+
+        :param reference: the reference.
+        """
+        for index, item in enumerate(self._items):
+            if item == reference:
+                del self._items[index]
+                return
+        raise ReferenceNotFound("delete", reference)

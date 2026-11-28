@@ -30,7 +30,7 @@ def test_empty_stores_return_protocol_sentinels(db_session: Session):
     assert not orders.take_latest(5)
     assert not orders.take_latest(0)
     assert not orders.take_latest(-1)
-    assert not refs.take_all()
+    assert not refs.all()
 
     with pytest.raises(PrinterNotFound):
         printers.take(PrinterID(1))

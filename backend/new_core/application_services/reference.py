@@ -5,7 +5,10 @@ from __future__ import annotations
 from backend.new_core.order.order import Order
 from backend.new_core.order.repository import OrderRepository
 from backend.new_core.reference.reference import Reference
-from backend.new_core.reference.repository import ReferenceRepository
+from backend.new_core.reference.repository import (
+    ReferenceAlreadyExists,
+    ReferenceRepository,
+)
 
 
 __all__ = ["ReferenceOrderService"]
@@ -31,7 +34,7 @@ class ReferenceOrderService:
 
         :return: the tuple[Reference, ...] result.
         """
-        return self._references.take_all()
+        return self._references.all()
 
     def save(self, reference: Reference) -> None:
         """Stores a reference after the linked order exists.
@@ -39,9 +42,10 @@ class ReferenceOrderService:
         :param reference:
 
         :raises OrderNotFound: if the linked order id is missing.
+        :raises ReferenceAlreadyExists: if this reference value is already stored.
         """
         self._orders.take(reference.order_id)
-        self._references.save(reference)
+        self._references.new(reference)
 
     def reference_orders(self) -> tuple[Order, ...]:
         """Loads the order for each stored reference.
@@ -52,5 +56,5 @@ class ReferenceOrderService:
         """
         return tuple(
             self._orders.take(reference.order_id)
-            for reference in self._references.take_all()
+            for reference in self._references.all()
         )

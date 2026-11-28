@@ -12,6 +12,7 @@ from backend.auth.tokens import create_access_token
 from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.new_core.order.repository import OrderNotFound
 from backend.new_core.reference.reference import Reference
+from backend.new_core.reference.repository import ReferenceAlreadyExists
 from backend.server import dependencies
 from backend.server.app import create_app
 from backend.test.new_core.test_print_run import build_worked_run
@@ -24,6 +25,7 @@ __all__ = [
     "test_list_and_orders_happy_path",
     "test_save_204_without_body",
     "test_save_404_when_order_missing",
+    "test_save_409_when_reference_already_exists",
 ]
 
 @dataclass
@@ -134,3 +136,19 @@ def test_save_404_when_order_missing():
         json={"name": "n", "description": "d", "order_id": 2},
     )
     assert response.status_code == 404
+
+
+def test_save_409_when_reference_already_exists():
+    """Duplicate reference values map to HTTP 409.
+    """
+    ref = Reference(name="n", description="d", order_id=OrderID(2))
+    fake = _FakeReferenceService(
+        save_error=ReferenceAlreadyExists(ref),
+    )
+    client, headers = _client_with_fake(fake)
+    response = client.post(
+        "/api/references",
+        headers=headers,
+        json={"name": "n", "description": "d", "order_id": 2},
+    )
+    assert response.status_code == 409

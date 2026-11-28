@@ -7,6 +7,10 @@ from sqlalchemy.orm import Session
 
 from backend.new_core.order.order import OrderID
 from backend.new_core.reference.reference import Reference
+from backend.new_core.reference.repository import (
+    ReferenceAlreadyExists,
+    ReferenceNotFound,
+)
 from backend.storage.reference.tables import OrderReferenceRow
 
 
@@ -22,7 +26,7 @@ class SqlReferenceRepository:
         """
         self._session = session
 
-    def take_all(self) -> tuple[Reference, ...]:
+    def all(self) -> tuple[Reference, ...]:
         """Returns every stored reference.
 
         :return: the tuple[Reference, ...] result.
@@ -38,11 +42,15 @@ class SqlReferenceRepository:
             for row in rows
         )
 
-    def save(self, reference: Reference) -> None:
-        """Appends a new reference row.
+    def new(self, reference: Reference) -> None:
+        """Inserts a new row or rejects a duplicate triple.
 
-        :param reference: the reference.
+        :param reference: the reference value.
+
+        :raises ReferenceAlreadyExists: if a matching row already exists.
         """
+        if self._matching_row(reference) is not None:
+            raise ReferenceAlreadyExists(reference)
         self._session.add(
             OrderReferenceRow(
                 name=reference.name,
@@ -50,3 +58,34 @@ class SqlReferenceRepository:
                 order_id=reference.order_id.value,
             ),
         )
+        self._session.flush()
+
+    def delete(self, reference: Reference) -> None:
+        """Removes the row matching this reference value.
+
+        :param reference:
+
+        :raises ReferenceNotFound: if there is no matching row.
+        """
+        row = self._matching_row(reference)
+        if row is None:
+            raise ReferenceNotFound("delete", reference)
+        self._session.delete(row)
+
+    def _matching_row(self, reference: Reference) -> OrderReferenceRow | None:
+        """Handles matching row.
+
+        :param reference: the reference.
+
+        :return: the OrderReferenceRow result or None.
+        """
+        stmt = (
+            select(OrderReferenceRow)
+            .where(
+                OrderReferenceRow.name == reference.name,
+                OrderReferenceRow.description == reference.description,
+                OrderReferenceRow.order_id == reference.order_id.value,
+            )
+            .limit(1)
+        )
+        return self._session.execute(stmt).scalars().first()

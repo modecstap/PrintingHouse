@@ -7,6 +7,7 @@ from backend.new_core.values.percent import Percent
 from backend.new_core.order.product import Product
 from backend.new_core.order.repository import OrderNotFound
 from backend.new_core.reference.reference import Reference
+from backend.new_core.reference.repository import ReferenceAlreadyExists
 from backend.new_core.application_services.reference import (
     ReferenceOrderService,
 )
@@ -22,6 +23,7 @@ __all__ = [
     "test_references_returns_stored_rows_in_order",
     "test_save_stores_reference_when_order_exists",
     "test_save_raises_when_order_is_missing",
+    "test_save_raises_when_reference_already_exists",
     "test_reference_orders_loads_orders_in_reference_order",
 ]
 
@@ -46,10 +48,10 @@ def test_references_returns_stored_rows_in_order():
     """Handles test references returns stored rows in order.
     """
     refs = InMemoryReferenceRepository()
-    refs.save(Reference(name="a", description="one", order_id=OrderID(1)))
-    refs.save(Reference(name="b", description="two", order_id=OrderID(2)))
+    refs.new(Reference(name="a", description="one", order_id=OrderID(1)))
+    refs.new(Reference(name="b", description="two", order_id=OrderID(2)))
 
-    assert _service(references=refs).references() == tuple(refs.rows)
+    assert _service(references=refs).references() == refs.all()
 
 
 def test_save_stores_reference_when_order_exists():
@@ -76,7 +78,7 @@ def test_save_stores_reference_when_order_exists():
 
     service.save(row)
 
-    assert refs.rows == [row]
+    assert refs.all() == (row,)
 
 
 def test_save_raises_when_order_is_missing():
@@ -86,6 +88,34 @@ def test_save_raises_when_order_is_missing():
         _service().save(
             Reference(name="ref", description="desc", order_id=OrderID(99)),
         )
+
+
+def test_save_raises_when_reference_already_exists():
+    """Duplicate name, description, and order id are rejected at save.
+    """
+    run, _, _, _, _ = build_worked_run(
+        with_laminate=False,
+        with_cut=False,
+    )
+    order = Order(
+        id=OrderID(5),
+        product=Product(
+            parts_markup=Percent(0),
+            pages={run.specification: 1},
+            operations=()),
+        count=1,
+        description="",
+        created_at=TEST_ORDER_CREATED_AT,
+    )
+    orders = InMemoryOrderRepository(orders={order.id: order})
+    refs = InMemoryReferenceRepository()
+    service = _service(orders=orders, references=refs)
+    row = Reference(name="ref", description="desc", order_id=order.id)
+
+    service.save(row)
+
+    with pytest.raises(ReferenceAlreadyExists):
+        service.save(row)
 
 
 def test_reference_orders_loads_orders_in_reference_order():
@@ -118,8 +148,8 @@ def test_reference_orders_loads_orders_in_reference_order():
     orders = InMemoryOrderRepository(
         orders={first.id: first, second.id: second})
     refs = InMemoryReferenceRepository()
-    refs.save(Reference(name="b", description="", order_id=second.id))
-    refs.save(Reference(name="a", description="", order_id=first.id))
+    refs.new(Reference(name="b", description="", order_id=second.id))
+    refs.new(Reference(name="a", description="", order_id=first.id))
 
     loaded = _service(orders=orders, references=refs).reference_orders()
 
