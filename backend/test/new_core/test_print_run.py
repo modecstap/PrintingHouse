@@ -18,6 +18,7 @@ from backend.test.new_core.in_memory_repositories import (
     InMemoryLaminatorRepository,
     InMemoryPressOperatorRepository,
     InMemoryPrinterRepository,
+    InMemoryReferenceRepository,
     InMemorySpringRepository,
 )
 from backend.new_core.equipment.cutter import Cutter, CutterID
@@ -213,6 +214,7 @@ def order_service(
     *,
     films: InMemoryFilmRepository | None = None,
     springs: InMemorySpringRepository | None = None,
+    references: InMemoryReferenceRepository | None = None,
 ) -> OrderService:
     """OrderService wired like production with in-memory catalogs.
 
@@ -220,6 +222,7 @@ def order_service(
     :param ctx: shared test fixtures.
     :param films: the films.
     :param springs: the spring catalog.
+    :param references: the reference catalog.
 
     :return: the OrderService result.
     """
@@ -231,6 +234,7 @@ def order_service(
         binding_factory=BindingEstimateFactory(
             springs or InMemorySpringRepository()
         ),
+        references=references or InMemoryReferenceRepository(),
     )
 
 

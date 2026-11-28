@@ -200,6 +200,7 @@ def get_order_service(
             SqlFilmRepository(session),
         ),
         BindingEstimateFactory(SqlSpringRepository(session)),
+        SqlReferenceRepository(session),
     )
 
 

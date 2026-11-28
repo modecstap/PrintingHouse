@@ -12,13 +12,15 @@ from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.new_core.order.product import Product
 from backend.new_core.order.production import ProductionSetup
 from backend.new_core.page_specification import PageSpecification
-from backend.new_core.order.repository import OrderIdOccupied
+from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
+from backend.new_core.reference.repository import ReferenceRepository
 from backend.new_core.application_services.unit_of_work import OrderUnitOfWork
 from backend.new_core.order.print_run.print_run import PrintRun
 from backend.new_core.values.percent import Percent
 
 __all__ = [
     "OrderIdAllocationFailed",
+    "OrderReferenced",
     "OrderService",
 ]
 
@@ -40,6 +42,18 @@ class OrderIdAllocationFailed(Exception):
         self.last_occupied = last_occupied
 
 
+class OrderReferenced(Exception):
+    """Reports that delete was refused because a reference points at the order."""
+
+    def __init__(self, order_id: OrderID) -> None:
+        """Initializes this instance.
+
+        :param order_id: id of the order.
+        """
+        super().__init__(f"delete: заказ указан в эталоне, id={order_id.value}")
+        self.order_id = order_id
+
+
 class OrderService:
     """Quotes, saves, lists, and builds price reports for orders."""
 
@@ -49,17 +63,20 @@ class OrderService:
         order_factory: OrderFactory,
         pricing_factory: PricingStrategyFactory,
         binding_factory: BindingEstimateFactory,
+        references: ReferenceRepository,
     ) -> None:
         """:param uow: the uow.
 
         :param order_factory: the order factory.
         :param pricing_factory: the pricing factory.
         :param binding_factory: binding estimate factory for the product.
+        :param references: reference catalog for delete guard checks.
         """
         self._uow = uow
         self._order_factory = order_factory
         self._pricing_factory = pricing_factory
         self._binding_factory = binding_factory
+        self._references = references
 
     def get_orders(self, limit: int) -> tuple[Order, ...]:
         """Returns the latest orders by id.
@@ -211,6 +228,22 @@ class OrderService:
             return order_id
 
         return self._uow.transaction(work)
+
+    def delete(self, order_id: OrderID) -> None:
+        """Removes the order when no reference points at it.
+
+        :param order_id: id of the order.
+
+        :raises OrderReferenced: if a reference uses this order id.
+        :raises OrderNotFound: if the order does not exist.
+        """
+        def work() -> None:
+            for reference in self._references.all():
+                if reference.order_id == order_id:
+                    raise OrderReferenced(order_id)
+            self._uow.orders.delete(order_id)
+
+        self._uow.transaction(work)
 
     def _run_estimate(
             self,
