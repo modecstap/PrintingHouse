@@ -136,7 +136,7 @@ def _setup(
         die_cut=die_cut,
         cut=cut,
     )
-    setup.satisfy(spec, Spread(format=spec.target, sheet_count=1))
+    setup.satisfy(spec, Spread.from_format(spec.target, 1))
     return setup
 
 
@@ -279,7 +279,7 @@ def test_production_imposition_count_matches_direct_imposition():
         sheet=sheet,
         specification=_spec(sheet, target=target, edges=edges),
     )
-    spread = Spread(format=target, sheet_count=1)
+    spread = Spread.from_format(target, 1)
     direct = Imposition(spread=spread, press_sheet=sheet, edges=edges)
     built = Imposition(
         spread=spread,

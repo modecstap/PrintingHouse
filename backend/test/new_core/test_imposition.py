@@ -50,7 +50,9 @@ def test_imposition_counts_six_and_cuts_ten_on_the_straight_grid():
     press_sheet = imposition_test_sheet(30, 40)
     imposition = Imposition(
         spread=Spread(
-            format=Format(name="t", height=20, width=10),
+            name="t",
+            height=20,
+            width=10,
             sheet_count=1,
         ),
         press_sheet=press_sheet,
@@ -66,7 +68,9 @@ def test_imposition_counts_twelve_and_cuts_fourteen_on_the_turned_grid():
     press_sheet = imposition_test_sheet(60, 40)
     imposition = Imposition(
         spread=Spread(
-            format=Format(name="t", height=20, width=10),
+            name="t",
+            height=20,
+            width=10,
             sheet_count=1,
         ),
         press_sheet=press_sheet,
@@ -85,7 +89,9 @@ def test_imposition_counts_six_and_cuts_ten_with_bleeds_and_spacing():
     press_sheet = imposition_test_sheet(320, 450)
     imposition = Imposition(
         spread=Spread(
-            format=Format(name="t", height=100, width=100),
+            name="t",
+            height=100,
+            width=100,
             sheet_count=1,
         ),
         press_sheet=press_sheet,
@@ -101,7 +107,9 @@ def test_imposition_page_on_count_multiplies_cells_by_spread_sheets():
     press_sheet = imposition_test_sheet(40, 40)
     imposition = Imposition(
         spread=Spread(
-            format=Format(name="t", height=20, width=20),
+            name="t",
+            height=20,
+            width=20,
             sheet_count=2,
         ),
         press_sheet=press_sheet,

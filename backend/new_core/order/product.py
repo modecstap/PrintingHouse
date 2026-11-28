@@ -34,7 +34,7 @@ class Product:
         :return: spread passed to imposition for this block.
         """
         if self.binding is None:
-            return Spread(format=specification.target, sheet_count=1)
+            return Spread.from_format(specification.target, 1)
         return self.binding.press_spread(specification.target)
 
     def printed_pieces(self, specification: PageSpecification) -> int:

@@ -226,7 +226,9 @@ def test_glue_spiral_and_hardcover_keep_sheet_count_and_page_format():
     ):
         binding = _zero_binding(binding_type, BindingSide.LONG)
         spread = binding.press_spread(page)
-        assert spread.format == page
+        assert spread.name == page.name
+        assert spread.height == page.height
+        assert spread.width == page.width
         assert spread.sheet_count == 1
         product = Product(
             parts_markup=Percent(0),
@@ -266,8 +268,8 @@ def test_staple_long_side_imposes_count_two_not_four():
     run = order.print_runs[0]
     spread = staple.press_spread(spec.target)
     expected = SpreadFactory.by_long(spec.target)
-    assert spread.format.width == expected.format.width
-    assert spread.format.height == expected.format.height
+    assert spread.width == expected.width
+    assert spread.height == expected.height
     assert spread.sheet_count == 2
     assert run.imposition.count() == 2
     assert run.page_needed == 2
@@ -419,8 +421,8 @@ def test_glue_keeps_page_imposition_for_an_odd_block():
         )
         run = order.print_runs[0]
         assert run.page_needed == 7
-        assert run.imposition.spread.format.width == 148
-        assert run.imposition.spread.format.height == 210
+        assert run.imposition.spread.width == 148
+        assert run.imposition.spread.height == 210
         assert run.imposition.spread.sheet_count == 1
         assert run.imposition.count() == 4
 

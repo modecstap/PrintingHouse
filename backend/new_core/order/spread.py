@@ -1,5 +1,7 @@
 """Press cell: format plus how many block sheets it joins."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 
 from backend.new_core.errors import InvalidInput
@@ -10,17 +12,33 @@ __all__ = ["Spread", "SpreadFactory"]
 
 
 @dataclass(frozen=True, slots=True)
-class Spread:
-    """Value object. One imposition cell: its format and block sheet count."""
+class Spread(Format):
+    """Value object. One imposition cell: format dimensions and block sheet count."""
 
-    format: Format
     sheet_count: int
 
-    def __post_init__(self) -> None:
-        """Rejects a cell that joins fewer than one block sheet.
+    @classmethod
+    def from_format(cls, page: Format, sheet_count: int) -> Spread:
+        """Builds a spread with the same dimensions as the page format.
 
-        :raises InvalidInput: if sheet_count is below 1.
+        :param page: the block page format.
+        :param sheet_count: how many block sheets the cell joins.
+
+        :return: the spread value object.
         """
+        return cls(
+            name=page.name,
+            height=page.height,
+            width=page.width,
+            sheet_count=sheet_count,
+        )
+
+    def __post_init__(self) -> None:
+        """Rejects invalid format sides and a cell that joins fewer than one sheet.
+
+        :raises InvalidInput: if format sides are invalid or sheet_count is below 1.
+        """
+        Format.__post_init__(self)
         if self.sheet_count < 1:
             raise InvalidInput(
                 subject="Spread",
@@ -45,19 +63,15 @@ class SpreadFactory:
         """
         if page.height >= page.width:
             return Spread(
-                format=Format(
-                    name=page.name,
-                    height=page.height,
-                    width=page.width * 2,
-                ),
+                name=page.name,
+                height=page.height,
+                width=page.width * 2,
                 sheet_count=2,
             )
         return Spread(
-            format=Format(
-                name=page.name,
-                height=page.height * 2,
-                width=page.width,
-            ),
+            name=page.name,
+            height=page.height * 2,
+            width=page.width,
             sheet_count=2,
         )
 
@@ -75,18 +89,14 @@ class SpreadFactory:
         """
         if page.height >= page.width:
             return Spread(
-                format=Format(
-                    name=page.name,
-                    height=page.height * 2,
-                    width=page.width,
-                ),
+                name=page.name,
+                height=page.height * 2,
+                width=page.width,
                 sheet_count=2,
             )
         return Spread(
-            format=Format(
-                name=page.name,
-                height=page.height,
-                width=page.width * 2,
-            ),
+            name=page.name,
+            height=page.height,
+            width=page.width * 2,
             sheet_count=2,
         )

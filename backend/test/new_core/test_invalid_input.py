@@ -63,7 +63,9 @@ def _fitting_imposition() -> Imposition:
     press_sheet = imposition_test_sheet(200, 300)
     return Imposition(
         spread=Spread(
-            format=Format(name="t", height=100, width=100),
+            name="t",
+            height=100,
+            width=100,
             sheet_count=1,
         ),
         press_sheet=press_sheet,
@@ -78,7 +80,11 @@ def _fitting_spec() -> PageSpecification:
     """
     imposition = _fitting_imposition()
     return PageSpecification(
-        target=imposition.spread.format,
+        target=Format(
+            name=imposition.spread.name,
+            height=imposition.spread.height,
+            width=imposition.spread.width,
+        ),
         paper_type=imposition.press_sheet.paper.type,
         paper_density=imposition.press_sheet.paper.density,
         chroma=Chroma(
@@ -131,7 +137,9 @@ def test_imposition_rejects_count_when_nothing_fits():
         press_sheet = imposition_test_sheet(50, 50)
         Imposition(
             spread=Spread(
-                format=Format(name="t", height=100, width=100),
+                name="t",
+                height=100,
+                width=100,
                 sheet_count=1,
             ),
             press_sheet=press_sheet,
@@ -178,7 +186,9 @@ def test_cutter_rejects_a_stack_height_of_zero():
             "Edges: вылеты меньше 0, вылеты=-1 мм",
             lambda: Imposition(
                 spread=Spread(
-                    format=Format(name="t", height=10, width=10),
+                    name="t",
+                    height=10,
+                    width=10,
                     sheet_count=1,
                 ),
                 press_sheet=imposition_test_sheet(30, 40),
@@ -190,7 +200,9 @@ def test_cutter_rejects_a_stack_height_of_zero():
             "Edges: поля меньше 0, поля=-1 мм",
             lambda: Imposition(
                 spread=Spread(
-                    format=Format(name="t", height=10, width=10),
+                    name="t",
+                    height=10,
+                    width=10,
                     sheet_count=1,
                 ),
                 press_sheet=imposition_test_sheet(30, 40),
@@ -281,7 +293,9 @@ def test_negative_measure_is_rejected(message: str, build: bool):
             ),
             lambda: Imposition(
                 spread=Spread(
-                    format=Format(name="t", height=10, width=10),
+                    name="t",
+                    height=10,
+                    width=10,
                     sheet_count=1,
                 ),
                 press_sheet=imposition_test_sheet(30, 40),

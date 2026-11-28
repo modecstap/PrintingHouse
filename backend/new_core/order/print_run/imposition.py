@@ -81,8 +81,8 @@ class Imposition:
 
         :return: the tuple[int, int] result.
         """
-        cell_width = self.spread.format.width + 2 * self.edges.bleeds
-        cell_height = self.spread.format.height + 2 * self.edges.bleeds
+        cell_width = self.spread.width + 2 * self.edges.bleeds
+        cell_height = self.spread.height + 2 * self.edges.bleeds
 
         usable_width = self.press_sheet.format.width - 2 * self.edges.spacing
         usable_height = self.press_sheet.format.height - 2 * self.edges.spacing

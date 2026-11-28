@@ -69,7 +69,7 @@ class PrintRun:
         imposition_spread = (
             press_spread
             if press_spread is not None
-            else Spread(format=specification.target, sheet_count=1)
+            else Spread.from_format(specification.target, 1)
         )
         self.imposition = Imposition(
             spread=imposition_spread,

@@ -71,7 +71,7 @@ class Binding(ABC):
 
         :return: the spread sent to imposition.
         """
-        return Spread(format=page, sheet_count=1)
+        return Spread.from_format(page, 1)
 
 
 @dataclass(frozen=True, slots=True)
