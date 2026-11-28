@@ -23,6 +23,7 @@ from backend.new_core.order.binding import (
     SpiralBinding,
     StapleBinding,
 )
+from backend.new_core.order.spread import SpreadFactory
 from backend.new_core.accountant.accountant import Accountant
 from backend.new_core.accountant.cost_report import CostReport
 from backend.new_core.accountant.order_report import OrderReport
@@ -56,10 +57,10 @@ __all__ = [
     "test_spread_that_does_not_fit_is_rejected",
     "test_staple_of_eight_sheets_prints_three_runs",
     "test_staple_of_seven_sheets_prints_three_runs_then_five",
-    "test_two_blocks_get_four_spreads_and_one_spread",
+    "test_two_blocks_get_eight_sheets_and_two_sheets",
     "test_glue_keeps_page_imposition_for_an_odd_block",
     "test_eight_sheets_contribute_sheet_price_over_two_times_four",
-    "test_seven_sheets_are_priced_as_four_spreads",
+    "test_seven_sheets_are_priced_as_eight_block_sheets",
     "test_binding_is_added_once_for_two_blocks",
     "test_binding_material_is_deducted_from_income",
     "test_binding_salary_stays_in_income",
@@ -215,6 +216,7 @@ def _second_block_spec(spec: PageSpecification) -> PageSpecification:
 def test_glue_spiral_and_hardcover_keep_sheet_count_and_page_format():
     """Non-staple bindings keep sheet count and page format."""
     page = Format(name="a5", height=148, width=210)
+    spec = _page_spec(page)
     sheet_count = 7
 
     for binding_type in (
@@ -223,8 +225,16 @@ def test_glue_spiral_and_hardcover_keep_sheet_count_and_page_format():
         BindingType.HARDCOVER,
     ):
         binding = _zero_binding(binding_type, BindingSide.LONG)
-        assert binding.printed_pieces(sheet_count) == sheet_count
-        assert binding.press_format(page) == page
+        spread = binding.press_spread(page)
+        assert spread.format == page
+        assert spread.sheet_count == 1
+        product = Product(
+            parts_markup=Percent(0),
+            pages={spec: sheet_count},
+            operations=(),
+            binding=binding,
+        )
+        assert product.printed_pieces(spec) == 7
 
 
 def test_product_keeps_the_sheet_count_it_was_given():
@@ -240,7 +250,7 @@ def test_product_keeps_the_sheet_count_it_was_given():
     )
 
     assert product.pages[spec] == 7
-    assert product.printed_pieces(spec) == 4
+    assert product.printed_pieces(spec) == 8
 
 
 def test_staple_long_side_imposes_count_two_not_four():
@@ -254,7 +264,13 @@ def test_staple_long_side_imposes_count_two_not_four():
         binding=staple,
     )
     run = order.print_runs[0]
+    spread = staple.press_spread(spec.target)
+    expected = SpreadFactory.by_long(spec.target)
+    assert spread.format.width == expected.format.width
+    assert spread.format.height == expected.format.height
+    assert spread.sheet_count == 2
     assert run.imposition.count() == 2
+    assert run.page_needed == 2
 
     plain = _make_bound_order(spec, production, sheet_count=1, binding=None)
     assert plain.print_runs[0].imposition.count() == 4
@@ -330,13 +346,13 @@ def test_staple_of_eight_sheets_prints_three_runs():
         binding=staple,
     )
     run = order.print_runs[0]
-    assert run.page_needed == 4
+    assert run.page_needed == 8
     assert run.imposition_count() == 3
     assert order.product.pages[spec] == 8
 
 
 def test_staple_of_seven_sheets_prints_three_runs_then_five():
-    """Seven stored sheets use four spreads; tirage 2 needs five runs."""
+    """Seven stored sheets round to eight block sheets; tirage 2 needs five runs."""
     spec, production = _long_side_run()
     staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
     order_one = _make_bound_order(
@@ -347,7 +363,7 @@ def test_staple_of_seven_sheets_prints_three_runs_then_five():
         binding=staple,
     )
     run = order_one.print_runs[0]
-    assert run.page_needed == 4
+    assert run.page_needed == 8
     assert run.imposition_count() == 3
     assert order_one.product.pages[spec] == 7
 
@@ -358,13 +374,13 @@ def test_staple_of_seven_sheets_prints_three_runs_then_five():
         count=2,
         binding=staple,
     )
-    assert order_two.print_runs[0].page_needed == 8
+    assert order_two.print_runs[0].page_needed == 16
     assert order_two.print_runs[0].imposition_count() == 5
     assert order_two.product.pages[spec] == 7
 
 
-def test_two_blocks_get_four_spreads_and_one_spread():
-    """Two blocks share one staple; each block gets its spread count."""
+def test_two_blocks_get_eight_sheets_and_two_sheets():
+    """Two blocks share one staple; each block rounds sheets to the spread."""
     spec_a, production = _long_side_run()
     spec_b = _second_block_spec(spec_a)
     staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
@@ -382,8 +398,8 @@ def test_two_blocks_get_four_spreads_and_one_spread():
             productions={spec_a: production, spec_b: production},
         ),
     )
-    assert order.print_runs[0].page_needed == 4
-    assert order.print_runs[1].page_needed == 1
+    assert order.print_runs[0].page_needed == 8
+    assert order.print_runs[1].page_needed == 2
 
 
 def test_glue_keeps_page_imposition_for_an_odd_block():
@@ -403,8 +419,9 @@ def test_glue_keeps_page_imposition_for_an_odd_block():
         )
         run = order.print_runs[0]
         assert run.page_needed == 7
-        assert run.imposition.target.width == 148
-        assert run.imposition.target.height == 210
+        assert run.imposition.spread.format.width == 148
+        assert run.imposition.spread.format.height == 210
+        assert run.imposition.spread.sheet_count == 1
         assert run.imposition.count() == 4
 
 
@@ -434,18 +451,18 @@ def test_eight_sheets_contribute_sheet_price_over_two_times_four():
     sheet = estimate.sheet_report()
     per_piece = estimate.page_report()
     for field in ("material", "startup", "work", "markup"):
-        assert getattr(per_piece, field) == getattr(sheet, field) / 2
+        assert getattr(per_piece, field) == getattr(sheet, field) / 4
 
     product_report = _product_cost_report(order, ctx)
     for field in ("material", "startup", "work", "markup"):
-        assert getattr(product_report, field) == getattr(per_piece, field) * 4
+        assert getattr(product_report, field) == getattr(per_piece, field) * 8
 
     base = sheet.material + sheet.startup + sheet.work
     assert sheet.markup == base * Decimal("0.30")
 
 
-def test_seven_sheets_are_priced_as_four_spreads():
-    """Seven stored sheets contribute the price of four staple spreads."""
+def test_seven_sheets_are_priced_as_eight_block_sheets():
+    """Seven stored sheets contribute the price of eight staple block sheets."""
     spec, production, ctx = _long_side_pricing()
     staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
     product = Product(
@@ -468,7 +485,7 @@ def test_seven_sheets_are_priced_as_four_spreads():
     per_piece = estimate.page_report()
     product_report = _product_cost_report(order, ctx)
     for field in ("material", "startup", "work", "markup"):
-        assert getattr(product_report, field) == getattr(per_piece, field) * 4
+        assert getattr(product_report, field) == getattr(per_piece, field) * 8
 
 
 def test_binding_is_added_once_for_two_blocks():
@@ -594,7 +611,7 @@ def test_saved_order_report_matches_quote():
     assert stored.order_price == quote.order_price
     assert stored.income == quote.income
     assert stored.impositions == quote.impositions
-    assert stored.impositions == (2,)
+    assert stored.impositions == (4,)
 
     plain = Product(
         parts_markup=Percent(0),
@@ -606,7 +623,7 @@ def test_saved_order_report_matches_quote():
 
 
 def test_quote_of_seven_sheets_and_count_two_reports_the_staple_run():
-    """Seven sheets at count 2 report spread impositions, not page counts."""
+    """Seven sheets at count 2 report block sheets on the press sheet."""
     spec, production, ctx = _long_side_zero_print()
     staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
     product = Product(
@@ -616,7 +633,7 @@ def test_quote_of_seven_sheets_and_count_two_reports_the_staple_run():
         binding=staple,
     )
     report = _quote_product(product, {spec: production}, ctx, count=2)
-    assert report.impositions == (2,)
+    assert report.impositions == (4,)
 
 
 def test_quote_compensates_bobbin_binding_material() -> None:

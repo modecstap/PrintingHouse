@@ -13,6 +13,7 @@ from backend.new_core.operations.print.print import Print
 from backend.new_core.operations.run_operation import RunOperation
 from backend.new_core.page_specification import PageSpecification
 from backend.new_core.order.print_run.imposition import Imposition
+from backend.new_core.order.spread import Spread
 
 
 __all__ = [
@@ -51,16 +52,18 @@ class ProductionSetup:  # pylint: disable=too-few-public-methods
     def satisfy(
             self,
             specification: PageSpecification,
+            spread: Spread,
     ) -> None:
         """Rejects a setup that cannot produce this specification.
 
         :param specification: the specification.
+        :param spread: the same imposition cell the print run will use.
 
         :raises InvalidInput: if the imposition does not fit, the press sheet
             paper does not match, or finishing does not match the specification.
         """
         Imposition(
-            target=specification.target,
+            spread=spread,
             press_sheet=self.print.sheet,
             edges=specification.edges,
         )

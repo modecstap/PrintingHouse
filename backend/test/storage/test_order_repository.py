@@ -304,9 +304,9 @@ def test_save_take_round_trips_staple_and_keeps_sheet_count(db_session: Session)
     run = loaded.print_runs[0]
     assert loaded.product.binding == binding
     assert loaded.product.pages[spec] == 7
-    assert run.page_needed == 4
-    assert run.imposition.target.width == 296
-    assert run.imposition.target.height == 210
+    assert run.page_needed == 8
+    assert run.imposition.spread.format.width == 296
+    assert run.imposition.spread.format.height == 210
     assert run.imposition.count() == 2
 
     latest = repo.take_latest(1)[0]
@@ -394,6 +394,6 @@ def test_replace_without_binding_clears_it(db_session: Session):
     assert loaded.product.binding is None
     assert loaded.product.pages[spec] == 7
     assert run.page_needed == 7
-    assert run.imposition.target.width == 148
-    assert run.imposition.target.height == 210
+    assert run.imposition.spread.format.width == 148
+    assert run.imposition.spread.format.height == 210
     assert run.imposition.count() == 4

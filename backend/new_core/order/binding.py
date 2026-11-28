@@ -7,7 +7,7 @@ from typing import ClassVar
 
 from backend.new_core.format import Format
 from backend.new_core.materials.spring import SpringID
-from backend.new_core.order.spread import SpreadFactory
+from backend.new_core.order.spread import Spread, SpreadFactory
 from backend.new_core.values.money import Money
 
 
@@ -62,27 +62,16 @@ class Binding(ABC):
     side: BindingSide
     salary: Money
 
-    def press_format(self, page: Format) -> Format:
-        """Returns the imposition target for this binding and page.
+    def press_spread(self, page: Format) -> Spread:
+        """Returns the imposition cell for this binding and page.
 
-        Non-staple bindings keep the page format.
+        Non-staple bindings keep the page format as one block sheet.
 
         :param page: the block page format.
 
-        :return: the format sent to imposition.
+        :return: the spread sent to imposition.
         """
-        return page
-
-    def printed_pieces(self, sheet_count: int) -> int:
-        """Returns how many press pieces one product needs for a block.
-
-        A piece is one page unless a subclass changes staple spread rules.
-
-        :param sheet_count: sheets in the block; negatives are not validated.
-
-        :return: pieces to print for the block.
-        """
-        return sheet_count
+        return Spread(format=page, sheet_count=1)
 
 
 @dataclass(frozen=True, slots=True)
@@ -95,26 +84,16 @@ class StapleBinding(Binding):
     material_price: Money
     salary: Money
 
-    def press_format(self, page: Format) -> Format:
-        """Returns the staple spread format for this side.
+    def press_spread(self, page: Format) -> Spread:
+        """Returns the staple spread for this side.
 
         :param page: the block page format.
 
-        :return: the spread format from ``SpreadFactory``.
+        :return: the spread from ``SpreadFactory``.
         """
         if self.side is BindingSide.LONG:
-            return SpreadFactory.by_long(page).format
-        return SpreadFactory.by_short(page).format
-
-    def printed_pieces(self, sheet_count: int) -> int:
-        """Returns spread count; odd sheet counts round up to even first.
-
-        :param sheet_count: sheets in the block.
-
-        :return: staple spread pieces for the block.
-        """
-        even = sheet_count if sheet_count % 2 == 0 else sheet_count + 1
-        return even // 2
+            return SpreadFactory.by_long(page)
+        return SpreadFactory.by_short(page)
 
 
 @dataclass(frozen=True, slots=True)

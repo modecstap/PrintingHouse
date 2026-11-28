@@ -292,12 +292,12 @@ class SqlOrderRepository:
 
         :return: the same order with ``print_runs`` set.
         """
-        press_formats = {
-            spec: order.product.press_format(spec)
+        press_spreads = {
+            spec: order.product.press_spread(spec)
             for spec in order.product.pages
         }
         stored = SqlPrintRunRepository(self._session).take_all_for_order(
-            order.id, press_formats,
+            order.id, press_spreads,
         )
         if stored:
             order.print_runs = list(stored)
@@ -310,7 +310,7 @@ class SqlOrderRepository:
                     ),
                     specification=specification,
                     production=block_productions[specification],
-                    press_target=press_formats[specification],
+                    press_spread=press_spreads[specification],
                 )
                 for position, (specification, _page_count) in enumerate(
                     order.product.pages.items(),

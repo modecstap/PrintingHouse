@@ -97,11 +97,11 @@ class RunEstimate:
         )
 
     def targets_on_imposition(self) -> int:
-        """Handles targets on imposition.
+        """Returns block sheets that sit on one press sheet.
 
         :return: the int result.
         """
-        return self._run.imposition.count()
+        return self._run.imposition.page_on_count()
 
     def page_specification(self) -> PageSpecification:
         """Returns the page specification this estimate prices.

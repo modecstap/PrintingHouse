@@ -1,7 +1,8 @@
-"""Staple spread: press format and two block sheets."""
+"""Press cell: format plus how many block sheets it joins."""
 
 from dataclasses import dataclass
 
+from backend.new_core.errors import InvalidInput
 from backend.new_core.format import Format
 
 
@@ -10,16 +11,21 @@ __all__ = ["Spread", "SpreadFactory"]
 
 @dataclass(frozen=True, slots=True)
 class Spread:
-    """Value object. One staple press piece: spread format, two block sheets."""
+    """Value object. One imposition cell: its format and block sheet count."""
 
     format: Format
+    sheet_count: int
 
-    def sheet_count(self) -> int:
-        """Returns how many block sheets one spread covers.
+    def __post_init__(self) -> None:
+        """Rejects a cell that joins fewer than one block sheet.
 
-        :return: always two for a staple spread.
+        :raises InvalidInput: if sheet_count is below 1.
         """
-        return 2
+        if self.sheet_count < 1:
+            raise InvalidInput(
+                subject="Spread",
+                reason=f"число листов меньше 1, листы={self.sheet_count}",
+            )
 
 
 class SpreadFactory:
@@ -44,6 +50,7 @@ class SpreadFactory:
                     height=page.height,
                     width=page.width * 2,
                 ),
+                sheet_count=2,
             )
         return Spread(
             format=Format(
@@ -51,6 +58,7 @@ class SpreadFactory:
                 height=page.height * 2,
                 width=page.width,
             ),
+            sheet_count=2,
         )
 
     @staticmethod
@@ -72,6 +80,7 @@ class SpreadFactory:
                     height=page.height * 2,
                     width=page.width,
                 ),
+                sheet_count=2,
             )
         return Spread(
             format=Format(
@@ -79,4 +88,5 @@ class SpreadFactory:
                 height=page.height,
                 width=page.width * 2,
             ),
+            sheet_count=2,
         )

@@ -7,8 +7,8 @@ from collections.abc import Mapping
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from backend.new_core.format import Format
 from backend.new_core.order.order import OrderID
+from backend.new_core.order.spread import Spread
 from backend.new_core.page_specification import PageSpecification
 from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
 from backend.storage.part.mapping import load_page, persist_page
@@ -31,12 +31,12 @@ class SqlPrintRunRepository:
     def take_all_for_order(
         self,
         order_id: OrderID,
-        press_formats: Mapping[PageSpecification, Format] | None = None,
+        press_spreads: Mapping[PageSpecification, Spread] | None = None,
     ) -> tuple[PrintRun, ...]:
         """Returns every print run linked to the order.
 
         :param order_id: id of the order.
-        :param press_formats: imposition target per block when reloading runs.
+        :param press_spreads: imposition cell per block when reloading runs.
 
         :return: the tuple[PrintRun, ...] result.
         """
@@ -51,9 +51,9 @@ class SqlPrintRunRepository:
             specification, _, production = load_page(
                 self._session, row.part_id,
             )
-            press_target = (
-                press_formats.get(specification)
-                if press_formats is not None
+            press_spread = (
+                press_spreads.get(specification)
+                if press_spreads is not None
                 else None
             )
             runs.append(
@@ -62,7 +62,7 @@ class SqlPrintRunRepository:
                     page_needed=row.required_count,
                     specification=specification,
                     production=production,
-                    press_target=press_target,
+                    press_spread=press_spread,
                 ),
             )
         return tuple(runs)

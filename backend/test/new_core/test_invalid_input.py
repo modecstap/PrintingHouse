@@ -37,6 +37,7 @@ from backend.new_core import (
 from backend.new_core.operations.laminate.lamination import Lamination
 from backend.new_core.chroma import Chroma
 from backend.new_core.edges import Edges
+from backend.new_core.order.spread import Spread
 from backend.test.new_core.test_imposition import imposition_test_sheet
 __all__ = [
     "test_imposition_rejects_count_when_nothing_fits",
@@ -61,7 +62,10 @@ def _fitting_imposition() -> Imposition:
     """
     press_sheet = imposition_test_sheet(200, 300)
     return Imposition(
-        target=Format(name="t", height=100, width=100),
+        spread=Spread(
+            format=Format(name="t", height=100, width=100),
+            sheet_count=1,
+        ),
         press_sheet=press_sheet,
         edges=Edges(name="", bleeds=0, spacing=0),
     )
@@ -74,7 +78,7 @@ def _fitting_spec() -> PageSpecification:
     """
     imposition = _fitting_imposition()
     return PageSpecification(
-        target=imposition.target,
+        target=imposition.spread.format,
         paper_type=imposition.press_sheet.paper.type,
         paper_density=imposition.press_sheet.paper.density,
         chroma=Chroma(
@@ -126,7 +130,10 @@ def test_imposition_rejects_count_when_nothing_fits():
         """
         press_sheet = imposition_test_sheet(50, 50)
         Imposition(
-            target=Format(name="t", height=100, width=100),
+            spread=Spread(
+                format=Format(name="t", height=100, width=100),
+                sheet_count=1,
+            ),
             press_sheet=press_sheet,
             edges=Edges(name="", bleeds=0, spacing=0),
         )
@@ -170,7 +177,10 @@ def test_cutter_rejects_a_stack_height_of_zero():
         pytest.param(
             "Edges: вылеты меньше 0, вылеты=-1 мм",
             lambda: Imposition(
-                target=Format(name="t", height=10, width=10),
+                spread=Spread(
+                    format=Format(name="t", height=10, width=10),
+                    sheet_count=1,
+                ),
                 press_sheet=imposition_test_sheet(30, 40),
                 edges=Edges(name="", bleeds=-1, spacing=0),
             ),
@@ -179,7 +189,10 @@ def test_cutter_rejects_a_stack_height_of_zero():
         pytest.param(
             "Edges: поля меньше 0, поля=-1 мм",
             lambda: Imposition(
-                target=Format(name="t", height=10, width=10),
+                spread=Spread(
+                    format=Format(name="t", height=10, width=10),
+                    sheet_count=1,
+                ),
                 press_sheet=imposition_test_sheet(30, 40),
                 edges=Edges(name="", bleeds=0, spacing=-1),
             ),
@@ -267,7 +280,10 @@ def test_negative_measure_is_rejected(message: str, build: bool):
                 "поля меньше 0, поля=-1 мм"
             ),
             lambda: Imposition(
-                target=Format(name="t", height=10, width=10),
+                spread=Spread(
+                    format=Format(name="t", height=10, width=10),
+                    sheet_count=1,
+                ),
                 press_sheet=imposition_test_sheet(30, 40),
                 edges=Edges(name="", bleeds=-1, spacing=-1),
             ),

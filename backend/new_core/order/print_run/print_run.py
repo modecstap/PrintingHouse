@@ -6,10 +6,10 @@ from dataclasses import dataclass
 from decimal import ROUND_CEILING, Decimal
 
 from backend.new_core.errors import InvalidInput
-from backend.new_core.format import Format
 from backend.new_core.order.production import ProductionSetup
 from backend.new_core.page_specification import PageSpecification
 from backend.new_core.order.print_run.imposition import Imposition
+from backend.new_core.order.spread import Spread
 from backend.new_core.values.percent import Percent
 
 
@@ -49,16 +49,15 @@ class PrintRun:
             page_needed: int,
             specification: PageSpecification,
             production: ProductionSetup,
-            press_target: Format | None = None,
+            press_spread: Spread | None = None,
     ) -> None:
         """Initializes this instance.
 
         :param id: the id.
-        :param page_needed: how many press pieces the run must yield; a
-            page, or a staple spread when imposition uses one.
+        :param page_needed: how many block sheets the run must yield.
         :param specification: the specification.
         :param production: the production.
-        :param press_target: imposition cell format; defaults to the page.
+        :param press_spread: imposition cell; defaults to one page sheet.
 
         :raises InvalidInput: if page_needed is below zero or the run
             prints no press sheets.
@@ -67,13 +66,13 @@ class PrintRun:
         self.page_needed = page_needed
         self.specification = specification
         self.production = production
-        imposition_target = (
-            press_target
-            if press_target is not None
-            else specification.target
+        imposition_spread = (
+            press_spread
+            if press_spread is not None
+            else Spread(format=specification.target, sheet_count=1)
         )
         self.imposition = Imposition(
-            target=imposition_target,
+            spread=imposition_spread,
             press_sheet=production.print.sheet,
             edges=specification.edges,
         )
@@ -103,11 +102,11 @@ class PrintRun:
         )
 
     def production_count(self) -> int:
-        """Returns how many target sheets the run produces.
+        """Returns how many block sheets the run produces.
 
         :return: the int result.
         """
-        return self.imposition_count() * self.imposition.count()
+        return self.imposition_count() * self.imposition.page_on_count()
 
     def imposition_count(self) -> int:
         """Returns how many press sheets the run prints.
@@ -119,6 +118,6 @@ class PrintRun:
         sheets = (
             Decimal(self.page_needed)
             * _WASTE_ALLOWANCE.factor()
-            / Decimal(self.imposition.count())
+            / Decimal(self.imposition.page_on_count())
         ).to_integral_value(rounding=ROUND_CEILING)
         return int(sheets)

@@ -6,19 +6,19 @@ from decimal import Decimal
 
 from backend.new_core.edges import Edges
 from backend.new_core.errors import InvalidInput
-from backend.new_core.format import Format
 from backend.new_core.materials.sheet import Sheet
+from backend.new_core.order.spread import Spread
 
 
 __all__ = ["Imposition"]
 
 @dataclass(frozen=True, slots=True)
 class Imposition:
-    """Value Object. How target sheets sit on a press sheet,
+    """Value Object. How spread cells sit on a press sheet,
     including bleeds and spacing.
     """
 
-    target: Format
+    spread: Spread
     press_sheet: Sheet
     edges: Edges
 
@@ -54,12 +54,19 @@ class Imposition:
         return self.press_sheet.thickness()
 
     def count(self) -> int:
-        """Returns how many target sheets fit on the press sheet.
+        """Returns how many spread cells fit on the press sheet.
 
         :return: the int result.
         """
         count_x, count_y = self._axis_counts()
         return count_x * count_y
+
+    def page_on_count(self) -> int:
+        """Returns how many block sheets one press sheet yields.
+
+        :return: cells on the sheet times sheets in the spread.
+        """
+        return self.count() * self.spread.sheet_count
 
     def cuts(self) -> int:
         """Returns the cut count for the same grid as count.
@@ -74,8 +81,8 @@ class Imposition:
 
         :return: the tuple[int, int] result.
         """
-        cell_width = self.target.width + 2 * self.edges.bleeds
-        cell_height = self.target.height + 2 * self.edges.bleeds
+        cell_width = self.spread.format.width + 2 * self.edges.bleeds
+        cell_height = self.spread.format.height + 2 * self.edges.bleeds
 
         usable_width = self.press_sheet.format.width - 2 * self.edges.spacing
         usable_height = self.press_sheet.format.height - 2 * self.edges.spacing

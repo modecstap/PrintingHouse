@@ -4,9 +4,9 @@ from dataclasses import dataclass
 
 from backend.new_core import PageSpecification
 from backend.new_core.errors import InvalidInput
-from backend.new_core.format import Format
 from backend.new_core.order.additional_work import AdditionalWork
 from backend.new_core.order.binding import Binding
+from backend.new_core.order.spread import Spread
 from backend.new_core.values.percent import Percent
 
 
@@ -23,36 +23,35 @@ class Product:
     operations: tuple[AdditionalWork, ...]
     binding: Binding | None = None
 
-    def press_format(self, specification: PageSpecification) -> Format:
-        """Returns the imposition target for one block.
+    def press_spread(self, specification: PageSpecification) -> Spread:
+        """Returns the imposition cell for one block.
 
-        Without binding this is the page format; with binding the binding
-        decides (for staple, the spread format).
+        Without binding this is the page as one sheet; with binding the
+        binding decides (for staple, a two-sheet spread).
 
         :param specification: the block page specification.
 
-        :return: format passed to imposition for this block.
+        :return: spread passed to imposition for this block.
         """
         if self.binding is None:
-            return specification.target
-        return self.binding.press_format(specification.target)
+            return Spread(format=specification.target, sheet_count=1)
+        return self.binding.press_spread(specification.target)
 
     def printed_pieces(self, specification: PageSpecification) -> int:
-        """Returns how many press pieces one product needs for a block.
+        """Returns how many block sheets one product needs for a block.
 
-        Without binding this is the stored sheet count; with binding the
-        binding converts sheets to pieces (staple spreads).
+        Rounds the stored sheet count up to a multiple of the spread's
+        sheet count. With one sheet per cell the stored count is unchanged.
 
         :param specification: the block page specification.
 
-        :return: pieces to print for one product copy of this block.
+        :return: block sheets to print for one product copy of this block.
 
         :raises KeyError: if the block is not in ``pages``.
         """
         sheet_count = self.pages[specification]
-        if self.binding is None:
-            return sheet_count
-        return self.binding.printed_pieces(sheet_count)
+        step = self.press_spread(specification).sheet_count
+        return ((sheet_count + step - 1) // step) * step
 
     def binding_length_mm(self) -> int:
         """Returns the longest binding edge among blocks for this product.
