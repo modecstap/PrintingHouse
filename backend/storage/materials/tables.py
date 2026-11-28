@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, ForeignKey, Identity, Integer, Numeric, Text
+from sqlalchemy import CheckConstraint, ForeignKey, Integer, Numeric, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.storage.base import Base
@@ -22,7 +22,7 @@ class FilmRow(Base):  # pylint: disable=too-few-public-methods
     """
     __tablename__ = "films"
 
-    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(Text)
     price: Mapped[Decimal] = mapped_column(_MONEY)
     density: Mapped[int] = mapped_column(Integer)
@@ -44,7 +44,7 @@ class SpringRow(Base):  # pylint: disable=too-few-public-methods
         ),
     )
 
-    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(Text)
     price: Mapped[Decimal] = mapped_column(_MONEY)
     kind: Mapped[str] = mapped_column(Text)
@@ -56,7 +56,7 @@ class SheetRow(Base):  # pylint: disable=too-few-public-methods
     """
     __tablename__ = "sheets"
 
-    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     paper_density: Mapped[int] = mapped_column(Integer)
     paper_thickness: Mapped[Decimal] = mapped_column(_THICKNESS_MM)
     paper_name: Mapped[str] = mapped_column(Text)

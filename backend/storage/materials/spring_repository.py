@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from backend.new_core.errors import InvalidInput
@@ -76,6 +76,11 @@ class SqlSpringRepository:
 
         :return: the SpringID result.
         """
+        new_id = int(
+            self._session.execute(
+                text("SELECT nextval('spring_id_seq')"),
+            ).scalar_one(),
+        )
         if kind is SpringKind.BOBBIN:
             if length is not None:
                 raise InvalidInput(
@@ -84,6 +89,7 @@ class SqlSpringRepository:
                 )
             validated = BobbinSpring(_PLACEHOLDER_ID, name, price)
             row = SpringRow(
+                id=new_id,
                 name=validated.name,
                 price=validated.price.amount,
                 kind=kind.value,
@@ -102,6 +108,7 @@ class SqlSpringRepository:
                 length=length,
             )
             row = SpringRow(
+                id=new_id,
                 name=validated.name,
                 price=validated.price.amount,
                 kind=kind.value,

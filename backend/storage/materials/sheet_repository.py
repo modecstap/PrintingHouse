@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from backend.new_core.format import Format
@@ -60,7 +60,13 @@ class SqlSheetRepository:
         :return: the SheetID result.
         """
         format_id = SqlFormatRepository(self._session).find_or_add(sheet_format)
+        new_id = int(
+            self._session.execute(
+                text("SELECT nextval('sheet_id_seq')"),
+            ).scalar_one(),
+        )
         row = SheetRow(
+            id=new_id,
             paper_density=paper.density.value,
             paper_thickness=paper.thickness,
             paper_name=paper.type.value,

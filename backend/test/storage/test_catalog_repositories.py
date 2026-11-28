@@ -5,8 +5,9 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-from sqlalchemy.orm import Session
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
 from backend.new_core.equipment.cutter import CutterID
 from backend.new_core.equipment.laminator import LaminatorID
@@ -127,6 +128,20 @@ __all__ = [
     "test_should_round_trip_edges_and_chroma_when_page_is_saved",
     "test_part_target_same_as_sheet_format_shares_one_catalog_row",
 ]
+
+
+def _catalog_next_id(db_session: Session, sequence: str) -> int:
+    """Returns the next id from a catalog sequence.
+
+    :param db_session: the db session.
+    :param sequence: sequence name.
+
+    :return: the int result.
+    """
+    return int(
+        db_session.execute(text(f"SELECT nextval('{sequence}')")).scalar_one(),
+    )
+
 
 def test_catalog_take_round_trips_domain_objects(db_session: Session):
     """Each catalog ``take`` reloads the inserted domain entity.
@@ -538,6 +553,7 @@ def test_sheet_distinct_paper_types_dedup_and_sort(db_session: Session):
     fmt_repo = SqlFormatRepository(db_session)
     db_session.add(
         SheetRow(
+            id=_catalog_next_id(db_session, "sheet_id_seq"),
             paper_density=80,
             paper_thickness=Decimal(1),
             paper_name="  офсет  ",
@@ -547,6 +563,7 @@ def test_sheet_distinct_paper_types_dedup_and_sort(db_session: Session):
     )
     db_session.add(
         SheetRow(
+            id=_catalog_next_id(db_session, "sheet_id_seq"),
             paper_density=90,
             paper_thickness=Decimal(1),
             paper_name="мелованная",
@@ -577,6 +594,7 @@ def test_sheet_distinct_paper_densities_dedup_and_sort(db_session: Session):
     fmt_repo = SqlFormatRepository(db_session)
     db_session.add(
         SheetRow(
+            id=_catalog_next_id(db_session, "sheet_id_seq"),
             paper_density=80,
             paper_thickness=Decimal(1),
             paper_name="офсет",
@@ -586,6 +604,7 @@ def test_sheet_distinct_paper_densities_dedup_and_sort(db_session: Session):
     )
     db_session.add(
         SheetRow(
+            id=_catalog_next_id(db_session, "sheet_id_seq"),
             paper_density=120,
             paper_thickness=Decimal(1),
             paper_name="мелованная",
@@ -606,8 +625,22 @@ def test_film_distinct_film_densities_dedup_and_sort(db_session: Session):
     price = Money(Decimal("1"))
     repo.add("a", price, 80)
     repo.add("b", price, 80)
-    db_session.add(FilmRow(name="c", price=Decimal("2"), density=50))
-    db_session.add(FilmRow(name="d", price=Decimal("3"), density=120))
+    db_session.add(
+        FilmRow(
+            id=_catalog_next_id(db_session, "film_id_seq"),
+            name="c",
+            price=Decimal("2"),
+            density=50,
+        ),
+    )
+    db_session.add(
+        FilmRow(
+            id=_catalog_next_id(db_session, "film_id_seq"),
+            name="d",
+            price=Decimal("3"),
+            density=120,
+        ),
+    )
     db_session.commit()
     assert repo.distinct_film_densities() == (50, 80, 120)
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from backend.new_core.materials.film import Film, FilmID
@@ -57,7 +57,13 @@ class SqlFilmRepository:
         :return: the FilmID result.
         """
         wrapped_density = FilmDensity(density)
+        new_id = int(
+            self._session.execute(
+                text("SELECT nextval('film_id_seq')"),
+            ).scalar_one(),
+        )
         row = FilmRow(
+            id=new_id,
             name=name,
             price=price.amount,
             density=wrapped_density.value,

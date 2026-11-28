@@ -78,6 +78,9 @@ def _truncate_all(session: Session) -> None:
         "laminator_operator_id_seq",
         "cutter_operator_id_seq",
         "die_cutter_operator_id_seq",
+        "film_id_seq",
+        "sheet_id_seq",
+        "spring_id_seq",
     ):
         session.execute(text(f"ALTER SEQUENCE {seq} RESTART WITH 0"))
     session.commit()
