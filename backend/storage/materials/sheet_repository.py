@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from sqlalchemy import select, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.format import Format
@@ -10,7 +11,10 @@ from backend.new_core.materials.paper import Paper
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
 from backend.new_core.materials.sheet import Sheet, SheetID
-from backend.new_core.materials.sheet_repository import SheetNotFound
+from backend.new_core.materials.sheet_repository import (
+    SheetIdOccupied,
+    SheetNotFound,
+)
 from backend.new_core.values.money import Money
 from backend.storage.format.format_repository import SqlFormatRepository
 from backend.storage.materials.tables import SheetRow
@@ -51,31 +55,38 @@ class SqlSheetRepository:
         rows = self._session.execute(stmt).scalars().all()
         return tuple(self._sheet_from_row(row, SheetID(row.id)) for row in rows)
 
-    def add(self, paper: Paper, sheet_format: Format) -> SheetID:
-        """Inserts a new sheet; the database assigns the id.
-
-        :param paper: the paper.
-        :param sheet_format: the sheet format.
+    def next_id(self) -> SheetID:
+        """Returns the next sheet id from the store sequence.
 
         :return: the SheetID result.
         """
-        format_id = SqlFormatRepository(self._session).find_or_add(sheet_format)
-        new_id = int(
-            self._session.execute(
-                text("SELECT nextval('sheet_id_seq')"),
-            ).scalar_one(),
-        )
-        row = SheetRow(
-            id=new_id,
-            paper_density=paper.density.value,
-            paper_thickness=paper.thickness,
-            paper_name=paper.type.value,
-            paper_price_per_kilo=paper.price_per_kilo.amount,
-            format_id=format_id,
-        )
-        self._session.add(row)
-        self._session.flush()
-        return SheetID(row.id)
+        value = self._session.execute(
+            text("SELECT nextval('sheet_id_seq')"),
+        ).scalar_one()
+        return SheetID(int(value))
+
+    def save(self, sheet: Sheet) -> None:
+        """Stores the sheet under its id.
+
+        :param sheet:
+
+        :raises SheetIdOccupied: if that id is already stored.
+        """
+        format_id = SqlFormatRepository(self._session).find_or_add(sheet.format)
+        paper = sheet.paper
+        try:
+            row = SheetRow(
+                id=sheet.id.value,
+                paper_density=paper.density.value,
+                paper_thickness=paper.thickness,
+                paper_name=paper.type.value,
+                paper_price_per_kilo=paper.price_per_kilo.amount,
+                format_id=format_id,
+            )
+            self._session.add(row)
+            self._session.flush()
+        except IntegrityError as exc:
+            raise SheetIdOccupied("save", sheet.id) from exc
 
     def replace(self, sheet: Sheet) -> None:
         """Overwrites non-id fields of an existing sheet.

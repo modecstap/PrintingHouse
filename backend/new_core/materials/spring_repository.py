@@ -2,21 +2,47 @@
 
 from __future__ import annotations
 
-from typing import Protocol
+from typing import Literal, Protocol
 
-from backend.new_core.catalog.errors import CatalogNotFound, CatalogStoreOperation
+from backend.new_core.catalog.errors import (
+    CatalogIdOccupied,
+    CatalogNotFound,
+    CatalogStoreOperation,
+)
 from backend.new_core.catalog.store import EntityRepository
 from backend.new_core.materials.spring import (
     BobbinSpring,
     Spring,
     SpringID,
-    SpringKind,
     StripSpring,
 )
-from backend.new_core.values.money import Money
 
 
-__all__ = ["SpringNotFound", "SpringRepository"]
+__all__ = [
+    "SpringIdOccupied",
+    "SpringNotFound",
+    "SpringRepository",
+]
+
+SpringStoreOperation = Literal["save"]
+
+
+class SpringIdOccupied(CatalogIdOccupied):
+    """Reports that a spring id is already stored."""
+
+    def __init__(
+        self,
+        operation: SpringStoreOperation,
+        spring_id: SpringID,
+    ) -> None:
+        """Builds the repository error text.
+
+        :param operation: the operation.
+        :param spring_id: id of the spring.
+        """
+        super().__init__(
+            f"{operation}: пружина уже есть, id={spring_id.value}",
+        )
 
 
 class SpringNotFound(CatalogNotFound):
@@ -36,7 +62,7 @@ class SpringNotFound(CatalogNotFound):
 
 
 class SpringRepository(EntityRepository[Spring, SpringID], Protocol):
-    """Entity repository. Loads springs by identity. The store assigns that id on add."""
+    """Entity repository. Loads springs by identity."""
 
     def take(self, spring_id: SpringID) -> Spring:
         """Returns the spring with this id.
@@ -51,21 +77,16 @@ class SpringRepository(EntityRepository[Spring, SpringID], Protocol):
         """Returns every stored spring."""
         ...
 
-    def add(
-        self,
-        name: str,
-        price: Money,
-        kind: SpringKind,
-        length: int | None,
-    ) -> SpringID:
-        """Inserts this spring; the store assigns the id.
+    def next_id(self) -> SpringID:
+        """Returns the next spring id from the store sequence."""
+        ...
 
-        :param name: the name.
-        :param price: the price.
-        :param kind: bobbin or strip.
-        :param length: strip length in mm; must be ``None`` for bobbin.
+    def save(self, spring: BobbinSpring | StripSpring) -> None:
+        """Stores the spring under its id.
 
-        :raises InvalidInput: when fields disagree with ``kind``.
+        :param spring:
+
+        :raises SpringIdOccupied: if that id is already stored.
         """
         ...
 

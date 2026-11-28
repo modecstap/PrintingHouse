@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from sqlalchemy import select, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.errors import InvalidInput
@@ -13,14 +14,15 @@ from backend.new_core.materials.spring import (
     SpringKind,
     StripSpring,
 )
-from backend.new_core.materials.spring_repository import SpringNotFound
+from backend.new_core.materials.spring_repository import (
+    SpringIdOccupied,
+    SpringNotFound,
+)
 from backend.new_core.values.money import Money
 from backend.storage.materials.tables import SpringRow
 
 
 __all__ = ["SqlSpringRepository"]
-
-_PLACEHOLDER_ID = SpringID(0)
 
 
 class SqlSpringRepository:
@@ -58,65 +60,44 @@ class SqlSpringRepository:
             _spring_from_row(SpringID(row.id), row) for row in rows
         )
 
-    def add(
-        self,
-        name: str,
-        price: Money,
-        kind: SpringKind,
-        length: int | None,
-    ) -> SpringID:
-        """Inserts a new spring; the database assigns the id.
-
-        :param name: the name.
-        :param price: the price.
-        :param kind: bobbin or strip.
-        :param length: strip length in mm; must be ``None`` for bobbin.
-
-        :raises InvalidInput: when fields disagree with ``kind``.
+    def next_id(self) -> SpringID:
+        """Returns the next spring id from the store sequence.
 
         :return: the SpringID result.
         """
-        new_id = int(
-            self._session.execute(
-                text("SELECT nextval('spring_id_seq')"),
-            ).scalar_one(),
-        )
-        if kind is SpringKind.BOBBIN:
-            if length is not None:
-                raise InvalidInput(
-                    subject="BobbinSpring",
-                    reason="у бабины не должно быть длины",
+        value = self._session.execute(
+            text("SELECT nextval('spring_id_seq')"),
+        ).scalar_one()
+        return SpringID(int(value))
+
+    def save(self, spring: BobbinSpring | StripSpring) -> None:
+        """Stores the spring under its id.
+
+        :param spring:
+
+        :raises SpringIdOccupied: if that id is already stored.
+        """
+        try:
+            if isinstance(spring, BobbinSpring):
+                row = SpringRow(
+                    id=spring.id.value,
+                    name=spring.name,
+                    price=spring.price.amount,
+                    kind=SpringKind.BOBBIN.value,
+                    length=None,
                 )
-            validated = BobbinSpring(_PLACEHOLDER_ID, name, price)
-            row = SpringRow(
-                id=new_id,
-                name=validated.name,
-                price=validated.price.amount,
-                kind=kind.value,
-                length=None,
-            )
-        else:
-            if length is None:
-                raise InvalidInput(
-                    subject="StripSpring",
-                    reason="у полоски должна быть длина",
+            else:
+                row = SpringRow(
+                    id=spring.id.value,
+                    name=spring.name,
+                    price=spring.price.amount,
+                    kind=SpringKind.STRIP.value,
+                    length=spring.length,
                 )
-            validated = StripSpring(
-                _PLACEHOLDER_ID,
-                name,
-                price,
-                length=length,
-            )
-            row = SpringRow(
-                id=new_id,
-                name=validated.name,
-                price=validated.price.amount,
-                kind=kind.value,
-                length=validated.length,
-            )
-        self._session.add(row)
-        self._session.flush()
-        return SpringID(row.id)
+            self._session.add(row)
+            self._session.flush()
+        except IntegrityError as exc:
+            raise SpringIdOccupied("save", spring.id) from exc
 
     def replace(self, spring: BobbinSpring | StripSpring) -> None:
         """Overwrites non-id fields of an existing spring.

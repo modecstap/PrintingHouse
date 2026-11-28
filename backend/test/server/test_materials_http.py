@@ -11,6 +11,7 @@ from backend.auth.config import AuthConfig
 from backend.auth.passwords import hash_password
 from backend.auth.tokens import create_access_token
 from backend.new_core.application_services.materials.springs import SpringCatalog
+from backend.new_core.materials.factory import SpringFactory
 from backend.new_core.materials.film import Film, FilmID
 from backend.new_core.materials.film_repository import FilmNotFound
 from backend.new_core.materials.sheet_repository import SheetNotFound
@@ -559,7 +560,8 @@ def test_create_unknown_spring_kind_422():
 
 def test_create_spring_empty_name_422():
     """Blank spring name is rejected and nothing is stored."""
-    catalog = SpringCatalog(InMemorySpringRepository())
+    springs = InMemorySpringRepository()
+    catalog = SpringCatalog(springs, SpringFactory(springs))
     client, headers = _client_with_fakes(spring_catalog=catalog)
     response = client.post(
         "/api/materials/springs",

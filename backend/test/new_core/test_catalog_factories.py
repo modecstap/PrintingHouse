@@ -4,18 +4,36 @@ from decimal import Decimal
 
 from backend.new_core.equipment.factory import PrinterFactory
 from backend.new_core.equipment.printer import PrinterID, PrinterPrices
+from backend.new_core.format import Format
+from backend.new_core.materials.factory import (
+    FilmFactory,
+    SheetFactory,
+    SpringFactory,
+)
+from backend.new_core.materials.film import FilmID
+from backend.new_core.materials.paper import Paper
+from backend.new_core.materials.paper_density import PaperDensity
+from backend.new_core.materials.paper_type import PaperType
+from backend.new_core.materials.sheet import SheetID
+from backend.new_core.materials.spring import SpringID, SpringKind
 from backend.new_core.personal.factory import PressOperatorFactory
 from backend.new_core.personal.press_operator import PressOperatorID
 from backend.new_core.values.money import Money
 from backend.test.new_core.in_memory_repositories import (
+    InMemoryFilmRepository,
     InMemoryPressOperatorRepository,
     InMemoryPrinterRepository,
+    InMemorySheetRepository,
+    InMemorySpringRepository,
 )
 
 
 __all__ = [
     "test_printer_factory_assigns_sequential_ids",
     "test_press_operator_factory_assigns_id_from_repo",
+    "test_sheet_factory_assigns_sequential_ids",
+    "test_film_factory_assigns_sequential_ids",
+    "test_spring_factory_assigns_sequential_ids",
 ]
 
 def test_printer_factory_assigns_sequential_ids() -> None:
@@ -51,3 +69,53 @@ def test_press_operator_factory_assigns_id_from_repo() -> None:
     )
 
     assert operator.id == PressOperatorID(0)
+
+
+def test_sheet_factory_assigns_sequential_ids() -> None:
+    """SheetFactory takes ids starting at zero from the repository."""
+    repo = InMemorySheetRepository()
+    factory = SheetFactory(repo)
+    paper = Paper(
+        density=PaperDensity(100),
+        thickness=Decimal(1),
+        type=PaperType("офсет"),
+        price_per_kilo=Money(Decimal("10")),
+    )
+    fmt = Format(name="A4", height=297, width=210)
+
+    first = factory.create(paper, fmt)
+    second = factory.create(paper, fmt)
+
+    assert first.id == SheetID(0)
+    assert second.id == SheetID(1)
+
+
+def test_film_factory_assigns_sequential_ids() -> None:
+    """FilmFactory takes ids starting at zero from the repository."""
+    repo = InMemoryFilmRepository()
+    factory = FilmFactory(repo)
+    price = Money(Decimal("1"))
+
+    first = factory.create("a", price, 50)
+    second = factory.create("b", price, 80)
+
+    assert first.id == FilmID(0)
+    assert second.id == FilmID(1)
+
+
+def test_spring_factory_assigns_sequential_ids() -> None:
+    """SpringFactory takes ids starting at zero from the repository."""
+    repo = InMemorySpringRepository()
+    factory = SpringFactory(repo)
+    price = Money(Decimal("1"))
+
+    first = factory.create("бабина", price, SpringKind.BOBBIN, length=None)
+    second = factory.create(
+        "полоска",
+        price,
+        SpringKind.STRIP,
+        length=500,
+    )
+
+    assert first.id == SpringID(0)
+    assert second.id == SpringID(1)

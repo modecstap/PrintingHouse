@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Protocol
+from typing import Literal, Protocol
 
-from backend.new_core.catalog.errors import CatalogNotFound, CatalogStoreOperation
+from backend.new_core.catalog.errors import (
+    CatalogIdOccupied,
+    CatalogNotFound,
+    CatalogStoreOperation,
+)
 
 from backend.new_core.catalog.store import EntityRepository
 from backend.new_core.format import Format
@@ -12,8 +16,31 @@ from backend.new_core.materials.paper import Paper
 from backend.new_core.materials.sheet import Sheet, SheetID
 
 
-__all__ = ["SheetNotFound", "SheetRepository"]
+__all__ = [
+    "SheetIdOccupied",
+    "SheetNotFound",
+    "SheetRepository",
+]
 
+SheetStoreOperation = Literal["save"]
+
+
+class SheetIdOccupied(CatalogIdOccupied):
+    """Reports that a sheet id is already stored."""
+
+    def __init__(
+        self,
+        operation: SheetStoreOperation,
+        sheet_id: SheetID,
+    ) -> None:
+        """Builds the repository error text.
+
+        :param operation: the operation.
+        :param sheet_id: id of the sheet.
+        """
+        super().__init__(
+            f"{operation}: лист уже есть, id={sheet_id.value}",
+        )
 
 
 class SheetNotFound(CatalogNotFound):
@@ -32,7 +59,7 @@ class SheetNotFound(CatalogNotFound):
         super().__init__(f"{operation}: листа нет, id={sheet_id.value}")
 
 class SheetRepository(EntityRepository[Sheet, SheetID], Protocol):
-    """Entity repository. Loads sheets by identity. The store assigns that id on add."""
+    """Entity repository. Loads sheets by identity."""
 
     def take(self, sheet_id: SheetID) -> Sheet:
         """Returns the sheet with this id.
@@ -48,12 +75,18 @@ class SheetRepository(EntityRepository[Sheet, SheetID], Protocol):
 """
         ...
 
-    def add(self, paper: Paper, sheet_format: Format) -> SheetID:
-        """Inserts this sheet; the store assigns the id.
-
-        :param paper: the paper.
-        :param sheet_format: the sheet format.
+    def next_id(self) -> SheetID:
+        """Returns the next sheet id from the store sequence.
 """
+        ...
+
+    def save(self, sheet: Sheet) -> None:
+        """Stores the sheet under its id.
+
+        :param sheet:
+
+        :raises SheetIdOccupied: if that id is already stored.
+        """
         ...
 
     def replace(self, sheet: Sheet) -> None:

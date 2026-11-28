@@ -11,6 +11,7 @@ from backend.new_core.edges import Edges
 from backend.new_core.format import Format
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
+from backend.new_core.materials.factory import SpringFactory
 from backend.new_core.materials.spring import SpringID, SpringKind
 from backend.new_core.materials.spring_repository import SpringNotFound
 from backend.new_core.operations.laminate.lamination import Lamination
@@ -76,7 +77,14 @@ def test_binding_estimate_factory_returns_zero_without_binding() -> None:
 def test_binding_estimate_factory_prices_bobbin_on_longest_block() -> None:
     """Two LONG blocks 148×210 and 210×297 yield material 29.70."""
     springs = InMemorySpringRepository()
-    spring_id = springs.add("бабина", Money(Decimal(100)), SpringKind.BOBBIN, None)
+    spring = SpringFactory(springs).create(
+        "бабина",
+        Money(Decimal(100)),
+        SpringKind.BOBBIN,
+        None,
+    )
+    springs.save(spring)
+    spring_id = spring.id
     product = _product(
         {_spec(148, 210): 1, _spec(210, 297, chroma_id=2): 1},
         SpiralBinding(

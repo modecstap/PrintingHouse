@@ -34,7 +34,7 @@ from backend.new_core.edges_repository import (
 from backend.new_core.format import Format
 from backend.new_core.format_repository import FormatNotFound, FormatTripleExists
 from backend.new_core.materials.film import Film, FilmID
-from backend.new_core.materials.film_repository import FilmNotFound
+from backend.new_core.materials.film_repository import FilmIdOccupied, FilmNotFound
 from backend.new_core.materials.film_density import FilmDensity
 from backend.new_core.materials.spring import (
     BobbinSpring,
@@ -43,11 +43,17 @@ from backend.new_core.materials.spring import (
     SpringKind,
     StripSpring,
 )
-from backend.new_core.materials.spring_repository import SpringNotFound
+from backend.new_core.materials.spring_repository import (
+    SpringIdOccupied,
+    SpringNotFound,
+)
 from backend.new_core.errors import InvalidInput
 from backend.new_core.materials.paper import Paper
 from backend.new_core.materials.sheet import Sheet, SheetID
-from backend.new_core.materials.sheet_repository import SheetNotFound
+from backend.new_core.materials.sheet_repository import (
+    SheetIdOccupied,
+    SheetNotFound,
+)
 from backend.new_core.values.money import Money
 from backend.new_core.order.order import Order, OrderID
 from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
@@ -279,7 +285,7 @@ class InMemoryFilmRepository:
     """In Memory Film Repository.
     """
     items: dict[FilmID, Film] = field(default_factory=dict)
-    _next_id: int = 1
+    _next_id: int = 0
 
     def take(self, film_id: FilmID) -> Film:
         """Handles take.
@@ -305,24 +311,27 @@ class InMemoryFilmRepository:
             for film_id in sorted(self.items, key=lambda item: item.value)
         )
 
-    def add(self, name: str, price: Money, density: int) -> FilmID:
-        """Adds a add.
-
-        :param name: the name.
-        :param price: the price.
-        :param density: the density.
+    def next_id(self) -> FilmID:
+        """Returns the next film id, skipping occupied keys.
 
         :return: the FilmID result.
         """
-        film_id = FilmID(self._next_id)
-        self._next_id += 1
-        self.items[film_id] = Film(
-            id=film_id,
-            name=name,
-            price=price,
-            density=FilmDensity(density),
-        )
-        return film_id
+        while True:
+            film_id = FilmID(self._next_id)
+            self._next_id += 1
+            if film_id not in self.items:
+                return film_id
+
+    def save(self, film: Film) -> None:
+        """Stores the film under its id.
+
+        :param film: the film.
+
+        :raises FilmIdOccupied: when the operation fails.
+        """
+        if film.id in self.items:
+            raise FilmIdOccupied("save", film.id)
+        self.items[film.id] = film
 
     def replace(self, film: Film) -> None:
         """Replaces the replace.
@@ -360,7 +369,7 @@ class InMemorySpringRepository:
     """In-memory spring catalog for behavior tests."""
 
     items: dict[SpringID, Spring] = field(default_factory=dict)
-    _next_id: int = 1
+    _next_id: int = 0
 
     def take(self, spring_id: SpringID) -> Spring:
         """Returns the spring with this id.
@@ -386,42 +395,27 @@ class InMemorySpringRepository:
             for spring_id in sorted(self.items, key=lambda item: item.value)
         )
 
-    def add(
-        self,
-        name: str,
-        price: Money,
-        kind: SpringKind,
-        length: int | None,
-    ) -> SpringID:
-        """Inserts a spring; assigns the next id.
-
-        :param name: the name.
-        :param price: the price.
-        :param kind: bobbin or strip.
-        :param length: strip length in mm; must be ``None`` for bobbin.
-
-        :raises InvalidInput: when fields disagree with ``kind``.
+    def next_id(self) -> SpringID:
+        """Returns the next spring id, skipping occupied keys.
 
         :return: the SpringID result.
         """
-        spring_id = SpringID(self._next_id)
-        self._next_id += 1
-        if kind is SpringKind.BOBBIN:
-            if length is not None:
-                raise InvalidInput(
-                    subject="BobbinSpring",
-                    reason="у бабины не должно быть длины",
-                )
-            spring: Spring = BobbinSpring(spring_id, name, price)
-        else:
-            if length is None:
-                raise InvalidInput(
-                    subject="StripSpring",
-                    reason="у полоски должна быть длина",
-                )
-            spring = StripSpring(spring_id, name, price, length=length)
-        self.items[spring_id] = spring
-        return spring_id
+        while True:
+            spring_id = SpringID(self._next_id)
+            self._next_id += 1
+            if spring_id not in self.items:
+                return spring_id
+
+    def save(self, spring: BobbinSpring | StripSpring) -> None:
+        """Stores the spring under its id.
+
+        :param spring: the spring.
+
+        :raises SpringIdOccupied: when the row id is already stored.
+        """
+        if spring.id in self.items:
+            raise SpringIdOccupied("save", spring.id)
+        self.items[spring.id] = spring
 
     def replace(self, spring: BobbinSpring | StripSpring) -> None:
         """Overwrites non-id fields of an existing spring.
@@ -451,7 +445,7 @@ class InMemorySheetRepository:
     """In Memory Sheet Repository.
     """
     items: dict[SheetID, Sheet] = field(default_factory=dict)
-    _next_id: int = 1
+    _next_id: int = 0
 
     def take(self, sheet_id: SheetID) -> Sheet:
         """Handles take.
@@ -477,22 +471,27 @@ class InMemorySheetRepository:
             for sheet_id in sorted(self.items, key=lambda item: item.value)
         )
 
-    def add(self, paper: Paper, sheet_format: Format) -> SheetID:
-        """Adds a add.
-
-        :param paper: the paper.
-        :param sheet_format: the sheet format.
+    def next_id(self) -> SheetID:
+        """Returns the next sheet id, skipping occupied keys.
 
         :return: the SheetID result.
         """
-        sheet_id = SheetID(self._next_id)
-        self._next_id += 1
-        self.items[sheet_id] = Sheet(
-            id=sheet_id,
-            paper=paper,
-            format=sheet_format,
-        )
-        return sheet_id
+        while True:
+            sheet_id = SheetID(self._next_id)
+            self._next_id += 1
+            if sheet_id not in self.items:
+                return sheet_id
+
+    def save(self, sheet: Sheet) -> None:
+        """Stores the sheet under its id.
+
+        :param sheet: the sheet.
+
+        :raises SheetIdOccupied: when the operation fails.
+        """
+        if sheet.id in self.items:
+            raise SheetIdOccupied("save", sheet.id)
+        self.items[sheet.id] = sheet
 
     def replace(self, sheet: Sheet) -> None:
         """Replaces the replace.

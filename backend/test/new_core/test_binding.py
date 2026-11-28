@@ -12,6 +12,7 @@ from backend.new_core.format import Format
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
 from backend.new_core.operations.laminate.lamination import Lamination
+from backend.new_core.materials.factory import SpringFactory
 from backend.new_core.materials.spring import SpringID, SpringKind
 from backend.new_core.materials.spring_repository import SpringNotFound
 from backend.new_core.order.binding import (
@@ -642,7 +643,14 @@ def test_quote_compensates_bobbin_binding_material() -> None:
     """Bobbin material 21 is grossed up like staple material."""
     spec, production, ctx = _long_side_zero_print()
     springs = InMemorySpringRepository()
-    spring_id = springs.add("бабина", Money(Decimal(100)), SpringKind.BOBBIN, None)
+    spring = SpringFactory(springs).create(
+        "бабина",
+        Money(Decimal(100)),
+        SpringKind.BOBBIN,
+        None,
+    )
+    springs.save(spring)
+    spring_id = spring.id
     product = Product(
         parts_markup=Percent(0),
         pages={spec: 1},
@@ -663,9 +671,14 @@ def test_quote_and_save_reject_strip_shorter_than_binding() -> None:
     """Quote and save reject a 100 mm strip on a 148 mm binding; save stores nothing."""
     spec, production, ctx = _long_side_zero_print()
     springs = InMemorySpringRepository()
-    spring_id = springs.add(
-        "полоска", Money(Decimal(40)), SpringKind.STRIP, 100
+    spring = SpringFactory(springs).create(
+        "полоска",
+        Money(Decimal(40)),
+        SpringKind.STRIP,
+        100,
     )
+    springs.save(spring)
+    spring_id = spring.id
     product = Product(
         parts_markup=Percent(0),
         pages={spec: 1},

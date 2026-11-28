@@ -44,6 +44,11 @@ from backend.new_core.equipment.factory import (
     LaminatorFactory,
     PrinterFactory,
 )
+from backend.new_core.materials.factory import (
+    FilmFactory,
+    SheetFactory,
+    SpringFactory,
+)
 from backend.new_core.order.factory import OrderFactory
 from backend.new_core.personal.factory import (
     CutterOperatorFactory,
@@ -261,7 +266,8 @@ def get_film_catalog(
 
     :return: the FilmCatalog result.
     """
-    return FilmCatalog(SqlFilmRepository(session))
+    films = SqlFilmRepository(session)
+    return FilmCatalog(films, FilmFactory(films))
 
 
 def get_spring_catalog(
@@ -273,7 +279,8 @@ def get_spring_catalog(
 
     :return: the SpringCatalog result.
     """
-    return SpringCatalog(SqlSpringRepository(session))
+    springs = SqlSpringRepository(session)
+    return SpringCatalog(springs, SpringFactory(springs))
 
 
 def get_sheet_catalog(
@@ -285,7 +292,8 @@ def get_sheet_catalog(
 
     :return: the SheetCatalog result.
     """
-    return SheetCatalog(SqlSheetRepository(session))
+    sheets = SqlSheetRepository(session)
+    return SheetCatalog(sheets, SheetFactory(sheets))
 
 
 def get_edges_catalog(

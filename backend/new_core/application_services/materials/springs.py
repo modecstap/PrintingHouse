@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from backend.new_core.materials.factory import SpringFactory
 from backend.new_core.materials.spring import (
     BobbinSpring,
     Spring,
@@ -19,12 +20,18 @@ __all__ = ["SpringCatalog"]
 class SpringCatalog:
     """Loads and edits springs."""
 
-    def __init__(self, springs: SpringRepository) -> None:
+    def __init__(
+        self,
+        springs: SpringRepository,
+        spring_factory: SpringFactory,
+    ) -> None:
         """Remembers the spring store.
 
         :param springs: the springs.
+        :param spring_factory: the spring factory.
         """
         self._springs = springs
+        self._spring_factory = spring_factory
 
     def springs(self) -> tuple[Spring, ...]:
         """Returns every stored spring.
@@ -62,7 +69,9 @@ class SpringCatalog:
 
         :return: the SpringID result.
         """
-        return self._springs.add(name, price, kind, length)
+        spring = self._spring_factory.create(name, price, kind, length)
+        self._springs.save(spring)
+        return spring.id
 
     def replace_spring(self, spring: BobbinSpring | StripSpring) -> None:
         """Overwrites non-id fields of an existing spring.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from backend.new_core.materials.factory import FilmFactory
 from backend.new_core.materials.film import Film, FilmID
 from backend.new_core.materials.film_repository import FilmRepository
 from backend.new_core.values.money import Money
@@ -12,12 +13,18 @@ __all__ = ["FilmCatalog"]
 class FilmCatalog:
     """Loads and edits films."""
 
-    def __init__(self, films: FilmRepository) -> None:
+    def __init__(
+        self,
+        films: FilmRepository,
+        film_factory: FilmFactory,
+    ) -> None:
         """Remembers the film store.
 
         :param films: the films.
+        :param film_factory: the film factory.
         """
         self._films = films
+        self._film_factory = film_factory
 
     def films(self) -> tuple[Film, ...]:
         """Returns every stored film.
@@ -38,7 +45,7 @@ class FilmCatalog:
         return self._films.take(film_id)
 
     def create_film(self, name: str, price: Money, density: int) -> FilmID:
-        """Inserts a new film; the store assigns the id.
+        """Inserts a new film under an id from the factory.
 
         :param name: the name.
         :param price: the price.
@@ -46,7 +53,9 @@ class FilmCatalog:
 
         :return: the FilmID result.
         """
-        return self._films.add(name, price, density)
+        film = self._film_factory.create(name, price, density)
+        self._films.save(film)
+        return film.id
 
     def replace_film(self, film: Film) -> None:
         """Overwrites non-id fields of an existing film.

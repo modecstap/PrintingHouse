@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from backend.new_core.format import Format
+from backend.new_core.materials.factory import SheetFactory
 from backend.new_core.materials.paper import Paper
 from backend.new_core.materials.sheet import Sheet, SheetID
 from backend.new_core.materials.sheet_repository import SheetRepository
@@ -13,12 +14,18 @@ __all__ = ["SheetCatalog"]
 class SheetCatalog:
     """Loads and edits sheets."""
 
-    def __init__(self, sheets: SheetRepository) -> None:
+    def __init__(
+        self,
+        sheets: SheetRepository,
+        sheet_factory: SheetFactory,
+    ) -> None:
         """Remembers the sheet store.
 
         :param sheets: the sheets.
+        :param sheet_factory: the sheet factory.
         """
         self._sheets = sheets
+        self._sheet_factory = sheet_factory
 
     def sheets(self) -> tuple[Sheet, ...]:
         """Returns every stored sheet.
@@ -39,14 +46,16 @@ class SheetCatalog:
         return self._sheets.take(sheet_id)
 
     def create_sheet(self, paper: Paper, sheet_format: Format) -> SheetID:
-        """Inserts a new sheet; the store assigns the id.
+        """Inserts a new sheet under an id from the factory.
 
         :param paper: the paper.
         :param sheet_format: the sheet format.
 
         :return: the SheetID result.
         """
-        return self._sheets.add(paper, sheet_format)
+        sheet = self._sheet_factory.create(paper, sheet_format)
+        self._sheets.save(sheet)
+        return sheet.id
 
     def replace_sheet(self, sheet: Sheet) -> None:
         """Overwrites non-id fields of an existing sheet.

@@ -60,6 +60,11 @@ from backend.storage.chroma.tables import ChromaRow
 from backend.storage.edges.tables import EdgesRow
 from backend.storage.format.tables import FormatRow
 from backend.storage.part.mapping import load_page, persist_page
+from backend.new_core.materials.factory import (
+    FilmFactory,
+    SheetFactory,
+    SpringFactory,
+)
 from backend.storage.materials.film_repository import SqlFilmRepository
 from backend.storage.materials.sheet_repository import SqlSheetRepository
 from backend.storage.materials.spring_repository import SqlSpringRepository
@@ -128,6 +133,66 @@ __all__ = [
     "test_should_round_trip_edges_and_chroma_when_page_is_saved",
     "test_part_target_same_as_sheet_format_shares_one_catalog_row",
 ]
+
+
+def _insert_film(
+    repo: SqlFilmRepository,
+    name: str,
+    price: Money,
+    density: int,
+) -> FilmID:
+    """Inserts a film via factory and save.
+
+    :param repo: the film repository.
+    :param name: the name.
+    :param price: the price.
+    :param density: the density.
+
+    :return: the new film id.
+    """
+    film = FilmFactory(repo).create(name, price, density)
+    repo.save(film)
+    return film.id
+
+
+def _insert_sheet(
+    repo: SqlSheetRepository,
+    paper: Paper,
+    fmt: Format,
+) -> SheetID:
+    """Inserts a sheet via factory and save.
+
+    :param repo: the sheet repository.
+    :param paper: the paper.
+    :param fmt: the format.
+
+    :return: the new sheet id.
+    """
+    sheet = SheetFactory(repo).create(paper, fmt)
+    repo.save(sheet)
+    return sheet.id
+
+
+def _insert_spring(
+    repo: SqlSpringRepository,
+    name: str,
+    price: Money,
+    kind: SpringKind,
+    length: int | None,
+) -> SpringID:
+    """Inserts a spring via factory and save.
+
+    :param repo: the spring repository.
+    :param name: the name.
+    :param price: the price.
+    :param kind: bobbin or strip.
+    :param length: strip length or ``None`` for bobbin.
+
+    :return: the new spring id.
+    """
+    spring = SpringFactory(repo).create(name, price, kind, length)
+    repo.save(spring)
+    return spring.id
 
 
 def _catalog_next_id(db_session: Session, sequence: str) -> int:
@@ -395,13 +460,15 @@ def test_spring_add_take_all_replace_take_round_trip(db_session: Session):
     :param db_session: the db session.
     """
     repo = SqlSpringRepository(db_session)
-    bobbin_id = repo.add(
+    bobbin_id = _insert_spring(
+        repo,
         "бабина",
         Money(Decimal("100")),
         SpringKind.BOBBIN,
         length=None,
     )
-    strip_id = repo.add(
+    strip_id = _insert_spring(
+        repo,
         "полоска",
         Money(Decimal("40")),
         SpringKind.STRIP,
@@ -431,7 +498,8 @@ def test_spring_delete_free_row(db_session: Session):
     :param db_session: the db session.
     """
     repo = SqlSpringRepository(db_session)
-    spring_id = repo.add(
+    spring_id = _insert_spring(
+        repo,
         "temp",
         Money(Decimal("1")),
         SpringKind.BOBBIN,
@@ -451,8 +519,8 @@ def test_film_add_take_all_replace_take_round_trip(db_session: Session):
     """
     repo = SqlFilmRepository(db_session)
     price = Money(Decimal("1.25"))
-    first_id = repo.add("dup", price, 50)
-    second_id = repo.add("dup", price, 50)
+    first_id = _insert_film(repo, "dup", price, 50)
+    second_id = _insert_film(repo, "dup", price, 50)
     db_session.commit()
     assert first_id != second_id
     assert len(repo.take_all()) == 2
@@ -481,8 +549,8 @@ def test_sheet_add_take_all_replace_take_round_trip(db_session: Session):
         price_per_kilo=Money(Decimal("10")),
     )
     fmt = Format(name="SRA3", height=450, width=320)
-    first_id = repo.add(paper, fmt)
-    second_id = repo.add(paper, fmt)
+    first_id = _insert_sheet(repo, paper, fmt)
+    second_id = _insert_sheet(repo, paper, fmt)
     db_session.commit()
     assert first_id != second_id
     assert len(repo.take_all()) == 2
@@ -515,18 +583,19 @@ def test_sheet_round_trip_fractional_thickness(db_session: Session):
         price_per_kilo=Money(Decimal("10")),
     )
     fmt = Format(name="SRA3", height=450, width=320)
-    sheet_id = repo.add(fractional, fmt)
+    sheet_id = _insert_sheet(repo, fractional, fmt)
     db_session.commit()
     loaded = repo.take(sheet_id)
     assert loaded.paper.thickness == Decimal("0.15")
 
-    whole_id = repo.add(
+    whole_id = _insert_sheet(
+        repo,
         Paper(
             PaperDensity(100),
             Decimal(1),
             PaperType("целая"),
-            Money(
-                Decimal("5"))),
+            Money(Decimal("5")),
+        ),
         fmt,
     )
     db_session.commit()
@@ -548,8 +617,8 @@ def test_sheet_distinct_paper_types_dedup_and_sort(db_session: Session):
     )
     fmt_a = Format(name="SRA3", height=450, width=320)
     fmt_b = Format(name="A2", height=594, width=420)
-    repo.add(paper, fmt_a)
-    repo.add(paper, fmt_b)
+    _insert_sheet(repo, paper, fmt_a)
+    _insert_sheet(repo, paper, fmt_b)
     fmt_repo = SqlFormatRepository(db_session)
     db_session.add(
         SheetRow(
@@ -589,8 +658,8 @@ def test_sheet_distinct_paper_densities_dedup_and_sort(db_session: Session):
     )
     fmt_a = Format(name="SRA3", height=450, width=320)
     fmt_b = Format(name="A2", height=594, width=420)
-    repo.add(paper, fmt_a)
-    repo.add(paper, fmt_b)
+    _insert_sheet(repo, paper, fmt_a)
+    _insert_sheet(repo, paper, fmt_b)
     fmt_repo = SqlFormatRepository(db_session)
     db_session.add(
         SheetRow(
@@ -623,8 +692,8 @@ def test_film_distinct_film_densities_dedup_and_sort(db_session: Session):
     """
     repo = SqlFilmRepository(db_session)
     price = Money(Decimal("1"))
-    repo.add("a", price, 80)
-    repo.add("b", price, 80)
+    _insert_film(repo, "a", price, 80)
+    _insert_film(repo, "b", price, 80)
     db_session.add(
         FilmRow(
             id=_catalog_next_id(db_session, "film_id_seq"),
@@ -788,11 +857,16 @@ def test_delete_sheet_referenced_by_part_raises_integrity_error(db_session: Sess
     chroma_id = insert_chroma(db_session, DEFAULT_CHROMA)
     db_session.flush()
     sheet_repo = SqlSheetRepository(db_session)
-    sheet_id = sheet_repo.add(
+    sheet_id = _insert_sheet(
+        sheet_repo,
         Paper(
-            PaperDensity(100), Decimal(1), PaperType("press"), Money(
-                Decimal("1"))), Format(
-            "press", 300, 200), )
+            PaperDensity(100),
+            Decimal(1),
+            PaperType("press"),
+            Money(Decimal("1")),
+        ),
+        Format("press", 300, 200),
+    )
     db_session.flush()
     target_format_id = SqlFormatRepository(db_session).find_or_add(
         Format("target", 100, 100),
@@ -862,7 +936,8 @@ def test_delete_spring_referenced_by_order_raises_integrity_error(
     run, _, _, _, ctx = build_worked_run(with_laminate=False, with_cut=False)
     insert_catalogs_from_ctx(db_session, ctx)
     spring_repo = SqlSpringRepository(db_session)
-    spring_id = spring_repo.add(
+    spring_id = _insert_spring(
+        spring_repo,
         "бабина",
         Money(Decimal("100")),
         SpringKind.BOBBIN,
@@ -997,7 +1072,8 @@ def test_delete_format_referenced_by_sheet_raises_integrity_error(
     fmt = Format("press", 300, 200)
     fmt_repo = SqlFormatRepository(db_session)
     sheet_repo = SqlSheetRepository(db_session)
-    sheet_repo.add(
+    _insert_sheet(
+        sheet_repo,
         Paper(
             PaperDensity(100),
             Decimal(1),
@@ -1029,7 +1105,8 @@ def test_delete_format_referenced_by_part_raises_integrity_error(
     fmt_repo = SqlFormatRepository(db_session)
     fmt_id = fmt_repo.find_or_add(fmt)
     sheet_repo = SqlSheetRepository(db_session)
-    sheet_id = sheet_repo.add(
+    sheet_id = _insert_sheet(
+        sheet_repo,
         Paper(
             PaperDensity(100),
             Decimal(1),
@@ -1079,7 +1156,7 @@ def test_sheet_add_creates_format_row_and_round_trips(db_session: Session):
         PaperType("dup"),
         Money(Decimal("10")),
     )
-    sheet_id = sheet_repo.add(paper, fmt)
+    sheet_id = _insert_sheet(sheet_repo, paper, fmt)
     db_session.commit()
 
     assert fmt_repo.all() == (fmt,)
@@ -1149,7 +1226,8 @@ def test_part_target_same_as_sheet_format_shares_one_catalog_row(
     shared = Format("shared", 300, 200)
     fmt_repo = SqlFormatRepository(db_session)
     sheet_repo = SqlSheetRepository(db_session)
-    sheet_id = sheet_repo.add(
+    sheet_id = _insert_sheet(
+        sheet_repo,
         Paper(
             PaperDensity(100),
             Decimal(1),

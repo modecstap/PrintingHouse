@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from sqlalchemy import select, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.materials.film import Film, FilmID
-from backend.new_core.materials.film_repository import FilmNotFound
+from backend.new_core.materials.film_repository import FilmIdOccupied, FilmNotFound
 from backend.new_core.materials.film_density import FilmDensity
 from backend.new_core.values.money import Money
 from backend.storage.materials.tables import FilmRow
@@ -47,30 +48,34 @@ class SqlFilmRepository:
         rows = self._session.execute(stmt).scalars().all()
         return tuple(self._film_from_row(FilmID(row.id), row) for row in rows)
 
-    def add(self, name: str, price: Money, density: int) -> FilmID:
-        """Inserts a new film; the database assigns the id.
-
-        :param name: the name.
-        :param price: the price.
-        :param density: the density.
+    def next_id(self) -> FilmID:
+        """Returns the next film id from the store sequence.
 
         :return: the FilmID result.
         """
-        wrapped_density = FilmDensity(density)
-        new_id = int(
-            self._session.execute(
-                text("SELECT nextval('film_id_seq')"),
-            ).scalar_one(),
-        )
-        row = FilmRow(
-            id=new_id,
-            name=name,
-            price=price.amount,
-            density=wrapped_density.value,
-        )
-        self._session.add(row)
-        self._session.flush()
-        return FilmID(row.id)
+        value = self._session.execute(
+            text("SELECT nextval('film_id_seq')"),
+        ).scalar_one()
+        return FilmID(int(value))
+
+    def save(self, film: Film) -> None:
+        """Stores the film under its id.
+
+        :param film:
+
+        :raises FilmIdOccupied: if that id is already stored.
+        """
+        try:
+            row = FilmRow(
+                id=film.id.value,
+                name=film.name,
+                price=film.price.amount,
+                density=film.density.value,
+            )
+            self._session.add(row)
+            self._session.flush()
+        except IntegrityError as exc:
+            raise FilmIdOccupied("save", film.id) from exc
 
     def replace(self, film: Film) -> None:
         """Overwrites non-id fields of an existing film.

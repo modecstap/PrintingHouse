@@ -4,6 +4,7 @@ from decimal import Decimal
 
 import pytest
 
+from backend.new_core.materials.factory import SpringFactory
 from backend.new_core.materials.spring import (
     BobbinSpring,
     SpringID,
@@ -16,22 +17,27 @@ from backend.test.new_core.in_memory_repositories import InMemorySpringRepositor
 
 
 __all__ = [
-    "test_spring_repository_add_take_all_replace_delete",
+    "test_spring_repository_save_take_all_replace_delete",
     "test_spring_repository_missing_raises",
 ]
 
 
-def test_spring_repository_add_take_all_replace_delete() -> None:
-    """``add``, ``take_all``, ``replace``, and ``delete`` round-trip springs."""
+def test_spring_repository_save_take_all_replace_delete() -> None:
+    """``next_id``, ``save``, ``take_all``, ``replace``, and ``delete`` round-trip springs."""
     repo = InMemorySpringRepository()
+    factory = SpringFactory(repo)
     price = Money(Decimal("100"))
-    bobbin_id = repo.add("бабина", price, SpringKind.BOBBIN, length=None)
-    strip_id = repo.add(
+    bobbin = factory.create("бабина", price, SpringKind.BOBBIN, length=None)
+    repo.save(bobbin)
+    strip = factory.create(
         "полоска",
         Money(Decimal("40")),
         SpringKind.STRIP,
         length=500,
     )
+    repo.save(strip)
+    bobbin_id = bobbin.id
+    strip_id = strip.id
     assert bobbin_id != strip_id
     loaded = repo.take_all()
     assert len(loaded) == 2

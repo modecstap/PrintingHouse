@@ -5,6 +5,7 @@ from decimal import Decimal
 
 import pytest
 
+from backend.new_core.materials.factory import SpringFactory
 from backend.new_core.materials.spring import SpringKind
 from backend.new_core.order.binding import BindingSide, SpiralBinding
 from backend.new_core.order.order import Order, OrderID
@@ -176,7 +177,14 @@ def test_order_report_reflects_catalog_spring_replace_after_save():
         press_height=420,
     )
     springs = InMemorySpringRepository()
-    spring_id = springs.add("бабина", Money(Decimal(100)), SpringKind.BOBBIN, None)
+    spring = SpringFactory(springs).create(
+        "бабина",
+        Money(Decimal(100)),
+        SpringKind.BOBBIN,
+        None,
+    )
+    springs.save(spring)
+    spring_id = spring.id
     uow = InMemoryUnitOfWork()
     service = order_service(uow, ctx, springs=springs)
     product = Product(

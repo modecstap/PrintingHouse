@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
+from backend.new_core.materials.factory import SpringFactory
 from backend.new_core.materials.spring import SpringKind
 from backend.new_core.order.binding import BindingSide, SpiralBinding, StapleBinding
 from backend.new_core.order.order import OrderContent, OrderID, page_productions
@@ -323,12 +324,15 @@ def test_save_take_round_trips_spiral_binding(db_session: Session):
         with_cut=False,
     )
     insert_catalogs_from_ctx(db_session, ctx)
-    spring_id = SqlSpringRepository(db_session).add(
+    spring_repo = SqlSpringRepository(db_session)
+    spring = SpringFactory(spring_repo).create(
         "бабина",
         Money(Decimal("100")),
         SpringKind.BOBBIN,
         length=None,
     )
+    spring_repo.save(spring)
+    spring_id = spring.id
     db_session.commit()
     binding = SpiralBinding(
         side=BindingSide.LONG,
