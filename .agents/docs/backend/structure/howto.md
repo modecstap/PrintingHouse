@@ -11,11 +11,12 @@ Steps for creating and changing the structure. Target structure: [reference guid
 5. If it cannot, create a module as described below.
 6. Name the file after its functionality, without the module name.
 7. If the name is not unambiguous without a prefix, see "Split a Module."
+8. In `backend.new_core`, new use-case code goes in the subject's `service.py`, not a new `application_services` tree.
 
 ## Create a Module
 
 1. Formulate the module's responsibility. If you cannot, do not create the module.
-2. Make sure the responsibility reflects the subject domain, not a technical technique. Use `orders`, not `validators`.
+2. Make sure the responsibility reflects the subject domain, not a technical technique. Use `orders`, not `validators`. In `new_core`, the package is the subject (`product`, `pricing`, `materials`), not infrastructure (`catalog`, `utils`).
 3. If the module would contain a single file that logically belongs to a neighboring module, place the file in the neighboring module.
 4. Name the module after its responsibility. Do not use generic names (`common`, `utils`, `helpers`, `misc`).
 5. Define the public interface: only what consumers need.
@@ -26,7 +27,7 @@ Signs: the module has several independent responsibilities, unrelated components
 
 1. List the module's responsibilities.
 2. Create a module for each independent responsibility.
-3. Move files with a common prefix into a module named after that prefix, and remove the prefix from the file names.
+3. Move files with a common prefix into a module named after that prefix, and remove the prefix from the file names. Same in `new_core` (e.g. `materials/sheet_repository.py` → `materials/sheet/repository.py`).
 
 ```text
 before:                      after:
@@ -53,7 +54,7 @@ billing/                     billing/
 ## Add a Dependency Between Modules
 
 1. Check that the module's functionality is actually needed. If only one small function without a business rule is needed, consider whether keeping it local would be simpler.
-2. Import only the public interface. If the required functionality is not exposed, extend the interface rather than bypassing it.
+2. Import only the public interface. If the required functionality is not exposed, extend the interface rather than bypassing it. For `backend.new_core`, use the subject or nested entity `__init__.py` (e.g. `materials.sheet`), not sibling internals.
 3. Check the dependency direction: the domain must not depend on transport or storage.
 4. Check that no cycle has been introduced. If one has, extract the shared part into a module for its subject area or invert the dependency through an interface defined by the consumer.
 

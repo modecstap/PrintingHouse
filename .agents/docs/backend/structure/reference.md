@@ -91,6 +91,25 @@ storage                ->  domain
 domain                 ->  (none of the above)
 ```
 
+## new_core subject packages
+
+Print-order domain: `backend.new_core` (import name unchanged). Generic module/file rules above apply; additions:
+
+* Subject package = domain subject. Forbidden package jobs: `application_services`, `catalog`, `common`, `utils`, `helpers`.
+* Inner files when the role exists: concept, `errors.py`, `repository.py` (port, no SQL), `factory.py`, `service.py`. Omit unused roles.
+* Nest when files share a prefix or several persisted entities live in one area. Required nests: `materials/sheet|film|spring`, `equipment/printer|laminator|cutter`, `personal/` one package per operator type. `Paper`, `PaperType`, `PaperDensity` on `materials/`; `FilmDensity` from `materials.film`.
+* Use cases in the subject `service.py` only (no second use-case tree).
+* Kernel: `store.py`, `value.py`; shared catalog errors in `errors.py`. No `catalog/`. Subject errors stay with the subject.
+* Public surface: `__init__.py` only. Nested entity packages are the public entry for those entities; parents do not re-export them. Root `new_core/__init__.py` exports nothing.
+
+Direction for this tree:
+
+```text
+transport  ->  subject service  ->  subject domain
+storage    ->  domain ports
+domain     ->  (not transport or storage)
+```
+
 ## Shared Code
 
 * A shared module is created only when there are actual consumers and a clearly defined responsibility. A module is not created "for the future."
