@@ -5,15 +5,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
-from backend.new_core.application_services.equipment.cutters import (
-    CutterCatalog,
-)
-from backend.new_core.application_services.equipment.laminators import (
-    LaminatorCatalog,
-)
-from backend.new_core.application_services.equipment.printers import (
-    PrinterCatalog,
-)
+from backend.new_core.equipment.cutter import CutterCatalog
+from backend.new_core.equipment.laminator import LaminatorCatalog
+from backend.new_core.equipment.printer import PrinterCatalog
 from backend.new_core.equipment.cutter import CutterID
 from backend.new_core.equipment.laminator import LaminatorID
 from backend.new_core.equipment.printer import PrinterID

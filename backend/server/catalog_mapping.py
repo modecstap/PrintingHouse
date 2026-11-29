@@ -25,7 +25,7 @@ from backend.new_core.chroma import Chroma
 from backend.new_core.edges import Edges
 from backend.new_core.values.percent import Percent
 from backend.new_core.materials.film import Film, FilmID
-from backend.new_core.materials.film_density import FilmDensity
+from backend.new_core.materials.film import FilmDensity
 from backend.new_core.materials.spring import (
     BobbinSpring,
     Spring,

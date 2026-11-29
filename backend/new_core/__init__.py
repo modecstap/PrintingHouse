@@ -3,10 +3,11 @@
 from backend.new_core.errors import InvalidInput
 
 from backend.new_core.format import Format
-from backend.new_core.materials.film_density import FilmDensity
+from backend.new_core.materials.film import FilmDensity
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
-from backend.new_core.materials.sheet import Paper, Sheet
+from backend.new_core.materials import Paper
+from backend.new_core.materials.sheet import Sheet
 from backend.new_core.order.print_run.imposition import Imposition
 
 from backend.new_core.operations.run_operation import RunOperation

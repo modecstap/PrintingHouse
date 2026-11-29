@@ -9,7 +9,7 @@ from backend.new_core.personal.die_cutter_operator import (
     DieCutterOperator,
     DieCutterOperatorID,
 )
-from backend.new_core.personal.die_cutter_operator_repository import (
+from backend.new_core.personal.die_cutter_operator import (
     DieCutterOperatorIdOccupied,
     DieCutterOperatorNotFound,
 )

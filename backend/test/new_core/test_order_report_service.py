@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from backend.new_core.materials.factory import SpringFactory
+from backend.new_core.materials.spring import SpringFactory
 from backend.new_core.materials.spring import SpringKind
 from backend.new_core.order.binding import BindingSide, SpiralBinding
 from backend.new_core.order.order import Order, OrderID

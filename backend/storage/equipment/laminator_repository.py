@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.equipment.laminator import Laminator, LaminatorID
-from backend.new_core.equipment.laminator_repository import (
+from backend.new_core.equipment.laminator import (
     LaminatorIdOccupied,
     LaminatorNotFound,
 )

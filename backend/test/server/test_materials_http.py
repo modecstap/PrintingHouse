@@ -10,12 +10,12 @@ from fastapi.testclient import TestClient
 from backend.auth.config import AuthConfig
 from backend.auth.passwords import hash_password
 from backend.auth.tokens import create_access_token
-from backend.new_core.application_services.materials.springs import SpringCatalog
-from backend.new_core.materials.factory import SpringFactory
+from backend.new_core.materials.spring import SpringCatalog
+from backend.new_core.materials.spring import SpringFactory
 from backend.new_core.materials.film import Film, FilmID
-from backend.new_core.materials.film_repository import FilmNotFound
-from backend.new_core.materials.sheet_repository import SheetNotFound
-from backend.new_core.materials.film_density import FilmDensity
+from backend.new_core.materials.film import FilmNotFound
+from backend.new_core.materials.sheet import SheetNotFound
+from backend.new_core.materials.film import FilmDensity
 from backend.new_core.materials.sheet import SheetID
 from backend.new_core.materials.spring import (
     BobbinSpring,
@@ -24,7 +24,7 @@ from backend.new_core.materials.spring import (
     SpringKind,
     StripSpring,
 )
-from backend.new_core.materials.spring_repository import SpringNotFound
+from backend.new_core.materials.spring import SpringNotFound
 from backend.new_core.values.money import Money
 from backend.test.new_core.in_memory_repositories import InMemorySpringRepository
 from backend.server import dependencies

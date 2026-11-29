@@ -12,50 +12,38 @@ from sqlalchemy.orm import Session
 from backend.auth import AuthConfig, CredentialsError, username_from_token
 from backend.new_core.accountant.pricing.factory import PricingStrategyFactory
 from backend.new_core.accountant.binding_estimate_factory import BindingEstimateFactory
-from backend.new_core.application_services.equipment.cutters import (
-    CutterCatalog,
-)
-from backend.new_core.application_services.equipment.laminators import (
-    LaminatorCatalog,
-)
-from backend.new_core.application_services.equipment.printers import (
-    PrinterCatalog,
-)
+from backend.new_core.equipment.cutter import CutterCatalog
+from backend.new_core.equipment.laminator import LaminatorCatalog
+from backend.new_core.equipment.printer import PrinterCatalog
 from backend.new_core.chroma import ChromaCatalog
 from backend.new_core.edges import EdgesCatalog
 from backend.new_core.format import FormatCatalog
-from backend.new_core.application_services.materials.films import FilmCatalog
-from backend.new_core.application_services.materials.sheets import SheetCatalog
-from backend.new_core.application_services.materials.springs import SpringCatalog
-from backend.new_core.application_services.personal.cutter_operators import (
+from backend.new_core.materials.film import FilmCatalog
+from backend.new_core.materials.sheet import SheetCatalog
+from backend.new_core.materials.spring import SpringCatalog
+from backend.new_core.personal.cutter_operator import (
     CutterOperatorCatalog,
-)
-from backend.new_core.application_services.personal.die_cut_operators import (
-    DieCutterOperatorCatalog,
-)
-from backend.new_core.application_services.personal.laminator_operators import (
-    LaminatorOperatorCatalog,
-)
-from backend.new_core.application_services.personal.press_operators import (
-    PressOperatorCatalog,
-)
-from backend.new_core.equipment.factory import (
-    CutterFactory,
-    LaminatorFactory,
-    PrinterFactory,
-)
-from backend.new_core.materials.factory import (
-    FilmFactory,
-    SheetFactory,
-    SpringFactory,
-)
-from backend.new_core.order.factory import OrderFactory
-from backend.new_core.personal.factory import (
     CutterOperatorFactory,
+)
+from backend.new_core.personal.die_cutter_operator import (
+    DieCutterOperatorCatalog,
     DieCutterOperatorFactory,
+)
+from backend.new_core.personal.laminator_operator import (
+    LaminatorOperatorCatalog,
     LaminatorOperatorFactory,
+)
+from backend.new_core.personal.press_operator import (
+    PressOperatorCatalog,
     PressOperatorFactory,
 )
+from backend.new_core.equipment.cutter import CutterFactory
+from backend.new_core.equipment.laminator import LaminatorFactory
+from backend.new_core.equipment.printer import PrinterFactory
+from backend.new_core.materials.film import FilmFactory
+from backend.new_core.materials.sheet import SheetFactory
+from backend.new_core.materials.spring import SpringFactory
+from backend.new_core.order.factory import OrderFactory
 from backend.new_core.application_services.order import OrderService
 from backend.new_core.application_services.reference import (
     ReferenceOrderService,

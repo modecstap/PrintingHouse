@@ -9,7 +9,7 @@ from backend.new_core.personal.press_operator import (
     PressOperator,
     PressOperatorID,
 )
-from backend.new_core.personal.press_operator_repository import (
+from backend.new_core.personal.press_operator import (
     PressOperatorIdOccupied,
     PressOperatorNotFound,
 )

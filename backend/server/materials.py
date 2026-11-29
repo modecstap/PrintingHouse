@@ -5,9 +5,9 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
-from backend.new_core.application_services.materials.films import FilmCatalog
-from backend.new_core.application_services.materials.sheets import SheetCatalog
-from backend.new_core.application_services.materials.springs import SpringCatalog
+from backend.new_core.materials.film import FilmCatalog
+from backend.new_core.materials.sheet import SheetCatalog
+from backend.new_core.materials.spring import SpringCatalog
 from backend.new_core.materials.film import FilmID
 from backend.new_core.materials.sheet import SheetID
 from backend.new_core.materials.spring import SpringID

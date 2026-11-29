@@ -5,18 +5,10 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
-from backend.new_core.application_services.personal.cutter_operators import (
-    CutterOperatorCatalog,
-)
-from backend.new_core.application_services.personal.die_cut_operators import (
-    DieCutterOperatorCatalog,
-)
-from backend.new_core.application_services.personal.laminator_operators import (
-    LaminatorOperatorCatalog,
-)
-from backend.new_core.application_services.personal.press_operators import (
-    PressOperatorCatalog,
-)
+from backend.new_core.personal.cutter_operator import CutterOperatorCatalog
+from backend.new_core.personal.die_cutter_operator import DieCutterOperatorCatalog
+from backend.new_core.personal.laminator_operator import LaminatorOperatorCatalog
+from backend.new_core.personal.press_operator import PressOperatorCatalog
 from backend.new_core.personal.cutter_operator import CutterOperatorID
 from backend.new_core.personal.die_cutter_operator import DieCutterOperatorID
 from backend.new_core.personal.laminator_operator import LaminatorOperatorID

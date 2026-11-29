@@ -11,7 +11,7 @@ from backend.auth.config import AuthConfig
 from backend.auth.passwords import hash_password
 from backend.auth.tokens import create_access_token
 from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
-from backend.new_core.equipment.printer_repository import PrinterNotFound
+from backend.new_core.equipment.printer import PrinterNotFound
 from backend.new_core.values.money import Money
 from backend.server import dependencies
 from backend.server.app import create_app

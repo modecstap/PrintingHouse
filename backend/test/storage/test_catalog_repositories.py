@@ -27,11 +27,9 @@ from backend.storage.chroma.tables import ChromaRow
 from backend.storage.edges.tables import EdgesRow
 from backend.storage.format.tables import FormatRow
 from backend.storage.part.mapping import load_page, persist_page
-from backend.new_core.materials.factory import (
-    FilmFactory,
-    SheetFactory,
-    SpringFactory,
-)
+from backend.new_core.materials.film import FilmFactory
+from backend.new_core.materials.sheet import SheetFactory
+from backend.new_core.materials.spring import SpringFactory
 from backend.storage.materials.film_repository import SqlFilmRepository
 from backend.storage.materials.sheet_repository import SqlSheetRepository
 from backend.storage.materials.spring_repository import SqlSpringRepository

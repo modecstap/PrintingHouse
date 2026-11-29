@@ -7,24 +7,24 @@ from backend.new_core.accountant.pricing.die_cut_pricing import DieCutPricing
 from backend.new_core.accountant.pricing.laminate_pricing import LaminatePricing
 from backend.new_core.accountant.pricing.print_pricing import PrintPricing
 from backend.new_core.accountant.pricing_strategy import PricingStrategy
-from backend.new_core.equipment.cutter_repository import CutterRepository
-from backend.new_core.equipment.laminator_repository import LaminatorRepository
-from backend.new_core.equipment.printer_repository import PrinterRepository
-from backend.new_core.materials.film_repository import FilmRepository
+from backend.new_core.equipment.cutter import CutterRepository
+from backend.new_core.equipment.laminator import LaminatorRepository
+from backend.new_core.equipment.printer import PrinterRepository
+from backend.new_core.materials.film import FilmRepository
 from backend.new_core.operations.cut.cut import Cut
 from backend.new_core.operations.die_cut.die_cut import DieCut
 from backend.new_core.operations.laminate.laminate import Laminate
 from backend.new_core.operations.print.print import Print
-from backend.new_core.personal.cutter_operator_repository import (
+from backend.new_core.personal.cutter_operator import (
     CutterOperatorRepository,
 )
-from backend.new_core.personal.die_cutter_operator_repository import (
+from backend.new_core.personal.die_cutter_operator import (
     DieCutterOperatorRepository,
 )
-from backend.new_core.personal.laminator_operator_repository import (
+from backend.new_core.personal.laminator_operator import (
     LaminatorOperatorRepository,
 )
-from backend.new_core.personal.press_operator_repository import (
+from backend.new_core.personal.press_operator import (
     PressOperatorRepository,
 )
 from backend.new_core.errors import CatalogNotFound

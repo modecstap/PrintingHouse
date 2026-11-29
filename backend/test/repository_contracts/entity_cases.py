@@ -11,39 +11,39 @@ import pytest
 from sqlalchemy.orm import Session
 
 from backend.new_core.equipment.cutter import Cutter, CutterID
-from backend.new_core.equipment.cutter_repository import CutterIdOccupied, CutterNotFound
+from backend.new_core.equipment.cutter import CutterIdOccupied, CutterNotFound
 from backend.new_core.equipment.laminator import Laminator, LaminatorID
-from backend.new_core.equipment.laminator_repository import LaminatorIdOccupied, LaminatorNotFound
+from backend.new_core.equipment.laminator import LaminatorIdOccupied, LaminatorNotFound
 from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
-from backend.new_core.equipment.printer_repository import PrinterIdOccupied, PrinterNotFound
+from backend.new_core.equipment.printer import PrinterIdOccupied, PrinterNotFound
 from backend.new_core.format import Format
 from backend.new_core.materials.film import Film, FilmID
-from backend.new_core.materials.film_density import FilmDensity
-from backend.new_core.materials.film_repository import FilmIdOccupied, FilmNotFound
+from backend.new_core.materials.film import FilmDensity
+from backend.new_core.materials.film import FilmIdOccupied, FilmNotFound
 from backend.new_core.materials.paper import Paper
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
 from backend.new_core.materials.sheet import Sheet, SheetID
-from backend.new_core.materials.sheet_repository import SheetIdOccupied, SheetNotFound
+from backend.new_core.materials.sheet import SheetIdOccupied, SheetNotFound
 from backend.new_core.materials.spring import BobbinSpring, SpringID, StripSpring
-from backend.new_core.materials.spring_repository import SpringIdOccupied, SpringNotFound
+from backend.new_core.materials.spring import SpringIdOccupied, SpringNotFound
 from backend.new_core.personal.cutter_operator import CutterOperator, CutterOperatorID
-from backend.new_core.personal.cutter_operator_repository import (
+from backend.new_core.personal.cutter_operator import (
     CutterOperatorIdOccupied,
     CutterOperatorNotFound,
 )
 from backend.new_core.personal.die_cutter_operator import DieCutterOperator, DieCutterOperatorID
-from backend.new_core.personal.die_cutter_operator_repository import (
+from backend.new_core.personal.die_cutter_operator import (
     DieCutterOperatorIdOccupied,
     DieCutterOperatorNotFound,
 )
 from backend.new_core.personal.laminator_operator import LaminatorOperator, LaminatorOperatorID
-from backend.new_core.personal.laminator_operator_repository import (
+from backend.new_core.personal.laminator_operator import (
     LaminatorOperatorIdOccupied,
     LaminatorOperatorNotFound,
 )
 from backend.new_core.personal.press_operator import PressOperator, PressOperatorID
-from backend.new_core.personal.press_operator_repository import PressOperatorIdOccupied, PressOperatorNotFound
+from backend.new_core.personal.press_operator import PressOperatorIdOccupied, PressOperatorNotFound
 from backend.new_core.values.money import Money
 from backend.storage.equipment.cutter_repository import SqlCutterRepository
 from backend.storage.equipment.laminator_repository import SqlLaminatorRepository

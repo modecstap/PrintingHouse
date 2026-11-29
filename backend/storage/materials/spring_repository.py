@@ -14,7 +14,7 @@ from backend.new_core.materials.spring import (
     SpringKind,
     StripSpring,
 )
-from backend.new_core.materials.spring_repository import (
+from backend.new_core.materials.spring import (
     SpringIdOccupied,
     SpringNotFound,
 )

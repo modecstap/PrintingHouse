@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from backend.new_core.order.order import OrderID
 from backend.new_core.order.repository import OrderNotFound
-from backend.new_core.equipment.printer_repository import PrinterNotFound
+from backend.new_core.equipment.printer import PrinterNotFound
 from backend.storage.equipment.printer_repository import SqlPrinterRepository
 from backend.new_core.equipment.printer import PrinterID
 from backend.storage.order.repository import SqlOrderRepository

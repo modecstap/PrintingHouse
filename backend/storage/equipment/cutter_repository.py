@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.equipment.cutter import Cutter, CutterID
-from backend.new_core.equipment.cutter_repository import (
+from backend.new_core.equipment.cutter import (
     CutterIdOccupied,
     CutterNotFound,
 )

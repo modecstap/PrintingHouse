@@ -11,7 +11,7 @@ from backend.new_core.materials.paper import Paper
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
 from backend.new_core.materials.sheet import Sheet, SheetID
-from backend.new_core.materials.sheet_repository import (
+from backend.new_core.materials.sheet import (
     SheetIdOccupied,
     SheetNotFound,
 )

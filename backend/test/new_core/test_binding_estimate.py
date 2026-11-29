@@ -11,9 +11,9 @@ from backend.new_core.edges import Edges
 from backend.new_core.format import Format
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
-from backend.new_core.materials.factory import SpringFactory
+from backend.new_core.materials.spring import SpringFactory
 from backend.new_core.materials.spring import SpringID, SpringKind
-from backend.new_core.materials.spring_repository import SpringNotFound
+from backend.new_core.materials.spring import SpringNotFound
 from backend.new_core.operations.laminate.lamination import Lamination
 from backend.new_core.order.binding import (
     BindingSide,

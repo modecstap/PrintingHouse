@@ -7,17 +7,17 @@ from dataclasses import dataclass, field
 from typing import TypeVar
 
 from backend.new_core.equipment.cutter import Cutter, CutterID
-from backend.new_core.equipment.cutter_repository import (
+from backend.new_core.equipment.cutter import (
     CutterIdOccupied,
     CutterNotFound,
 )
 from backend.new_core.equipment.laminator import Laminator, LaminatorID
-from backend.new_core.equipment.laminator_repository import (
+from backend.new_core.equipment.laminator import (
     LaminatorIdOccupied,
     LaminatorNotFound,
 )
 from backend.new_core.equipment.printer import Printer, PrinterID
-from backend.new_core.equipment.printer_repository import (
+from backend.new_core.equipment.printer import (
     PrinterIdOccupied,
     PrinterNotFound,
 )
@@ -33,8 +33,8 @@ from backend.new_core.edges import (
 )
 from backend.new_core.format import Format, FormatNotFound, FormatTripleExists
 from backend.new_core.materials.film import Film, FilmID
-from backend.new_core.materials.film_repository import FilmIdOccupied, FilmNotFound
-from backend.new_core.materials.film_density import FilmDensity
+from backend.new_core.materials.film import FilmIdOccupied, FilmNotFound
+from backend.new_core.materials.film import FilmDensity
 from backend.new_core.materials.spring import (
     BobbinSpring,
     Spring,
@@ -42,14 +42,14 @@ from backend.new_core.materials.spring import (
     SpringKind,
     StripSpring,
 )
-from backend.new_core.materials.spring_repository import (
+from backend.new_core.materials.spring import (
     SpringIdOccupied,
     SpringNotFound,
 )
 from backend.new_core.errors import InvalidInput
 from backend.new_core.materials.paper import Paper
 from backend.new_core.materials.sheet import Sheet, SheetID
-from backend.new_core.materials.sheet_repository import (
+from backend.new_core.materials.sheet import (
     SheetIdOccupied,
     SheetNotFound,
 )
@@ -60,7 +60,7 @@ from backend.new_core.personal.cutter_operator import (
     CutterOperator,
     CutterOperatorID,
 )
-from backend.new_core.personal.cutter_operator_repository import (
+from backend.new_core.personal.cutter_operator import (
     CutterOperatorIdOccupied,
     CutterOperatorNotFound,
 )
@@ -68,7 +68,7 @@ from backend.new_core.personal.die_cutter_operator import (
     DieCutterOperator,
     DieCutterOperatorID,
 )
-from backend.new_core.personal.die_cutter_operator_repository import (
+from backend.new_core.personal.die_cutter_operator import (
     DieCutterOperatorIdOccupied,
     DieCutterOperatorNotFound,
 )
@@ -76,7 +76,7 @@ from backend.new_core.personal.laminator_operator import (
     LaminatorOperator,
     LaminatorOperatorID,
 )
-from backend.new_core.personal.laminator_operator_repository import (
+from backend.new_core.personal.laminator_operator import (
     LaminatorOperatorIdOccupied,
     LaminatorOperatorNotFound,
 )
@@ -84,7 +84,7 @@ from backend.new_core.personal.press_operator import (
     PressOperator,
     PressOperatorID,
 )
-from backend.new_core.personal.press_operator_repository import (
+from backend.new_core.personal.press_operator import (
     PressOperatorIdOccupied,
     PressOperatorNotFound,
 )

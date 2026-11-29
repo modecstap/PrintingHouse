@@ -14,7 +14,7 @@ from backend.new_core.personal.press_operator import (
     PressOperator,
     PressOperatorID,
 )
-from backend.new_core.personal.press_operator_repository import PressOperatorNotFound
+from backend.new_core.personal.press_operator import PressOperatorNotFound
 from backend.new_core.values.money import Money
 from backend.server import dependencies
 from backend.server.app import create_app

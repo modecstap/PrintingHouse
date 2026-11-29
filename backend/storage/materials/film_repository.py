@@ -7,8 +7,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.materials.film import Film, FilmID
-from backend.new_core.materials.film_repository import FilmIdOccupied, FilmNotFound
-from backend.new_core.materials.film_density import FilmDensity
+from backend.new_core.materials.film import FilmIdOccupied, FilmNotFound
+from backend.new_core.materials.film import FilmDensity
 from backend.new_core.values.money import Money
 from backend.storage.materials.tables import FilmRow
 

@@ -25,7 +25,7 @@ from backend.new_core.equipment.cutter import Cutter, CutterID
 from backend.new_core.equipment.laminator import Laminator, LaminatorID
 from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
 from backend.new_core.materials.film import Film, FilmID
-from backend.new_core.materials.film_density import FilmDensity
+from backend.new_core.materials.film import FilmDensity
 from backend.new_core.materials.sheet import Sheet, SheetID
 from backend.new_core.order.order import Order, OrderID
 from backend.new_core.order.production import ProductionSetup

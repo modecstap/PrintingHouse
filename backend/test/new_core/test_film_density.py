@@ -5,7 +5,7 @@ import re
 import pytest
 
 from backend.new_core.errors import InvalidInput
-from backend.new_core.materials.film_density import FilmDensity
+from backend.new_core.materials.film import FilmDensity
 
 
 __all__ = [

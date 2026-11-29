@@ -2,21 +2,19 @@
 
 from decimal import Decimal
 
-from backend.new_core.equipment.factory import PrinterFactory
+from backend.new_core.equipment.printer import PrinterFactory
 from backend.new_core.equipment.printer import PrinterID, PrinterPrices
 from backend.new_core.format import Format
-from backend.new_core.materials.factory import (
-    FilmFactory,
-    SheetFactory,
-    SpringFactory,
-)
+from backend.new_core.materials.film import FilmFactory
+from backend.new_core.materials.sheet import SheetFactory
+from backend.new_core.materials.spring import SpringFactory
 from backend.new_core.materials.film import FilmID
 from backend.new_core.materials.paper import Paper
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
 from backend.new_core.materials.sheet import SheetID
 from backend.new_core.materials.spring import SpringID, SpringKind
-from backend.new_core.personal.factory import PressOperatorFactory
+from backend.new_core.personal.press_operator import PressOperatorFactory
 from backend.new_core.personal.press_operator import PressOperatorID
 from backend.new_core.values.money import Money
 from backend.test.new_core.in_memory_repositories import (

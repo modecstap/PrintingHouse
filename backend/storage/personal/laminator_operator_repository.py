@@ -9,7 +9,7 @@ from backend.new_core.personal.laminator_operator import (
     LaminatorOperator,
     LaminatorOperatorID,
 )
-from backend.new_core.personal.laminator_operator_repository import (
+from backend.new_core.personal.laminator_operator import (
     LaminatorOperatorIdOccupied,
     LaminatorOperatorNotFound,
 )

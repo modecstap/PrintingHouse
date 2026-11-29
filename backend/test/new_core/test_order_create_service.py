@@ -10,9 +10,9 @@ from backend.new_core import InvalidInput, Percent, RunEstimate
 from backend.new_core.accountant.accountant import Accountant
 from backend.new_core.accountant.order_report import OrderReport
 from backend.new_core.equipment.printer import PrinterID
-from backend.new_core.equipment.printer_repository import PrinterNotFound
+from backend.new_core.equipment.printer import PrinterNotFound
 from backend.new_core.materials.film import FilmID
-from backend.new_core.materials.film_repository import FilmNotFound
+from backend.new_core.materials.film import FilmNotFound
 from backend.new_core.order.print_run.errors import UnsupportedRunOperation
 from backend.new_core.materials.sheet import SheetID
 from backend.new_core.order.production import ProductionSetup

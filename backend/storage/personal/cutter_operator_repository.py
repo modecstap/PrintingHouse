@@ -9,7 +9,7 @@ from backend.new_core.personal.cutter_operator import (
     CutterOperator,
     CutterOperatorID,
 )
-from backend.new_core.personal.cutter_operator_repository import (
+from backend.new_core.personal.cutter_operator import (
     CutterOperatorIdOccupied,
     CutterOperatorNotFound,
 )
