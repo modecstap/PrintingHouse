@@ -2,9 +2,12 @@
 
 import pytest
 
-from backend.new_core.application_services.edges.catalog import EdgesCatalog
-from backend.new_core.edges import Edges
-from backend.new_core.edges_repository import EdgesNotFound, EdgesTripleExists
+from backend.new_core.edges import (
+    Edges,
+    EdgesCatalog,
+    EdgesNotFound,
+    EdgesTripleExists,
+)
 from backend.test.new_core.in_memory_repositories import InMemoryEdgesRepository
 
 

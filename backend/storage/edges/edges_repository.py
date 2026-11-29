@@ -5,8 +5,7 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.new_core.edges import Edges
-from backend.new_core.edges_repository import EdgesNotFound, EdgesTripleExists
+from backend.new_core.edges import Edges, EdgesNotFound, EdgesTripleExists
 from backend.storage.edges.tables import EdgesRow
 
 

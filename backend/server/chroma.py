@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Body, Depends, Response
 from sqlalchemy.orm import Session
 
-from backend.new_core.application_services.chroma.catalog import ChromaCatalog
+from backend.new_core.chroma import ChromaCatalog
 from backend.server.catalog_mapping import chroma_from_dto, chroma_to_dto
 from backend.server.dependencies import (
     get_chroma_catalog,

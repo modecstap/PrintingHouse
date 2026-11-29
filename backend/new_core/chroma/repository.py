@@ -10,7 +10,7 @@ from backend.new_core.catalog.errors import (
     CatalogStoreOperation,
 )
 from backend.new_core.catalog.value import ValueRepository
-from backend.new_core.chroma import Chroma
+from backend.new_core.chroma.chroma import Chroma
 
 
 __all__ = [

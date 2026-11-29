@@ -1,1 +1,0 @@
-"""Chroma catalog application services."""

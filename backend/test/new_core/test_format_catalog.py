@@ -2,9 +2,12 @@
 
 import pytest
 
-from backend.new_core.application_services.format.catalog import FormatCatalog
-from backend.new_core.format import Format
-from backend.new_core.format_repository import FormatNotFound, FormatTripleExists
+from backend.new_core.format import (
+    Format,
+    FormatCatalog,
+    FormatNotFound,
+    FormatTripleExists,
+)
 from backend.test.new_core.in_memory_repositories import InMemoryFormatRepository
 
 

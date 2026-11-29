@@ -21,9 +21,9 @@ from backend.new_core.application_services.equipment.laminators import (
 from backend.new_core.application_services.equipment.printers import (
     PrinterCatalog,
 )
-from backend.new_core.application_services.chroma.catalog import ChromaCatalog
-from backend.new_core.application_services.edges.catalog import EdgesCatalog
-from backend.new_core.application_services.format.catalog import FormatCatalog
+from backend.new_core.chroma import ChromaCatalog
+from backend.new_core.edges import EdgesCatalog
+from backend.new_core.format import FormatCatalog
 from backend.new_core.application_services.materials.films import FilmCatalog
 from backend.new_core.application_services.materials.sheets import SheetCatalog
 from backend.new_core.application_services.materials.springs import SpringCatalog

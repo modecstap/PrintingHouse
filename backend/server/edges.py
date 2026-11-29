@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Body, Depends, Response
 from sqlalchemy.orm import Session
 
-from backend.new_core.application_services.edges.catalog import EdgesCatalog
+from backend.new_core.edges import EdgesCatalog
 from backend.server.catalog_mapping import edges_from_dto, edges_to_dto
 from backend.server.dependencies import (
     get_db_session,

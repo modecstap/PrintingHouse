@@ -5,8 +5,7 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.new_core.format import Format
-from backend.new_core.format_repository import FormatNotFound, FormatTripleExists
+from backend.new_core.format import Format, FormatNotFound, FormatTripleExists
 from backend.storage.format.tables import FormatRow
 
 

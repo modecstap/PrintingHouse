@@ -9,12 +9,9 @@ from typing import Any, TypeVar
 import pytest
 from sqlalchemy.orm import Session
 
-from backend.new_core.chroma import Chroma
-from backend.new_core.chroma_repository import ChromaAlreadyExists, ChromaNotFound
-from backend.new_core.edges import Edges
-from backend.new_core.edges_repository import EdgesNotFound, EdgesTripleExists
-from backend.new_core.format import Format
-from backend.new_core.format_repository import FormatNotFound, FormatTripleExists
+from backend.new_core.chroma import Chroma, ChromaAlreadyExists, ChromaNotFound
+from backend.new_core.edges import Edges, EdgesNotFound, EdgesTripleExists
+from backend.new_core.format import Format, FormatNotFound, FormatTripleExists
 from backend.new_core.order.order import OrderID
 from backend.new_core.reference.reference import Reference
 from backend.new_core.reference.repository import ReferenceAlreadyExists, ReferenceNotFound

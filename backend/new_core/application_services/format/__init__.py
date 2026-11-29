@@ -1,1 +1,0 @@
-"""Format catalog application services."""

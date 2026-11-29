@@ -2,9 +2,12 @@
 
 import pytest
 
-from backend.new_core.application_services.chroma.catalog import ChromaCatalog
-from backend.new_core.chroma import Chroma
-from backend.new_core.chroma_repository import ChromaAlreadyExists, ChromaNotFound
+from backend.new_core.chroma import (
+    Chroma,
+    ChromaAlreadyExists,
+    ChromaCatalog,
+    ChromaNotFound,
+)
 from backend.new_core.values.percent import Percent
 from backend.test.new_core.in_memory_repositories import InMemoryChromaRepository
 from backend.test.new_core.test_print_run import chroma_four_zero

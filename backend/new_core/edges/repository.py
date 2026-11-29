@@ -10,7 +10,7 @@ from backend.new_core.catalog.errors import (
     CatalogStoreOperation,
 )
 from backend.new_core.catalog.value import ValueRepository
-from backend.new_core.edges import Edges
+from backend.new_core.edges.edges import Edges
 
 
 __all__ = [

@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from backend.new_core.catalog.value import ValueObject
 from backend.new_core.errors import InvalidInput
-from backend.new_core.format import Format
+from backend.new_core.format.format import Format
 from backend.new_core.values.percent import Percent
 
 

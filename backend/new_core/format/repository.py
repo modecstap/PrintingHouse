@@ -10,7 +10,7 @@ from backend.new_core.catalog.errors import (
     CatalogStoreOperation,
 )
 from backend.new_core.catalog.value import ValueRepository
-from backend.new_core.format import Format
+from backend.new_core.format.format import Format
 
 
 __all__ = ["FormatNotFound", "FormatRepository", "FormatTripleExists"]

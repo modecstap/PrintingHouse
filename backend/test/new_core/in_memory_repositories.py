@@ -21,18 +21,17 @@ from backend.new_core.equipment.printer_repository import (
     PrinterIdOccupied,
     PrinterNotFound,
 )
-from backend.new_core.chroma import Chroma
-from backend.new_core.chroma_repository import (
+from backend.new_core.chroma import (
+    Chroma,
     ChromaAlreadyExists,
     ChromaNotFound,
 )
-from backend.new_core.edges import Edges
-from backend.new_core.edges_repository import (
+from backend.new_core.edges import (
+    Edges,
     EdgesNotFound,
     EdgesTripleExists,
 )
-from backend.new_core.format import Format
-from backend.new_core.format_repository import FormatNotFound, FormatTripleExists
+from backend.new_core.format import Format, FormatNotFound, FormatTripleExists
 from backend.new_core.materials.film import Film, FilmID
 from backend.new_core.materials.film_repository import FilmIdOccupied, FilmNotFound
 from backend.new_core.materials.film_density import FilmDensity
