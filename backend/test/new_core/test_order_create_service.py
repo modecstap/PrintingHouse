@@ -6,7 +6,9 @@ from dataclasses import dataclass, field, replace
 
 import pytest
 
-from backend.new_core import InvalidInput, Percent, RunEstimate
+from backend.new_core.errors import InvalidInput
+from backend.new_core.pricing import RunEstimate
+from backend.new_core.values import Percent
 from backend.new_core.pricing import Accountant, OrderReport
 from backend.new_core.equipment.printer import PrinterID
 from backend.new_core.equipment.printer import PrinterNotFound

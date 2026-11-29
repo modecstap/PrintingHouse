@@ -21,19 +21,16 @@ from backend.new_core.operations import ProductionSetup
 from backend.new_core.order.print_run.print_run import PrintRunID
 from backend.test.storage.helpers import TEST_ORDER_CREATED_AT
 from backend.new_core.values.money import Money
-from backend.new_core import (
-    PageSpecification,
-    Cutter,
-    Format,
-    Imposition,
-    InvalidInput,
-    Order,
-    Paper,
-    Percent,
-    Print,
-    PrintRun,
-    Product,
-)
+from backend.new_core.errors import InvalidInput
+from backend.new_core.format import Format
+from backend.new_core.imposition import Imposition
+from backend.new_core.equipment.cutter import Cutter
+from backend.new_core.materials import Paper
+from backend.new_core.operations import Print
+from backend.new_core.order.order import Order
+from backend.new_core.order.print_run.print_run import PrintRun
+from backend.new_core.product import PageSpecification, Product
+from backend.new_core.values import Percent
 from backend.new_core.product import Lamination
 from backend.new_core.chroma import Chroma
 from backend.new_core.edges import Edges

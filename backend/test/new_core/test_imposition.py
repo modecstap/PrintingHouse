@@ -5,7 +5,10 @@ from decimal import Decimal
 from backend.new_core.values.money import Money
 from backend.new_core.materials.sheet import SheetID
 from backend.new_core.edges import Edges
-from backend.new_core import Format, Imposition, Paper, Sheet
+from backend.new_core.format import Format
+from backend.new_core.imposition import Imposition
+from backend.new_core.materials import Paper
+from backend.new_core.materials.sheet import Sheet
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
 from backend.new_core.imposition import Spread

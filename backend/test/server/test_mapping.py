@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 from pydantic import ValidationError
 
-from backend.new_core import InvalidInput
+from backend.new_core.errors import InvalidInput
 from backend.new_core.materials.spring import SpringID
 from backend.new_core.product import BindingSide, Product, SpiralBinding, StapleBinding
 from backend.new_core.values.money import Money

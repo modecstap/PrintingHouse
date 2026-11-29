@@ -5,7 +5,9 @@ from decimal import Decimal
 import pytest
 from pydantic import ValidationError
 
-from backend.new_core import Format, Paper, PaperDensity, PaperType, Sheet
+from backend.new_core.format import Format
+from backend.new_core.materials import Paper, PaperDensity, PaperType
+from backend.new_core.materials.sheet import Sheet
 from backend.new_core.materials.sheet import SheetID
 from backend.new_core.values.money import Money
 from backend.server.catalog_mapping import (

@@ -52,18 +52,11 @@ from backend.new_core.values.money import Money
 from backend.new_core.product import Lamination
 from backend.new_core.chroma import Chroma
 from backend.new_core.edges import Edges
-from backend.new_core import (
-    Cut,
-    Format,
-    Laminate,
-    Paper,
-    PaperDensity,
-    PaperType,
-    PageSpecification,
-    Percent,
-    Print,
-    Product,
-)
+from backend.new_core.format import Format
+from backend.new_core.materials import Paper, PaperDensity, PaperType
+from backend.new_core.operations import Cut, Laminate, Print
+from backend.new_core.product import PageSpecification, Product
+from backend.new_core.values import Percent
 from backend.new_core.operations.die_cut.die_cut import DieCut
 from backend.test.storage.helpers import (
     TEST_ORDER_CREATED_AT,

@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
-from backend.new_core import InvalidInput
+from backend.new_core.errors import InvalidInput
 from backend.storage.part.mapping import load_page, persist_page
 from backend.storage.part.tables import PartOperationRow
 from backend.test.new_core.test_print_run import build_worked_run

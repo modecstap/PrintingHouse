@@ -5,18 +5,12 @@ from decimal import Decimal
 
 import pytest
 
-from backend.new_core import (
-    Cut,
-    Format,
-    Imposition,
-    InvalidInput,
-    Laminate,
-    Paper,
-    PaperDensity,
-    PaperType,
-    PageSpecification,
-    Print,
-)
+from backend.new_core.errors import InvalidInput
+from backend.new_core.format import Format
+from backend.new_core.imposition import Imposition
+from backend.new_core.materials import Paper, PaperDensity, PaperType
+from backend.new_core.operations import Cut, Laminate, Print
+from backend.new_core.product import PageSpecification
 from backend.new_core.operations import ProductionSetup
 from backend.new_core.chroma import Chroma
 from backend.new_core.edges import Edges

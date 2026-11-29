@@ -6,7 +6,8 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import NamedTuple
 
-from backend.new_core import AdditionalWork, Order, Product
+from backend.new_core.order.order import Order
+from backend.new_core.product import AdditionalWork, Product
 from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
 from backend.new_core.order.order import OrderContent, OrderID
 from backend.new_core.operations import ProductionSetup
