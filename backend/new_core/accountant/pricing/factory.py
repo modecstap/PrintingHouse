@@ -27,7 +27,7 @@ from backend.new_core.personal.laminator_operator_repository import (
 from backend.new_core.personal.press_operator_repository import (
     PressOperatorRepository,
 )
-from backend.new_core.catalog.errors import CatalogNotFound
+from backend.new_core.errors import CatalogNotFound
 from backend.new_core.order.print_run.errors import UnsupportedRunOperation
 from backend.new_core.order.print_run.print_run import PrintRun
 

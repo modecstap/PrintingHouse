@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from backend.new_core.catalog.value import ValueObject
+from backend.new_core.value import ValueObject
 from backend.new_core.errors import InvalidInput
 
 

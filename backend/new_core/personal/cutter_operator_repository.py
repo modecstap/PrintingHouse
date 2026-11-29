@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Literal, Protocol
 
-from backend.new_core.catalog.errors import CatalogIdOccupied, CatalogNotFound, CatalogStoreOperation
-from backend.new_core.catalog.store import EntityRepository
+from backend.new_core.errors import CatalogIdOccupied, CatalogNotFound, CatalogStoreOperation
+from backend.new_core.store import EntityRepository
 from backend.new_core.personal.cutter_operator import (
     CutterOperator,
     CutterOperatorID,

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal, Protocol
 
-from backend.new_core.catalog.store import EntityRepository
+from backend.new_core.store import EntityRepository
 from backend.new_core.order.order import Order, OrderID
 
 __all__ = [

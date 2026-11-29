@@ -1,12 +1,18 @@
 """Domain and validation errors shared across new_core.
 """
 
+from __future__ import annotations
+
 from collections.abc import Sequence
+from typing import Literal
 
 
 __all__ = [
     "InvalidPriceException",
     "InvalidInput",
+    "CatalogIdOccupied",
+    "CatalogNotFound",
+    "CatalogStoreOperation",
 ]
 
 class InvalidPriceException(Exception):
@@ -29,3 +35,14 @@ class InvalidInput(Exception):
         self.subject = subject
         self.reason = reason
         super().__init__(f"{subject}: {reason}")
+
+
+CatalogStoreOperation = Literal["take", "replace", "delete"]
+
+
+class CatalogNotFound(Exception):
+    """Reports that a catalog row with this id is missing."""
+
+
+class CatalogIdOccupied(Exception):
+    """Reports that a catalog id is already stored."""

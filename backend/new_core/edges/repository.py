@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from backend.new_core.catalog.errors import (
+from backend.new_core.errors import (
     CatalogIdOccupied,
     CatalogNotFound,
     CatalogStoreOperation,
 )
-from backend.new_core.catalog.value import ValueRepository
+from backend.new_core.value import ValueRepository
 from backend.new_core.edges.edges import Edges
 
 
