@@ -1,13 +1,12 @@
-"""Code for new_core.print_run.imposition.py.
-"""
+"""How spread cells sit on a press sheet."""
 
 from dataclasses import dataclass
 from decimal import Decimal
 
 from backend.new_core.edges import Edges
 from backend.new_core.errors import InvalidInput
+from backend.new_core.imposition.spread import Spread
 from backend.new_core.materials.sheet import Sheet
-from backend.new_core.order.spread import Spread
 
 
 __all__ = ["Imposition"]

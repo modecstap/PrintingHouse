@@ -37,7 +37,7 @@ from backend.new_core import (
 from backend.new_core.product import Lamination
 from backend.new_core.chroma import Chroma
 from backend.new_core.edges import Edges
-from backend.new_core.order.spread import Spread
+from backend.new_core.imposition import Spread
 from backend.test.new_core.test_imposition import imposition_test_sheet
 __all__ = [
     "test_imposition_rejects_count_when_nothing_fits",

@@ -8,7 +8,7 @@ from backend.new_core.edges import Edges
 from backend.new_core import Format, Imposition, Paper, Sheet
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
-from backend.new_core.order.spread import Spread
+from backend.new_core.imposition import Spread
 
 
 __all__ = [

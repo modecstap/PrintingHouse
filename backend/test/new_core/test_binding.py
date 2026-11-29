@@ -26,7 +26,7 @@ from backend.new_core.product import (
     SpiralBinding,
     StapleBinding,
 )
-from backend.new_core.order.spread import SpreadFactory
+from backend.new_core.imposition import SpreadFactory
 from backend.new_core.accountant.accountant import Accountant
 from backend.new_core.accountant.cost_report import CostReport
 from backend.new_core.accountant.order_report import OrderReport

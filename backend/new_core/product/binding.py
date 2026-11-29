@@ -7,7 +7,7 @@ from typing import ClassVar
 
 from backend.new_core.format import Format
 from backend.new_core.materials.spring import SpringID
-from backend.new_core.order.spread import Spread, SpreadFactory
+from backend.new_core.imposition import Spread, SpreadFactory
 from backend.new_core.values.money import Money
 
 

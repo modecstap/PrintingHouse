@@ -8,7 +8,7 @@ from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
 from backend.new_core.materials import Paper
 from backend.new_core.materials.sheet import Sheet
-from backend.new_core.order.print_run.imposition import Imposition
+from backend.new_core.imposition import Imposition
 
 from backend.new_core.operations.run_operation import RunOperation
 

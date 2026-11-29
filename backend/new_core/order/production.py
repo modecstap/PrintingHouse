@@ -12,8 +12,7 @@ from backend.new_core.product import Lamination
 from backend.new_core.operations.print.print import Print
 from backend.new_core.operations.run_operation import RunOperation
 from backend.new_core.product import PageSpecification
-from backend.new_core.order.print_run.imposition import Imposition
-from backend.new_core.order.spread import Spread
+from backend.new_core.imposition import Imposition, Spread
 
 
 __all__ = [

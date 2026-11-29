@@ -30,7 +30,7 @@ from backend.new_core.personal.die_cutter_operator import DieCutterOperatorID
 from backend.new_core.personal.laminator_operator import LaminatorOperatorID
 from backend.new_core.personal.press_operator import PressOperatorID
 from backend.new_core.values.money import Money
-from backend.new_core.order.spread import Spread
+from backend.new_core.imposition import Spread
 from backend.test.new_core.test_imposition import imposition_test_sheet
 from backend.test.new_core.test_print_run import (
     chroma_four_zero,

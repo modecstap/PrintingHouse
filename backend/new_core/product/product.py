@@ -6,7 +6,7 @@ from backend.new_core.errors import InvalidInput
 from backend.new_core.product.additional_work import AdditionalWork
 from backend.new_core.product.binding import Binding
 from backend.new_core.product.page_specification import PageSpecification
-from backend.new_core.order.spread import Spread
+from backend.new_core.imposition import Spread
 from backend.new_core.values.percent import Percent
 
 

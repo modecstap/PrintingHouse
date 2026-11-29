@@ -3,8 +3,8 @@
 from backend.new_core.edges import Edges
 from backend.new_core.materials.sheet import SheetID
 from backend.new_core.materials.sheet import SheetRepository
-from backend.new_core.order.print_run.imposition import Imposition
-from backend.new_core.order.spread import Spread
+from backend.new_core.imposition.imposition import Imposition
+from backend.new_core.imposition.spread import Spread
 
 
 __all__ = ["ImpositionFactory"]

@@ -8,7 +8,7 @@ import pytest
 
 from backend.new_core.errors import InvalidInput
 from backend.new_core.format import Format
-from backend.new_core.order.spread import Spread, SpreadFactory
+from backend.new_core.imposition import Spread, SpreadFactory
 
 
 __all__ = [
