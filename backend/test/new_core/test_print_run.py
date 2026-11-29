@@ -28,7 +28,7 @@ from backend.new_core.materials.film import Film, FilmID
 from backend.new_core.materials.film import FilmDensity
 from backend.new_core.materials.sheet import Sheet, SheetID
 from backend.new_core.order.order import Order, OrderID
-from backend.new_core.order.production import ProductionSetup
+from backend.new_core.operations import ProductionSetup
 from backend.new_core.personal.cutter_operator import (
     CutterOperator,
     CutterOperatorID,

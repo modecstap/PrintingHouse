@@ -7,7 +7,7 @@ from datetime import datetime
 
 from backend.new_core.errors import InvalidInput
 from backend.new_core.product import PageSpecification, Product
-from backend.new_core.order.production import ProductionSetup
+from backend.new_core.operations import ProductionSetup
 from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
 
 
@@ -15,7 +15,6 @@ __all__ = [
     "OrderID",
     "OrderContent",
     "Order",
-    "ProductionSetup",
     "page_productions",
 ]
 

@@ -17,7 +17,7 @@ from backend.new_core import (
     PageSpecification,
     Print,
 )
-from backend.new_core.order.production import ProductionSetup
+from backend.new_core.operations import ProductionSetup
 from backend.new_core.chroma import Chroma
 from backend.new_core.edges import Edges
 from backend.new_core.equipment.laminator import LaminatorID

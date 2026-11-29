@@ -16,7 +16,7 @@ from backend.new_core.operations.laminate.laminate import Laminate
 from backend.new_core.operations.print.print import Print
 from backend.new_core.operations.run_operation import RunOperation
 from backend.new_core.errors import InvalidInput
-from backend.new_core.order.production import ProductionSetup
+from backend.new_core.operations import ProductionSetup
 from backend.new_core.product import Lamination, PageSpecification
 from backend.new_core.equipment.cutter import CutterID
 from backend.new_core.equipment.laminator import LaminatorID

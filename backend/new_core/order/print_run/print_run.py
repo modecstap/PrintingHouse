@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from decimal import ROUND_CEILING, Decimal
 
 from backend.new_core.errors import InvalidInput
-from backend.new_core.order.production import ProductionSetup
+from backend.new_core.operations import ProductionSetup
 from backend.new_core.product import PageSpecification
 from backend.new_core.imposition import Imposition, Spread
 from backend.new_core.values.percent import Percent

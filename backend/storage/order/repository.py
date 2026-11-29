@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from backend.new_core.errors import InvalidInput
 from backend.new_core.materials.spring import SpringID
 from backend.new_core.order.order import Order, OrderID
-from backend.new_core.order.production import ProductionSetup
+from backend.new_core.operations import ProductionSetup
 from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
 from backend.new_core.product import (
     AdditionalWork,

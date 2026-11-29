@@ -10,7 +10,7 @@ from backend.new_core.accountant.binding_estimate_factory import BindingEstimate
 from backend.new_core.order.factory import OrderFactory
 from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.new_core.product import PageSpecification, Product
-from backend.new_core.order.production import ProductionSetup
+from backend.new_core.operations import ProductionSetup
 from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
 from backend.new_core.reference.repository import ReferenceRepository
 from backend.new_core.application_services.unit_of_work import OrderUnitOfWork

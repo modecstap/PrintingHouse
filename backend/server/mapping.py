@@ -16,7 +16,7 @@ from backend.new_core.operations.laminate.laminate import Laminate
 from backend.new_core.operations.print.print import Print
 from backend.new_core.materials.spring import SpringID
 from backend.new_core.order.order import Order, OrderID, page_productions
-from backend.new_core.order.production import ProductionSetup
+from backend.new_core.operations import ProductionSetup
 from backend.new_core.product import (
     AdditionalWork,
     Binding,
