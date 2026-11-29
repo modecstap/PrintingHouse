@@ -15,7 +15,7 @@ from backend.new_core.product import PageSpecification, Product
 from backend.new_core.operations import ProductionSetup
 from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
 from backend.new_core.reference.repository import ReferenceRepository
-from backend.new_core.application_services.unit_of_work import OrderUnitOfWork
+from backend.new_core.order.unit_of_work import OrderUnitOfWork
 from backend.new_core.order.print_run.print_run import PrintRun
 from backend.new_core.values.percent import Percent
 

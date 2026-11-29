@@ -5,9 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
-from backend.new_core.application_services.reference import (
-    ReferenceOrderService,
-)
+from backend.new_core.reference import ReferenceOrderService
 from backend.server.dependencies import (
     get_db_session,
     get_reference_service,

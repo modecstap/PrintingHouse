@@ -10,7 +10,7 @@ from backend.new_core.materials.spring import SpringKind
 from backend.new_core.product import BindingSide, Product, SpiralBinding
 from backend.new_core.order.order import Order, OrderID
 from backend.new_core.order.repository import OrderNotFound
-from backend.new_core.application_services.order import OrderService
+from backend.new_core.order import OrderService
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
 from backend.test.new_core.in_memory_repositories import (

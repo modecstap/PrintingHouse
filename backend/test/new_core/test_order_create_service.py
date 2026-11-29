@@ -18,10 +18,7 @@ from backend.new_core.operations import ProductionSetup
 from backend.new_core.order.factory import OrderFactory
 from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.new_core.product import Product
-from backend.new_core.application_services.order import (
-    OrderIdAllocationFailed,
-    OrderService,
-)
+from backend.new_core.order import OrderIdAllocationFailed, OrderService
 from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
 from backend.test.new_core.in_memory_repositories import (
     InMemoryOrderRepository,

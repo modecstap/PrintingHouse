@@ -14,7 +14,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import Response
 
 from backend.auth import AuthConfig
-from backend.new_core.application_services.order import OrderIdAllocationFailed
+from backend.new_core.order import OrderIdAllocationFailed
 from backend.new_core.errors import CatalogIdOccupied, CatalogNotFound
 from backend.new_core.order.print_run.errors import UnsupportedRunOperation
 from backend.new_core.errors import InvalidInput, InvalidPriceException

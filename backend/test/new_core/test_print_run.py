@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 
-from backend.new_core.application_services.order import OrderService
+from backend.new_core.order import OrderService
 from backend.new_core.pricing import (
     BindingEstimateFactory,
     PricingStrategyFactory,

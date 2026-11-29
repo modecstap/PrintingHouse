@@ -11,7 +11,7 @@ from backend.auth.config import AuthConfig
 from backend.auth.passwords import hash_password
 from backend.auth.tokens import create_access_token
 from backend.new_core.pricing import OrderReport
-from backend.new_core.application_services.order import OrderIdAllocationFailed
+from backend.new_core.order import OrderIdAllocationFailed
 from backend.new_core.errors import CatalogNotFound
 from backend.new_core.materials.spring import SpringID
 from backend.new_core.product import BindingSide, Product, SpiralBinding, StapleBinding

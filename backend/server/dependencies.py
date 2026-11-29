@@ -42,11 +42,8 @@ from backend.new_core.equipment.printer import PrinterFactory
 from backend.new_core.materials.film import FilmFactory
 from backend.new_core.materials.sheet import SheetFactory
 from backend.new_core.materials.spring import SpringFactory
-from backend.new_core.order.factory import OrderFactory
-from backend.new_core.application_services.order import OrderService
-from backend.new_core.application_services.reference import (
-    ReferenceOrderService,
-)
+from backend.new_core.order import OrderFactory, OrderService
+from backend.new_core.reference import ReferenceOrderService
 from backend.storage.database import Database
 from backend.storage.chroma.chroma_repository import SqlChromaRepository
 from backend.storage.edges.edges_repository import SqlEdgesRepository

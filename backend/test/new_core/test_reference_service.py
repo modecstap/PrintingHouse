@@ -8,9 +8,7 @@ from backend.new_core.product import Product
 from backend.new_core.order.repository import OrderNotFound
 from backend.new_core.reference.reference import Reference
 from backend.new_core.reference.repository import ReferenceAlreadyExists
-from backend.new_core.application_services.reference import (
-    ReferenceOrderService,
-)
+from backend.new_core.reference import ReferenceOrderService
 from backend.test.new_core.in_memory_repositories import (
     InMemoryOrderRepository,
     InMemoryReferenceRepository,
