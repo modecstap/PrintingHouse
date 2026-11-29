@@ -25,7 +25,7 @@ from backend.new_core.equipment.printer import PrinterID
 from backend.new_core.materials.film import FilmID
 from backend.new_core.materials.sheet import Sheet, SheetID
 from backend.new_core.operations.die_cut.die_cut import DieCut
-from backend.new_core.operations.laminate.lamination import Lamination
+from backend.new_core.product import Lamination
 from backend.new_core.personal.die_cutter_operator import DieCutterOperatorID
 from backend.new_core.personal.laminator_operator import LaminatorOperatorID
 from backend.new_core.personal.press_operator import PressOperatorID

@@ -34,7 +34,7 @@ from backend.new_core import (
     PrintRun,
     Product,
 )
-from backend.new_core.operations.laminate.lamination import Lamination
+from backend.new_core.product import Lamination
 from backend.new_core.chroma import Chroma
 from backend.new_core.edges import Edges
 from backend.new_core.order.spread import Spread

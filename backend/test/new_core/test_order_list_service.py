@@ -4,7 +4,7 @@ import pytest
 
 from backend.new_core.order.order import Order, OrderID
 from backend.new_core.order.repository import OrderNotFound
-from backend.new_core.order.product import Product
+from backend.new_core.product import Product
 from backend.new_core.values.percent import Percent
 from backend.new_core.application_services.order import OrderService
 from backend.test.new_core.in_memory_repositories import (

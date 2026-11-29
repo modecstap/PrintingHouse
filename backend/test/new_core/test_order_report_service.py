@@ -7,9 +7,8 @@ import pytest
 
 from backend.new_core.materials.spring import SpringFactory
 from backend.new_core.materials.spring import SpringKind
-from backend.new_core.order.binding import BindingSide, SpiralBinding
+from backend.new_core.product import BindingSide, Product, SpiralBinding
 from backend.new_core.order.order import Order, OrderID
-from backend.new_core.order.product import Product
 from backend.new_core.order.repository import OrderNotFound
 from backend.new_core.application_services.order import OrderService
 from backend.new_core.values.money import Money

@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 
 from backend.new_core.order.order import Order
-from backend.new_core.order.product import Product
+from backend.new_core.product import Product
 from backend.new_core.order.repository import OrderRepository
 
 

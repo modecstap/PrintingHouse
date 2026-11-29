@@ -14,9 +14,8 @@ from backend.new_core.accountant.order_report import OrderReport
 from backend.new_core.application_services.order import OrderIdAllocationFailed
 from backend.new_core.errors import CatalogNotFound
 from backend.new_core.materials.spring import SpringID
-from backend.new_core.order.binding import BindingSide, SpiralBinding, StapleBinding
+from backend.new_core.product import BindingSide, Product, SpiralBinding, StapleBinding
 from backend.new_core.order.order import Order, OrderContent, OrderID
-from backend.new_core.order.product import Product
 from backend.new_core.order.repository import OrderNotFound
 from backend.new_core.values.money import Money
 from backend.server import dependencies

@@ -10,7 +10,7 @@ from backend.new_core import AdditionalWork, Order, Product
 from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
 from backend.new_core.order.order import OrderContent, OrderID
 from backend.new_core.order.production import ProductionSetup
-from backend.new_core.page_specification import PageSpecification
+from backend.new_core.product import PageSpecification
 from backend.new_core.order.print_run.print_run import PrintRun
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent

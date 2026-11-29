@@ -8,11 +8,10 @@ from pydantic import ValidationError
 
 from backend.new_core import InvalidInput
 from backend.new_core.materials.spring import SpringID
-from backend.new_core.order.binding import BindingSide, SpiralBinding, StapleBinding
+from backend.new_core.product import BindingSide, Product, SpiralBinding, StapleBinding
 from backend.new_core.values.money import Money
 from backend.new_core.operations.die_cut.die_cut import DieCut
 from backend.new_core.order.order import Order, OrderID, page_productions
-from backend.new_core.order.product import Product
 from backend.new_core.values.percent import Percent
 from backend.new_core.personal.die_cutter_operator import DieCutterOperatorID
 from backend.server.mapping import (

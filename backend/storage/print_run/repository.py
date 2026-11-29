@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from backend.new_core.order.order import OrderID
 from backend.new_core.order.spread import Spread
-from backend.new_core.page_specification import PageSpecification
+from backend.new_core.product import PageSpecification
 from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
 from backend.storage.part.mapping import load_page, persist_page
 from backend.storage.part.tables import PartRow

@@ -8,10 +8,10 @@ from backend.new_core.errors import InvalidInput
 from backend.new_core.operations.cut.cut import Cut
 from backend.new_core.operations.die_cut.die_cut import DieCut
 from backend.new_core.operations.laminate.laminate import Laminate
-from backend.new_core.operations.laminate.lamination import Lamination
+from backend.new_core.product import Lamination
 from backend.new_core.operations.print.print import Print
 from backend.new_core.operations.run_operation import RunOperation
-from backend.new_core.page_specification import PageSpecification
+from backend.new_core.product import PageSpecification
 from backend.new_core.order.print_run.imposition import Imposition
 from backend.new_core.order.spread import Spread
 

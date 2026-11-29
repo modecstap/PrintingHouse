@@ -3,7 +3,7 @@
 import pytest
 
 from backend.new_core.order.order import Order, OrderID
-from backend.new_core.order.product import Product
+from backend.new_core.product import Product
 from backend.new_core.order.repository import OrderNotFound
 from backend.new_core.reference.reference import Reference
 from backend.new_core.application_services.order import (

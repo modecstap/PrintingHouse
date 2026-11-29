@@ -18,7 +18,7 @@ from backend.new_core.materials.sheet import SheetID
 from backend.new_core.order.production import ProductionSetup
 from backend.new_core.order.factory import OrderFactory
 from backend.new_core.order.order import Order, OrderContent, OrderID
-from backend.new_core.order.product import Product
+from backend.new_core.product import Product
 from backend.new_core.application_services.order import (
     OrderIdAllocationFailed,
     OrderService,

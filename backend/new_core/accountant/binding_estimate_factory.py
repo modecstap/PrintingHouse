@@ -1,10 +1,10 @@
 """Builds a binding estimate from a product and the spring catalog."""
 
 from backend.new_core.materials.spring import SpringRepository
-from backend.new_core.order.binding import SpiralBinding
+from backend.new_core.product import SpiralBinding
 from backend.new_core.accountant.binding_estimate import BindingEstimate
 from backend.new_core.accountant.binding_material import material
-from backend.new_core.order.product import Product
+from backend.new_core.product import Product
 
 
 __all__ = ["BindingEstimateFactory"]

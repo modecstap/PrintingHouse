@@ -13,22 +13,22 @@ from backend.new_core.materials.paper_type import PaperType
 from backend.new_core.operations.cut.cut import Cut
 from backend.new_core.operations.die_cut.die_cut import DieCut
 from backend.new_core.operations.laminate.laminate import Laminate
-from backend.new_core.operations.laminate.lamination import Lamination
 from backend.new_core.operations.print.print import Print
-from backend.new_core.order.additional_work import AdditionalWork
 from backend.new_core.materials.spring import SpringID
-from backend.new_core.order.binding import (
+from backend.new_core.order.order import Order, OrderID, page_productions
+from backend.new_core.order.production import ProductionSetup
+from backend.new_core.product import (
+    AdditionalWork,
     Binding,
     BindingSide,
     GlueBinding,
     HardcoverBinding,
+    Lamination,
+    PageSpecification,
+    Product,
     SpiralBinding,
     StapleBinding,
 )
-from backend.new_core.order.order import Order, OrderID, page_productions
-from backend.new_core.order.product import Product
-from backend.new_core.order.production import ProductionSetup
-from backend.new_core.page_specification import PageSpecification
 from backend.new_core.reference.reference import Reference
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent

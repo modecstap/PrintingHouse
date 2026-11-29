@@ -47,7 +47,7 @@ from backend.new_core.personal.press_operator import (
 )
 from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
 from backend.new_core.values.money import Money
-from backend.new_core.operations.laminate.lamination import Lamination
+from backend.new_core.product import Lamination
 from backend.new_core.chroma import Chroma
 from backend.new_core.edges import Edges
 from backend.new_core import (

@@ -5,7 +5,7 @@ from decimal import Decimal
 
 import pytest
 
-from backend.new_core.operations.laminate.lamination import Lamination
+from backend.new_core.product import Lamination
 from backend.new_core.chroma import Chroma
 from backend.new_core.values.money import Money
 from backend.test.new_core.test_print_run import (

@@ -1,7 +1,7 @@
 """Binding material money from the binding kind and an optional spring."""
 
 from backend.new_core.materials.spring import Spring
-from backend.new_core.order.binding import (
+from backend.new_core.product import (
     Binding,
     GlueBinding,
     HardcoverBinding,

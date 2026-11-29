@@ -9,7 +9,7 @@ from backend.new_core.equipment.laminator import Laminator
 from backend.new_core.materials.film import Film
 from backend.new_core.personal.laminator_operator import LaminatorOperator
 from backend.new_core.accountant.cost_report import CostReport
-from backend.new_core.operations.laminate.lamination import Lamination
+from backend.new_core.product import Lamination
 from backend.new_core.order.print_run.print_run import PrintRun
 from backend.new_core.values.money import Money
 

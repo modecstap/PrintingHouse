@@ -14,16 +14,16 @@ from backend.new_core.materials.paper_type import PaperType
 from backend.new_core.materials.spring import SpringFactory
 from backend.new_core.materials.spring import SpringID, SpringKind
 from backend.new_core.materials.spring import SpringNotFound
-from backend.new_core.operations.laminate.lamination import Lamination
-from backend.new_core.order.binding import (
+from backend.new_core.product import (
     BindingSide,
+    Lamination,
+    PageSpecification,
+    Product,
     SpiralBinding,
     StapleBinding,
 )
 from backend.new_core.accountant.binding_estimate import BindingEstimate
 from backend.new_core.accountant.binding_estimate_factory import BindingEstimateFactory
-from backend.new_core.order.product import Product
-from backend.new_core.page_specification import PageSpecification
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
 from backend.test.new_core.in_memory_repositories import InMemorySpringRepository

@@ -1,5 +1,4 @@
-"""Code for new_core.operations.laminate.lamination.py.
-"""
+"""Lamination multiplicity on a finished page."""
 
 from enum import Enum
 

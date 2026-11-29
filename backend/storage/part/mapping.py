@@ -13,12 +13,11 @@ from backend.new_core.materials.sheet import Sheet, SheetID
 from backend.new_core.operations.cut.cut import Cut
 from backend.new_core.operations.die_cut.die_cut import DieCut
 from backend.new_core.operations.laminate.laminate import Laminate
-from backend.new_core.operations.laminate.lamination import Lamination
 from backend.new_core.operations.print.print import Print
 from backend.new_core.operations.run_operation import RunOperation
 from backend.new_core.errors import InvalidInput
 from backend.new_core.order.production import ProductionSetup
-from backend.new_core.page_specification import PageSpecification
+from backend.new_core.product import Lamination, PageSpecification
 from backend.new_core.equipment.cutter import CutterID
 from backend.new_core.equipment.laminator import LaminatorID
 from backend.new_core.equipment.printer import PrinterID

@@ -7,22 +7,22 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.errors import InvalidInput
-from backend.new_core.order.additional_work import AdditionalWork
 from backend.new_core.materials.spring import SpringID
-from backend.new_core.order.binding import (
+from backend.new_core.order.order import Order, OrderID
+from backend.new_core.order.production import ProductionSetup
+from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
+from backend.new_core.product import (
+    AdditionalWork,
     Binding,
     BindingSide,
     BindingType,
     GlueBinding,
     HardcoverBinding,
+    PageSpecification,
+    Product,
     SpiralBinding,
     StapleBinding,
 )
-from backend.new_core.order.order import Order, OrderID
-from backend.new_core.order.product import Product
-from backend.new_core.order.production import ProductionSetup
-from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
-from backend.new_core.page_specification import PageSpecification
 from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent

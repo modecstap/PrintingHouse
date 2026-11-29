@@ -9,9 +9,8 @@ from sqlalchemy.orm import Session
 
 from backend.new_core.materials.film import FilmID
 from backend.new_core.materials.spring import SpringID, SpringKind
-from backend.new_core.order.binding import BindingSide, SpiralBinding
+from backend.new_core.product import BindingSide, Product, SpiralBinding
 from backend.new_core.order.order import OrderContent
-from backend.new_core.order.product import Product
 from backend.new_core.format import Format
 from backend.new_core.chroma import Chroma
 from backend.new_core.edges import Edges

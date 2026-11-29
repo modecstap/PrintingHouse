@@ -28,10 +28,14 @@ from backend.new_core.personal.press_operator import PressOperator
 from backend.new_core.equipment.printer import Printer
 from backend.new_core.operations.print.print import Print
 
-from backend.new_core.page_specification import PageSpecification
-from backend.new_core.order.additional_work import AdditionalWork
-from backend.new_core.order.binding import Binding, BindingSide, BindingType
-from backend.new_core.order.product import Product
+from backend.new_core.product import (
+    AdditionalWork,
+    Binding,
+    BindingSide,
+    BindingType,
+    PageSpecification,
+    Product,
+)
 from backend.new_core.order.order import Order
 
 from backend.new_core.order.print_run.print_run import PrintRun

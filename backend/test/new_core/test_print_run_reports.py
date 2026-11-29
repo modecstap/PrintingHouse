@@ -7,7 +7,7 @@ from decimal import Decimal
 import pytest
 
 from backend.new_core.operations.die_cut.die_cut import DieCut
-from backend.new_core.operations.laminate.lamination import Lamination
+from backend.new_core.product import Lamination
 from backend.new_core.personal.die_cutter_operator import (
     DieCutterOperator,
     DieCutterOperatorID,

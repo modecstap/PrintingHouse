@@ -5,7 +5,7 @@ from decimal import Decimal
 import pytest
 
 from backend.new_core.materials.spring import BobbinSpring, SpringID
-from backend.new_core.order.binding import (
+from backend.new_core.product import (
     Binding,
     BindingSide,
     GlueBinding,
