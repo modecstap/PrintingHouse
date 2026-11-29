@@ -1,6 +1,6 @@
 """CostReport operator fallbacks."""
 
-from backend.new_core.accountant.cost_report import CostReport
+from backend.new_core.pricing import CostReport
 
 
 __all__ = ["test_arithmetic_returns_not_implemented_for_wrong_types"]

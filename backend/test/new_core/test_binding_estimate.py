@@ -4,8 +4,7 @@ from decimal import Decimal
 
 import pytest
 
-from backend.new_core.accountant.accountant import Accountant
-from backend.new_core.accountant.cost_report import CostReport
+from backend.new_core.pricing import Accountant, CostReport
 from backend.new_core.chroma import Chroma
 from backend.new_core.edges import Edges
 from backend.new_core.format import Format
@@ -22,8 +21,7 @@ from backend.new_core.product import (
     SpiralBinding,
     StapleBinding,
 )
-from backend.new_core.accountant.binding_estimate import BindingEstimate
-from backend.new_core.accountant.binding_estimate_factory import BindingEstimateFactory
+from backend.new_core.pricing import BindingEstimate, BindingEstimateFactory
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
 from backend.test.new_core.in_memory_repositories import InMemorySpringRepository

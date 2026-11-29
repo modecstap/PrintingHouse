@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from backend.new_core.accountant.pricing.cut_pricing import CutPricing
+from backend.new_core.pricing import CutPricing
 from backend.test.new_core.test_print_run import build_worked_run
 
 

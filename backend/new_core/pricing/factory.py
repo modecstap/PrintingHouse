@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from backend.new_core.accountant.pricing.cut_pricing import CutPricing
-from backend.new_core.accountant.pricing.die_cut_pricing import DieCutPricing
-from backend.new_core.accountant.pricing.laminate_pricing import LaminatePricing
-from backend.new_core.accountant.pricing.print_pricing import PrintPricing
-from backend.new_core.accountant.pricing_strategy import PricingStrategy
+from backend.new_core.pricing.cut_pricing import CutPricing
+from backend.new_core.pricing.die_cut_pricing import DieCutPricing
+from backend.new_core.pricing.laminate_pricing import LaminatePricing
+from backend.new_core.pricing.print_pricing import PrintPricing
+from backend.new_core.pricing.strategy import PricingStrategy
 from backend.new_core.equipment.cutter import CutterRepository
 from backend.new_core.equipment.laminator import LaminatorRepository
 from backend.new_core.equipment.printer import PrinterRepository

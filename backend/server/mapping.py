@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from backend.new_core.accountant.order_report import OrderReport
+from backend.new_core.pricing import OrderReport
 from backend.new_core.errors import InvalidInput
 from backend.new_core.format import Format
 from backend.new_core.materials.film import FilmID

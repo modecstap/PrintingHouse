@@ -10,8 +10,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from backend.auth import AuthConfig, CredentialsError, username_from_token
-from backend.new_core.accountant.pricing.factory import PricingStrategyFactory
-from backend.new_core.accountant.binding_estimate_factory import BindingEstimateFactory
+from backend.new_core.pricing import BindingEstimateFactory, PricingStrategyFactory
 from backend.new_core.equipment.cutter import CutterCatalog
 from backend.new_core.equipment.laminator import LaminatorCatalog
 from backend.new_core.equipment.printer import PrinterCatalog

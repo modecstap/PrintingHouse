@@ -2,8 +2,8 @@
 
 from backend.new_core.materials.spring import SpringRepository
 from backend.new_core.product import SpiralBinding
-from backend.new_core.accountant.binding_estimate import BindingEstimate
-from backend.new_core.accountant.binding_material import material
+from backend.new_core.pricing.binding.estimate import BindingEstimate
+from backend.new_core.pricing.binding.material import material
 from backend.new_core.product import Product
 
 

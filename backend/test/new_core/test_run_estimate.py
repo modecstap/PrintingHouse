@@ -2,8 +2,7 @@
 
 import pytest
 
-from backend.new_core.accountant.pricing.print_pricing import PrintPricing
-from backend.new_core.accountant.run_estimate import RunEstimate
+from backend.new_core.pricing import PrintPricing, RunEstimate
 from backend.new_core.order.order import OrderID
 from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
 from backend.test.new_core.test_print_run import build_worked_run
