@@ -182,6 +182,7 @@ export function useCalculator({
           if (requestId !== quoteRequestId.current) {
             return;
           }
+          setReport(null);
           setQuoteState({
             status: "error",
             message:

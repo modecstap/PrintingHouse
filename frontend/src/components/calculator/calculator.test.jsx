@@ -535,8 +535,7 @@ describe("Calculator", () => {
         "body.count: Input should be a valid integer",
       );
     });
-    expect(screen.getByText("Цена изделия")).toBeInTheDocument();
-    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.queryByText("Цена изделия")).not.toBeInTheDocument();
   });
 
   it("should load the order form when the user picks a preset", async () => {
