@@ -126,46 +126,79 @@ export function emptyBinding() {
   return {
     type: "",
     side: "",
-    salary: "",
-    materialPrice: "",
+    stapleId: "",
+    stapleOperatorId: "",
+    stapleBinderId: "",
+    stapleCount: "",
+    glueId: "",
+    glueOperatorId: "",
+    glueBinderId: "",
     springId: "",
+    spiralOperatorId: "",
+    spiralBinderId: "",
+    salary: "",
   };
 }
 
-export function applyBindingTypeChange(binding, nextType, springs) {
+function clearedBindingFields() {
+  return {
+    stapleId: "",
+    stapleOperatorId: "",
+    stapleBinderId: "",
+    stapleCount: "",
+    glueId: "",
+    glueOperatorId: "",
+    glueBinderId: "",
+    springId: "",
+    spiralOperatorId: "",
+    spiralBinderId: "",
+    salary: "",
+  };
+}
+
+function bindingDefaultsForType(type, catalogs) {
+  const cleared = clearedBindingFields();
+  if (type === "STAPLE") {
+    return {
+      ...cleared,
+      stapleId: catalogFirstId(catalogs?.staples),
+      stapleOperatorId: catalogFirstId(catalogs?.stapleOperators),
+      stapleBinderId: catalogFirstId(catalogs?.stapleBinders),
+    };
+  }
+  if (type === "GLUE") {
+    return {
+      ...cleared,
+      glueId: catalogFirstId(catalogs?.glues),
+      glueOperatorId: catalogFirstId(catalogs?.glueOperators),
+      glueBinderId: catalogFirstId(catalogs?.glueBinders),
+    };
+  }
+  if (type === "SPIRAL") {
+    return {
+      ...cleared,
+      springId: catalogFirstId(catalogs?.springs),
+      spiralOperatorId: catalogFirstId(catalogs?.spiralOperators),
+      spiralBinderId: catalogFirstId(catalogs?.spiralBinders),
+    };
+  }
+  if (type === "HARDCOVER") {
+    return cleared;
+  }
+  return cleared;
+}
+
+export function applyBindingTypeChange(binding, nextType, catalogs) {
   if (!nextType || nextType === "") {
     return emptyBinding();
   }
 
   const side = binding?.side ?? "";
-  const salary = binding?.salary ?? "";
-
-  if (nextType === "SPIRAL") {
-    return {
-      type: "SPIRAL",
-      side,
-      salary,
-      materialPrice: "",
-      springId: catalogFirstId(springs),
-    };
-  }
-
-  if (binding?.type === "SPIRAL") {
-    return {
-      type: nextType,
-      side,
-      salary,
-      materialPrice: "",
-      springId: "",
-    };
-  }
 
   return {
     type: nextType,
     side,
-    salary,
-    materialPrice: binding?.materialPrice ?? "",
-    springId: "",
+    ...bindingDefaultsForType(nextType, catalogs),
   };
 }
 
@@ -269,21 +302,43 @@ function mapBindingToWrite(binding) {
   if (!type) {
     return null;
   }
-  const payload = {
-    type,
-    side: String(binding.side ?? ""),
-    salary: coerceMoneyField(binding.salary),
-  };
-  if (type === "SPIRAL") {
+  const side = String(binding.side ?? "");
+  if (type === "STAPLE") {
     return {
-      ...payload,
-      spring_id: coerceIdField(binding.springId),
+      type,
+      side,
+      staple_id: coerceIdField(binding.stapleId),
+      staple_operator_id: coerceIdField(binding.stapleOperatorId),
+      staple_binder_id: coerceIdField(binding.stapleBinderId),
+      staple_count: coerceIntegerField(binding.stapleCount),
     };
   }
-  return {
-    ...payload,
-    material_price: coerceMoneyField(binding.materialPrice),
-  };
+  if (type === "GLUE") {
+    return {
+      type,
+      side,
+      glue_id: coerceIdField(binding.glueId),
+      glue_operator_id: coerceIdField(binding.glueOperatorId),
+      glue_binder_id: coerceIdField(binding.glueBinderId),
+    };
+  }
+  if (type === "SPIRAL") {
+    return {
+      type,
+      side,
+      spring_id: coerceIdField(binding.springId),
+      spiral_operator_id: coerceIdField(binding.spiralOperatorId),
+      spiral_binder_id: coerceIdField(binding.spiralBinderId),
+    };
+  }
+  if (type === "HARDCOVER") {
+    return {
+      type,
+      side,
+      salary: coerceMoneyField(binding.salary),
+    };
+  }
+  return { type, side };
 }
 
 export function toOrderWrite(form) {
@@ -669,10 +724,34 @@ export function applyBlockCatalogDefaults(block, catalogs) {
 
 function applyBindingCatalogDefaults(binding, catalogs) {
   const base = binding ?? emptyBinding();
-  if (base.type === "SPIRAL" && !base.springId) {
+  const type = base.type;
+  if (type === "STAPLE") {
     return {
       ...base,
-      springId: catalogFirstId(catalogs.springs),
+      stapleId: base.stapleId || catalogFirstId(catalogs?.staples),
+      stapleOperatorId:
+        base.stapleOperatorId || catalogFirstId(catalogs?.stapleOperators),
+      stapleBinderId:
+        base.stapleBinderId || catalogFirstId(catalogs?.stapleBinders),
+    };
+  }
+  if (type === "GLUE") {
+    return {
+      ...base,
+      glueId: base.glueId || catalogFirstId(catalogs?.glues),
+      glueOperatorId:
+        base.glueOperatorId || catalogFirstId(catalogs?.glueOperators),
+      glueBinderId: base.glueBinderId || catalogFirstId(catalogs?.glueBinders),
+    };
+  }
+  if (type === "SPIRAL") {
+    return {
+      ...base,
+      springId: base.springId || catalogFirstId(catalogs?.springs),
+      spiralOperatorId:
+        base.spiralOperatorId || catalogFirstId(catalogs?.spiralOperators),
+      spiralBinderId:
+        base.spiralBinderId || catalogFirstId(catalogs?.spiralBinders),
     };
   }
   return base;
@@ -778,15 +857,45 @@ function mapBindingFromDto(bindingDto) {
   return {
     type: String(bindingDto.type ?? ""),
     side: String(bindingDto.side ?? ""),
-    salary: bindingDto.salary != null ? String(bindingDto.salary) : "",
-    materialPrice:
-      bindingDto.material_price != null
-        ? String(bindingDto.material_price)
+    stapleId:
+      bindingDto.staple_id != null
+        ? numberToFormString(bindingDto.staple_id)
+        : "",
+    stapleOperatorId:
+      bindingDto.staple_operator_id != null
+        ? numberToFormString(bindingDto.staple_operator_id)
+        : "",
+    stapleBinderId:
+      bindingDto.staple_binder_id != null
+        ? numberToFormString(bindingDto.staple_binder_id)
+        : "",
+    stapleCount:
+      bindingDto.staple_count != null
+        ? numberToFormString(bindingDto.staple_count)
+        : "",
+    glueId:
+      bindingDto.glue_id != null ? numberToFormString(bindingDto.glue_id) : "",
+    glueOperatorId:
+      bindingDto.glue_operator_id != null
+        ? numberToFormString(bindingDto.glue_operator_id)
+        : "",
+    glueBinderId:
+      bindingDto.glue_binder_id != null
+        ? numberToFormString(bindingDto.glue_binder_id)
         : "",
     springId:
       bindingDto.spring_id != null
         ? numberToFormString(bindingDto.spring_id)
         : "",
+    spiralOperatorId:
+      bindingDto.spiral_operator_id != null
+        ? numberToFormString(bindingDto.spiral_operator_id)
+        : "",
+    spiralBinderId:
+      bindingDto.spiral_binder_id != null
+        ? numberToFormString(bindingDto.spiral_binder_id)
+        : "",
+    salary: bindingDto.salary != null ? String(bindingDto.salary) : "",
   };
 }
 
@@ -1012,24 +1121,72 @@ function collectBindingMissingLabels(binding, missing) {
     isNonEmptyStringField(binding.side),
     "Переплёт: Сторона",
   );
-  pushWhenInvalid(
-    missing,
-    isCoercibleMoneyField(binding.salary),
-    "Переплёт: Зарплата",
-  );
+  if (type === "STAPLE") {
+    pushWhenInvalid(
+      missing,
+      isCoercibleIdField(binding.stapleId),
+      "Переплёт: Скоба",
+    );
+    pushWhenInvalid(
+      missing,
+      isCoercibleIdField(binding.stapleBinderId),
+      "Переплёт: Станок",
+    );
+    pushWhenInvalid(
+      missing,
+      isCoercibleIdField(binding.stapleOperatorId),
+      "Переплёт: Оператор",
+    );
+    pushWhenInvalid(
+      missing,
+      isPositiveIntegerField(binding.stapleCount),
+      "Переплёт: Количество скоб",
+    );
+    return;
+  }
+  if (type === "GLUE") {
+    pushWhenInvalid(
+      missing,
+      isCoercibleIdField(binding.glueId),
+      "Переплёт: Клей",
+    );
+    pushWhenInvalid(
+      missing,
+      isCoercibleIdField(binding.glueBinderId),
+      "Переплёт: Станок",
+    );
+    pushWhenInvalid(
+      missing,
+      isCoercibleIdField(binding.glueOperatorId),
+      "Переплёт: Оператор",
+    );
+    return;
+  }
   if (type === "SPIRAL") {
     pushWhenInvalid(
       missing,
       isCoercibleIdField(binding.springId),
       "Переплёт: Пружина",
     );
+    pushWhenInvalid(
+      missing,
+      isCoercibleIdField(binding.spiralBinderId),
+      "Переплёт: Станок",
+    );
+    pushWhenInvalid(
+      missing,
+      isCoercibleIdField(binding.spiralOperatorId),
+      "Переплёт: Оператор",
+    );
     return;
   }
-  pushWhenInvalid(
-    missing,
-    isCoercibleMoneyField(binding.materialPrice),
-    "Переплёт: Цена материала",
-  );
+  if (type === "HARDCOVER") {
+    pushWhenInvalid(
+      missing,
+      isCoercibleMoneyField(binding.salary),
+      "Переплёт: Зарплата",
+    );
+  }
 }
 
 export function calculatorFormMissingFieldLabels(form) {

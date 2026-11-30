@@ -41,6 +41,9 @@ const SAMPLE_SPRINGS = [
   { id: 7, name: "Пружина 6", kind: "BOBBIN", price: "12.5", length: null },
 ];
 
+const SPIRAL_OPERATOR = { id: 8, name: "Спир Оп", salary_by_operation: "5" };
+const SPIRAL_BINDER = { id: 9, name: "Спир Станок", startup: "10" };
+
 const FILTER_TEST_SHEETS = [
   {
     id: 1,
@@ -657,8 +660,12 @@ describe("Calculator", () => {
 
       await userEvent.selectOptions(screen.getByLabelText("Переплёт:"), "STAPLE");
       expect(screen.getByLabelText("Сторона:")).toBeInTheDocument();
-      expect(screen.getByLabelText("Зарплата:")).toBeInTheDocument();
-      expect(screen.getByLabelText("Цена материала:")).toBeInTheDocument();
+      expect(screen.getByLabelText("Скоба:")).toBeInTheDocument();
+      expect(screen.getByLabelText("Станок:")).toBeInTheDocument();
+      expect(screen.getByLabelText("Оператор:")).toBeInTheDocument();
+      expect(screen.getByLabelText("Количество скоб:")).toBeInTheDocument();
+      expect(screen.queryByLabelText("Зарплата:")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Цена материала:")).not.toBeInTheDocument();
       expect(screen.queryByLabelText("Пружина:")).not.toBeInTheDocument();
 
       await userEvent.clear(screen.getByLabelText("Тираж:"));
@@ -674,8 +681,10 @@ describe("Calculator", () => {
         expect(labels).toEqual(
           expect.arrayContaining([
             "Переплёт: Сторона",
-            "Переплёт: Зарплата",
-            "Переплёт: Цена материала",
+            "Переплёт: Скоба",
+            "Переплёт: Станок",
+            "Переплёт: Оператор",
+            "Переплёт: Количество скоб",
           ]),
         );
       });
@@ -695,7 +704,11 @@ describe("Calculator", () => {
         if (url === "/api/orders/quote" && options?.method === "POST") {
           return quotePending.then(() => jsonResponse(QUOTE_REPORT_RAW));
         }
-        return stubCatalogFetch({ springs: SAMPLE_SPRINGS })(url, options);
+        return stubCatalogFetch({
+          springs: SAMPLE_SPRINGS,
+          spiralOperators: [SPIRAL_OPERATOR],
+          spiralBinders: [SPIRAL_BINDER],
+        })(url, options);
       });
 
       renderWithToken(<Calculator />);
@@ -712,11 +725,16 @@ describe("Calculator", () => {
       await waitFor(() => {
         expect(screen.getByLabelText("Пружина:")).toHaveValue("7");
       });
+      await waitFor(() => {
+        expect(screen.getByLabelText("Станок:")).toHaveValue("9");
+      });
+      await waitFor(() => {
+        expect(screen.getByLabelText("Оператор:")).toHaveValue("8");
+      });
       expect(screen.queryByLabelText("Цена материала:")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Зарплата:")).not.toBeInTheDocument();
 
       await userEvent.selectOptions(screen.getByLabelText("Сторона:"), "SHORT");
-      await userEvent.clear(screen.getByLabelText("Зарплата:"));
-      await userEvent.type(screen.getByLabelText("Зарплата:"), "5");
 
       await userEvent.clear(screen.getByLabelText("Тираж:"));
       await userEvent.type(screen.getByLabelText("Тираж:"), "10");
@@ -740,11 +758,13 @@ describe("Calculator", () => {
         expect.objectContaining({
           type: "SPIRAL",
           side: "SHORT",
-          salary: "5",
           spring_id: 7,
+          spiral_operator_id: 8,
+          spiral_binder_id: 9,
         }),
       );
       expect(binding).not.toHaveProperty("material_price");
+      expect(binding).not.toHaveProperty("salary");
     });
   });
 

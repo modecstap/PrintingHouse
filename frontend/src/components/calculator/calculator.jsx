@@ -114,7 +114,7 @@ export default function Calculator({
             <div className={styles.orderMetaBinding}>
               <BindingSection
                 binding={form.binding}
-                springs={catalogState.catalogs.springs}
+                catalogs={catalogState.catalogs}
                 onChange={(binding) => setForm({ ...form, binding })}
               />
             </div>

@@ -233,43 +233,69 @@ describe("calculatorFormMissingFieldLabels", () => {
   it("should list staple binding fields when type is STAPLE and fields are empty", () => {
     const form = {
       ...emptyCalculatorForm(),
-      binding: { type: "STAPLE", side: "", salary: "", materialPrice: "", springId: "" },
+      binding: {
+        ...emptyBinding(),
+        type: "STAPLE",
+      },
     };
     const missing = calculatorFormMissingFieldLabels(form);
     expect(missing).toContain("Переплёт: Сторона");
-    expect(missing).toContain("Переплёт: Зарплата");
-    expect(missing).toContain("Переплёт: Цена материала");
+    expect(missing).toContain("Переплёт: Скоба");
+    expect(missing).toContain("Переплёт: Станок");
+    expect(missing).toContain("Переплёт: Оператор");
+    expect(missing).toContain("Переплёт: Количество скоб");
+    expect(missing).not.toContain("Переплёт: Зарплата");
+    expect(missing).not.toContain("Переплёт: Цена материала");
     expect(isCalculatorFormReadyForQuote(form)).toBe(false);
   });
 
-  it("should require spring for SPIRAL without spring id and not material price", () => {
+  it("should require spiral catalog ids without material price or salary", () => {
     const form = {
       ...emptyCalculatorForm(),
       binding: {
+        ...emptyBinding(),
         type: "SPIRAL",
         side: "SHORT",
-        salary: "10",
-        materialPrice: "",
-        springId: "",
       },
     };
     const missing = calculatorFormMissingFieldLabels(form);
     expect(missing).toContain("Переплёт: Пружина");
+    expect(missing).toContain("Переплёт: Станок");
+    expect(missing).toContain("Переплёт: Оператор");
     expect(missing).not.toContain("Переплёт: Цена материала");
+    expect(missing).not.toContain("Переплёт: Зарплата");
   });
 
-  it("should accept zero salary as coercible money", () => {
+  it("should accept zero hardcover salary as coercible money", () => {
     const form = {
       ...sampleForm(),
       binding: {
-        type: "STAPLE",
+        ...emptyBinding(),
+        type: "HARDCOVER",
         side: "SHORT",
         salary: "0",
-        materialPrice: "5",
-        springId: "",
       },
     };
     expect(calculatorFormMissingFieldLabels(form)).not.toContain("Переплёт: Зарплата");
+  });
+
+  it("should produce no binding missing labels for a filled staple binding", () => {
+    const form = {
+      ...sampleForm(),
+      binding: {
+        ...emptyBinding(),
+        type: "STAPLE",
+        side: "SHORT",
+        stapleId: "1",
+        stapleOperatorId: "2",
+        stapleBinderId: "3",
+        stapleCount: "2",
+      },
+    };
+    const missing = calculatorFormMissingFieldLabels(form).filter((label) =>
+      label.startsWith("Переплёт:"),
+    );
+    expect(missing).toEqual([]);
   });
 
   it("should require the missing cut field when only one id is filled", () => {
@@ -389,44 +415,69 @@ describe("toOrderWrite", () => {
     expect(body.product).not.toHaveProperty("binding");
   });
 
-  it("should write STAPLE binding without spring_id", () => {
+  it("should write STAPLE binding with four staple keys and no salary", () => {
     const form = {
       ...sampleForm(),
       binding: {
+        ...emptyBinding(),
         type: "STAPLE",
         side: "SHORT",
-        salary: "12.50",
-        materialPrice: "3",
-        springId: "",
+        stapleId: "1",
+        stapleOperatorId: "2",
+        stapleBinderId: "3",
+        stapleCount: "4",
       },
     };
     expect(toOrderWrite(form).product.binding).toEqual({
       type: "STAPLE",
       side: "SHORT",
-      salary: "12.50",
-      material_price: "3",
+      staple_id: 1,
+      staple_operator_id: 2,
+      staple_binder_id: 3,
+      staple_count: 4,
     });
-    expect(toOrderWrite(form).product.binding).not.toHaveProperty("spring_id");
+    expect(toOrderWrite(form).product.binding).not.toHaveProperty("salary");
+    expect(toOrderWrite(form).product.binding).not.toHaveProperty("material_price");
   });
 
   it("should write SPIRAL binding without material_price", () => {
     const form = {
       ...sampleForm(),
       binding: {
+        ...emptyBinding(),
         type: "SPIRAL",
         side: "LONG",
-        salary: "8",
-        materialPrice: "",
         springId: "42",
+        spiralOperatorId: "5",
+        spiralBinderId: "6",
       },
     };
     expect(toOrderWrite(form).product.binding).toEqual({
       type: "SPIRAL",
       side: "LONG",
-      salary: "8",
       spring_id: 42,
+      spiral_operator_id: 5,
+      spiral_binder_id: 6,
     });
     expect(toOrderWrite(form).product.binding).not.toHaveProperty("material_price");
+    expect(toOrderWrite(form).product.binding).not.toHaveProperty("salary");
+  });
+
+  it("should write HARDCOVER binding with side and salary only", () => {
+    const form = {
+      ...sampleForm(),
+      binding: {
+        ...emptyBinding(),
+        type: "HARDCOVER",
+        side: "SHORT",
+        salary: "12.50",
+      },
+    };
+    expect(toOrderWrite(form).product.binding).toEqual({
+      type: "HARDCOVER",
+      side: "SHORT",
+      salary: "12.50",
+    });
   });
 });
 
@@ -477,19 +528,21 @@ describe("toCalculatorForm", () => {
         binding: {
           type: "GLUE",
           side: "LONG",
-          salary: "15",
-          material_price: "2.5",
+          glue_id: 1,
+          glue_operator_id: 2,
+          glue_binder_id: 3,
         },
         blocks: sampleWriteJson.product.blocks,
         operations: [],
       },
     };
     expect(toCalculatorForm(order).binding).toEqual({
+      ...emptyBinding(),
       type: "GLUE",
       side: "LONG",
-      salary: "15",
-      materialPrice: "2.5",
-      springId: "",
+      glueId: "1",
+      glueOperatorId: "2",
+      glueBinderId: "3",
     });
   });
 
@@ -500,123 +553,194 @@ describe("toCalculatorForm", () => {
 });
 
 describe("applyBindingTypeChange", () => {
+  const sampleCatalogs = {
+    staples: [{ id: 1, name: "Staple A" }],
+    stapleOperators: [{ id: 2, name: "Op A" }],
+    stapleBinders: [{ id: 3, name: "Binder A" }],
+    glues: [{ id: 4, name: "Glue A" }],
+    glueOperators: [{ id: 5, name: "Op B" }],
+    glueBinders: [{ id: 6, name: "Binder B" }],
+    springs: [{ id: 11, name: "Spring A" }],
+    spiralOperators: [{ id: 12, name: "Op C" }],
+    spiralBinders: [{ id: 13, name: "Binder C" }],
+  };
+
   it("should reset to emptyBinding when type is cleared", () => {
     expect(
       applyBindingTypeChange(
-        { type: "STAPLE", side: "SHORT", salary: "1", materialPrice: "2", springId: "" },
+        {
+          ...emptyBinding(),
+          type: "STAPLE",
+          side: "SHORT",
+          stapleId: "1",
+        },
         "",
-        [],
+        sampleCatalogs,
       ),
     ).toEqual(emptyBinding());
   });
 
-  it("should keep material price when switching between priced types", () => {
+  it("should keep side and clear other type ids when switching to GLUE", () => {
     const binding = {
+      ...emptyBinding(),
       type: "STAPLE",
       side: "SHORT",
+      stapleId: "9",
+      stapleOperatorId: "8",
+      stapleBinderId: "7",
+      stapleCount: "2",
       salary: "5",
-      materialPrice: "9",
-      springId: "",
     };
-    expect(applyBindingTypeChange(binding, "GLUE", [])).toEqual({
+    expect(applyBindingTypeChange(binding, "GLUE", sampleCatalogs)).toEqual({
       type: "GLUE",
       side: "SHORT",
-      salary: "5",
-      materialPrice: "9",
+      stapleId: "",
+      stapleOperatorId: "",
+      stapleBinderId: "",
+      stapleCount: "",
+      glueId: "4",
+      glueOperatorId: "5",
+      glueBinderId: "6",
       springId: "",
+      spiralOperatorId: "",
+      spiralBinderId: "",
+      salary: "",
     });
   });
 
-  it("should clear material price when switching from SPIRAL to STAPLE", () => {
+  it("should clear staple ids and salary when switching from SPIRAL to STAPLE", () => {
     const binding = {
+      ...emptyBinding(),
       type: "SPIRAL",
       side: "LONG",
-      salary: "3",
-      materialPrice: "",
       springId: "7",
+      spiralOperatorId: "12",
+      spiralBinderId: "13",
+      salary: "3",
     };
-    expect(applyBindingTypeChange(binding, "STAPLE", [])).toEqual({
+    expect(applyBindingTypeChange(binding, "STAPLE", sampleCatalogs)).toEqual({
       type: "STAPLE",
       side: "LONG",
-      salary: "3",
-      materialPrice: "",
+      stapleId: "1",
+      stapleOperatorId: "2",
+      stapleBinderId: "3",
+      stapleCount: "",
+      glueId: "",
+      glueOperatorId: "",
+      glueBinderId: "",
       springId: "",
+      spiralOperatorId: "",
+      spiralBinderId: "",
+      salary: "",
     });
   });
 
-  it("should pick the first spring id when switching to SPIRAL", () => {
+  it("should pick the first catalog ids when switching to SPIRAL", () => {
     const binding = {
+      ...emptyBinding(),
       type: "STAPLE",
       side: "SHORT",
+      stapleId: "1",
       salary: "1",
-      materialPrice: "4",
-      springId: "",
     };
-    expect(applyBindingTypeChange(binding, "SPIRAL", [{ id: 11 }, { id: 22 }])).toEqual({
+    expect(applyBindingTypeChange(binding, "SPIRAL", sampleCatalogs)).toEqual({
       type: "SPIRAL",
       side: "SHORT",
-      salary: "1",
-      materialPrice: "",
+      stapleId: "",
+      stapleOperatorId: "",
+      stapleBinderId: "",
+      stapleCount: "",
+      glueId: "",
+      glueOperatorId: "",
+      glueBinderId: "",
       springId: "11",
+      spiralOperatorId: "12",
+      spiralBinderId: "13",
+      salary: "",
+    });
+  });
+
+  it("should not carry salary when switching to HARDCOVER", () => {
+    const binding = {
+      ...emptyBinding(),
+      type: "STAPLE",
+      side: "SHORT",
+      stapleId: "1",
+      salary: "99",
+    };
+    expect(applyBindingTypeChange(binding, "HARDCOVER", sampleCatalogs)).toEqual({
+      ...emptyBinding(),
+      type: "HARDCOVER",
+      side: "SHORT",
     });
   });
 });
 
 describe("applyCatalogDefaultsToForm binding", () => {
-  it("should fill empty springId for SPIRAL from catalogs", () => {
+  const emptyCatalogs = {
+    printers: [],
+    pressOperators: [],
+    laminators: [],
+    laminatorOperators: [],
+    cutters: [],
+    cutterOperators: [],
+    dieCutOperators: [],
+    sheets: [],
+    films: [],
+    edges: [],
+    chroma: [],
+    formats: [],
+    staples: [],
+    glues: [],
+    springs: [],
+    stapleBinders: [],
+    glueBinders: [],
+    spiralBinders: [],
+    stapleOperators: [],
+    glueOperators: [],
+    spiralOperators: [],
+  };
+
+  it("should fill empty spiral ids for SPIRAL from catalogs", () => {
     const form = {
       ...emptyCalculatorForm(),
       binding: {
+        ...emptyBinding(),
         type: "SPIRAL",
         side: "SHORT",
-        salary: "",
-        materialPrice: "",
-        springId: "",
       },
     };
     const next = applyCatalogDefaultsToForm(form, {
+      ...emptyCatalogs,
       springs: [{ id: 5, name: "S" }],
-      printers: [],
-      pressOperators: [],
-      laminators: [],
-      laminatorOperators: [],
-      cutters: [],
-      cutterOperators: [],
-      dieCutOperators: [],
-      sheets: [],
-      films: [],
-      edges: [],
-      chroma: [],
+      spiralOperators: [{ id: 6, name: "O" }],
+      spiralBinders: [{ id: 7, name: "B" }],
     });
     expect(next.binding.springId).toBe("5");
+    expect(next.binding.spiralOperatorId).toBe("6");
+    expect(next.binding.spiralBinderId).toBe("7");
   });
 
   it("should not overwrite a set springId for SPIRAL", () => {
     const form = {
       ...emptyCalculatorForm(),
       binding: {
+        ...emptyBinding(),
         type: "SPIRAL",
         side: "SHORT",
-        salary: "",
-        materialPrice: "",
         springId: "99",
+        spiralOperatorId: "88",
       },
     };
     const next = applyCatalogDefaultsToForm(form, {
+      ...emptyCatalogs,
       springs: [{ id: 5, name: "S" }],
-      printers: [],
-      pressOperators: [],
-      laminators: [],
-      laminatorOperators: [],
-      cutters: [],
-      cutterOperators: [],
-      dieCutOperators: [],
-      sheets: [],
-      films: [],
-      edges: [],
-      chroma: [],
+      spiralOperators: [{ id: 6, name: "O" }],
+      spiralBinders: [{ id: 7, name: "B" }],
     });
     expect(next.binding.springId).toBe("99");
+    expect(next.binding.spiralOperatorId).toBe("88");
+    expect(next.binding.spiralBinderId).toBe("7");
   });
 });
 
