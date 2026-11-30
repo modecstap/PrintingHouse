@@ -10,7 +10,12 @@ from backend.new_core.pricing import (
     RunEstimate,
 )
 from backend.new_core.order.factory import OrderFactory
-from backend.new_core.order.order import Order, OrderContent, OrderID
+from backend.new_core.order.order import (
+    Order,
+    OrderContent,
+    OrderID,
+    require_order_count,
+)
 from backend.new_core.product import PageSpecification, Product
 from backend.new_core.operations import ProductionSetup
 from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
@@ -213,6 +218,7 @@ class OrderService:
 
         :return: the OrderID result.
         """
+        require_order_count(content.count)
         self._binding_factory.for_product(content.product)
 
         def work() -> OrderID:

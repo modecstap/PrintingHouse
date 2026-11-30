@@ -16,7 +16,22 @@ __all__ = [
     "OrderContent",
     "Order",
     "page_productions",
+    "require_order_count",
 ]
+
+
+def require_order_count(count: int) -> None:
+    """Rejects order count below one.
+
+    :param count: the count.
+
+    :raises InvalidInput: if count is less than 1.
+    """
+    if count < 1:
+        raise InvalidInput(
+            "order",
+            f"количество меньше 1, количество={count}",
+        )
 
 @dataclass(frozen=True, slots=True)
 class OrderID:
@@ -60,7 +75,7 @@ class Order:
             description: str,
             created_at: datetime,
     ) -> None:
-        """Rejects a negative order count.
+        """Rejects order count below one.
 
         :param id: the id.
         :param product: the product.
@@ -68,13 +83,9 @@ class Order:
         :param description: the description.
         :param created_at: the created at.
 
-        :raises InvalidInput: if count is below zero.
+        :raises InvalidInput: if count is less than 1.
         """
-        if count < 0:
-            raise InvalidInput(
-                "order",
-                f"количество меньше 0, количество={count}",
-            )
+        require_order_count(count)
         self.id = id
         self.description = description
         self.created_at = created_at

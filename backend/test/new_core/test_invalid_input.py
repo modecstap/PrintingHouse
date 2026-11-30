@@ -208,7 +208,7 @@ def test_cutter_rejects_a_stack_height_of_zero():
             id="spacing",
         ),
         pytest.param(
-            "order: количество меньше 0, количество=-1",
+            "order: количество меньше 1, количество=-1",
             lambda: Order(
                 id=OrderID(1),
                 product=Product(
