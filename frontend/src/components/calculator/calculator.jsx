@@ -1,9 +1,6 @@
 import { useState } from "react";
-import {
-  calculatorFormMissingFieldLabels,
-  emptyAdditionalWork,
-  emptyCalculatorForm,
-} from "./models/order";
+import { emptyAdditionalWork, emptyCalculatorForm } from "./models/form";
+import { calculatorFormMissingFieldLabels } from "./models/form-readiness";
 import AdditionalWorkSection from "./components/additional-work-section";
 import BindingSection from "./components/binding-section";
 import BlockSection from "./components/block-section";

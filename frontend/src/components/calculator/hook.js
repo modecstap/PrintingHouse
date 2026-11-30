@@ -7,11 +7,8 @@ import {
   applyCatalogsToForm,
   applyBlockCatalogDefaults,
 } from "./models/apply-catalogs";
-import {
-  emptyBlock,
-  emptyCalculatorForm,
-  isCalculatorFormReadyForQuote,
-} from "./models/order";
+import { emptyBlock, emptyCalculatorForm } from "./models/form";
+import { isCalculatorFormReadyForQuote } from "./models/form-readiness";
 
 const EMPTY_CATALOGS = {
   printers: [],

@@ -1,5 +1,4 @@
 import {
-  DECIMAL_STRING,
   isCoercibleIdField,
   isCoercibleIntegerField,
   isCoercibleMoneyField,
@@ -7,34 +6,6 @@ import {
   isPositiveIntegerField,
 } from "./form-coerce";
 import { isLaminationActive, isManualEdgesBlock } from "./form";
-
-export {
-  applyBindingTypeChange,
-  emptyAdditionalWork,
-  emptyBinding,
-  emptyBlock,
-  emptyCalculatorForm,
-  emptyDieCutOperation,
-  emptyFilmFields,
-  emptyLaminateOperation,
-  emptyPaperFields,
-  filmOptionFromCatalog,
-  isLaminationActive,
-  isManualEdgesBlock,
-  paperFromSheet,
-  sheetFormatFromSheet,
-} from "./form";
-
-export {
-  applyBlockCatalogDefaults,
-  applyCatalogDefaultsToForm,
-  applyFilmsCatalogToForm,
-  applyOperationCatalogDefaults,
-  applySheetsCatalogToForm,
-} from "./apply-catalogs";
-
-export { toCalculatorForm } from "./order-form";
-export { toOrderWrite } from "./order-write";
 
 function blockLabelPrefix(blockCount, index) {
   return blockCount > 1 ? `Блок ${index + 1}: ` : "";
@@ -293,56 +264,4 @@ export function calculatorFormMissingFieldLabels(form) {
 
 export function isCalculatorFormReadyForQuote(form) {
   return calculatorFormMissingFieldLabels(form).length === 0;
-}
-
-function requireDecimalString(raw, field) {
-  if (typeof raw !== "string" || !DECIMAL_STRING.test(raw)) {
-    throw new Error(`order report: ${field} must be a decimal string`);
-  }
-  return raw;
-}
-
-export function toOrderReport(raw) {
-  return {
-    product_price: requireDecimalString(raw?.product_price, "product_price"),
-    order_price: requireDecimalString(raw?.order_price, "order_price"),
-    income: requireDecimalString(raw?.income, "income"),
-    impositions: (() => {
-      if (!Array.isArray(raw?.impositions)) {
-        throw new Error("order report: impositions must be an array");
-      }
-      return raw.impositions.map((value, index) => {
-        if (typeof value !== "number" || !Number.isInteger(value)) {
-          throw new Error(`order report: impositions[${index}] must be an integer`);
-        }
-        return value;
-      });
-    })(),
-  };
-}
-
-export function formatOrderCreatedDate(isoString) {
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) {
-    throw new Error("order: created_at is not a valid date");
-  }
-  return date.toLocaleDateString("ru-RU");
-}
-
-export function toOrderSummary(raw) {
-  if (typeof raw?.id !== "number") {
-    throw new Error("order: id must be a number");
-  }
-  if (typeof raw?.count !== "number") {
-    throw new Error("order: count must be a number");
-  }
-  if (typeof raw?.created_at !== "string" || raw.created_at.trim() === "") {
-    throw new Error("order: created_at must be a non-empty string");
-  }
-  return {
-    id: raw.id,
-    count: raw.count,
-    description: String(raw.description ?? ""),
-    created_at: raw.created_at,
-  };
 }

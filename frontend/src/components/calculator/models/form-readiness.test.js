@@ -1,12 +1,8 @@
+import { emptyBinding, emptyCalculatorForm } from "./form";
 import {
-  emptyBinding,
-  emptyCalculatorForm,
   calculatorFormMissingFieldLabels,
   isCalculatorFormReadyForQuote,
-  toOrderReport,
-  formatOrderCreatedDate,
-  toOrderSummary,
-} from "./order";
+} from "./form-readiness";
 import { sampleForm } from "./order-test-fixtures";
 
 describe("calculatorFormMissingFieldLabels", () => {
@@ -150,86 +146,5 @@ describe("isCalculatorFormReadyForQuote", () => {
       ],
     };
     expect(isCalculatorFormReadyForQuote(form)).toBe(false);
-  });
-});
-
-describe("toOrderReport", () => {
-  it("should return report fields when prices and impositions are valid", () => {
-    expect(
-      toOrderReport({
-        product_price: "12.5",
-        order_price: "125",
-        income: "50.00",
-        impositions: [4, 2],
-      }),
-    ).toEqual({
-      product_price: "12.5",
-      order_price: "125",
-      income: "50.00",
-      impositions: [4, 2],
-    });
-  });
-
-  it("should throw when a price field is missing", () => {
-    expect(() =>
-      toOrderReport({
-        order_price: "1",
-        income: "0",
-        impositions: [],
-      }),
-    ).toThrow("order report: product_price");
-  });
-});
-
-describe("formatOrderCreatedDate", () => {
-  it("should format an ISO date for ru-RU locale", () => {
-    expect(formatOrderCreatedDate("2026-06-15T12:00:00Z")).toBe("15.06.2026");
-  });
-
-  it("should throw when the string is not a valid date", () => {
-    expect(() => formatOrderCreatedDate("not-a-date")).toThrow(
-      "order: created_at is not a valid date",
-    );
-  });
-});
-
-describe("toOrderSummary", () => {
-  it("should return id, count, description, and created_at", () => {
-    expect(
-      toOrderSummary({
-        id: 3,
-        count: 10,
-        description: "Визитки",
-        created_at: "2026-06-15T12:00:00Z",
-      }),
-    ).toEqual({
-      id: 3,
-      count: 10,
-      description: "Визитки",
-      created_at: "2026-06-15T12:00:00Z",
-    });
-  });
-
-  it("should default description to an empty string", () => {
-    expect(
-      toOrderSummary({ id: 3, count: 10, created_at: "2026-06-15T12:00:00Z" }),
-    ).toEqual({
-      id: 3,
-      count: 10,
-      description: "",
-      created_at: "2026-06-15T12:00:00Z",
-    });
-  });
-
-  it("should throw when id is a string", () => {
-    expect(() =>
-      toOrderSummary({ id: "3", count: 10, created_at: "2026-06-15T12:00:00Z" }),
-    ).toThrow("order: id must be a number");
-  });
-
-  it("should throw when created_at is missing", () => {
-    expect(() => toOrderSummary({ id: 3, count: 10 })).toThrow(
-      "order: created_at must be a non-empty string",
-    );
   });
 });

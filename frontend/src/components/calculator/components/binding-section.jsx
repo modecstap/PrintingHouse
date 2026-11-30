@@ -1,7 +1,7 @@
 import { Dropdown } from "../../generic/dropdown/dropdown";
 import { NumberField } from "../../generic/number-field/number-field";
 import { TextField } from "../../generic/text-field/text-field";
-import { applyBindingTypeChange } from "../models/order";
+import { applyBindingTypeChange } from "../models/form";
 import {
   catalogSelectOptionLabel,
   springLabel,

@@ -10,7 +10,7 @@ import Button from "../generic/button/button";
 import pageStyles from "../generic/page/page.module.css";
 import Table from "../generic/table/table";
 import { useAbortableLoad } from "../../hooks/useAbortableLoad";
-import { formatOrderCreatedDate } from "../calculator/models/order";
+import { formatOrderCreatedDate } from "../calculator/models/order-summary";
 import styles from "./orders.module.css";
 
 export default function Orders({ catalogs, catalogLoadState }) {

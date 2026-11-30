@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Calculator from "./calculator";
-import { toOrderReport } from "./models/order";
+import { toOrderReport } from "./models/order-report";
 import { jsonResponse } from "../../test-utils/json-response";
 import { renderWithToken } from "../../test-utils/render-with-token";
 
