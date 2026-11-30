@@ -100,7 +100,15 @@ function stubCatalogFetch(overrides = {}) {
       },
     ],
     films: [],
+    staples: [],
+    glues: [],
     springs: [],
+    stapleBinders: [],
+    glueBinders: [],
+    spiralBinders: [],
+    stapleOperators: [],
+    glueOperators: [],
+    spiralOperators: [],
     edges: [],
     chroma: [
       {
@@ -146,8 +154,32 @@ function stubCatalogFetch(overrides = {}) {
     if (url === "/api/materials/films") {
       return jsonResponse(catalogs.films);
     }
+    if (url === "/api/materials/staples") {
+      return jsonResponse(catalogs.staples);
+    }
+    if (url === "/api/materials/glues") {
+      return jsonResponse(catalogs.glues);
+    }
     if (url === "/api/materials/springs") {
       return jsonResponse(catalogs.springs ?? []);
+    }
+    if (url === "/api/equipment/staple-binders") {
+      return jsonResponse(catalogs.stapleBinders);
+    }
+    if (url === "/api/equipment/glue-binders") {
+      return jsonResponse(catalogs.glueBinders);
+    }
+    if (url === "/api/equipment/spiral-binders") {
+      return jsonResponse(catalogs.spiralBinders);
+    }
+    if (url === "/api/staff/staple-operators") {
+      return jsonResponse(catalogs.stapleOperators);
+    }
+    if (url === "/api/staff/glue-operators") {
+      return jsonResponse(catalogs.glueOperators);
+    }
+    if (url === "/api/staff/spiral-operators") {
+      return jsonResponse(catalogs.spiralOperators);
     }
     if (url === "/api/edges") {
       return jsonResponse(catalogs.edges);

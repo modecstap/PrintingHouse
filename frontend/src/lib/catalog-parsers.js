@@ -202,6 +202,32 @@ export function toFilm(raw) {
   };
 }
 
+export function toNamedPrice(raw) {
+  if (typeof raw?.id !== "number") {
+    throw new Error("named price: id must be a number");
+  }
+  if (typeof raw?.name !== "string") {
+    throw new Error("named price: name must be a string");
+  }
+  if (typeof raw?.price !== "string") {
+    throw new Error("named price: price must be a string");
+  }
+  return { id: raw.id, name: raw.name, price: raw.price };
+}
+
+export function toStartupMachine(raw) {
+  if (typeof raw?.id !== "number") {
+    throw new Error("startup machine: id must be a number");
+  }
+  if (typeof raw?.name !== "string") {
+    throw new Error("startup machine: name must be a string");
+  }
+  if (typeof raw?.startup !== "string") {
+    throw new Error("startup machine: startup must be a string");
+  }
+  return { id: raw.id, name: raw.name, startup: raw.startup };
+}
+
 function toList(raw, itemParser, modelName) {
   if (!Array.isArray(raw)) {
     throw new Error(`${modelName}: list must be an array`);
@@ -231,6 +257,14 @@ export function toSheetList(raw) {
 
 export function toFilmList(raw) {
   return toList(raw, toFilm, "film");
+}
+
+export function toNamedPriceList(raw) {
+  return toList(raw, toNamedPrice, "named price");
+}
+
+export function toStartupMachineList(raw) {
+  return toList(raw, toStartupMachine, "startup machine");
 }
 
 export function toSpring(raw) {

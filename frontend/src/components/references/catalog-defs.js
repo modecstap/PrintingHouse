@@ -9,10 +9,12 @@ import {
   toJsonDecimal,
   toJsonInt,
   toLaminatorList,
+  toNamedPriceList,
   toOperatorList,
   toPrinterList,
   toSheetList,
   toSpringList,
+  toStartupMachineList,
 } from "./models/catalog";
 
 const MONEY = { inputMode: "decimal" };
@@ -303,6 +305,77 @@ const FILMS = {
   },
 };
 
+const STAPLES = {
+  key: "staples",
+  title: "Скобы",
+  listPath: "/api/materials/staples",
+  itemPath(id) {
+    return `/api/materials/staples/${id}`;
+  },
+  parseList: toNamedPriceList,
+  clientId: false,
+  canReplace: true,
+  columns: [
+    { header: "Номер", render: (row) => row.id },
+    { header: "Название", render: (row) => row.name },
+    { header: "Цена", render: (row) => formatMoney(row.price) },
+  ],
+  fields: [
+    { name: "name", label: "Название" },
+    { name: "price", label: "Цена", ...MONEY },
+  ],
+  emptyForm: { name: "", price: "" },
+  formFromRow(row) {
+    return {
+      name: row.name,
+      price: row.price,
+    };
+  },
+  toPayload(form) {
+    return {
+      name: form.name.trim(),
+      price: form.price.trim(),
+    };
+  },
+};
+
+const GLUES = {
+  key: "glues",
+  title: "Клей",
+  listPath: "/api/materials/glues",
+  itemPath(id) {
+    return `/api/materials/glues/${id}`;
+  },
+  parseList: toNamedPriceList,
+  clientId: false,
+  canReplace: true,
+  columns: [
+    { header: "Номер", render: (row) => row.id },
+    { header: "Название", render: (row) => row.name },
+    {
+      header: "Цена за метр",
+      render: (row) => formatMoney(row.price),
+    },
+  ],
+  fields: [
+    { name: "name", label: "Название" },
+    { name: "price", label: "Цена за метр", ...MONEY },
+  ],
+  emptyForm: { name: "", price: "" },
+  formFromRow(row) {
+    return {
+      name: row.name,
+      price: row.price,
+    };
+  },
+  toPayload(form) {
+    return {
+      name: form.name.trim(),
+      price: form.price.trim(),
+    };
+  },
+};
+
 const SPRING_KIND_LABELS = {
   BOBBIN: "Бабина",
   STRIP: "Полоска",
@@ -372,7 +445,119 @@ const SPRINGS = {
   },
 };
 
-export const EQUIPMENT_CATALOGS = [PRINTERS, LAMINATORS, CUTTERS];
+const STAPLE_BINDERS = {
+  key: "staple-binders",
+  title: "Скоба",
+  listPath: "/api/equipment/staple-binders",
+  itemPath(id) {
+    return `/api/equipment/staple-binders/${id}`;
+  },
+  parseList: toStartupMachineList,
+  clientId: false,
+  putBodyIncludesId: true,
+  canReplace: true,
+  columns: [
+    { header: "Номер", render: (row) => row.id },
+    { header: "Название", render: (row) => row.name },
+    { header: "Запуск", render: (row) => formatMoney(row.startup) },
+  ],
+  fields: [
+    { name: "name", label: "Название" },
+    { name: "startup", label: "Запуск", ...MONEY },
+  ],
+  emptyForm: { name: "", startup: "" },
+  formFromRow(row) {
+    return {
+      name: row.name,
+      startup: row.startup,
+    };
+  },
+  toPayload(form) {
+    return {
+      name: form.name.trim(),
+      startup: form.startup.trim(),
+    };
+  },
+};
+
+const GLUE_BINDERS = {
+  key: "glue-binders",
+  title: "Клей",
+  listPath: "/api/equipment/glue-binders",
+  itemPath(id) {
+    return `/api/equipment/glue-binders/${id}`;
+  },
+  parseList: toStartupMachineList,
+  clientId: false,
+  putBodyIncludesId: true,
+  canReplace: true,
+  columns: [
+    { header: "Номер", render: (row) => row.id },
+    { header: "Название", render: (row) => row.name },
+    { header: "Запуск", render: (row) => formatMoney(row.startup) },
+  ],
+  fields: [
+    { name: "name", label: "Название" },
+    { name: "startup", label: "Запуск", ...MONEY },
+  ],
+  emptyForm: { name: "", startup: "" },
+  formFromRow(row) {
+    return {
+      name: row.name,
+      startup: row.startup,
+    };
+  },
+  toPayload(form) {
+    return {
+      name: form.name.trim(),
+      startup: form.startup.trim(),
+    };
+  },
+};
+
+const SPIRAL_BINDERS = {
+  key: "spiral-binders",
+  title: "Пружина",
+  listPath: "/api/equipment/spiral-binders",
+  itemPath(id) {
+    return `/api/equipment/spiral-binders/${id}`;
+  },
+  parseList: toStartupMachineList,
+  clientId: false,
+  putBodyIncludesId: true,
+  canReplace: true,
+  columns: [
+    { header: "Номер", render: (row) => row.id },
+    { header: "Название", render: (row) => row.name },
+    { header: "Запуск", render: (row) => formatMoney(row.startup) },
+  ],
+  fields: [
+    { name: "name", label: "Название" },
+    { name: "startup", label: "Запуск", ...MONEY },
+  ],
+  emptyForm: { name: "", startup: "" },
+  formFromRow(row) {
+    return {
+      name: row.name,
+      startup: row.startup,
+    };
+  },
+  toPayload(form) {
+    return {
+      name: form.name.trim(),
+      startup: form.startup.trim(),
+    };
+  },
+};
+
+export const EQUIPMENT_CATALOGS = [
+  PRINTERS,
+  LAMINATORS,
+  CUTTERS,
+  STAPLE_BINDERS,
+  GLUE_BINDERS,
+  SPIRAL_BINDERS,
+];
 
 export const STAFF_CATALOGS = [
   staffCatalog({
@@ -394,6 +579,21 @@ export const STAFF_CATALOGS = [
     key: "die-cut-operators",
     title: "Высечка",
     listPath: "/api/staff/die-cut-operators",
+  }),
+  staffCatalog({
+    key: "staple-operators",
+    title: "Скоба",
+    listPath: "/api/staff/staple-operators",
+  }),
+  staffCatalog({
+    key: "glue-operators",
+    title: "Клей",
+    listPath: "/api/staff/glue-operators",
+  }),
+  staffCatalog({
+    key: "spiral-operators",
+    title: "Пружина",
+    listPath: "/api/staff/spiral-operators",
   }),
 ];
 
@@ -541,4 +741,4 @@ const EDGES = {
 
 export const VALUE_CATALOGS = [FORMATS, EDGES, CHROMA];
 
-export const MATERIAL_CATALOGS = [SHEETS, FILMS, SPRINGS];
+export const MATERIAL_CATALOGS = [SHEETS, FILMS, STAPLES, GLUES, SPRINGS];

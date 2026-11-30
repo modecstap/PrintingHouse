@@ -22,12 +22,20 @@ const CATALOG_GET_PATHS = [
   "/api/equipment/printers",
   "/api/equipment/laminators",
   "/api/equipment/cutters",
+  "/api/equipment/staple-binders",
+  "/api/equipment/glue-binders",
+  "/api/equipment/spiral-binders",
   "/api/staff/press-operators",
   "/api/staff/laminator-operators",
   "/api/staff/cutter-operators",
   "/api/staff/die-cut-operators",
+  "/api/staff/staple-operators",
+  "/api/staff/glue-operators",
+  "/api/staff/spiral-operators",
   "/api/materials/sheets",
   "/api/materials/films",
+  "/api/materials/staples",
+  "/api/materials/glues",
   "/api/materials/springs",
   "/api/edges",
   "/api/chroma",
@@ -206,7 +214,7 @@ describe("Reference pages", () => {
     });
   });
 
-  it("should show all nine catalog titles on split reference pages", async () => {
+  it("should show all catalog titles on split reference pages", async () => {
     mockFetch((url) => {
       if (url === "/api/references") {
         return jsonResponse([]);
@@ -220,7 +228,14 @@ describe("Reference pages", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Оборудование" })).toBeInTheDocument();
     });
-    for (const title of ["Принтеры", "Ламинаторы", "Резаки"]) {
+    for (const title of [
+      "Принтеры",
+      "Ламинаторы",
+      "Резаки",
+      "Скоба",
+      "Клей",
+      "Пружина",
+    ]) {
       expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
     }
     unmountEquipment();
@@ -229,7 +244,15 @@ describe("Reference pages", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Персонал" })).toBeInTheDocument();
     });
-    for (const title of ["Печатники", "Ламинация", "Рез", "Высечка"]) {
+    for (const title of [
+      "Печатники",
+      "Ламинация",
+      "Рез",
+      "Высечка",
+      "Скоба",
+      "Клей",
+      "Пружина",
+    ]) {
       expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
     }
     unmountStaff();
@@ -238,7 +261,7 @@ describe("Reference pages", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Материалы" })).toBeInTheDocument();
     });
-    for (const title of ["Листы", "Плёнки", "Пружины"]) {
+    for (const title of ["Листы", "Плёнки", "Скобы", "Клей", "Пружины"]) {
       expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
     }
     expect(screen.queryByRole("heading", { name: "Края" })).not.toBeInTheDocument();

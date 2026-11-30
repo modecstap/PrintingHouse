@@ -10,6 +10,10 @@ import {
   toFormatList,
   toEdges,
   toPrinterList,
+  toNamedPrice,
+  toNamedPriceList,
+  toStartupMachine,
+  toStartupMachineList,
 } from "./catalog-parsers";
 
 describe("toPrinter", () => {
@@ -306,5 +310,45 @@ describe("toFilm", () => {
 describe("toPrinterList", () => {
   it("should throw when payload is not an array", () => {
     expect(() => toPrinterList({})).toThrow("printer: list must be an array");
+  });
+});
+
+describe("toNamedPrice", () => {
+  it("should parse id, name, and price as strings", () => {
+    expect(toNamedPrice({ id: 0, name: "Скоба 24/6", price: "1.50" })).toEqual({
+      id: 0,
+      name: "Скоба 24/6",
+      price: "1.50",
+    });
+  });
+});
+
+describe("toNamedPriceList", () => {
+  it("should parse a list of named price rows", () => {
+    expect(
+      toNamedPriceList([{ id: 1, name: "Клей", price: "100" }]),
+    ).toEqual([{ id: 1, name: "Клей", price: "100" }]);
+  });
+});
+
+describe("toStartupMachine", () => {
+  it("should parse id, name, and startup", () => {
+    expect(
+      toStartupMachine({ id: 2, name: "Скобосшиватель", startup: "10" }),
+    ).toEqual({
+      id: 2,
+      name: "Скобосшиватель",
+      startup: "10",
+    });
+  });
+});
+
+describe("toStartupMachineList", () => {
+  it("should parse a list of startup machines", () => {
+    expect(
+      toStartupMachineList([
+        { id: 0, name: "Брошюровщик", startup: "5.00" },
+      ]),
+    ).toEqual([{ id: 0, name: "Брошюровщик", startup: "5.00" }]);
   });
 });

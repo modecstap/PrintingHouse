@@ -7,9 +7,11 @@ import {
   toFilm,
   toSpring,
   toLaminator,
+  toNamedPrice,
   toOperator,
   toPrinter,
   toSheet,
+  toStartupMachine,
 } from "./catalog-parsers";
 
 export async function fetchPrinters(signal) {
@@ -25,6 +27,21 @@ export async function fetchLaminators(signal) {
 export async function fetchCutters(signal) {
   const data = await requestJson("/api/equipment/cutters", { signal });
   return data.map(toCutter);
+}
+
+export async function fetchStapleBinders(signal) {
+  const data = await requestJson("/api/equipment/staple-binders", { signal });
+  return data.map(toStartupMachine);
+}
+
+export async function fetchGlueBinders(signal) {
+  const data = await requestJson("/api/equipment/glue-binders", { signal });
+  return data.map(toStartupMachine);
+}
+
+export async function fetchSpiralBinders(signal) {
+  const data = await requestJson("/api/equipment/spiral-binders", { signal });
+  return data.map(toStartupMachine);
 }
 
 export async function fetchPressOperators(signal) {
@@ -47,6 +64,21 @@ export async function fetchDieCutOperators(signal) {
   return data.map(toOperator);
 }
 
+export async function fetchStapleOperators(signal) {
+  const data = await requestJson("/api/staff/staple-operators", { signal });
+  return data.map(toOperator);
+}
+
+export async function fetchGlueOperators(signal) {
+  const data = await requestJson("/api/staff/glue-operators", { signal });
+  return data.map(toOperator);
+}
+
+export async function fetchSpiralOperators(signal) {
+  const data = await requestJson("/api/staff/spiral-operators", { signal });
+  return data.map(toOperator);
+}
+
 export async function fetchSheets(signal) {
   const data = await requestJson("/api/materials/sheets", { signal });
   return data.map(toSheet);
@@ -55,6 +87,16 @@ export async function fetchSheets(signal) {
 export async function fetchFilms(signal) {
   const data = await requestJson("/api/materials/films", { signal });
   return data.map(toFilm);
+}
+
+export async function fetchStaples(signal) {
+  const data = await requestJson("/api/materials/staples", { signal });
+  return data.map(toNamedPrice);
+}
+
+export async function fetchGlues(signal) {
+  const data = await requestJson("/api/materials/glues", { signal });
+  return data.map(toNamedPrice);
 }
 
 export async function fetchSprings(signal) {
@@ -81,12 +123,20 @@ const CATALOG_LOADERS = [
   ["printers", fetchPrinters],
   ["laminators", fetchLaminators],
   ["cutters", fetchCutters],
+  ["stapleBinders", fetchStapleBinders],
+  ["glueBinders", fetchGlueBinders],
+  ["spiralBinders", fetchSpiralBinders],
   ["pressOperators", fetchPressOperators],
   ["laminatorOperators", fetchLaminatorOperators],
   ["cutterOperators", fetchCutterOperators],
   ["dieCutOperators", fetchDieCutOperators],
+  ["stapleOperators", fetchStapleOperators],
+  ["glueOperators", fetchGlueOperators],
+  ["spiralOperators", fetchSpiralOperators],
   ["sheets", fetchSheets],
   ["films", fetchFilms],
+  ["staples", fetchStaples],
+  ["glues", fetchGlues],
   ["springs", fetchSprings],
   ["edges", fetchEdges],
   ["chroma", fetchChroma],
@@ -98,12 +148,20 @@ export const CATALOG_LIST_LOADERS = {
   "/api/equipment/printers": fetchPrinters,
   "/api/equipment/laminators": fetchLaminators,
   "/api/equipment/cutters": fetchCutters,
+  "/api/equipment/staple-binders": fetchStapleBinders,
+  "/api/equipment/glue-binders": fetchGlueBinders,
+  "/api/equipment/spiral-binders": fetchSpiralBinders,
   "/api/staff/press-operators": fetchPressOperators,
   "/api/staff/laminator-operators": fetchLaminatorOperators,
   "/api/staff/cutter-operators": fetchCutterOperators,
   "/api/staff/die-cut-operators": fetchDieCutOperators,
+  "/api/staff/staple-operators": fetchStapleOperators,
+  "/api/staff/glue-operators": fetchGlueOperators,
+  "/api/staff/spiral-operators": fetchSpiralOperators,
   "/api/materials/sheets": fetchSheets,
   "/api/materials/films": fetchFilms,
+  "/api/materials/staples": fetchStaples,
+  "/api/materials/glues": fetchGlues,
   "/api/materials/springs": fetchSprings,
   "/api/edges": fetchEdges,
   "/api/chroma": fetchChroma,
