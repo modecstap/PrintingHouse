@@ -1,4 +1,5 @@
 import { Dropdown } from "../../generic/dropdown/dropdown";
+import ExpandToggle from "../../generic/expand-toggle/expand-toggle";
 import { NumberField } from "../../generic/number-field/number-field";
 import { TextField } from "../../generic/text-field/text-field";
 import { applyBindingTypeChange } from "../models/form";
@@ -53,151 +54,12 @@ export default function BindingSection({ binding, catalogs, onChange }) {
             options={BINDING_SIDE_OPTIONS}
           />
           {binding.type === "STAPLE" ? (
-            <>
-              <Dropdown
-                id="calculator-binding-staple"
-                label="Скоба"
-                value={binding.stapleId ?? ""}
-                onChange={(stapleId) => onChange({ ...binding, stapleId })}
-                emptyOptionLabel="—"
-                options={catalogDropdownOptions(
-                  staples,
-                  binding.stapleId,
-                  namedRowLabel,
-                  namedRowLabel,
-                )}
-              />
-              <Dropdown
-                id="calculator-binding-staple-binder"
-                label="Станок"
-                value={binding.stapleBinderId ?? ""}
-                onChange={(stapleBinderId) =>
-                  onChange({ ...binding, stapleBinderId })
-                }
-                emptyOptionLabel="—"
-                options={catalogDropdownOptions(
-                  stapleBinders,
-                  binding.stapleBinderId,
-                  namedRowLabel,
-                  namedRowLabel,
-                )}
-              />
-              <Dropdown
-                id="calculator-binding-staple-operator"
-                label="Оператор"
-                value={binding.stapleOperatorId ?? ""}
-                onChange={(stapleOperatorId) =>
-                  onChange({ ...binding, stapleOperatorId })
-                }
-                emptyOptionLabel="—"
-                options={catalogDropdownOptions(
-                  stapleOperators,
-                  binding.stapleOperatorId,
-                  namedRowLabel,
-                  namedRowLabel,
-                )}
-              />
-              <NumberField
-                id="calculator-binding-staple-count"
-                label="Количество скоб"
-                value={binding.stapleCount ?? ""}
-                onChange={(stapleCount) => onChange({ ...binding, stapleCount })}
-              />
-            </>
-          ) : null}
-          {binding.type === "GLUE" ? (
-            <>
-              <Dropdown
-                id="calculator-binding-glue"
-                label="Клей"
-                value={binding.glueId ?? ""}
-                onChange={(glueId) => onChange({ ...binding, glueId })}
-                emptyOptionLabel="—"
-                options={catalogDropdownOptions(
-                  glues,
-                  binding.glueId,
-                  namedRowLabel,
-                  namedRowLabel,
-                )}
-              />
-              <Dropdown
-                id="calculator-binding-glue-binder"
-                label="Станок"
-                value={binding.glueBinderId ?? ""}
-                onChange={(glueBinderId) =>
-                  onChange({ ...binding, glueBinderId })
-                }
-                emptyOptionLabel="—"
-                options={catalogDropdownOptions(
-                  glueBinders,
-                  binding.glueBinderId,
-                  namedRowLabel,
-                  namedRowLabel,
-                )}
-              />
-              <Dropdown
-                id="calculator-binding-glue-operator"
-                label="Оператор"
-                value={binding.glueOperatorId ?? ""}
-                onChange={(glueOperatorId) =>
-                  onChange({ ...binding, glueOperatorId })
-                }
-                emptyOptionLabel="—"
-                options={catalogDropdownOptions(
-                  glueOperators,
-                  binding.glueOperatorId,
-                  namedRowLabel,
-                  namedRowLabel,
-                )}
-              />
-            </>
-          ) : null}
-          {binding.type === "SPIRAL" ? (
-            <>
-              <Dropdown
-                id="calculator-binding-spring"
-                label="Пружина"
-                value={binding.springId ?? ""}
-                onChange={(springId) => onChange({ ...binding, springId })}
-                emptyOptionLabel="—"
-                options={catalogDropdownOptions(
-                  springs,
-                  binding.springId ?? "",
-                  springShortLabel,
-                  springLabel,
-                )}
-              />
-              <Dropdown
-                id="calculator-binding-spiral-binder"
-                label="Станок"
-                value={binding.spiralBinderId ?? ""}
-                onChange={(spiralBinderId) =>
-                  onChange({ ...binding, spiralBinderId })
-                }
-                emptyOptionLabel="—"
-                options={catalogDropdownOptions(
-                  spiralBinders,
-                  binding.spiralBinderId,
-                  namedRowLabel,
-                  namedRowLabel,
-                )}
-              />
-              <Dropdown
-                id="calculator-binding-spiral-operator"
-                label="Оператор"
-                value={binding.spiralOperatorId ?? ""}
-                onChange={(spiralOperatorId) =>
-                  onChange({ ...binding, spiralOperatorId })
-                }
-                emptyOptionLabel="—"
-                options={catalogDropdownOptions(
-                  spiralOperators,
-                  binding.spiralOperatorId,
-                  namedRowLabel,
-                  namedRowLabel,
-                )}
-              />
-            </>
+            <NumberField
+              id="calculator-binding-staple-count"
+              label="Количество скоб"
+              value={binding.stapleCount ?? ""}
+              onChange={(stapleCount) => onChange({ ...binding, stapleCount })}
+            />
           ) : null}
           {binding.type === "HARDCOVER" ? (
             <TextField
@@ -207,6 +69,154 @@ export default function BindingSection({ binding, catalogs, onChange }) {
               inputMode="decimal"
               onChange={(salary) => onChange({ ...binding, salary })}
             />
+          ) : null}
+          {binding.type !== "HARDCOVER" ? (
+            <ExpandToggle
+              id="calculator-binding-equipment"
+              aria-label="Подробности"
+            >
+              {binding.type === "STAPLE" ? (
+                <>
+                  <Dropdown
+                    id="calculator-binding-staple"
+                    label="Скоба"
+                    value={binding.stapleId ?? ""}
+                    onChange={(stapleId) => onChange({ ...binding, stapleId })}
+                    emptyOptionLabel="—"
+                    options={catalogDropdownOptions(
+                      staples,
+                      binding.stapleId,
+                      namedRowLabel,
+                      namedRowLabel,
+                    )}
+                  />
+                  <Dropdown
+                    id="calculator-binding-staple-binder"
+                    label="Станок"
+                    value={binding.stapleBinderId ?? ""}
+                    onChange={(stapleBinderId) =>
+                      onChange({ ...binding, stapleBinderId })
+                    }
+                    emptyOptionLabel="—"
+                    options={catalogDropdownOptions(
+                      stapleBinders,
+                      binding.stapleBinderId,
+                      namedRowLabel,
+                      namedRowLabel,
+                    )}
+                  />
+                  <Dropdown
+                    id="calculator-binding-staple-operator"
+                    label="Оператор"
+                    value={binding.stapleOperatorId ?? ""}
+                    onChange={(stapleOperatorId) =>
+                      onChange({ ...binding, stapleOperatorId })
+                    }
+                    emptyOptionLabel="—"
+                    options={catalogDropdownOptions(
+                      stapleOperators,
+                      binding.stapleOperatorId,
+                      namedRowLabel,
+                      namedRowLabel,
+                    )}
+                  />
+                </>
+              ) : null}
+              {binding.type === "GLUE" ? (
+                <>
+                  <Dropdown
+                    id="calculator-binding-glue"
+                    label="Клей"
+                    value={binding.glueId ?? ""}
+                    onChange={(glueId) => onChange({ ...binding, glueId })}
+                    emptyOptionLabel="—"
+                    options={catalogDropdownOptions(
+                      glues,
+                      binding.glueId,
+                      namedRowLabel,
+                      namedRowLabel,
+                    )}
+                  />
+                  <Dropdown
+                    id="calculator-binding-glue-binder"
+                    label="Станок"
+                    value={binding.glueBinderId ?? ""}
+                    onChange={(glueBinderId) =>
+                      onChange({ ...binding, glueBinderId })
+                    }
+                    emptyOptionLabel="—"
+                    options={catalogDropdownOptions(
+                      glueBinders,
+                      binding.glueBinderId,
+                      namedRowLabel,
+                      namedRowLabel,
+                    )}
+                  />
+                  <Dropdown
+                    id="calculator-binding-glue-operator"
+                    label="Оператор"
+                    value={binding.glueOperatorId ?? ""}
+                    onChange={(glueOperatorId) =>
+                      onChange({ ...binding, glueOperatorId })
+                    }
+                    emptyOptionLabel="—"
+                    options={catalogDropdownOptions(
+                      glueOperators,
+                      binding.glueOperatorId,
+                      namedRowLabel,
+                      namedRowLabel,
+                    )}
+                  />
+                </>
+              ) : null}
+              {binding.type === "SPIRAL" ? (
+                <>
+                  <Dropdown
+                    id="calculator-binding-spring"
+                    label="Пружина"
+                    value={binding.springId ?? ""}
+                    onChange={(springId) => onChange({ ...binding, springId })}
+                    emptyOptionLabel="—"
+                    options={catalogDropdownOptions(
+                      springs,
+                      binding.springId ?? "",
+                      springShortLabel,
+                      springLabel,
+                    )}
+                  />
+                  <Dropdown
+                    id="calculator-binding-spiral-binder"
+                    label="Станок"
+                    value={binding.spiralBinderId ?? ""}
+                    onChange={(spiralBinderId) =>
+                      onChange({ ...binding, spiralBinderId })
+                    }
+                    emptyOptionLabel="—"
+                    options={catalogDropdownOptions(
+                      spiralBinders,
+                      binding.spiralBinderId,
+                      namedRowLabel,
+                      namedRowLabel,
+                    )}
+                  />
+                  <Dropdown
+                    id="calculator-binding-spiral-operator"
+                    label="Оператор"
+                    value={binding.spiralOperatorId ?? ""}
+                    onChange={(spiralOperatorId) =>
+                      onChange({ ...binding, spiralOperatorId })
+                    }
+                    emptyOptionLabel="—"
+                    options={catalogDropdownOptions(
+                      spiralOperators,
+                      binding.spiralOperatorId,
+                      namedRowLabel,
+                      namedRowLabel,
+                    )}
+                  />
+                </>
+              ) : null}
+            </ExpandToggle>
           ) : null}
         </>
       ) : null}

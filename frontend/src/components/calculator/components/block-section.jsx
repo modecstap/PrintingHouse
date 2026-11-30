@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import {
   blockAfterChromaSelect,
   blockAfterDieCutChange,
@@ -32,6 +32,7 @@ import {
 import OperationFields from "./operation-fields";
 import { Dropdown } from "../../generic/dropdown/dropdown";
 import Button from "../../generic/button/button";
+import ExpandToggle from "../../generic/expand-toggle/expand-toggle";
 import { TextField } from "../../generic/text-field/text-field";
 import styles from "../calculator.module.css";
 
@@ -45,8 +46,6 @@ export default function BlockSection({
 }) {
   const idPrefix = block.clientKey;
   const sheets = catalogs.sheets ?? [];
-
-  const [equipmentOpen, setEquipmentOpen] = useState(false);
 
   const laminationActive = isLaminationActive(block.lamination);
 
@@ -318,72 +317,55 @@ export default function BlockSection({
         </div>
       </div>
 
-      <div className={styles.equipment}>
-        <button
-          type="button"
-          className={styles.equipmentToggle}
-          aria-expanded={equipmentOpen}
-          aria-controls={`${idPrefix}-equipment`}
-          aria-label="Оборудование"
-          onClick={() => setEquipmentOpen((open) => !open)}
-        >
-          <span className={styles.equipmentToggleLine} />
-          <span
-            className={
-              equipmentOpen ? styles.equipmentChevronOpen : styles.equipmentChevron
-            }
-            aria-hidden="true"
+      <ExpandToggle
+        id={`${idPrefix}-equipment`}
+        aria-label="Оборудование"
+      >
+        <Dropdown
+          id={`${idPrefix}-paper-sheet`}
+          label="Печатный лист"
+          value={paperSheetValue}
+          onChange={selectPaperSheet}
+          emptyOptionLabel="—"
+          options={filteredSheets.map((sheet) => ({
+            value: String(sheet.id),
+            label: sheetLabel(sheet),
+          }))}
+          disabled={pressSheetDisabled}
+        />
+        <OperationFields
+          kind="print"
+          idPrefix={`${idPrefix}-print`}
+          operation={block.print}
+          catalogs={catalogs}
+          onChange={(next) => update({ print: next })}
+        />
+        {laminationActive && (
+          <OperationFields
+            kind="laminate"
+            idPrefix={`${idPrefix}-laminate`}
+            operation={block.laminate}
+            catalogs={catalogs}
+            onChange={(next) => update({ laminate: next })}
           />
-        </button>
-        {equipmentOpen && (
-          <div id={`${idPrefix}-equipment`} className={styles.operations}>
-            <Dropdown
-              id={`${idPrefix}-paper-sheet`}
-              label="Печатный лист"
-              value={paperSheetValue}
-              onChange={selectPaperSheet}
-              emptyOptionLabel="—"
-              options={filteredSheets.map((sheet) => ({
-                value: String(sheet.id),
-                label: sheetLabel(sheet),
-              }))}
-              disabled={pressSheetDisabled}
-            />
-            <OperationFields
-              kind="print"
-              idPrefix={`${idPrefix}-print`}
-              operation={block.print}
-              catalogs={catalogs}
-              onChange={(next) => update({ print: next })}
-            />
-            {laminationActive && (
-              <OperationFields
-                kind="laminate"
-                idPrefix={`${idPrefix}-laminate`}
-                operation={block.laminate}
-                catalogs={catalogs}
-                onChange={(next) => update({ laminate: next })}
-              />
-            )}
-            <OperationFields
-              kind="cut"
-              idPrefix={`${idPrefix}-cut`}
-              operation={block.cut}
-              catalogs={catalogs}
-              onChange={(next) => update({ cut: next })}
-            />
-            {block.dieCut && (
-              <OperationFields
-                kind="die_cut"
-                idPrefix={`${idPrefix}-die-cut`}
-                operation={block.dieCutOperation}
-                catalogs={catalogs}
-                onChange={(next) => update({ dieCutOperation: next })}
-              />
-            )}
-          </div>
         )}
-      </div>
+        <OperationFields
+          kind="cut"
+          idPrefix={`${idPrefix}-cut`}
+          operation={block.cut}
+          catalogs={catalogs}
+          onChange={(next) => update({ cut: next })}
+        />
+        {block.dieCut && (
+          <OperationFields
+            kind="die_cut"
+            idPrefix={`${idPrefix}-die-cut`}
+            operation={block.dieCutOperation}
+            catalogs={catalogs}
+            onChange={(next) => update({ dieCutOperation: next })}
+          />
+        )}
+      </ExpandToggle>
     </section>
   );
 }

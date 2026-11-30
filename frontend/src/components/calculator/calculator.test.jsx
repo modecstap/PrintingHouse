@@ -246,8 +246,15 @@ const ORDER_DTO = {
 };
 
 async function openEquipment(container) {
-  const root = container ? within(container) : screen;
+  const root = container ? within(container) : within(blockSection(1));
   const toggle = root.getByRole("button", { name: "Оборудование" });
+  if (toggle.getAttribute("aria-expanded") !== "true") {
+    await userEvent.click(toggle);
+  }
+}
+
+async function openBindingDetails() {
+  const toggle = screen.getByRole("button", { name: "Подробности" });
   if (toggle.getAttribute("aria-expanded") !== "true") {
     await userEvent.click(toggle);
   }
@@ -660,10 +667,15 @@ describe("Calculator", () => {
 
       await userEvent.selectOptions(screen.getByLabelText("Переплёт:"), "STAPLE");
       expect(screen.getByLabelText("Сторона:")).toBeInTheDocument();
+      expect(screen.getByLabelText("Количество скоб:")).toBeInTheDocument();
+      expect(screen.queryByLabelText("Скоба:")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Станок:")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Оператор:")).not.toBeInTheDocument();
+
+      await openBindingDetails();
       expect(screen.getByLabelText("Скоба:")).toBeInTheDocument();
       expect(screen.getByLabelText("Станок:")).toBeInTheDocument();
       expect(screen.getByLabelText("Оператор:")).toBeInTheDocument();
-      expect(screen.getByLabelText("Количество скоб:")).toBeInTheDocument();
       expect(screen.queryByLabelText("Зарплата:")).not.toBeInTheDocument();
       expect(screen.queryByLabelText("Цена материала:")).not.toBeInTheDocument();
       expect(screen.queryByLabelText("Пружина:")).not.toBeInTheDocument();
@@ -722,6 +734,7 @@ describe("Calculator", () => {
       });
 
       await userEvent.selectOptions(screen.getByLabelText("Переплёт:"), "SPIRAL");
+      await openBindingDetails();
       await waitFor(() => {
         expect(screen.getByLabelText("Пружина:")).toHaveValue("7");
       });
