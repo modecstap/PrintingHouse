@@ -15,182 +15,37 @@ import {
   isPositiveIntegerField,
   numberToFormString,
 } from "./form-coerce";
+import {
+  catalogFirstId,
+  emptyBinding,
+  emptyCut,
+  emptyDieCutOperation,
+  emptyLaminate,
+  emptyPrint,
+  filmOptionFromCatalog,
+  isLaminationActive,
+  isManualEdgesBlock,
+  newClientKey,
+  paperFromSheet,
+  sheetFormatFromSheet,
+} from "./form";
 
-function newClientKey() {
-  return crypto.randomUUID();
-}
-
-function emptyPrint() {
-  return {
-    printerId: "",
-    operatorId: "",
-  };
-}
-
-function emptyLaminate() {
-  return {
-    laminatorId: "",
-    operatorId: "",
-  };
-}
-
-function emptyCut() {
-  return {
-    cutterId: "",
-    operatorId: "",
-  };
-}
-
-function emptyDieCutOperation() {
-  return {
-    operatorId: "",
-  };
-}
-
-export function isLaminationActive(lamination) {
-  return lamination === "ONE_ZERO" || lamination === "ONE_ONE";
-}
-
-export function emptyBlock() {
-  return {
-    clientKey: newClientKey(),
-    count: "0",
-    target: { name: "", width: "0", height: "0" },
-    targetFormatId: "",
-    targetManual: false,
-    paperType: "",
-    paperDensity: "",
-    paperSheetId: "",
-    paper: {
-      name: "",
-      density: "",
-      thickness: "",
-      price_per_kilo: "0",
-    },
-    sheetFormat: { name: "", width: "0", height: "0" },
-    chromaCatalogId: "",
-    chromaName: "",
-    chromaManual: false,
-    cyan: "",
-    magenta: "",
-    yellow: "",
-    black: "",
-    lamination: "DONT",
-    filmId: "",
-    film: { name: "", price: "0", density: "0" },
-    dieCut: false,
-    edgesCatalogId: "",
-    edgesName: "",
-    edgesManual: false,
-    bleeds: "0",
-    spacing: "0",
-    print: emptyPrint(),
-    laminate: emptyLaminate(),
-    cut: emptyCut(),
-    dieCutOperation: emptyDieCutOperation(),
-  };
-}
-
-export function emptyAdditionalWork() {
-  return {
-    clientKey: newClientKey(),
-    name: "",
-    price: "0",
-    description: "",
-    markup: "0",
-  };
-}
-
-export function emptyBinding() {
-  return {
-    type: "",
-    side: "",
-    stapleId: "",
-    stapleOperatorId: "",
-    stapleBinderId: "",
-    stapleCount: "",
-    glueId: "",
-    glueOperatorId: "",
-    glueBinderId: "",
-    springId: "",
-    spiralOperatorId: "",
-    spiralBinderId: "",
-    salary: "",
-  };
-}
-
-function clearedBindingFields() {
-  return {
-    stapleId: "",
-    stapleOperatorId: "",
-    stapleBinderId: "",
-    stapleCount: "",
-    glueId: "",
-    glueOperatorId: "",
-    glueBinderId: "",
-    springId: "",
-    spiralOperatorId: "",
-    spiralBinderId: "",
-    salary: "",
-  };
-}
-
-function bindingDefaultsForType(type, catalogs) {
-  const cleared = clearedBindingFields();
-  if (type === "STAPLE") {
-    return {
-      ...cleared,
-      stapleId: catalogFirstId(catalogs?.staples),
-      stapleOperatorId: catalogFirstId(catalogs?.stapleOperators),
-      stapleBinderId: catalogFirstId(catalogs?.stapleBinders),
-    };
-  }
-  if (type === "GLUE") {
-    return {
-      ...cleared,
-      glueId: catalogFirstId(catalogs?.glues),
-      glueOperatorId: catalogFirstId(catalogs?.glueOperators),
-      glueBinderId: catalogFirstId(catalogs?.glueBinders),
-    };
-  }
-  if (type === "SPIRAL") {
-    return {
-      ...cleared,
-      springId: catalogFirstId(catalogs?.springs),
-      spiralOperatorId: catalogFirstId(catalogs?.spiralOperators),
-      spiralBinderId: catalogFirstId(catalogs?.spiralBinders),
-    };
-  }
-  if (type === "HARDCOVER") {
-    return cleared;
-  }
-  return cleared;
-}
-
-export function applyBindingTypeChange(binding, nextType, catalogs) {
-  if (!nextType || nextType === "") {
-    return emptyBinding();
-  }
-
-  const side = binding?.side ?? "";
-
-  return {
-    type: nextType,
-    side,
-    ...bindingDefaultsForType(nextType, catalogs),
-  };
-}
-
-export function emptyCalculatorForm() {
-  return {
-    count: "0",
-    description: "",
-    partsMarkup: "0",
-    binding: emptyBinding(),
-    blocks: [emptyBlock()],
-    additionalWorks: [],
-  };
-}
+export {
+  applyBindingTypeChange,
+  emptyAdditionalWork,
+  emptyBinding,
+  emptyBlock,
+  emptyCalculatorForm,
+  emptyDieCutOperation,
+  emptyFilmFields,
+  emptyLaminateOperation,
+  emptyPaperFields,
+  filmOptionFromCatalog,
+  isLaminationActive,
+  isManualEdgesBlock,
+  paperFromSheet,
+  sheetFormatFromSheet,
+} from "./form";
 
 function mapPressSheetToWrite(block) {
   return {
@@ -381,47 +236,6 @@ function mapDieCutFromDto(dieCutDto) {
   };
 }
 
-export function emptyPaperFields() {
-  return {
-    name: "",
-    density: "",
-    thickness: "",
-    price_per_kilo: "0",
-  };
-}
-
-export function paperFromSheet(sheet) {
-  return {
-    name: sheet.paper.name,
-    density: String(sheet.paper.density),
-    thickness: String(sheet.paper.thickness),
-    price_per_kilo: sheet.paper.price_per_kilo,
-  };
-}
-
-export function sheetFormatFromSheet(sheet) {
-  if (!sheet.format) {
-    return { name: "", width: "0", height: "0" };
-  }
-  return {
-    name: sheet.format.name,
-    width: String(sheet.format.width),
-    height: String(sheet.format.height),
-  };
-}
-
-export function emptyFilmFields() {
-  return { name: "", price: "0", density: "0" };
-}
-
-export function filmOptionFromCatalog(film) {
-  return {
-    name: film.name,
-    price: film.price,
-    density: String(film.density),
-  };
-}
-
 function applyFilmCatalogToBlock(block, films) {
   if (!block.filmId) {
     return block;
@@ -463,10 +277,6 @@ export function applyFilmsCatalogToForm(form, films) {
     ...form,
     blocks: form.blocks.map((block) => applyFilmCatalogToBlock(block, films)),
   };
-}
-
-function catalogFirstId(items) {
-  return items?.length > 0 ? String(items[0].id) : "";
 }
 
 export function applyOperationCatalogDefaults(step, operation, catalogs, block) {
@@ -569,10 +379,6 @@ function blockFieldsFromEdgesRow(row) {
     bleeds: String(row.bleeds),
     spacing: String(row.spacing),
   };
-}
-
-export function isManualEdgesBlock(block) {
-  return Boolean(block.edgesManual);
 }
 
 function chromaFieldsFromRow(row) {
@@ -1209,5 +1015,3 @@ export function toOrderSummary(raw) {
     created_at: raw.created_at,
   };
 }
-
-export { emptyLaminate as emptyLaminateOperation, emptyDieCutOperation };
