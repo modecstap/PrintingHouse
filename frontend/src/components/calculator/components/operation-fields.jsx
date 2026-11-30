@@ -129,7 +129,7 @@ export default function OperationFields({
           />
           <Dropdown
             id={`${idPrefix}-cut-operator`}
-            label="Рез"
+            label="Оператор"
             value={operation.operatorId}
             onChange={(v) => onChange({ ...operation, operatorId: v })}
             emptyOptionLabel="—"

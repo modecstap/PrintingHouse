@@ -323,7 +323,7 @@ export default function BlockSection({
       >
         <Dropdown
           id={`${idPrefix}-paper-sheet`}
-          label="Печатный лист"
+          label="Лист"
           value={paperSheetValue}
           onChange={selectPaperSheet}
           emptyOptionLabel="—"
