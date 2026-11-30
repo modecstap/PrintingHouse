@@ -15,6 +15,7 @@ from backend.new_core.personal.press_operator import (
     PressOperatorID,
 )
 from backend.new_core.personal.press_operator import PressOperatorNotFound
+from backend.new_core.personal.staple_operator import StapleOperatorID
 from backend.new_core.values.money import Money
 from backend.server import dependencies
 from backend.server.app import create_app
@@ -24,6 +25,7 @@ from backend.test.server.conftest import InMemoryUserStore, _DummyDatabase
 __all__ = [
     "test_staff_routes_require_token",
     "test_create_press_operator_returns_id",
+    "test_create_staple_operator_returns_id",
     "test_replace_press_operator_204",
     "test_replace_press_operator_404_when_missing",
 ]
@@ -178,3 +180,37 @@ def test_replace_press_operator_404_when_missing():
         json=body,
     )
     assert response.status_code == 404
+
+
+@dataclass
+class _FakeStapleOperatorCatalog:
+    """Fake staple operator catalog for HTTP tests."""
+
+    calls: list[str] = field(default_factory=list)
+
+    def staple_operators(self) -> tuple:
+        return ()
+
+    def create_staple_operator(self, name: str, salary_by_operation: Money) -> StapleOperatorID:
+        self.calls.append("create_staple_operator")
+        return StapleOperatorID(4)
+
+
+def test_create_staple_operator_returns_id() -> None:
+    """POST /api/staff/staple-operators returns the assigned id."""
+    fake = _FakeStapleOperatorCatalog()
+    store = InMemoryUserStore({"tester": hash_password("pass")})
+    app = create_app(_AUTH, _DummyDatabase())
+    app.dependency_overrides[dependencies.get_staple_operator_catalog] = lambda: fake
+    app.dependency_overrides[dependencies.get_user_store] = lambda: store
+    app.dependency_overrides[dependencies.get_auth_config] = lambda: _AUTH
+    token = create_access_token("tester", _AUTH)
+    client = TestClient(app)
+    response = client.post(
+        "/api/staff/staple-operators",
+        headers={"Authorization": f"Bearer {token}"},
+        json=_OPERATOR_WRITE_JSON,
+    )
+    assert response.status_code == 200
+    assert response.json() == {"id": 4}
+    assert fake.calls == ["create_staple_operator"]

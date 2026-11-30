@@ -11,6 +11,9 @@ __all__ = [
     "PrinterRow",
     "LaminatorRow",
     "CutterRow",
+    "StapleBinderRow",
+    "GlueBinderRow",
+    "SpiralBinderRow",
 ]
 
 _MONEY = Numeric(18, 4)
@@ -34,6 +37,36 @@ class LaminatorRow(Base):  # pylint: disable=too-few-public-methods
     """Laminator Row.
     """
     __tablename__ = "laminators"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    startup: Mapped[Decimal] = mapped_column(_MONEY)
+
+
+class StapleBinderRow(Base):  # pylint: disable=too-few-public-methods
+    """Staple binder Row."""
+
+    __tablename__ = "staple_binders"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    startup: Mapped[Decimal] = mapped_column(_MONEY)
+
+
+class GlueBinderRow(Base):  # pylint: disable=too-few-public-methods
+    """Glue binder Row."""
+
+    __tablename__ = "glue_binders"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    startup: Mapped[Decimal] = mapped_column(_MONEY)
+
+
+class SpiralBinderRow(Base):  # pylint: disable=too-few-public-methods
+    """Spiral binder Row."""
+
+    __tablename__ = "spiral_binders"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(Text)

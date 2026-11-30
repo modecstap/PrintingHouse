@@ -11,6 +11,7 @@ from backend.auth.config import AuthConfig
 from backend.auth.passwords import hash_password
 from backend.auth.tokens import create_access_token
 from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
+from backend.new_core.equipment.staple_binder import StapleBinderID
 from backend.new_core.equipment.printer import PrinterNotFound
 from backend.new_core.values.money import Money
 from backend.server import dependencies
@@ -21,6 +22,7 @@ from backend.test.server.conftest import InMemoryUserStore, _DummyDatabase
 __all__ = [
     "test_equipment_routes_require_token",
     "test_create_printer_returns_id",
+    "test_create_staple_binder_returns_id",
     "test_replace_printer_204",
     "test_replace_printer_400_when_body_id_differs",
     "test_replace_printer_404_when_missing",
@@ -223,3 +225,37 @@ def test_replace_printer_requires_token():
     assert client.put(
         "/api/equipment/printers/5",
         json=_PRINTER_JSON).status_code == 401
+
+
+@dataclass
+class _FakeStapleBinderCatalog:
+    """Fake staple binder catalog for HTTP tests."""
+
+    calls: list[str] = field(default_factory=list)
+
+    def staple_binders(self) -> tuple:
+        return ()
+
+    def create_staple_binder(self, name: str, startup: Money) -> StapleBinderID:
+        self.calls.append("create_staple_binder")
+        return StapleBinderID(8)
+
+
+def test_create_staple_binder_returns_id() -> None:
+    """POST /api/equipment/staple-binders returns the assigned id."""
+    fake = _FakeStapleBinderCatalog()
+    store = InMemoryUserStore({"tester": hash_password("pass")})
+    app = create_app(_AUTH, _DummyDatabase())
+    app.dependency_overrides[dependencies.get_staple_binder_catalog] = lambda: fake
+    app.dependency_overrides[dependencies.get_user_store] = lambda: store
+    app.dependency_overrides[dependencies.get_auth_config] = lambda: _AUTH
+    token = create_access_token("tester", _AUTH)
+    client = TestClient(app)
+    response = client.post(
+        "/api/equipment/staple-binders",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"name": "СШ-1", "startup": "10.00"},
+    )
+    assert response.status_code == 200
+    assert response.json() == {"id": 8}
+    assert fake.calls == ["create_staple_binder"]

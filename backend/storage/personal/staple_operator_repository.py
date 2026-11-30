@@ -1,0 +1,123 @@
+"""SQL implementation of ``StapleOperatorRepository``."""
+
+from __future__ import annotations
+
+from sqlalchemy import select, text
+from sqlalchemy.orm import Session
+
+from backend.new_core.personal.staple_operator import (
+    StapleOperator,
+    StapleOperatorID,
+)
+from backend.new_core.personal.staple_operator import (
+    StapleOperatorIdOccupied,
+    StapleOperatorNotFound,
+)
+from backend.new_core.values.money import Money
+from backend.storage.personal.operator_row import (
+    replace_operator_row,
+    save_operator_row,
+)
+from backend.storage.personal.tables import StapleOperatorRow
+
+
+__all__ = ["SqlStapleOperatorRepository"]
+
+
+class SqlStapleOperatorRepository:
+    """Loads and stores staple_operators in PostgreSQL."""
+
+    def __init__(self, session: Session) -> None:
+        """Initializes this instance.
+
+        :param session: database session.
+        """
+        self._session = session
+
+    def take(self, operator_id: StapleOperatorID) -> StapleOperator:
+        """Returns the operator with this id.
+
+        :param operator_id: id of the operator.
+
+        :raises StapleOperatorNotFound: if there is no operator.
+
+        :return: the StapleOperator result.
+        """
+        row = self._session.get(StapleOperatorRow, operator_id.value)
+        if row is None:
+            raise StapleOperatorNotFound("take", operator_id)
+        return StapleOperator(
+            id=operator_id,
+            name=row.name,
+            salary_by_operation=Money(row.salary_by_operation),
+        )
+
+    def take_all(self) -> tuple[StapleOperator, ...]:
+        """Returns every stored operator.
+
+        :return: the tuple[StapleOperator, ...] result.
+        """
+        stmt = select(StapleOperatorRow).order_by(StapleOperatorRow.id)
+        rows = self._session.execute(stmt).scalars().all()
+        return tuple(
+            StapleOperator(
+                id=StapleOperatorID(row.id),
+                name=row.name,
+                salary_by_operation=Money(row.salary_by_operation),
+            )
+            for row in rows
+        )
+
+    def next_id(self) -> StapleOperatorID:
+        """Returns the next operator id from the store sequence.
+
+        :return: the StapleOperatorID result.
+        """
+        value = self._session.execute(
+            text("SELECT nextval('staple_operator_id_seq')"),
+        ).scalar_one()
+        return StapleOperatorID(int(value))
+
+    def save(self, operator: StapleOperator) -> None:
+        """Stores the operator under its id.
+
+        :param operator:
+
+        :raises StapleOperatorIdOccupied: if that id is already stored.
+        """
+        save_operator_row(
+            self._session,
+            StapleOperatorRow(
+                id=operator.id.value,
+                name=operator.name,
+                salary_by_operation=operator.salary_by_operation.amount,
+            ),
+            operator.id,
+            StapleOperatorIdOccupied,
+        )
+
+    def replace(self, operator: StapleOperator) -> None:
+        """Overwrites non-id fields of an existing operator.
+
+        :param operator:
+
+        :raises StapleOperatorNotFound: if there is no operator with this id.
+        """
+        replace_operator_row(
+            self._session,
+            self._session.get(StapleOperatorRow, operator.id.value),
+            operator,
+            StapleOperatorNotFound,
+        )
+
+    def delete(self, operator_id: StapleOperatorID) -> None:
+        """Removes the operator with this id.
+
+        :param operator_id:
+
+        :raises StapleOperatorNotFound: if there is no operator.
+        """
+        row = self._session.get(StapleOperatorRow, operator_id.value)
+        if row is None:
+            raise StapleOperatorNotFound("delete", operator_id)
+        self._session.delete(row)

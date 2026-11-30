@@ -12,14 +12,30 @@ from sqlalchemy.orm import Session
 
 from backend.new_core.equipment.cutter import Cutter, CutterID
 from backend.new_core.equipment.cutter import CutterIdOccupied, CutterNotFound
+from backend.new_core.equipment.glue_binder import GlueBinder, GlueBinderID
+from backend.new_core.equipment.glue_binder import GlueBinderIdOccupied, GlueBinderNotFound
 from backend.new_core.equipment.laminator import Laminator, LaminatorID
 from backend.new_core.equipment.laminator import LaminatorIdOccupied, LaminatorNotFound
+from backend.new_core.equipment.spiral_binder import SpiralBinder, SpiralBinderID
+from backend.new_core.equipment.spiral_binder import (
+    SpiralBinderIdOccupied,
+    SpiralBinderNotFound,
+)
+from backend.new_core.equipment.staple_binder import StapleBinder, StapleBinderID
+from backend.new_core.equipment.staple_binder import (
+    StapleBinderIdOccupied,
+    StapleBinderNotFound,
+)
 from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
 from backend.new_core.equipment.printer import PrinterIdOccupied, PrinterNotFound
 from backend.new_core.format import Format
 from backend.new_core.materials.film import Film, FilmID
 from backend.new_core.materials.film import FilmDensity
 from backend.new_core.materials.film import FilmIdOccupied, FilmNotFound
+from backend.new_core.materials.glue import Glue, GlueID
+from backend.new_core.materials.glue import GlueIdOccupied, GlueNotFound
+from backend.new_core.materials.staple import Staple, StapleID
+from backend.new_core.materials.staple import StapleIdOccupied, StapleNotFound
 from backend.new_core.materials.paper import Paper
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
@@ -42,30 +58,58 @@ from backend.new_core.personal.laminator_operator import (
     LaminatorOperatorIdOccupied,
     LaminatorOperatorNotFound,
 )
+from backend.new_core.personal.glue_operator import GlueOperator, GlueOperatorID
+from backend.new_core.personal.glue_operator import GlueOperatorIdOccupied, GlueOperatorNotFound
 from backend.new_core.personal.press_operator import PressOperator, PressOperatorID
 from backend.new_core.personal.press_operator import PressOperatorIdOccupied, PressOperatorNotFound
+from backend.new_core.personal.spiral_operator import SpiralOperator, SpiralOperatorID
+from backend.new_core.personal.spiral_operator import (
+    SpiralOperatorIdOccupied,
+    SpiralOperatorNotFound,
+)
+from backend.new_core.personal.staple_operator import StapleOperator, StapleOperatorID
+from backend.new_core.personal.staple_operator import (
+    StapleOperatorIdOccupied,
+    StapleOperatorNotFound,
+)
 from backend.new_core.values.money import Money
 from backend.storage.equipment.cutter_repository import SqlCutterRepository
+from backend.storage.equipment.glue_binder_repository import SqlGlueBinderRepository
 from backend.storage.equipment.laminator_repository import SqlLaminatorRepository
+from backend.storage.equipment.spiral_binder_repository import SqlSpiralBinderRepository
+from backend.storage.equipment.staple_binder_repository import SqlStapleBinderRepository
 from backend.storage.equipment.printer_repository import SqlPrinterRepository
 from backend.storage.materials.film_repository import SqlFilmRepository
+from backend.storage.materials.glue_repository import SqlGlueRepository
+from backend.storage.materials.staple_repository import SqlStapleRepository
 from backend.storage.materials.sheet_repository import SqlSheetRepository
 from backend.storage.materials.spring_repository import SqlSpringRepository
 from backend.storage.personal.cutter_operator_repository import SqlCutterOperatorRepository
 from backend.storage.personal.die_cutter_operator_repository import SqlDieCutterOperatorRepository
 from backend.storage.personal.laminator_operator_repository import SqlLaminatorOperatorRepository
+from backend.storage.personal.glue_operator_repository import SqlGlueOperatorRepository
 from backend.storage.personal.press_operator_repository import SqlPressOperatorRepository
+from backend.storage.personal.spiral_operator_repository import SqlSpiralOperatorRepository
+from backend.storage.personal.staple_operator_repository import SqlStapleOperatorRepository
 from backend.test.new_core.in_memory_repositories import (
     InMemoryCutterOperatorRepository,
     InMemoryCutterRepository,
     InMemoryDieCutterOperatorRepository,
     InMemoryFilmRepository,
+    InMemoryGlueBinderRepository,
+    InMemoryGlueOperatorRepository,
+    InMemoryGlueRepository,
     InMemoryLaminatorOperatorRepository,
     InMemoryLaminatorRepository,
     InMemoryPressOperatorRepository,
     InMemoryPrinterRepository,
     InMemorySheetRepository,
+    InMemorySpiralBinderRepository,
+    InMemorySpiralOperatorRepository,
     InMemorySpringRepository,
+    InMemoryStapleBinderRepository,
+    InMemoryStapleOperatorRepository,
+    InMemoryStapleRepository,
 )
 from backend.test.repository_contracts.session_commit import CommitAfterMutation
 from backend.test.storage.helpers import sample_printer, sequential_printer_prices
@@ -316,5 +360,104 @@ ENTITY_CASES: tuple[EntityCase[Any, Any], ...] = (
         BobbinSpring(SpringID(_MISSING), "missing", _m("1")),
         InMemorySpringRepository,
         SqlSpringRepository,
+    ),
+    _case(
+        "staple",
+        StapleIdOccupied,
+        StapleNotFound,
+        StapleID,
+        Staple(StapleID(2), "staple-two", _m("12")),
+        Staple(StapleID(1), "staple-one", _m("10")),
+        Staple(StapleID(2), "staple-two-renamed", _m("15")),
+        Staple(StapleID(_MISSING), "missing", _m("1")),
+        InMemoryStapleRepository,
+        SqlStapleRepository,
+    ),
+    _case(
+        "glue",
+        GlueIdOccupied,
+        GlueNotFound,
+        GlueID,
+        Glue(GlueID(2), "glue-two", _m("12")),
+        Glue(GlueID(1), "glue-one", _m("10")),
+        Glue(GlueID(2), "glue-two-renamed", _m("15")),
+        Glue(GlueID(_MISSING), "missing", _m("1")),
+        InMemoryGlueRepository,
+        SqlGlueRepository,
+    ),
+    _case(
+        "staple-binder",
+        StapleBinderIdOccupied,
+        StapleBinderNotFound,
+        StapleBinderID,
+        StapleBinder(StapleBinderID(2), "staple-binder-two", _m("12")),
+        StapleBinder(StapleBinderID(1), "staple-binder-one", _m("10")),
+        StapleBinder(StapleBinderID(2), "staple-binder-two-renamed", _m("15")),
+        StapleBinder(StapleBinderID(_MISSING), "missing", _m("1")),
+        InMemoryStapleBinderRepository,
+        SqlStapleBinderRepository,
+    ),
+    _case(
+        "glue-binder",
+        GlueBinderIdOccupied,
+        GlueBinderNotFound,
+        GlueBinderID,
+        GlueBinder(GlueBinderID(2), "glue-binder-two", _m("12")),
+        GlueBinder(GlueBinderID(1), "glue-binder-one", _m("10")),
+        GlueBinder(GlueBinderID(2), "glue-binder-two-renamed", _m("15")),
+        GlueBinder(GlueBinderID(_MISSING), "missing", _m("1")),
+        InMemoryGlueBinderRepository,
+        SqlGlueBinderRepository,
+    ),
+    _case(
+        "spiral-binder",
+        SpiralBinderIdOccupied,
+        SpiralBinderNotFound,
+        SpiralBinderID,
+        SpiralBinder(SpiralBinderID(2), "spiral-binder-two", _m("12")),
+        SpiralBinder(SpiralBinderID(1), "spiral-binder-one", _m("10")),
+        SpiralBinder(SpiralBinderID(2), "spiral-binder-two-renamed", _m("15")),
+        SpiralBinder(SpiralBinderID(_MISSING), "missing", _m("1")),
+        InMemorySpiralBinderRepository,
+        SqlSpiralBinderRepository,
+    ),
+    _salary_operator_case(
+        "staple-operator",
+        StapleOperator,
+        StapleOperatorID,
+        StapleOperatorIdOccupied,
+        StapleOperatorNotFound,
+        InMemoryStapleOperatorRepository,
+        SqlStapleOperatorRepository,
+        "staple-op",
+        "6",
+        "5",
+        "8",
+    ),
+    _salary_operator_case(
+        "glue-operator",
+        GlueOperator,
+        GlueOperatorID,
+        GlueOperatorIdOccupied,
+        GlueOperatorNotFound,
+        InMemoryGlueOperatorRepository,
+        SqlGlueOperatorRepository,
+        "glue-op",
+        "6",
+        "5",
+        "8",
+    ),
+    _salary_operator_case(
+        "spiral-operator",
+        SpiralOperator,
+        SpiralOperatorID,
+        SpiralOperatorIdOccupied,
+        SpiralOperatorNotFound,
+        InMemorySpiralOperatorRepository,
+        SqlSpiralOperatorRepository,
+        "spiral-op",
+        "6",
+        "5",
+        "8",
     ),
 )

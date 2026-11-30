@@ -6,6 +6,10 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
 from backend.new_core.equipment.cutter import CutterCatalog
+
+from backend.new_core.equipment.glue_binder import GlueBinderCatalog, GlueBinderID
+from backend.new_core.equipment.spiral_binder import SpiralBinderCatalog, SpiralBinderID
+from backend.new_core.equipment.staple_binder import StapleBinderCatalog, StapleBinderID
 from backend.new_core.equipment.laminator import LaminatorCatalog
 from backend.new_core.equipment.printer import PrinterCatalog
 from backend.new_core.equipment.cutter import CutterID
@@ -21,6 +25,15 @@ from backend.server.catalog_mapping import (
     printer_from_write_dto,
     printer_replace_from_dto,
     printer_to_dto,
+    glue_binder_from_write_dto,
+    glue_binder_replace_from_dto,
+    glue_binder_to_dto,
+    spiral_binder_from_write_dto,
+    spiral_binder_replace_from_dto,
+    spiral_binder_to_dto,
+    staple_binder_from_write_dto,
+    staple_binder_replace_from_dto,
+    staple_binder_to_dto,
 )
 from backend.server.dependencies import (
     get_cutter_catalog,
@@ -29,6 +42,13 @@ from backend.server.dependencies import (
     get_laminator_catalog,
     get_laminator_catalog_and_session,
     get_printer_catalog,
+
+    get_glue_binder_catalog,
+    get_glue_binder_catalog_and_session,
+    get_spiral_binder_catalog,
+    get_spiral_binder_catalog_and_session,
+    get_staple_binder_catalog,
+    get_staple_binder_catalog_and_session,
     get_printer_catalog_and_session,
     require_user,
 )
@@ -39,6 +59,13 @@ from backend.server.schemas import (
     LaminatorDto,
     LaminatorWriteDto,
     PrinterDto,
+
+    GlueBinderDto,
+    GlueBinderWriteDto,
+    SpiralBinderDto,
+    SpiralBinderWriteDto,
+    StapleBinderDto,
+    StapleBinderWriteDto,
     PrinterWriteDto,
 )
 
@@ -365,5 +392,179 @@ def delete_cutter(
     :return: the Response result.
     """
     service.delete_cutter(CutterID(cutter_id))
+    session.commit()
+    return Response(status_code=204)
+
+@router.get("/staple-binders", response_model=list[StapleBinderDto])
+def list_staple_binders(
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[StapleBinderCatalog, Depends(get_staple_binder_catalog)],
+) -> list[StapleBinderDto]:
+    return [staple_binder_to_dto(row) for row in service.staple_binders()]
+
+
+@router.get("/staple-binders/{binder_id}", response_model=StapleBinderDto)
+def get_staple_binder(
+    binder_id: int,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[StapleBinderCatalog, Depends(get_staple_binder_catalog)],
+) -> StapleBinderDto:
+    return staple_binder_to_dto(service.staple_binder(StapleBinderID(binder_id)))
+
+
+@router.post("/staple-binders", response_model=CreatedIdDto)
+def create_staple_binder(
+    body: StapleBinderWriteDto,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[StapleBinderCatalog, Depends(get_staple_binder_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> CreatedIdDto:
+    name, startup = staple_binder_from_write_dto(body)
+    new_id = service.create_staple_binder(name, startup)
+    session.commit()
+    return CreatedIdDto(id=new_id.value)
+
+
+@router.put("/staple-binders/{binder_id}", status_code=204, response_class=Response)
+def replace_staple_binder(
+    binder_id: int,
+    body: StapleBinderDto,
+    _user: Annotated[str, Depends(require_user)],
+    deps: Annotated[
+        tuple[StapleBinderCatalog, Session],
+        Depends(get_staple_binder_catalog_and_session),
+    ],
+) -> Response:
+    service, session = deps
+    _require_body_id_matches_path(binder_id, body.id)
+    service.replace_staple_binder(staple_binder_replace_from_dto(binder_id, body))
+    session.commit()
+    return Response(status_code=204)
+
+
+@router.delete("/staple-binders/{binder_id}", status_code=204, response_class=Response)
+def delete_staple_binder(
+    binder_id: int,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[StapleBinderCatalog, Depends(get_staple_binder_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> Response:
+    service.delete_staple_binder(StapleBinderID(binder_id))
+    session.commit()
+    return Response(status_code=204)
+
+@router.get("/glue-binders", response_model=list[GlueBinderDto])
+def list_glue_binders(
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[GlueBinderCatalog, Depends(get_glue_binder_catalog)],
+) -> list[GlueBinderDto]:
+    return [glue_binder_to_dto(row) for row in service.glue_binders()]
+
+
+@router.get("/glue-binders/{binder_id}", response_model=GlueBinderDto)
+def get_glue_binder(
+    binder_id: int,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[GlueBinderCatalog, Depends(get_glue_binder_catalog)],
+) -> GlueBinderDto:
+    return glue_binder_to_dto(service.glue_binder(GlueBinderID(binder_id)))
+
+
+@router.post("/glue-binders", response_model=CreatedIdDto)
+def create_glue_binder(
+    body: GlueBinderWriteDto,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[GlueBinderCatalog, Depends(get_glue_binder_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> CreatedIdDto:
+    name, startup = glue_binder_from_write_dto(body)
+    new_id = service.create_glue_binder(name, startup)
+    session.commit()
+    return CreatedIdDto(id=new_id.value)
+
+
+@router.put("/glue-binders/{binder_id}", status_code=204, response_class=Response)
+def replace_glue_binder(
+    binder_id: int,
+    body: GlueBinderDto,
+    _user: Annotated[str, Depends(require_user)],
+    deps: Annotated[
+        tuple[GlueBinderCatalog, Session],
+        Depends(get_glue_binder_catalog_and_session),
+    ],
+) -> Response:
+    service, session = deps
+    _require_body_id_matches_path(binder_id, body.id)
+    service.replace_glue_binder(glue_binder_replace_from_dto(binder_id, body))
+    session.commit()
+    return Response(status_code=204)
+
+
+@router.delete("/glue-binders/{binder_id}", status_code=204, response_class=Response)
+def delete_glue_binder(
+    binder_id: int,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[GlueBinderCatalog, Depends(get_glue_binder_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> Response:
+    service.delete_glue_binder(GlueBinderID(binder_id))
+    session.commit()
+    return Response(status_code=204)
+
+@router.get("/spiral-binders", response_model=list[SpiralBinderDto])
+def list_spiral_binders(
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[SpiralBinderCatalog, Depends(get_spiral_binder_catalog)],
+) -> list[SpiralBinderDto]:
+    return [spiral_binder_to_dto(row) for row in service.spiral_binders()]
+
+
+@router.get("/spiral-binders/{binder_id}", response_model=SpiralBinderDto)
+def get_spiral_binder(
+    binder_id: int,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[SpiralBinderCatalog, Depends(get_spiral_binder_catalog)],
+) -> SpiralBinderDto:
+    return spiral_binder_to_dto(service.spiral_binder(SpiralBinderID(binder_id)))
+
+
+@router.post("/spiral-binders", response_model=CreatedIdDto)
+def create_spiral_binder(
+    body: SpiralBinderWriteDto,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[SpiralBinderCatalog, Depends(get_spiral_binder_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> CreatedIdDto:
+    name, startup = spiral_binder_from_write_dto(body)
+    new_id = service.create_spiral_binder(name, startup)
+    session.commit()
+    return CreatedIdDto(id=new_id.value)
+
+
+@router.put("/spiral-binders/{binder_id}", status_code=204, response_class=Response)
+def replace_spiral_binder(
+    binder_id: int,
+    body: SpiralBinderDto,
+    _user: Annotated[str, Depends(require_user)],
+    deps: Annotated[
+        tuple[SpiralBinderCatalog, Session],
+        Depends(get_spiral_binder_catalog_and_session),
+    ],
+) -> Response:
+    service, session = deps
+    _require_body_id_matches_path(binder_id, body.id)
+    service.replace_spiral_binder(spiral_binder_replace_from_dto(binder_id, body))
+    session.commit()
+    return Response(status_code=204)
+
+
+@router.delete("/spiral-binders/{binder_id}", status_code=204, response_class=Response)
+def delete_spiral_binder(
+    binder_id: int,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[SpiralBinderCatalog, Depends(get_spiral_binder_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> Response:
+    service.delete_spiral_binder(SpiralBinderID(binder_id))
     session.commit()
     return Response(status_code=204)

@@ -89,6 +89,23 @@ from backend.new_core.personal.press_operator import (
     PressOperatorNotFound,
 )
 from backend.new_core.reference.reference import Reference
+
+from backend.new_core.materials.glue import Glue, GlueID
+from backend.new_core.materials.glue import GlueIdOccupied, GlueNotFound
+from backend.new_core.materials.staple import Staple, StapleID
+from backend.new_core.materials.staple import StapleIdOccupied, StapleNotFound
+from backend.new_core.equipment.glue_binder import GlueBinder, GlueBinderID
+from backend.new_core.equipment.glue_binder import GlueBinderIdOccupied, GlueBinderNotFound
+from backend.new_core.equipment.spiral_binder import SpiralBinder, SpiralBinderID
+from backend.new_core.equipment.spiral_binder import SpiralBinderIdOccupied, SpiralBinderNotFound
+from backend.new_core.equipment.staple_binder import StapleBinder, StapleBinderID
+from backend.new_core.equipment.staple_binder import StapleBinderIdOccupied, StapleBinderNotFound
+from backend.new_core.personal.glue_operator import GlueOperator, GlueOperatorID
+from backend.new_core.personal.glue_operator import GlueOperatorIdOccupied, GlueOperatorNotFound
+from backend.new_core.personal.spiral_operator import SpiralOperator, SpiralOperatorID
+from backend.new_core.personal.spiral_operator import SpiralOperatorIdOccupied, SpiralOperatorNotFound
+from backend.new_core.personal.staple_operator import StapleOperator, StapleOperatorID
+from backend.new_core.personal.staple_operator import StapleOperatorIdOccupied, StapleOperatorNotFound
 from backend.new_core.reference.repository import (
     ReferenceAlreadyExists,
     ReferenceNotFound,
@@ -112,6 +129,14 @@ __all__ = [
     "InMemoryCutterOperatorRepository",
     "InMemoryDieCutterOperatorRepository",
     "InMemoryReferenceRepository",
+    "InMemoryStapleRepository",
+    "InMemoryGlueRepository",
+    "InMemoryStapleBinderRepository",
+    "InMemoryGlueBinderRepository",
+    "InMemorySpiralBinderRepository",
+    "InMemoryStapleOperatorRepository",
+    "InMemoryGlueOperatorRepository",
+    "InMemorySpiralOperatorRepository",
 ]
 
 T = TypeVar("T")
@@ -1116,3 +1141,611 @@ class InMemoryReferenceRepository:
                 del self._items[index]
                 return
         raise ReferenceNotFound("delete", reference)
+
+
+@dataclass
+class InMemoryStapleRepository:
+    """In Memory StapleRepository.
+    """
+    items: dict[StapleID, Staple] = field(default_factory=dict)
+    _next_id: int = 0
+
+    def take(self, entity_id: StapleID) -> Staple:
+        """Handles take.
+
+        :param entity_id: id of the row.
+
+        :raises StapleNotFound: when the operation fails.
+
+        :return: the Staple result.
+        """
+        try:
+            return self.items[entity_id]
+        except KeyError as exc:
+            raise StapleNotFound("take", entity_id) from exc
+
+    def take_all(self) -> tuple[Staple, ...]:
+        """Handles take all.
+
+        :return: the tuple[Staple, ...] result.
+        """
+        return tuple(
+            self.items[key]
+            for key in sorted(self.items, key=lambda item: item.value)
+        )
+
+    def next_id(self) -> StapleID:
+        """Returns the next id, skipping occupied keys.
+
+        :return: the StapleID result.
+        """
+        while True:
+            new_id = StapleID(self._next_id)
+            self._next_id += 1
+            if new_id not in self.items:
+                return new_id
+
+    def save(self, entity: Staple) -> None:
+        """Stores the row under its id.
+
+        :param entity: the row.
+
+        :raises StapleIdOccupied: when the operation fails.
+        """
+        if entity.id in self.items:
+            raise StapleIdOccupied("save", entity.id)
+        self.items[entity.id] = entity
+
+    def replace(self, entity: Staple) -> None:
+        """Replaces the replace.
+
+        :param entity: the row.
+
+        :raises StapleNotFound: when the operation fails.
+        """
+        if entity.id not in self.items:
+            raise StapleNotFound("replace", entity.id)
+        self.items[entity.id] = entity
+
+    def delete(self, entity_id: StapleID) -> None:
+        """Deletes the delete.
+
+        :param entity_id: id of the row.
+
+        :raises StapleNotFound: when the operation fails.
+        """
+        if entity_id not in self.items:
+            raise StapleNotFound("delete", entity_id)
+        del self.items[entity_id]
+
+
+@dataclass
+class InMemoryGlueRepository:
+    """In Memory GlueRepository.
+    """
+    items: dict[GlueID, Glue] = field(default_factory=dict)
+    _next_id: int = 0
+
+    def take(self, entity_id: GlueID) -> Glue:
+        """Handles take.
+
+        :param entity_id: id of the row.
+
+        :raises GlueNotFound: when the operation fails.
+
+        :return: the Glue result.
+        """
+        try:
+            return self.items[entity_id]
+        except KeyError as exc:
+            raise GlueNotFound("take", entity_id) from exc
+
+    def take_all(self) -> tuple[Glue, ...]:
+        """Handles take all.
+
+        :return: the tuple[Glue, ...] result.
+        """
+        return tuple(
+            self.items[key]
+            for key in sorted(self.items, key=lambda item: item.value)
+        )
+
+    def next_id(self) -> GlueID:
+        """Returns the next id, skipping occupied keys.
+
+        :return: the GlueID result.
+        """
+        while True:
+            new_id = GlueID(self._next_id)
+            self._next_id += 1
+            if new_id not in self.items:
+                return new_id
+
+    def save(self, entity: Glue) -> None:
+        """Stores the row under its id.
+
+        :param entity: the row.
+
+        :raises GlueIdOccupied: when the operation fails.
+        """
+        if entity.id in self.items:
+            raise GlueIdOccupied("save", entity.id)
+        self.items[entity.id] = entity
+
+    def replace(self, entity: Glue) -> None:
+        """Replaces the replace.
+
+        :param entity: the row.
+
+        :raises GlueNotFound: when the operation fails.
+        """
+        if entity.id not in self.items:
+            raise GlueNotFound("replace", entity.id)
+        self.items[entity.id] = entity
+
+    def delete(self, entity_id: GlueID) -> None:
+        """Deletes the delete.
+
+        :param entity_id: id of the row.
+
+        :raises GlueNotFound: when the operation fails.
+        """
+        if entity_id not in self.items:
+            raise GlueNotFound("delete", entity_id)
+        del self.items[entity_id]
+
+
+@dataclass
+class InMemoryStapleBinderRepository:
+    """In Memory StapleBinderRepository.
+    """
+    items: dict[StapleBinderID, StapleBinder] = field(default_factory=dict)
+    _next_id: int = 0
+
+    def take(self, entity_id: StapleBinderID) -> StapleBinder:
+        """Handles take.
+
+        :param entity_id: id of the row.
+
+        :raises StapleBinderNotFound: when the operation fails.
+
+        :return: the StapleBinder result.
+        """
+        try:
+            return self.items[entity_id]
+        except KeyError as exc:
+            raise StapleBinderNotFound("take", entity_id) from exc
+
+    def take_all(self) -> tuple[StapleBinder, ...]:
+        """Handles take all.
+
+        :return: the tuple[StapleBinder, ...] result.
+        """
+        return tuple(
+            self.items[key]
+            for key in sorted(self.items, key=lambda item: item.value)
+        )
+
+    def next_id(self) -> StapleBinderID:
+        """Returns the next id, skipping occupied keys.
+
+        :return: the StapleBinderID result.
+        """
+        while True:
+            new_id = StapleBinderID(self._next_id)
+            self._next_id += 1
+            if new_id not in self.items:
+                return new_id
+
+    def save(self, entity: StapleBinder) -> None:
+        """Stores the row under its id.
+
+        :param entity: the row.
+
+        :raises StapleBinderIdOccupied: when the operation fails.
+        """
+        if entity.id in self.items:
+            raise StapleBinderIdOccupied("save", entity.id)
+        self.items[entity.id] = entity
+
+    def replace(self, entity: StapleBinder) -> None:
+        """Replaces the replace.
+
+        :param entity: the row.
+
+        :raises StapleBinderNotFound: when the operation fails.
+        """
+        if entity.id not in self.items:
+            raise StapleBinderNotFound("replace", entity.id)
+        self.items[entity.id] = entity
+
+    def delete(self, entity_id: StapleBinderID) -> None:
+        """Deletes the delete.
+
+        :param entity_id: id of the row.
+
+        :raises StapleBinderNotFound: when the operation fails.
+        """
+        if entity_id not in self.items:
+            raise StapleBinderNotFound("delete", entity_id)
+        del self.items[entity_id]
+
+
+@dataclass
+class InMemoryGlueBinderRepository:
+    """In Memory GlueBinderRepository.
+    """
+    items: dict[GlueBinderID, GlueBinder] = field(default_factory=dict)
+    _next_id: int = 0
+
+    def take(self, entity_id: GlueBinderID) -> GlueBinder:
+        """Handles take.
+
+        :param entity_id: id of the row.
+
+        :raises GlueBinderNotFound: when the operation fails.
+
+        :return: the GlueBinder result.
+        """
+        try:
+            return self.items[entity_id]
+        except KeyError as exc:
+            raise GlueBinderNotFound("take", entity_id) from exc
+
+    def take_all(self) -> tuple[GlueBinder, ...]:
+        """Handles take all.
+
+        :return: the tuple[GlueBinder, ...] result.
+        """
+        return tuple(
+            self.items[key]
+            for key in sorted(self.items, key=lambda item: item.value)
+        )
+
+    def next_id(self) -> GlueBinderID:
+        """Returns the next id, skipping occupied keys.
+
+        :return: the GlueBinderID result.
+        """
+        while True:
+            new_id = GlueBinderID(self._next_id)
+            self._next_id += 1
+            if new_id not in self.items:
+                return new_id
+
+    def save(self, entity: GlueBinder) -> None:
+        """Stores the row under its id.
+
+        :param entity: the row.
+
+        :raises GlueBinderIdOccupied: when the operation fails.
+        """
+        if entity.id in self.items:
+            raise GlueBinderIdOccupied("save", entity.id)
+        self.items[entity.id] = entity
+
+    def replace(self, entity: GlueBinder) -> None:
+        """Replaces the replace.
+
+        :param entity: the row.
+
+        :raises GlueBinderNotFound: when the operation fails.
+        """
+        if entity.id not in self.items:
+            raise GlueBinderNotFound("replace", entity.id)
+        self.items[entity.id] = entity
+
+    def delete(self, entity_id: GlueBinderID) -> None:
+        """Deletes the delete.
+
+        :param entity_id: id of the row.
+
+        :raises GlueBinderNotFound: when the operation fails.
+        """
+        if entity_id not in self.items:
+            raise GlueBinderNotFound("delete", entity_id)
+        del self.items[entity_id]
+
+
+@dataclass
+class InMemorySpiralBinderRepository:
+    """In Memory SpiralBinderRepository.
+    """
+    items: dict[SpiralBinderID, SpiralBinder] = field(default_factory=dict)
+    _next_id: int = 0
+
+    def take(self, entity_id: SpiralBinderID) -> SpiralBinder:
+        """Handles take.
+
+        :param entity_id: id of the row.
+
+        :raises SpiralBinderNotFound: when the operation fails.
+
+        :return: the SpiralBinder result.
+        """
+        try:
+            return self.items[entity_id]
+        except KeyError as exc:
+            raise SpiralBinderNotFound("take", entity_id) from exc
+
+    def take_all(self) -> tuple[SpiralBinder, ...]:
+        """Handles take all.
+
+        :return: the tuple[SpiralBinder, ...] result.
+        """
+        return tuple(
+            self.items[key]
+            for key in sorted(self.items, key=lambda item: item.value)
+        )
+
+    def next_id(self) -> SpiralBinderID:
+        """Returns the next id, skipping occupied keys.
+
+        :return: the SpiralBinderID result.
+        """
+        while True:
+            new_id = SpiralBinderID(self._next_id)
+            self._next_id += 1
+            if new_id not in self.items:
+                return new_id
+
+    def save(self, entity: SpiralBinder) -> None:
+        """Stores the row under its id.
+
+        :param entity: the row.
+
+        :raises SpiralBinderIdOccupied: when the operation fails.
+        """
+        if entity.id in self.items:
+            raise SpiralBinderIdOccupied("save", entity.id)
+        self.items[entity.id] = entity
+
+    def replace(self, entity: SpiralBinder) -> None:
+        """Replaces the replace.
+
+        :param entity: the row.
+
+        :raises SpiralBinderNotFound: when the operation fails.
+        """
+        if entity.id not in self.items:
+            raise SpiralBinderNotFound("replace", entity.id)
+        self.items[entity.id] = entity
+
+    def delete(self, entity_id: SpiralBinderID) -> None:
+        """Deletes the delete.
+
+        :param entity_id: id of the row.
+
+        :raises SpiralBinderNotFound: when the operation fails.
+        """
+        if entity_id not in self.items:
+            raise SpiralBinderNotFound("delete", entity_id)
+        del self.items[entity_id]
+
+
+@dataclass
+class InMemoryStapleOperatorRepository:
+    """In Memory StapleOperatorRepository.
+    """
+    items: dict[StapleOperatorID, StapleOperator] = field(default_factory=dict)
+    _next_id: int = 0
+
+    def take(self, entity_id: StapleOperatorID) -> StapleOperator:
+        """Handles take.
+
+        :param entity_id: id of the row.
+
+        :raises StapleOperatorNotFound: when the operation fails.
+
+        :return: the StapleOperator result.
+        """
+        try:
+            return self.items[entity_id]
+        except KeyError as exc:
+            raise StapleOperatorNotFound("take", entity_id) from exc
+
+    def take_all(self) -> tuple[StapleOperator, ...]:
+        """Handles take all.
+
+        :return: the tuple[StapleOperator, ...] result.
+        """
+        return tuple(
+            self.items[key]
+            for key in sorted(self.items, key=lambda item: item.value)
+        )
+
+    def next_id(self) -> StapleOperatorID:
+        """Returns the next id, skipping occupied keys.
+
+        :return: the StapleOperatorID result.
+        """
+        while True:
+            new_id = StapleOperatorID(self._next_id)
+            self._next_id += 1
+            if new_id not in self.items:
+                return new_id
+
+    def save(self, entity: StapleOperator) -> None:
+        """Stores the row under its id.
+
+        :param entity: the row.
+
+        :raises StapleOperatorIdOccupied: when the operation fails.
+        """
+        if entity.id in self.items:
+            raise StapleOperatorIdOccupied("save", entity.id)
+        self.items[entity.id] = entity
+
+    def replace(self, entity: StapleOperator) -> None:
+        """Replaces the replace.
+
+        :param entity: the row.
+
+        :raises StapleOperatorNotFound: when the operation fails.
+        """
+        if entity.id not in self.items:
+            raise StapleOperatorNotFound("replace", entity.id)
+        self.items[entity.id] = entity
+
+    def delete(self, entity_id: StapleOperatorID) -> None:
+        """Deletes the delete.
+
+        :param entity_id: id of the row.
+
+        :raises StapleOperatorNotFound: when the operation fails.
+        """
+        if entity_id not in self.items:
+            raise StapleOperatorNotFound("delete", entity_id)
+        del self.items[entity_id]
+
+
+@dataclass
+class InMemoryGlueOperatorRepository:
+    """In Memory GlueOperatorRepository.
+    """
+    items: dict[GlueOperatorID, GlueOperator] = field(default_factory=dict)
+    _next_id: int = 0
+
+    def take(self, entity_id: GlueOperatorID) -> GlueOperator:
+        """Handles take.
+
+        :param entity_id: id of the row.
+
+        :raises GlueOperatorNotFound: when the operation fails.
+
+        :return: the GlueOperator result.
+        """
+        try:
+            return self.items[entity_id]
+        except KeyError as exc:
+            raise GlueOperatorNotFound("take", entity_id) from exc
+
+    def take_all(self) -> tuple[GlueOperator, ...]:
+        """Handles take all.
+
+        :return: the tuple[GlueOperator, ...] result.
+        """
+        return tuple(
+            self.items[key]
+            for key in sorted(self.items, key=lambda item: item.value)
+        )
+
+    def next_id(self) -> GlueOperatorID:
+        """Returns the next id, skipping occupied keys.
+
+        :return: the GlueOperatorID result.
+        """
+        while True:
+            new_id = GlueOperatorID(self._next_id)
+            self._next_id += 1
+            if new_id not in self.items:
+                return new_id
+
+    def save(self, entity: GlueOperator) -> None:
+        """Stores the row under its id.
+
+        :param entity: the row.
+
+        :raises GlueOperatorIdOccupied: when the operation fails.
+        """
+        if entity.id in self.items:
+            raise GlueOperatorIdOccupied("save", entity.id)
+        self.items[entity.id] = entity
+
+    def replace(self, entity: GlueOperator) -> None:
+        """Replaces the replace.
+
+        :param entity: the row.
+
+        :raises GlueOperatorNotFound: when the operation fails.
+        """
+        if entity.id not in self.items:
+            raise GlueOperatorNotFound("replace", entity.id)
+        self.items[entity.id] = entity
+
+    def delete(self, entity_id: GlueOperatorID) -> None:
+        """Deletes the delete.
+
+        :param entity_id: id of the row.
+
+        :raises GlueOperatorNotFound: when the operation fails.
+        """
+        if entity_id not in self.items:
+            raise GlueOperatorNotFound("delete", entity_id)
+        del self.items[entity_id]
+
+
+@dataclass
+class InMemorySpiralOperatorRepository:
+    """In Memory SpiralOperatorRepository.
+    """
+    items: dict[SpiralOperatorID, SpiralOperator] = field(default_factory=dict)
+    _next_id: int = 0
+
+    def take(self, entity_id: SpiralOperatorID) -> SpiralOperator:
+        """Handles take.
+
+        :param entity_id: id of the row.
+
+        :raises SpiralOperatorNotFound: when the operation fails.
+
+        :return: the SpiralOperator result.
+        """
+        try:
+            return self.items[entity_id]
+        except KeyError as exc:
+            raise SpiralOperatorNotFound("take", entity_id) from exc
+
+    def take_all(self) -> tuple[SpiralOperator, ...]:
+        """Handles take all.
+
+        :return: the tuple[SpiralOperator, ...] result.
+        """
+        return tuple(
+            self.items[key]
+            for key in sorted(self.items, key=lambda item: item.value)
+        )
+
+    def next_id(self) -> SpiralOperatorID:
+        """Returns the next id, skipping occupied keys.
+
+        :return: the SpiralOperatorID result.
+        """
+        while True:
+            new_id = SpiralOperatorID(self._next_id)
+            self._next_id += 1
+            if new_id not in self.items:
+                return new_id
+
+    def save(self, entity: SpiralOperator) -> None:
+        """Stores the row under its id.
+
+        :param entity: the row.
+
+        :raises SpiralOperatorIdOccupied: when the operation fails.
+        """
+        if entity.id in self.items:
+            raise SpiralOperatorIdOccupied("save", entity.id)
+        self.items[entity.id] = entity
+
+    def replace(self, entity: SpiralOperator) -> None:
+        """Replaces the replace.
+
+        :param entity: the row.
+
+        :raises SpiralOperatorNotFound: when the operation fails.
+        """
+        if entity.id not in self.items:
+            raise SpiralOperatorNotFound("replace", entity.id)
+        self.items[entity.id] = entity
+
+    def delete(self, entity_id: SpiralOperatorID) -> None:
+        """Deletes the delete.
+
+        :param entity_id: id of the row.
+
+        :raises SpiralOperatorNotFound: when the operation fails.
+        """
+        if entity_id not in self.items:
+            raise SpiralOperatorNotFound("delete", entity_id)
+        del self.items[entity_id]

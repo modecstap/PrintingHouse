@@ -6,6 +6,10 @@ from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
 from backend.new_core.materials.film import FilmCatalog
+
+from backend.new_core.materials.glue import GlueCatalog, GlueID
+from backend.new_core.materials.staple import StapleCatalog, StapleID
+
 from backend.new_core.materials.sheet import SheetCatalog
 from backend.new_core.materials.spring import SpringCatalog
 from backend.new_core.materials.film import FilmID
@@ -21,6 +25,12 @@ from backend.server.catalog_mapping import (
     spring_from_write_dto,
     spring_replace_from_dto,
     spring_to_read_dto,
+    glue_from_write_dto,
+    glue_replace_from_dto,
+    glue_to_read_dto,
+    staple_from_write_dto,
+    staple_replace_from_dto,
+    staple_to_read_dto,
 )
 from backend.server.dependencies import (
     get_db_session,
@@ -30,6 +40,10 @@ from backend.server.dependencies import (
     get_sheet_catalog_and_session,
     get_spring_catalog,
     get_spring_catalog_and_session,
+    get_glue_catalog,
+    get_glue_catalog_and_session,
+    get_staple_catalog,
+    get_staple_catalog_and_session,
     require_user,
 )
 from backend.server.schemas import (
@@ -40,6 +54,10 @@ from backend.server.schemas import (
     SheetReadDto,
     SpringDto,
     SpringReadDto,
+    GlueReadDto,
+    GlueWriteDto,
+    StapleReadDto,
+    StapleWriteDto,
 )
 
 __all__ = [
@@ -61,6 +79,16 @@ __all__ = [
     "create_sheet",
     "replace_sheet",
     "delete_sheet",
+    "list_staples",
+    "get_staple",
+    "create_staple",
+    "replace_staple",
+    "delete_staple",
+    "list_glues",
+    "get_glue",
+    "create_glue",
+    "replace_glue",
+    "delete_glue",
 ]
 
 router = APIRouter(prefix="/api/materials", tags=["materials"])
@@ -389,5 +417,120 @@ def delete_sheet(
     :return: the Response result.
     """
     service.delete_sheet(SheetID(sheet_id))
+    session.commit()
+    return Response(status_code=204)
+
+@router.get("/staples", response_model=list[StapleReadDto])
+def list_staples(
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[StapleCatalog, Depends(get_staple_catalog)],
+) -> list[StapleReadDto]:
+    return [staple_to_read_dto(row) for row in service.staples()]
+
+
+@router.get("/staples/{staple_id}", response_model=StapleReadDto)
+def get_staple(
+    staple_id: int,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[StapleCatalog, Depends(get_staple_catalog)],
+) -> StapleReadDto:
+    return staple_to_read_dto(service.staple(StapleID(staple_id)))
+
+
+@router.post("/staples", response_model=CreatedIdDto)
+def create_staple(
+    body: StapleWriteDto,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[StapleCatalog, Depends(get_staple_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> CreatedIdDto:
+    name, price = staple_from_write_dto(body)
+    new_id = service.create_staple(name, price)
+    session.commit()
+    return CreatedIdDto(id=new_id.value)
+
+
+@router.put("/staples/{staple_id}", status_code=204, response_class=Response)
+def replace_staple(
+    staple_id: int,
+    body: StapleWriteDto,
+    _user: Annotated[str, Depends(require_user)],
+    deps: Annotated[
+        tuple[StapleCatalog, Session],
+        Depends(get_staple_catalog_and_session),
+    ],
+) -> Response:
+    service, session = deps
+    service.replace_staple(staple_replace_from_dto(staple_id, body))
+    session.commit()
+    return Response(status_code=204)
+
+
+@router.delete("/staples/{staple_id}", status_code=204, response_class=Response)
+def delete_staple(
+    staple_id: int,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[StapleCatalog, Depends(get_staple_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> Response:
+    service.delete_staple(StapleID(staple_id))
+    session.commit()
+    return Response(status_code=204)
+
+
+@router.get("/glues", response_model=list[GlueReadDto])
+def list_glues(
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[GlueCatalog, Depends(get_glue_catalog)],
+) -> list[GlueReadDto]:
+    return [glue_to_read_dto(row) for row in service.glues()]
+
+
+@router.get("/glues/{glue_id}", response_model=GlueReadDto)
+def get_glue(
+    glue_id: int,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[GlueCatalog, Depends(get_glue_catalog)],
+) -> GlueReadDto:
+    return glue_to_read_dto(service.glue(GlueID(glue_id)))
+
+
+@router.post("/glues", response_model=CreatedIdDto)
+def create_glue(
+    body: GlueWriteDto,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[GlueCatalog, Depends(get_glue_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> CreatedIdDto:
+    name, price = glue_from_write_dto(body)
+    new_id = service.create_glue(name, price)
+    session.commit()
+    return CreatedIdDto(id=new_id.value)
+
+
+@router.put("/glues/{glue_id}", status_code=204, response_class=Response)
+def replace_glue(
+    glue_id: int,
+    body: GlueWriteDto,
+    _user: Annotated[str, Depends(require_user)],
+    deps: Annotated[
+        tuple[GlueCatalog, Session],
+        Depends(get_glue_catalog_and_session),
+    ],
+) -> Response:
+    service, session = deps
+    service.replace_glue(glue_replace_from_dto(glue_id, body))
+    session.commit()
+    return Response(status_code=204)
+
+
+@router.delete("/glues/{glue_id}", status_code=204, response_class=Response)
+def delete_glue(
+    glue_id: int,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[GlueCatalog, Depends(get_glue_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> Response:
+    service.delete_glue(GlueID(glue_id))
     session.commit()
     return Response(status_code=204)

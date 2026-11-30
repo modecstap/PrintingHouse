@@ -11,6 +11,8 @@ __all__ = [
     "FilmRow",
     "SheetRow",
     "SpringRow",
+    "StapleRow",
+    "GlueRow",
 ]
 
 _MONEY = Numeric(18, 4)
@@ -49,6 +51,26 @@ class SpringRow(Base):  # pylint: disable=too-few-public-methods
     price: Mapped[Decimal] = mapped_column(_MONEY)
     kind: Mapped[str] = mapped_column(Text)
     length: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class StapleRow(Base):  # pylint: disable=too-few-public-methods
+    """Staple Row."""
+
+    __tablename__ = "staples"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    price: Mapped[Decimal] = mapped_column(_MONEY)
+
+
+class GlueRow(Base):  # pylint: disable=too-few-public-methods
+    """Glue Row."""
+
+    __tablename__ = "glues"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    price: Mapped[Decimal] = mapped_column(_MONEY)
 
 
 class SheetRow(Base):  # pylint: disable=too-few-public-methods

@@ -12,6 +12,9 @@ __all__ = [
     "LaminatorOperatorRow",
     "CutterOperatorRow",
     "DieCutterOperatorRow",
+    "StapleOperatorRow",
+    "GlueOperatorRow",
+    "SpiralOperatorRow",
 ]
 
 _MONEY = Numeric(18, 4)
@@ -41,6 +44,36 @@ class CutterOperatorRow(Base):  # pylint: disable=too-few-public-methods
     """Cutter Operator Row.
     """
     __tablename__ = "cutter_operators"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    salary_by_operation: Mapped[Decimal] = mapped_column(_MONEY)
+
+
+class StapleOperatorRow(Base):  # pylint: disable=too-few-public-methods
+    """Staple Operator Row."""
+
+    __tablename__ = "staple_operators"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    salary_by_operation: Mapped[Decimal] = mapped_column(_MONEY)
+
+
+class GlueOperatorRow(Base):  # pylint: disable=too-few-public-methods
+    """Glue Operator Row."""
+
+    __tablename__ = "glue_operators"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    salary_by_operation: Mapped[Decimal] = mapped_column(_MONEY)
+
+
+class SpiralOperatorRow(Base):  # pylint: disable=too-few-public-methods
+    """Spiral Operator Row."""
+
+    __tablename__ = "spiral_operators"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(Text)

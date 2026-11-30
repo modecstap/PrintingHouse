@@ -18,8 +18,28 @@ from backend.new_core.chroma import ChromaCatalog
 from backend.new_core.edges import EdgesCatalog
 from backend.new_core.format import FormatCatalog
 from backend.new_core.materials.film import FilmCatalog
+from backend.new_core.materials.glue import GlueCatalog, GlueFactory
 from backend.new_core.materials.sheet import SheetCatalog
 from backend.new_core.materials.spring import SpringCatalog
+from backend.new_core.materials.staple import StapleCatalog, StapleFactory
+from backend.new_core.equipment.glue_binder import GlueBinderCatalog, GlueBinderFactory
+from backend.new_core.equipment.spiral_binder import (
+    SpiralBinderCatalog,
+    SpiralBinderFactory,
+)
+from backend.new_core.equipment.staple_binder import (
+    StapleBinderCatalog,
+    StapleBinderFactory,
+)
+from backend.new_core.personal.glue_operator import GlueOperatorCatalog, GlueOperatorFactory
+from backend.new_core.personal.spiral_operator import (
+    SpiralOperatorCatalog,
+    SpiralOperatorFactory,
+)
+from backend.new_core.personal.staple_operator import (
+    StapleOperatorCatalog,
+    StapleOperatorFactory,
+)
 from backend.new_core.personal.cutter_operator import (
     CutterOperatorCatalog,
     CutterOperatorFactory,
@@ -49,6 +69,14 @@ from backend.storage.chroma.chroma_repository import SqlChromaRepository
 from backend.storage.edges.edges_repository import SqlEdgesRepository
 from backend.storage.format.format_repository import SqlFormatRepository
 from backend.storage.materials.film_repository import SqlFilmRepository
+from backend.storage.materials.glue_repository import SqlGlueRepository
+from backend.storage.materials.staple_repository import SqlStapleRepository
+from backend.storage.equipment.glue_binder_repository import SqlGlueBinderRepository
+from backend.storage.equipment.spiral_binder_repository import SqlSpiralBinderRepository
+from backend.storage.equipment.staple_binder_repository import SqlStapleBinderRepository
+from backend.storage.personal.glue_operator_repository import SqlGlueOperatorRepository
+from backend.storage.personal.spiral_operator_repository import SqlSpiralOperatorRepository
+from backend.storage.personal.staple_operator_repository import SqlStapleOperatorRepository
 from backend.storage.materials.sheet_repository import SqlSheetRepository
 from backend.storage.materials.spring_repository import SqlSpringRepository
 from backend.storage.equipment.cutter_repository import SqlCutterRepository
@@ -106,6 +134,22 @@ __all__ = [
     "get_laminator_operator_catalog_and_session",
     "get_cutter_operator_catalog_and_session",
     "get_die_cut_operator_catalog_and_session",
+    "get_staple_catalog",
+    "get_glue_catalog",
+    "get_staple_binder_catalog",
+    "get_glue_binder_catalog",
+    "get_spiral_binder_catalog",
+    "get_staple_operator_catalog",
+    "get_glue_operator_catalog",
+    "get_spiral_operator_catalog",
+    "get_staple_catalog_and_session",
+    "get_glue_catalog_and_session",
+    "get_staple_binder_catalog_and_session",
+    "get_glue_binder_catalog_and_session",
+    "get_spiral_binder_catalog_and_session",
+    "get_staple_operator_catalog_and_session",
+    "get_glue_operator_catalog_and_session",
+    "get_spiral_operator_catalog_and_session",
     "require_user",
 ]
 
@@ -572,6 +616,134 @@ def get_die_cut_operator_catalog_and_session(
 
     :return: the tuple[DieCutterOperatorCatalog, Session] result.
     """
+    return catalog, session
+
+
+def get_staple_catalog(
+    session: Annotated[Session, Depends(get_db_session)],
+) -> StapleCatalog:
+    """Builds StapleCatalog for this request."""
+    staples = SqlStapleRepository(session)
+    return StapleCatalog(staples, StapleFactory(staples))
+
+
+def get_glue_catalog(
+    session: Annotated[Session, Depends(get_db_session)],
+) -> GlueCatalog:
+    """Builds GlueCatalog for this request."""
+    glues = SqlGlueRepository(session)
+    return GlueCatalog(glues, GlueFactory(glues))
+
+
+def get_staple_binder_catalog(
+    session: Annotated[Session, Depends(get_db_session)],
+) -> StapleBinderCatalog:
+    """Builds StapleBinderCatalog for this request."""
+    binders = SqlStapleBinderRepository(session)
+    return StapleBinderCatalog(binders, StapleBinderFactory(binders))
+
+
+def get_glue_binder_catalog(
+    session: Annotated[Session, Depends(get_db_session)],
+) -> GlueBinderCatalog:
+    """Builds GlueBinderCatalog for this request."""
+    binders = SqlGlueBinderRepository(session)
+    return GlueBinderCatalog(binders, GlueBinderFactory(binders))
+
+
+def get_spiral_binder_catalog(
+    session: Annotated[Session, Depends(get_db_session)],
+) -> SpiralBinderCatalog:
+    """Builds SpiralBinderCatalog for this request."""
+    binders = SqlSpiralBinderRepository(session)
+    return SpiralBinderCatalog(binders, SpiralBinderFactory(binders))
+
+
+def get_staple_operator_catalog(
+    session: Annotated[Session, Depends(get_db_session)],
+) -> StapleOperatorCatalog:
+    """Builds StapleOperatorCatalog for this request."""
+    operators = SqlStapleOperatorRepository(session)
+    return StapleOperatorCatalog(operators, StapleOperatorFactory(operators))
+
+
+def get_glue_operator_catalog(
+    session: Annotated[Session, Depends(get_db_session)],
+) -> GlueOperatorCatalog:
+    """Builds GlueOperatorCatalog for this request."""
+    operators = SqlGlueOperatorRepository(session)
+    return GlueOperatorCatalog(operators, GlueOperatorFactory(operators))
+
+
+def get_spiral_operator_catalog(
+    session: Annotated[Session, Depends(get_db_session)],
+) -> SpiralOperatorCatalog:
+    """Builds SpiralOperatorCatalog for this request."""
+    operators = SqlSpiralOperatorRepository(session)
+    return SpiralOperatorCatalog(operators, SpiralOperatorFactory(operators))
+
+
+def get_staple_catalog_and_session(
+    catalog: Annotated[StapleCatalog, Depends(get_staple_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> tuple[StapleCatalog, Session]:
+    """Returns staple catalog and session for replace routes."""
+    return catalog, session
+
+
+def get_glue_catalog_and_session(
+    catalog: Annotated[GlueCatalog, Depends(get_glue_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> tuple[GlueCatalog, Session]:
+    """Returns glue catalog and session for replace routes."""
+    return catalog, session
+
+
+def get_staple_binder_catalog_and_session(
+    catalog: Annotated[StapleBinderCatalog, Depends(get_staple_binder_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> tuple[StapleBinderCatalog, Session]:
+    """Returns staple binder catalog and session for replace routes."""
+    return catalog, session
+
+
+def get_glue_binder_catalog_and_session(
+    catalog: Annotated[GlueBinderCatalog, Depends(get_glue_binder_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> tuple[GlueBinderCatalog, Session]:
+    """Returns glue binder catalog and session for replace routes."""
+    return catalog, session
+
+
+def get_spiral_binder_catalog_and_session(
+    catalog: Annotated[SpiralBinderCatalog, Depends(get_spiral_binder_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> tuple[SpiralBinderCatalog, Session]:
+    """Returns spiral binder catalog and session for replace routes."""
+    return catalog, session
+
+
+def get_staple_operator_catalog_and_session(
+    catalog: Annotated[StapleOperatorCatalog, Depends(get_staple_operator_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> tuple[StapleOperatorCatalog, Session]:
+    """Returns staple operator catalog and session for replace routes."""
+    return catalog, session
+
+
+def get_glue_operator_catalog_and_session(
+    catalog: Annotated[GlueOperatorCatalog, Depends(get_glue_operator_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> tuple[GlueOperatorCatalog, Session]:
+    """Returns glue operator catalog and session for replace routes."""
+    return catalog, session
+
+
+def get_spiral_operator_catalog_and_session(
+    catalog: Annotated[SpiralOperatorCatalog, Depends(get_spiral_operator_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> tuple[SpiralOperatorCatalog, Session]:
+    """Returns spiral operator catalog and session for replace routes."""
     return catalog, session
 
 

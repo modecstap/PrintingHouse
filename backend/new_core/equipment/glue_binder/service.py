@@ -1,0 +1,86 @@
+"""GlueBinder entity catalog use cases."""
+
+from __future__ import annotations
+
+from backend.new_core.equipment.glue_binder.factory import GlueBinderFactory
+from backend.new_core.equipment.glue_binder.glue_binder import GlueBinder, GlueBinderID
+from backend.new_core.equipment.glue_binder.repository import GlueBinderRepository
+from backend.new_core.values.money import Money
+
+
+__all__ = ["GlueBinderCatalog"]
+
+
+class GlueBinderCatalog:
+    """Loads and edits glue_binders."""
+
+    def __init__(
+        self,
+        store: GlueBinderRepository,
+        factory: GlueBinderFactory,
+    ) -> None:
+        """Remembers the catalog store.
+
+        :param store: the store.
+        :param factory: the factory.
+        """
+        self._store = store
+        self._factory = factory
+
+    def glue_binders(self) -> tuple[GlueBinder, ...]:
+        """Returns every stored row.
+
+        :return: the tuple[GlueBinder, ...] result.
+        """
+        return self._store.take_all()
+
+    def glue_binder(self, entity_id: GlueBinderID) -> GlueBinder:
+        """Returns one row.
+
+        :param entity_id: id of the row.
+
+        :raises GlueBinderNotFound: if there is no row.
+
+        :return: the GlueBinder result.
+        """
+        return self._store.take(entity_id)
+
+    def save_glue_binder(self, entity: GlueBinder) -> None:
+        """Stores a new row under its id.
+
+        :param entity: the row.
+        """
+        self._store.save(entity)
+
+    def create_glue_binder(
+        self,
+        name: str, startup: Money,
+    ) -> GlueBinderID:
+        """Inserts a new row; the store assigns the id.
+
+        :param name: the name.
+        :param startup: the startup.
+
+        :return: the GlueBinderID result.
+        """
+        entity = self._factory.create(name, startup)
+        self._store.save(entity)
+        return entity.id
+
+    def replace_glue_binder(self, entity: GlueBinder) -> None:
+        """Overwrites non-id fields of an existing row.
+
+        :param entity:
+
+        :raises GlueBinderNotFound: if there is no row with this id.
+        """
+        self._store.replace(entity)
+
+    def delete_glue_binder(self, entity_id: GlueBinderID) -> None:
+        """Removes a row.
+
+        :param entity_id:
+
+        :raises GlueBinderNotFound: if there is no row.
+        """
+        self._store.delete(entity_id)

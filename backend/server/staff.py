@@ -8,6 +8,10 @@ from sqlalchemy.orm import Session
 from backend.new_core.personal.cutter_operator import CutterOperatorCatalog
 from backend.new_core.personal.die_cutter_operator import DieCutterOperatorCatalog
 from backend.new_core.personal.laminator_operator import LaminatorOperatorCatalog
+
+from backend.new_core.personal.glue_operator import GlueOperatorCatalog, GlueOperatorID
+from backend.new_core.personal.spiral_operator import SpiralOperatorCatalog, SpiralOperatorID
+from backend.new_core.personal.staple_operator import StapleOperatorCatalog, StapleOperatorID
 from backend.new_core.personal.press_operator import PressOperatorCatalog
 from backend.new_core.personal.cutter_operator import CutterOperatorID
 from backend.new_core.personal.die_cutter_operator import DieCutterOperatorID
@@ -19,6 +23,10 @@ from backend.server.catalog_mapping import (
     laminator_operator_replace_from_dto,
     operator_from_write_dto,
     operator_to_dto,
+
+    glue_operator_replace_from_dto,
+    spiral_operator_replace_from_dto,
+    staple_operator_replace_from_dto,
     press_operator_replace_from_dto,
 )
 from backend.server.dependencies import (
@@ -30,6 +38,13 @@ from backend.server.dependencies import (
     get_laminator_operator_catalog,
     get_laminator_operator_catalog_and_session,
     get_press_operator_catalog,
+
+    get_glue_operator_catalog,
+    get_glue_operator_catalog_and_session,
+    get_spiral_operator_catalog,
+    get_spiral_operator_catalog_and_session,
+    get_staple_operator_catalog,
+    get_staple_operator_catalog_and_session,
     get_press_operator_catalog_and_session,
     require_user,
 )
@@ -538,5 +553,179 @@ def delete_die_cut_operator(
     :return: the Response result.
     """
     service.delete_die_cut_operator(DieCutterOperatorID(operator_id))
+    session.commit()
+    return Response(status_code=204)
+
+@router.get("/staple-operators", response_model=list[OperatorDto])
+def list_staple_operator(
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[StapleOperatorCatalog, Depends(get_staple_operator_catalog)],
+) -> list[OperatorDto]:
+    return [operator_to_dto(row) for row in service.staple_operators()]
+
+
+@router.get("/staple-operators/{operator_id}", response_model=OperatorDto)
+def get_staple_operator(
+    operator_id: int,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[StapleOperatorCatalog, Depends(get_staple_operator_catalog)],
+) -> OperatorDto:
+    return operator_to_dto(service.staple_operator(StapleOperatorID(operator_id)))
+
+
+@router.post("/staple-operators", response_model=CreatedIdDto)
+def create_staple_operator(
+    body: OperatorWriteDto,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[StapleOperatorCatalog, Depends(get_staple_operator_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> CreatedIdDto:
+    name, salary = operator_from_write_dto(body)
+    new_id = service.create_staple_operator(name, salary)
+    session.commit()
+    return CreatedIdDto(id=new_id.value)
+
+
+@router.put("/staple-operators/{operator_id}", status_code=204, response_class=Response)
+def replace_staple_operator(
+    operator_id: int,
+    body: OperatorDto,
+    _user: Annotated[str, Depends(require_user)],
+    deps: Annotated[
+        tuple[StapleOperatorCatalog, Session],
+        Depends(get_staple_operator_catalog_and_session),
+    ],
+) -> Response:
+    service, session = deps
+    _require_body_id_matches_path(operator_id, body.id)
+    service.replace_staple_operator(staple_operator_replace_from_dto(operator_id, body))
+    session.commit()
+    return Response(status_code=204)
+
+
+@router.delete("/staple-operators/{operator_id}", status_code=204, response_class=Response)
+def delete_staple_operator(
+    operator_id: int,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[StapleOperatorCatalog, Depends(get_staple_operator_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> Response:
+    service.delete_staple_operator(StapleOperatorID(operator_id))
+    session.commit()
+    return Response(status_code=204)
+
+@router.get("/glue-operators", response_model=list[OperatorDto])
+def list_glue_operator(
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[GlueOperatorCatalog, Depends(get_glue_operator_catalog)],
+) -> list[OperatorDto]:
+    return [operator_to_dto(row) for row in service.glue_operators()]
+
+
+@router.get("/glue-operators/{operator_id}", response_model=OperatorDto)
+def get_glue_operator(
+    operator_id: int,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[GlueOperatorCatalog, Depends(get_glue_operator_catalog)],
+) -> OperatorDto:
+    return operator_to_dto(service.glue_operator(GlueOperatorID(operator_id)))
+
+
+@router.post("/glue-operators", response_model=CreatedIdDto)
+def create_glue_operator(
+    body: OperatorWriteDto,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[GlueOperatorCatalog, Depends(get_glue_operator_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> CreatedIdDto:
+    name, salary = operator_from_write_dto(body)
+    new_id = service.create_glue_operator(name, salary)
+    session.commit()
+    return CreatedIdDto(id=new_id.value)
+
+
+@router.put("/glue-operators/{operator_id}", status_code=204, response_class=Response)
+def replace_glue_operator(
+    operator_id: int,
+    body: OperatorDto,
+    _user: Annotated[str, Depends(require_user)],
+    deps: Annotated[
+        tuple[GlueOperatorCatalog, Session],
+        Depends(get_glue_operator_catalog_and_session),
+    ],
+) -> Response:
+    service, session = deps
+    _require_body_id_matches_path(operator_id, body.id)
+    service.replace_glue_operator(glue_operator_replace_from_dto(operator_id, body))
+    session.commit()
+    return Response(status_code=204)
+
+
+@router.delete("/glue-operators/{operator_id}", status_code=204, response_class=Response)
+def delete_glue_operator(
+    operator_id: int,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[GlueOperatorCatalog, Depends(get_glue_operator_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> Response:
+    service.delete_glue_operator(GlueOperatorID(operator_id))
+    session.commit()
+    return Response(status_code=204)
+
+@router.get("/spiral-operators", response_model=list[OperatorDto])
+def list_spiral_operator(
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[SpiralOperatorCatalog, Depends(get_spiral_operator_catalog)],
+) -> list[OperatorDto]:
+    return [operator_to_dto(row) for row in service.spiral_operators()]
+
+
+@router.get("/spiral-operators/{operator_id}", response_model=OperatorDto)
+def get_spiral_operator(
+    operator_id: int,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[SpiralOperatorCatalog, Depends(get_spiral_operator_catalog)],
+) -> OperatorDto:
+    return operator_to_dto(service.spiral_operator(SpiralOperatorID(operator_id)))
+
+
+@router.post("/spiral-operators", response_model=CreatedIdDto)
+def create_spiral_operator(
+    body: OperatorWriteDto,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[SpiralOperatorCatalog, Depends(get_spiral_operator_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> CreatedIdDto:
+    name, salary = operator_from_write_dto(body)
+    new_id = service.create_spiral_operator(name, salary)
+    session.commit()
+    return CreatedIdDto(id=new_id.value)
+
+
+@router.put("/spiral-operators/{operator_id}", status_code=204, response_class=Response)
+def replace_spiral_operator(
+    operator_id: int,
+    body: OperatorDto,
+    _user: Annotated[str, Depends(require_user)],
+    deps: Annotated[
+        tuple[SpiralOperatorCatalog, Session],
+        Depends(get_spiral_operator_catalog_and_session),
+    ],
+) -> Response:
+    service, session = deps
+    _require_body_id_matches_path(operator_id, body.id)
+    service.replace_spiral_operator(spiral_operator_replace_from_dto(operator_id, body))
+    session.commit()
+    return Response(status_code=204)
+
+
+@router.delete("/spiral-operators/{operator_id}", status_code=204, response_class=Response)
+def delete_spiral_operator(
+    operator_id: int,
+    _user: Annotated[str, Depends(require_user)],
+    service: Annotated[SpiralOperatorCatalog, Depends(get_spiral_operator_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> Response:
+    service.delete_spiral_operator(SpiralOperatorID(operator_id))
     session.commit()
     return Response(status_code=204)

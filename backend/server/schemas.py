@@ -54,6 +54,16 @@ __all__ = [
     "LaminatorWriteDto",
     "CutterWriteDto",
     "OperatorWriteDto",
+    "StapleWriteDto",
+    "StapleReadDto",
+    "GlueWriteDto",
+    "GlueReadDto",
+    "StapleBinderDto",
+    "StapleBinderWriteDto",
+    "GlueBinderDto",
+    "GlueBinderWriteDto",
+    "SpiralBinderDto",
+    "SpiralBinderWriteDto",
 ]
 
 class FormatDto(BaseModel):
@@ -158,6 +168,91 @@ class FilmReadDto(BaseModel):
     name: str
     price: str
     density: int
+
+
+class StapleWriteDto(BaseModel):
+    """Staple Write Dto."""
+    model_config = ConfigDict(extra="ignore")
+
+    name: str
+    price: str
+
+
+class StapleReadDto(BaseModel):
+    """Staple Read Dto."""
+    model_config = ConfigDict(extra="ignore")
+
+    id: int
+    name: str
+    price: str
+
+
+class GlueWriteDto(BaseModel):
+    """Glue Write Dto."""
+    model_config = ConfigDict(extra="ignore")
+
+    name: str
+    price: str
+
+
+class GlueReadDto(BaseModel):
+    """Glue Read Dto."""
+    model_config = ConfigDict(extra="ignore")
+
+    id: int
+    name: str
+    price: str
+
+
+class StapleBinderDto(BaseModel):
+    """Staple Binder Dto."""
+    model_config = ConfigDict(extra="ignore")
+
+    id: int
+    name: str
+    startup: str
+
+
+class StapleBinderWriteDto(BaseModel):
+    """Staple Binder Write Dto."""
+    model_config = ConfigDict(extra="ignore")
+
+    name: str
+    startup: str
+
+
+class GlueBinderDto(BaseModel):
+    """Glue Binder Dto."""
+    model_config = ConfigDict(extra="ignore")
+
+    id: int
+    name: str
+    startup: str
+
+
+class GlueBinderWriteDto(BaseModel):
+    """Glue Binder Write Dto."""
+    model_config = ConfigDict(extra="ignore")
+
+    name: str
+    startup: str
+
+
+class SpiralBinderDto(BaseModel):
+    """Spiral Binder Dto."""
+    model_config = ConfigDict(extra="ignore")
+
+    id: int
+    name: str
+    startup: str
+
+
+class SpiralBinderWriteDto(BaseModel):
+    """Spiral Binder Write Dto."""
+    model_config = ConfigDict(extra="ignore")
+
+    name: str
+    startup: str
 
 
 class SpringBobbinDto(BaseModel):

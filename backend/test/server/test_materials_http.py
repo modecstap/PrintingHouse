@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from decimal import Decimal
 
+import pytest
 from fastapi.testclient import TestClient
 
 from backend.auth.config import AuthConfig
@@ -13,6 +14,7 @@ from backend.auth.tokens import create_access_token
 from backend.new_core.materials.spring import SpringCatalog
 from backend.new_core.materials.spring import SpringFactory
 from backend.new_core.materials.film import Film, FilmID
+from backend.new_core.materials.staple import StapleID
 from backend.new_core.materials.film import FilmNotFound
 from backend.new_core.materials.sheet import SheetNotFound
 from backend.new_core.materials.film import FilmDensity
@@ -570,3 +572,64 @@ def test_create_spring_empty_name_422():
     )
     assert response.status_code == 422
     assert catalog.springs() == ()
+
+
+_BINDING_CATALOG_LIST_PATHS = (
+    "/api/materials/staples",
+    "/api/materials/glues",
+    "/api/equipment/staple-binders",
+    "/api/equipment/glue-binders",
+    "/api/equipment/spiral-binders",
+    "/api/staff/staple-operators",
+    "/api/staff/glue-operators",
+    "/api/staff/spiral-operators",
+)
+
+
+@pytest.mark.parametrize("path", _BINDING_CATALOG_LIST_PATHS)
+def test_binding_catalog_list_requires_token(path: str) -> None:
+    """Each new catalog list route returns 401 without a token."""
+    client, _ = _client_with_fakes()
+    assert client.get(path).status_code == 401
+
+
+@dataclass
+class _FakeStapleCatalog:
+    """Fake staple catalog for HTTP tests."""
+
+    created_id: int = 5
+    calls: list[str] = field(default_factory=list)
+    last_create: tuple[str, Money] | None = None
+
+    def staples(self) -> tuple:
+        return ()
+
+    def create_staple(self, name: str, price: Money) -> StapleID:
+        self.calls.append("create_staple")
+        self.last_create = (name, price)
+        return StapleID(self.created_id)
+
+
+def test_create_staple_returns_id() -> None:
+    """POST /api/materials/staples returns the assigned id."""
+    fake = _FakeStapleCatalog(created_id=5)
+    store = InMemoryUserStore({"tester": hash_password("pass")})
+    app = create_app(AuthConfig("unit-test-secret", "HS256", 60), _DummyDatabase())
+    app.dependency_overrides[dependencies.get_staple_catalog] = lambda: fake
+    app.dependency_overrides[dependencies.get_user_store] = lambda: store
+    app.dependency_overrides[dependencies.get_auth_config] = lambda: AuthConfig(
+        "unit-test-secret",
+        "HS256",
+        60,
+    )
+    token = create_access_token("tester", AuthConfig("unit-test-secret", "HS256", 60))
+    client = TestClient(app)
+    response = client.post(
+        "/api/materials/staples",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"name": "стандарт", "price": "1.50"},
+    )
+    assert response.status_code == 200
+    assert response.json() == {"id": 5}
+    assert fake.calls == ["create_staple"]
+    assert fake.last_create == ("стандарт", Money(Decimal("1.50")))
