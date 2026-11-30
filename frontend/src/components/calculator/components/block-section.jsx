@@ -1,15 +1,17 @@
 import { useMemo, useState } from "react";
-import { applyOperationCatalogDefaults } from "../models/apply-catalogs";
 import {
-  emptyDieCutOperation,
-  emptyFilmFields,
-  emptyLaminateOperation,
-  emptyPaperFields,
-  filmOptionFromCatalog,
-  isLaminationActive,
-  paperFromSheet,
-  sheetFormatFromSheet,
-} from "../models/form";
+  blockAfterChromaSelect,
+  blockAfterDieCutChange,
+  blockAfterEdgesSelect,
+  blockAfterFilmSelect,
+  blockAfterLaminationChange,
+  blockAfterPaperDensityChange,
+  blockAfterPaperSheetSelect,
+  blockAfterPaperTypeChange,
+  blockAfterTargetFormatSelect,
+  resolveFilmId,
+} from "../models/block-updates";
+import { isLaminationActive } from "../models/form";
 import {
   chromaLabel,
   edgesLabel,
@@ -23,9 +25,6 @@ import { catalogDropdownOptions } from "../models/catalog-options";
 import { DIE_CUT_OPTIONS, LAMINATION_OPTIONS } from "../models/operation-options";
 import {
   filterSheetsByPaperFilters,
-  paperFiltersAfterDensityChange,
-  paperFiltersAfterTypeChange,
-  pressSheetForTypeAndDensity,
   resolvePaperSheetId,
   uniquePaperDensityOptionsFromSheets,
   uniquePaperTypeOptionsForDensity,
@@ -35,40 +34,6 @@ import { Dropdown } from "../../generic/dropdown/dropdown";
 import Button from "../../generic/button/button";
 import { TextField } from "../../generic/text-field/text-field";
 import styles from "../calculator.module.css";
-
-function resolveFilmId(filmId, film, films) {
-  if (filmId) {
-    return filmId;
-  }
-  const match = films.find(
-    (row) =>
-      row.name === film.name &&
-      row.price === film.price &&
-      String(row.density) === String(film.density),
-  );
-  return match ? String(match.id) : "";
-}
-
-function clearPressSheet(block) {
-  return {
-    ...block,
-    paperSheetId: "",
-    paper: emptyPaperFields(),
-    sheetFormat: { name: "", width: "0", height: "0" },
-  };
-}
-
-function applyPressSheetToBlock(block, sheet) {
-  if (!sheet) {
-    return clearPressSheet(block);
-  }
-  return {
-    ...block,
-    paperSheetId: String(sheet.id),
-    paper: paperFromSheet(sheet),
-    sheetFormat: sheetFormatFromSheet(sheet),
-  };
-}
 
 export default function BlockSection({
   block,
@@ -102,55 +67,11 @@ export default function BlockSection({
   const update = (partial) => onChange({ ...block, ...partial });
 
   const setLamination = (lamination) => {
-    let nextLaminate = block.laminate;
-    let filmId = block.filmId;
-    let film = block.film;
-    const nextBlock = { ...block, lamination };
-    if (isLaminationActive(lamination)) {
-      nextLaminate = applyOperationCatalogDefaults(
-        "laminate",
-        block.laminate,
-        catalogs,
-        nextBlock,
-      );
-      if (!filmId) {
-        const firstFilm = catalogs.films?.[0];
-        if (firstFilm) {
-          filmId = String(firstFilm.id);
-          film = filmOptionFromCatalog(firstFilm);
-        }
-      }
-    } else {
-      nextLaminate = emptyLaminateOperation();
-      filmId = "";
-      film = emptyFilmFields();
-    }
-    onChange({
-      ...block,
-      lamination,
-      laminate: nextLaminate,
-      filmId,
-      film,
-    });
+    onChange(blockAfterLaminationChange(block, lamination, catalogs));
   };
 
   const setDieCut = (dieCut) => {
-    let nextDieCutOperation;
-    if (dieCut) {
-      nextDieCutOperation = applyOperationCatalogDefaults(
-        "die_cut",
-        block.dieCutOperation,
-        catalogs,
-        { ...block, dieCut: true },
-      );
-    } else {
-      nextDieCutOperation = emptyDieCutOperation();
-    }
-    onChange({
-      ...block,
-      dieCut,
-      dieCutOperation: nextDieCutOperation,
-    });
+    onChange(blockAfterDieCutChange(block, dieCut, catalogs));
   };
 
   const formatRows = catalogs.formats ?? [];
@@ -165,107 +86,33 @@ export default function BlockSection({
   const showChromaDropdown = chromaRows.length > 0;
   const showManualChromaFields = !showChromaDropdown || block.chromaManual;
 
+  const applyBlockUpdate = (next) => {
+    if (next !== null) {
+      onChange(next);
+    }
+  };
+
   const selectTargetFormat = (formatId) => {
-    if (formatId === "") {
-      update({
-        targetManual: true,
-        targetFormatId: "",
-        target: { ...block.target, name: "" },
-      });
-      return;
-    }
-    const row = formatRows.find((item) => item.id === formatId);
-    if (!row) {
-      return;
-    }
-    update({
-      targetFormatId: formatId,
-      targetManual: false,
-      target: {
-        name: row.name,
-        width: String(row.width),
-        height: String(row.height),
-      },
-    });
+    applyBlockUpdate(blockAfterTargetFormatSelect(block, formatId, formatRows));
   };
 
   const selectChromaProfile = (chromaCatalogId) => {
-    if (chromaCatalogId === "") {
-      update({
-        chromaManual: true,
-        chromaCatalogId: "",
-        chromaName: "",
-      });
-      return;
-    }
-    const row = chromaRows.find((item) => String(item.id) === chromaCatalogId);
-    if (!row) {
-      return;
-    }
-    update({
-      chromaCatalogId,
-      chromaName: row.name,
-      chromaManual: false,
-      cyan: String(row.cyan),
-      magenta: String(row.magenta),
-      yellow: String(row.yellow),
-      black: String(row.black),
-    });
+    applyBlockUpdate(
+      blockAfterChromaSelect(block, chromaCatalogId, chromaRows),
+    );
   };
 
   const selectEdgesProfile = (edgesCatalogId) => {
-    if (edgesCatalogId === "") {
-      update({ edgesCatalogId: "", edgesName: "", edgesManual: true });
-      return;
-    }
-    const row = edgesRows.find((item) => String(item.id) === edgesCatalogId);
-    if (!row) {
-      return;
-    }
-    update({
-      edgesCatalogId,
-      edgesName: row.name,
-      edgesManual: false,
-      bleeds: String(row.bleeds),
-      spacing: String(row.spacing),
-    });
+    applyBlockUpdate(blockAfterEdgesSelect(block, edgesCatalogId, edgesRows));
   };
 
   const selectFilm = (filmId) => {
     const films = catalogs.films ?? [];
-    if (filmId === "") {
-      update({
-        filmId: "",
-        film: emptyFilmFields(),
-      });
-      return;
-    }
-    const film = films.find((row) => String(row.id) === filmId);
-    if (!film) {
-      update({ filmId });
-      return;
-    }
-    update({
-      filmId,
-      film: filmOptionFromCatalog(film),
-    });
+    onChange(blockAfterFilmSelect(block, filmId, films));
   };
 
   const selectPaperSheet = (sheetId) => {
-    if (sheetId === "") {
-      onChange(clearPressSheet(block));
-      return;
-    }
-    const sheet = sheets.find((row) => String(row.id) === sheetId);
-    if (!sheet) {
-      update({ paperSheetId: sheetId });
-      return;
-    }
-    update({
-      paperSheetId: sheetId,
-      paper: paperFromSheet(sheet),
-      sheetFormat: sheetFormatFromSheet(sheet),
-    });
+    onChange(blockAfterPaperSheetSelect(block, sheetId, sheets));
   };
 
   const paperSheetValue = resolvePaperSheetId(
@@ -275,57 +122,11 @@ export default function BlockSection({
   );
 
   const onPaperTypeChange = (nextType) => {
-    const nextFilters = paperFiltersAfterTypeChange(
-      sheets,
-      block.paperDensity,
-      block.paperSheetId,
-      block.paper,
-      nextType,
-    );
-    const next = {
-      ...block,
-      paperType: nextFilters.paperType,
-      paperDensity: nextFilters.paperDensity,
-    };
-    onChange(
-      applyPressSheetToBlock(
-        next,
-        pressSheetForTypeAndDensity(
-          sheets,
-          next.paperType,
-          next.paperDensity,
-          next.paperSheetId,
-          next.paper,
-        ),
-      ),
-    );
+    onChange(blockAfterPaperTypeChange(block, nextType, sheets));
   };
 
   const onPaperDensityChange = (nextDensity) => {
-    const nextFilters = paperFiltersAfterDensityChange(
-      sheets,
-      block.paperType,
-      block.paperSheetId,
-      block.paper,
-      nextDensity,
-    );
-    const next = {
-      ...block,
-      paperDensity: nextFilters.paperDensity,
-      paperType: nextFilters.paperType,
-    };
-    onChange(
-      applyPressSheetToBlock(
-        next,
-        pressSheetForTypeAndDensity(
-          sheets,
-          next.paperType,
-          next.paperDensity,
-          next.paperSheetId,
-          next.paper,
-        ),
-      ),
-    );
+    onChange(blockAfterPaperDensityChange(block, nextDensity, sheets));
   };
 
   const films = catalogs.films ?? [];
