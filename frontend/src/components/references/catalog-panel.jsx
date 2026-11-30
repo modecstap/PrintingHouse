@@ -8,6 +8,7 @@ import {
 import Button from "../generic/button/button";
 import { NumberField } from "../generic/number-field/number-field";
 import Table from "../generic/table/table";
+import { Dropdown } from "../generic/dropdown/dropdown";
 import { TextField } from "../generic/text-field/text-field";
 import { useAbortableLoad } from "../../hooks/useAbortableLoad";
 import styles from "./references.module.css";
@@ -61,20 +62,13 @@ export default function CatalogPanel({ def, onCatalogsInvalidated }) {
     };
     if (field.inputType === "select") {
       return (
-        <>
-          <label htmlFor={inputId}>{field.label}:</label>
-          <select
-            id={inputId}
-            value={form[field.name] ?? ""}
-            onChange={(e) => handleFieldChange(field.name, e.target.value)}
-          >
-            {(field.options ?? []).map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </>
+        <Dropdown
+          id={inputId}
+          label={field.label}
+          value={form[field.name] ?? ""}
+          onChange={(value) => handleFieldChange(field.name, value)}
+          options={field.options ?? []}
+        />
       );
     }
     if (field.inputType === "number") {

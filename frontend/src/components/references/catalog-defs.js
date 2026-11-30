@@ -353,13 +353,13 @@ const GLUES = {
     { header: "Номер", render: (row) => row.id },
     { header: "Название", render: (row) => row.name },
     {
-      header: "Цена за метр",
+      header: "Цена",
       render: (row) => formatMoney(row.price),
     },
   ],
   fields: [
     { name: "name", label: "Название" },
-    { name: "price", label: "Цена за метр", ...MONEY },
+    { name: "price", label: "Цена", ...MONEY },
   ],
   emptyForm: { name: "", price: "" },
   formFromRow(row) {
