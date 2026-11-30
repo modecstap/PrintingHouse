@@ -4,10 +4,10 @@ import { fetchOrderForm } from "../orders/api/orders";
 import { loadCatalogs } from "./api/catalog";
 import { quoteOrder, replaceOrder, saveOrder } from "./api/order";
 import {
-  applyCatalogDefaultsToForm,
-  applyFilmsCatalogToForm,
-  applySheetsCatalogToForm,
+  applyCatalogsToForm,
   applyBlockCatalogDefaults,
+} from "./models/apply-catalogs";
+import {
   emptyBlock,
   emptyCalculatorForm,
   isCalculatorFormReadyForQuote,
@@ -36,17 +36,6 @@ const EMPTY_CATALOGS = {
   chroma: [],
   formats: [],
 };
-
-function applyCatalogsToForm(formState, catalogs) {
-  let next = applyCatalogDefaultsToForm(formState, catalogs);
-  if (catalogs.sheets.length > 0) {
-    next = applySheetsCatalogToForm(next, catalogs.sheets);
-  }
-  if (catalogs.films.length > 0) {
-    next = applyFilmsCatalogToForm(next, catalogs.films);
-  }
-  return next;
-}
 
 function catalogStateFromLoadState(catalogLoadState) {
   const merged = { ...EMPTY_CATALOGS, ...catalogLoadState.catalogs };
