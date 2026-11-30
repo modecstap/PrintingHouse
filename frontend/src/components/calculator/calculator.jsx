@@ -12,7 +12,7 @@ import { NumberField } from "../generic/number-field/number-field";
 import { TextField } from "../generic/text-field/text-field";
 import pageStyles from "../generic/page/page.module.css";
 import styles from "./calculator.module.css";
-import { useCalculator } from "./hook";
+import { useCalculator } from "./handlers/use-calculator";
 
 export default function Calculator({
   initialForm = emptyCalculatorForm(),

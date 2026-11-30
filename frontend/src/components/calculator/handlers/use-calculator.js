@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { fetchReferences } from "../references/api/references";
-import { fetchOrderForm } from "../orders/api/orders";
-import { loadCatalogs } from "./api/catalog";
-import { quoteOrder, replaceOrder, saveOrder } from "./api/order";
+import { fetchReferences } from "../../references/api/references";
+import { fetchOrderForm } from "../../orders/api/orders";
+import { loadCatalogs } from "../api/catalog";
+import { quoteOrder, replaceOrder, saveOrder } from "../api/order";
 import {
   applyCatalogsToForm,
   applyBlockCatalogDefaults,
-} from "./models/apply-catalogs";
-import { emptyBlock, emptyCalculatorForm } from "./models/form";
-import { isCalculatorFormReadyForQuote } from "./models/form-readiness";
+} from "../models/apply-catalogs";
+import { emptyBlock, emptyCalculatorForm } from "../models/form";
+import { isCalculatorFormReadyForQuote } from "../models/form-readiness";
 
 const EMPTY_CATALOGS = {
   printers: [],
