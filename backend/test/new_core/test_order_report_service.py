@@ -86,6 +86,7 @@ def test_order_report_prices_die_cut_through_order_service():
         id=OrderID(5),
         product=Product(
             parts_markup=Percent(0),
+        binding_markup=Percent(0),
             pages={run.specification: 1},
             operations=()),
         count=1,
@@ -102,6 +103,7 @@ def test_order_report_prices_die_cut_through_order_service():
     plain_run = plain[0]
     plain_product = Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages={plain_run.specification: 1},
         operations=(),
     )
@@ -196,6 +198,7 @@ def test_order_report_reflects_catalog_spring_replace_after_save():
     )
     product = Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages={run.specification: 1},
         operations=(),
         binding=SpiralBinding(

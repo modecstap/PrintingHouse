@@ -142,6 +142,7 @@ def product_from_run(
     *,
     extra_run: PrintRun | None = None,
     parts_markup: Percent = Percent(0),
+    binding_markup: Percent = Percent(0),
     operations: tuple[AdditionalWork, ...] | None = None,
 ) -> PreparedProduct:
     """Builds a product whose pages are the worked-run page count.
@@ -149,6 +150,7 @@ def product_from_run(
     :param run: the run.
     :param extra_run: a second page specification, when the product has two.
     :param parts_markup: the parts markup.
+    :param binding_markup: the binding markup.
     :param operations: additional work. Defaults to one assembly line.
 
     :return: the PreparedProduct result.
@@ -164,6 +166,7 @@ def product_from_run(
     return PreparedProduct(
         Product(
             parts_markup=parts_markup,
+            binding_markup=binding_markup,
             pages=pages,
             operations=operations,
         ),
@@ -177,6 +180,7 @@ def content_from_run(
     count: int,
     description: str = "",
     parts_markup: Percent = Percent(0),
+    binding_markup: Percent = Percent(0),
     extra_run: PrintRun | None = None,
     operations: tuple[AdditionalWork, ...] | None = None,
 ) -> OrderContent:
@@ -195,6 +199,7 @@ def content_from_run(
         run,
         extra_run=extra_run,
         parts_markup=parts_markup,
+        binding_markup=binding_markup,
         operations=operations,
     )
     return OrderContent(

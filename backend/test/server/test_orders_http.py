@@ -23,6 +23,7 @@ from backend.new_core.product import BindingSide, Product, SpiralBinding, Staple
 from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.new_core.order.repository import OrderNotFound
 from backend.new_core.values.money import Money
+from backend.new_core.values.percent import Percent
 from backend.server import dependencies
 from backend.server.app import create_app
 from backend.test.new_core.test_print_run import build_worked_run
@@ -399,6 +400,7 @@ def test_get_and_list_return_binding():
     )
     with_binding = Product(
         parts_markup=prepared.product.parts_markup,
+        binding_markup=Percent(0),
         pages=prepared.product.pages,
         operations=prepared.product.operations,
         binding=staple_binding,
@@ -453,6 +455,7 @@ def test_get_and_list_return_spiral_binding():
     )
     with_binding = Product(
         parts_markup=prepared.product.parts_markup,
+        binding_markup=Percent(0),
         pages=prepared.product.pages,
         operations=prepared.product.operations,
         binding=spiral_binding,

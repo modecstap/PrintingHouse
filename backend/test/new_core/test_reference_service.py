@@ -63,6 +63,7 @@ def test_save_stores_reference_when_order_exists():
         id=OrderID(3),
         product=Product(
             parts_markup=Percent(0),
+        binding_markup=Percent(0),
             pages={run.specification: 1},
             operations=()),
         count=1,
@@ -99,6 +100,7 @@ def test_save_raises_when_reference_already_exists():
         id=OrderID(5),
         product=Product(
             parts_markup=Percent(0),
+        binding_markup=Percent(0),
             pages={run.specification: 1},
             operations=()),
         count=1,
@@ -127,6 +129,7 @@ def test_reference_orders_loads_orders_in_reference_order():
         id=OrderID(1),
         product=Product(
             parts_markup=Percent(0),
+        binding_markup=Percent(0),
             pages={run.specification: 1},
             operations=()),
         count=1,
@@ -137,6 +140,7 @@ def test_reference_orders_loads_orders_in_reference_order():
         id=OrderID(2),
         product=Product(
             parts_markup=Percent(0),
+        binding_markup=Percent(0),
             pages={run.specification: 1},
             operations=()),
         count=2,

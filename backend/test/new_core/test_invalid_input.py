@@ -150,7 +150,12 @@ def test_product_rejects_empty_blocks():
     """A product with no blocks is rejected at construction."""
     _rejects(
         "Product: нет страниц",
-        lambda: Product(parts_markup=Percent(0), pages={}, operations=()),
+        lambda: Product(
+            parts_markup=Percent(0),
+            binding_markup=Percent(0),
+            pages={},
+            operations=(),
+        ),
     )
 
 
@@ -213,6 +218,7 @@ def test_cutter_rejects_a_stack_height_of_zero():
                 id=OrderID(1),
                 product=Product(
                     parts_markup=Percent(0),
+        binding_markup=Percent(0),
                     pages={_fitting_spec(): 0},
                     operations=(),
                 ),
@@ -226,6 +232,7 @@ def test_cutter_rejects_a_stack_height_of_zero():
             "Product: количество меньше 0, количество=-1",
             lambda: Product(
                 parts_markup=Percent(0),
+        binding_markup=Percent(0),
                 pages={_fitting_spec(): -1},
                 operations=(),
             ),

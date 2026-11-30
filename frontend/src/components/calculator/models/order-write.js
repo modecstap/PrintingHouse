@@ -135,8 +135,12 @@ function mapBindingToWrite(binding) {
 }
 
 export function toOrderWrite(form) {
+  const binding = mapBindingToWrite(form.binding);
   const product = {
     parts_markup: coerceIntegerField(form.partsMarkup),
+    binding_markup: binding
+      ? coerceIntegerField(form.bindingMarkup)
+      : 0,
     blocks: form.blocks.map(mapBlockToWrite),
     operations: form.additionalWorks.map((work) => ({
       name: work.name,
@@ -145,7 +149,6 @@ export function toOrderWrite(form) {
       markup: coerceIntegerField(work.markup),
     })),
   };
-  const binding = mapBindingToWrite(form.binding);
   if (binding) {
     product.binding = binding;
   }

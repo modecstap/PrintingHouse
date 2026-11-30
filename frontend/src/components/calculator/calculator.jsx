@@ -111,8 +111,19 @@ export default function Calculator({
             <div className={styles.orderMetaBinding}>
               <BindingSection
                 binding={form.binding}
+                bindingMarkup={form.bindingMarkup}
+                profitHidden={profitHidden}
                 catalogs={catalogState.catalogs}
-                onChange={(binding) => setForm({ ...form, binding })}
+                onBindingMarkupChange={(bindingMarkup) =>
+                  setForm({ ...form, bindingMarkup })
+                }
+                onChange={(binding) =>
+                  setForm({
+                    ...form,
+                    binding,
+                    ...(!binding.type ? { bindingMarkup: "0" } : {}),
+                  })
+                }
               />
             </div>
           </div>

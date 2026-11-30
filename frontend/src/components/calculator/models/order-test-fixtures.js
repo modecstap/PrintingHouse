@@ -5,6 +5,7 @@ export const sampleWriteJson = {
   description: "Визитки",
   product: {
     parts_markup: 30,
+    binding_markup: 0,
     blocks: [
       {
         specification: {
@@ -51,6 +52,7 @@ export function sampleForm() {
     count: "10",
     description: "Визитки",
     partsMarkup: "30",
+    bindingMarkup: "0",
     binding: emptyBinding(),
     blocks: [
       {

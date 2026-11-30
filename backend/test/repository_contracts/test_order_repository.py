@@ -90,6 +90,25 @@ def test_save_then_take_round_trips_full_order(
     assert loaded == order
 
 
+def test_save_then_take_round_trips_binding_markup(
+    order_repo: tuple[object, BackendKind],
+    request: pytest.FixtureRequest,
+) -> None:
+    """``binding_markup`` survives ``save`` and ``take``."""
+    repo, kind = order_repo
+    run, _, _, _, ctx = build_worked_run()
+    order = make_order(
+        20,
+        content_from_run(run, count=2, binding_markup=Percent(25)),
+    )
+    if kind == "sql":
+        session: Session = request.getfixturevalue("db_session")
+        persist_ctx_catalogs(session, ctx)
+    repo.save(order)  # type: ignore[attr-defined]
+    loaded = repo.take(order.id)  # type: ignore[attr-defined]
+    assert loaded.product.binding_markup == Percent(25)
+
+
 def test_duplicate_save_raises_order_id_occupied(
     order_repo: tuple[object, BackendKind],
     request: pytest.FixtureRequest,

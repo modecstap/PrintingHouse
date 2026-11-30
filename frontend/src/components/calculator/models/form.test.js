@@ -12,6 +12,7 @@ describe("emptyCalculatorForm", () => {
     expect(form.count).toBe("0");
     expect(form.description).toBe("");
     expect(form.partsMarkup).toBe("0");
+    expect(form.bindingMarkup).toBe("0");
     expect(form.additionalWorks).toEqual([]);
     expect(form.blocks).toHaveLength(1);
     const block = form.blocks[0];

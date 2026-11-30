@@ -2,6 +2,7 @@ import { Dropdown } from "../../generic/dropdown/dropdown";
 import ExpandToggle from "../../generic/expand-toggle/expand-toggle";
 import { NumberField } from "../../generic/number-field/number-field";
 import { TextField } from "../../generic/text-field/text-field";
+import styles from "../calculator.module.css";
 import { applyBindingTypeChange } from "../models/form";
 import { springLabel, springShortLabel } from "../models/catalog-label";
 import { catalogDropdownOptions } from "../models/catalog-options";
@@ -20,7 +21,14 @@ const BINDING_SIDE_OPTIONS = [
 
 const namedRowLabel = (row) => row.name;
 
-export default function BindingSection({ binding, catalogs, onChange }) {
+export default function BindingSection({
+  binding,
+  bindingMarkup = "0",
+  profitHidden = false,
+  catalogs,
+  onBindingMarkupChange = () => {},
+  onChange,
+}) {
   const staples = catalogs?.staples ?? [];
   const glues = catalogs?.glues ?? [];
   const springs = catalogs?.springs ?? [];
@@ -53,10 +61,19 @@ export default function BindingSection({ binding, catalogs, onChange }) {
             emptyOptionLabel="—"
             options={BINDING_SIDE_OPTIONS}
           />
+          <div className={profitHidden ? styles.sensitiveBlur : undefined}>
+            <TextField
+              id="calculator-binding-markup"
+              label="Наценка"
+              type="number"
+              value={bindingMarkup}
+              onChange={onBindingMarkupChange}
+            />
+          </div>
           {binding.type === "STAPLE" ? (
             <NumberField
               id="calculator-binding-staple-count"
-              label="Количество скоб"
+              label="Скоб"
               value={binding.stapleCount ?? ""}
               onChange={(stapleCount) => onChange({ ...binding, stapleCount })}
             />

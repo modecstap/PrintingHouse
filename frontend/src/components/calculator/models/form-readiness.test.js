@@ -64,6 +64,30 @@ describe("calculatorFormMissingFieldLabels", () => {
     expect(missing).not.toContain("Переплёт: Зарплата");
   });
 
+  it("should require binding markup when binding type is set", () => {
+    const form = {
+      ...emptyCalculatorForm(),
+      binding: {
+        ...emptyBinding(),
+        type: "STAPLE",
+        side: "SHORT",
+        stapleId: "1",
+        stapleOperatorId: "2",
+        stapleBinderId: "3",
+        stapleCount: "4",
+      },
+      bindingMarkup: "x",
+    };
+    const missing = calculatorFormMissingFieldLabels(form);
+    expect(missing).toContain("Переплёт: Наценка");
+  });
+
+  it("should not require binding markup when binding type is empty", () => {
+    expect(
+      calculatorFormMissingFieldLabels(emptyCalculatorForm()),
+    ).not.toContain("Переплёт: Наценка");
+  });
+
   it("should accept zero hardcover salary as coercible money", () => {
     const form = {
       ...sampleForm(),

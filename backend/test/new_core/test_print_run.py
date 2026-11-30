@@ -635,6 +635,7 @@ def tax_scaling_order(run: PrintRun) -> Order:
         id=OrderID(1),
         product=Product(
             parts_markup=Percent(0),
+        binding_markup=Percent(0),
             pages={run.specification: 3},
             operations=(
                 assembly_additional_work(

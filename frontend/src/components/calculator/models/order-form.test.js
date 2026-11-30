@@ -10,6 +10,7 @@ describe("toCalculatorForm", () => {
     expect(form.count).toBe("10");
     expect(form.description).toBe("Визитки");
     expect(form.partsMarkup).toBe("30");
+    expect(form.bindingMarkup).toBe("0");
     expect(form.blocks[0].count).toBe("2");
     expect(form.blocks[0].paperType).toBe("Мелованная");
     expect(form.blocks[0].paperDensity).toBe("150");

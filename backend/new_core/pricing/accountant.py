@@ -52,7 +52,10 @@ class Accountant:
                 * product.printed_pieces(specification)
             )
 
-        total_report += binding_estimate.cost_report()
+        binding_report = binding_estimate.cost_report()
+        if product.binding is not None:
+            binding_report = binding_report.apply_markup(product.binding_markup)
+        total_report += binding_report
 
         for work in product.operations:
             priced = CostReport(

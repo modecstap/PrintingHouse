@@ -33,6 +33,8 @@ from backend.test.storage.helpers import TEST_ORDER_CREATED_AT, product_from_run
 
 __all__ = [
     "test_product_binding_round_trips",
+    "test_product_binding_markup_round_trips",
+    "test_product_dto_omitted_binding_markup_defaults_to_zero",
     "test_product_spiral_binding_round_trips",
     "test_staple_binding_dto_rejects_salary",
     "test_spiral_binding_dto_rejects_staple_id",
@@ -66,6 +68,7 @@ def _product_with_die_cut():
     prepared = product_from_run(run)
     product = Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages={spec: prepared.product.pages[run.specification]},
         operations=prepared.product.operations,
     )
@@ -93,6 +96,7 @@ def _product_payload(block: dict) -> dict:
     """
     return {
         "parts_markup": 0,
+        "binding_markup": 0,
         "blocks": [block],
         "operations": [],
     }
@@ -111,6 +115,7 @@ def test_product_binding_round_trips():
     )
     product = Product(
         parts_markup=prepared.product.parts_markup,
+        binding_markup=Percent(0),
         pages=prepared.product.pages,
         operations=prepared.product.operations,
         binding=binding,
@@ -130,6 +135,41 @@ def test_product_binding_round_trips():
     assert restored.pages[spec] == prepared.product.pages[spec]
 
 
+def test_product_binding_markup_round_trips():
+    """binding_markup survives product JSON round-trip."""
+    prepared = product_from_run(build_worked_run()[0])
+    spec = next(iter(prepared.product.pages))
+    binding = StapleBinding(
+        side=BindingSide.LONG,
+        staple_id=StapleID(1),
+        operator_id=StapleOperatorID(2),
+        binder_id=StapleBinderID(3),
+        staple_count=2,
+    )
+    product = Product(
+        parts_markup=prepared.product.parts_markup,
+        binding_markup=Percent(15),
+        pages=prepared.product.pages,
+        operations=prepared.product.operations,
+        binding=binding,
+    )
+    dto = product_to_dto(product, prepared.productions)
+    assert dto.binding_markup == 15
+    restored, _ = product_from_dto(dto)
+    assert restored.binding_markup == Percent(15)
+    assert restored.pages[spec] == prepared.product.pages[spec]
+
+
+def test_product_dto_omitted_binding_markup_defaults_to_zero():
+    """Legacy JSON without binding_markup maps to zero on the product."""
+    prepared = product_from_run(build_worked_run()[0])
+    payload = product_to_dto(prepared.product, prepared.productions).model_dump()
+    del payload["binding_markup"]
+    dto = ProductDto.model_validate(payload)
+    restored, _ = product_from_dto(dto)
+    assert restored.binding_markup == Percent(0)
+
+
 def test_product_spiral_binding_round_trips():
     """Spiral binding exposes spring_id and omits material_price in JSON."""
     prepared = product_from_run(build_worked_run()[0])
@@ -142,6 +182,7 @@ def test_product_spiral_binding_round_trips():
     )
     product = Product(
         parts_markup=prepared.product.parts_markup,
+        binding_markup=Percent(0),
         pages=prepared.product.pages,
         operations=prepared.product.operations,
         binding=binding,

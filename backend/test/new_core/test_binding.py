@@ -71,8 +71,10 @@ __all__ = [
     "test_binding_is_added_once_for_two_blocks",
     "test_binding_material_is_deducted_from_income",
     "test_binding_salary_stays_in_income",
+    "test_binding_markup_applies_only_to_binding_slice",
     "test_parts_markup_does_not_change_binding",
     "test_saved_order_report_matches_quote",
+    "test_saved_order_with_binding_markup_matches_quote",
     "test_quote_of_seven_sheets_and_count_two_reports_the_staple_run",
     "test_quote_compensates_bobbin_binding_material",
     "test_quote_and_save_reject_strip_shorter_than_binding",
@@ -219,6 +221,7 @@ def _make_bound_order(
 ) -> Order:
     product = Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages={spec: sheet_count},
         operations=(),
         binding=binding,
@@ -265,6 +268,7 @@ def test_glue_spiral_and_hardcover_keep_sheet_count_and_page_format():
         assert spread.sheet_count == 1
         product = Product(
             parts_markup=Percent(0),
+        binding_markup=Percent(0),
             pages={spec: sheet_count},
             operations=(),
             binding=binding,
@@ -279,6 +283,7 @@ def test_product_keeps_the_sheet_count_it_was_given():
     binding = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
     product = Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages={spec: 7},
         operations=(),
         binding=binding,
@@ -355,6 +360,7 @@ def test_spread_that_does_not_fit_is_rejected():
     staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
     product = Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages={spec: 1},
         operations=(),
         binding=staple,
@@ -421,6 +427,7 @@ def test_two_blocks_get_eight_sheets_and_two_sheets():
     staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
     product = Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages={spec_a: 7, spec_b: 1},
         operations=(),
         binding=staple,
@@ -466,6 +473,7 @@ def test_eight_sheets_contribute_sheet_price_over_two_times_four():
     staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
     product = Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages={spec: 8},
         operations=(),
         binding=staple,
@@ -502,6 +510,7 @@ def test_seven_sheets_are_priced_as_eight_block_sheets():
     staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
     product = Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages={spec: 7},
         operations=(),
         binding=staple,
@@ -536,6 +545,7 @@ def test_binding_is_added_once_for_two_blocks():
     )
     product = Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages={spec_a: 7, spec_b: 1},
         operations=(),
         binding=binding,
@@ -571,6 +581,7 @@ def test_binding_material_is_deducted_from_income():
     )
     product = Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages={spec: 1},
         operations=(),
         binding=binding,
@@ -595,6 +606,7 @@ def test_binding_salary_stays_in_income():
     )
     product = Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages={spec: 1},
         operations=(),
         binding=binding,
@@ -605,6 +617,53 @@ def test_binding_salary_stays_in_income():
     )
     assert report.product_price == Money(Decimal("100"))
     assert report.income == Money(Decimal("100"))
+
+
+def test_binding_markup_applies_only_to_binding_slice():
+    """Binding markup raises markup line; material and work stay the same."""
+    spec, production, ctx = _long_side_zero_print()
+    binding = StapleBinding(
+        side=BindingSide.LONG,
+        staple_id=StapleID(0),
+        operator_id=StapleOperatorID(0),
+        binder_id=StapleBinderID(0),
+        staple_count=1,
+    )
+    base_product = Product(
+        parts_markup=Percent(0),
+        binding_markup=Percent(0),
+        pages={spec: 1},
+        operations=(),
+        binding=binding,
+    )
+    marked_product = Product(
+        parts_markup=Percent(0),
+        binding_markup=Percent(25),
+        pages={spec: 1},
+        operations=(),
+        binding=binding,
+    )
+    factory = binding_estimate_factory(
+        staple_price=Money(Decimal("93")),
+        staple_operator_salary=Money(Decimal("93")),
+    )
+    base_order = make_order(
+        1,
+        OrderContent(product=base_product, count=1, productions={spec: production}),
+    )
+    marked_order = make_order(
+        2,
+        OrderContent(product=marked_product, count=1, productions={spec: production}),
+    )
+    base_report = _product_cost_report(base_order, ctx, binding_factory=factory)
+    marked_report = _product_cost_report(
+        marked_order, ctx, binding_factory=factory,
+    )
+    assert base_report.markup == Money.zero()
+    assert marked_report.material == base_report.material
+    assert marked_report.work == base_report.work
+    assert marked_report.markup == Money(Decimal("46.5"))
+    assert marked_report.total() == Money(Decimal("232.5"))
 
 
 def test_parts_markup_does_not_change_binding():
@@ -619,6 +678,7 @@ def test_parts_markup_does_not_change_binding():
     )
     product = Product(
         parts_markup=Percent(30),
+        binding_markup=Percent(0),
         pages={spec: 1},
         operations=(),
         binding=binding,
@@ -657,6 +717,7 @@ def test_saved_order_report_matches_quote():
     )
     product = Product(
         parts_markup=Percent(30),
+        binding_markup=Percent(0),
         pages={spec: 1},
         operations=(),
         binding=binding,
@@ -680,11 +741,43 @@ def test_saved_order_report_matches_quote():
 
     plain = Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages={spec: 1},
         operations=(),
     )
     plain_quote = service.quote(plain, {spec: production}, count=1)
     assert plain_quote.impositions == (4,)
+
+
+def test_saved_order_with_binding_markup_matches_quote():
+    """Stored order with binding markup reprices like quote before save."""
+    spec, production, ctx = _long_side_zero_print()
+    binding = StapleBinding(
+        side=BindingSide.LONG,
+        staple_id=StapleID(0),
+        operator_id=StapleOperatorID(0),
+        binder_id=StapleBinderID(0),
+        staple_count=1,
+    )
+    product = Product(
+        parts_markup=Percent(0),
+        binding_markup=Percent(25),
+        pages={spec: 1},
+        operations=(),
+        binding=binding,
+    )
+    factory = binding_estimate_factory(
+        staple_price=Money(Decimal("93")),
+        staple_operator_salary=Money(Decimal("93")),
+    )
+    uow = InMemoryUnitOfWork()
+    service = order_service(uow, ctx, binding_factory=factory)
+    quote = service.quote(product, {spec: production}, count=1)
+    order_id = service.save(product, {spec: production}, count=1)
+    stored = service.order_report(order_id)
+    assert stored.product_price == quote.product_price
+    assert stored.order_price == quote.order_price
+    assert stored.income == quote.income
 
 
 def test_quote_of_seven_sheets_and_count_two_reports_the_staple_run():
@@ -693,6 +786,7 @@ def test_quote_of_seven_sheets_and_count_two_reports_the_staple_run():
     staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
     product = Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages={spec: 7},
         operations=(),
         binding=staple,
@@ -715,6 +809,7 @@ def test_quote_compensates_bobbin_binding_material() -> None:
     spring_id = spring.id
     product = Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages={spec: 1},
         operations=(),
         binding=SpiralBinding(
@@ -749,6 +844,7 @@ def test_quote_and_save_reject_strip_shorter_than_binding() -> None:
     spring_id = spring.id
     product = Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages={spec: 1},
         operations=(),
         binding=SpiralBinding(
@@ -777,6 +873,7 @@ def test_quote_and_save_reject_missing_spring() -> None:
     spec, production, ctx = _long_side_zero_print()
     product = Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages={spec: 1},
         operations=(),
         binding=SpiralBinding(

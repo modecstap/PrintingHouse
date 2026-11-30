@@ -309,6 +309,7 @@ def product_from_dto(
     binding = None if dto.binding is None else _binding_from_dto(dto.binding)
     return Product(
         parts_markup=Percent(dto.parts_markup),
+        binding_markup=Percent(dto.binding_markup),
         pages=pages,
         operations=tuple(
             _additional_work_from_dto(op) for op in dto.operations
@@ -424,6 +425,7 @@ def product_to_dto(
     )
     return ProductDto(
         parts_markup=product.parts_markup.value,
+        binding_markup=product.binding_markup.value,
         blocks=tuple(
             _page_to_dto(spec, count, productions[spec])
             for spec, count in product.pages.items()

@@ -502,6 +502,7 @@ class ProductDto(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     parts_markup: int
+    binding_markup: int = 0
     blocks: tuple[PageDto, ...]
     operations: tuple[AdditionalWorkDto, ...] = ()
     binding: BindingDto | None = None

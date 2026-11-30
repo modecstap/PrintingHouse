@@ -94,6 +94,7 @@ class SqlOrderRepository:
                     id=order.id.value,
                     count=order.count,
                     parts_markup=order.product.parts_markup.value,
+                    binding_markup=order.product.binding_markup.value,
                     description=order.description,
                     created_at=order.created_at,
                     **_binding_row_fields(order.product.binding),
@@ -134,6 +135,7 @@ class SqlOrderRepository:
 
         row.count = order.count
         row.parts_markup = order.product.parts_markup.value
+        row.binding_markup = order.product.binding_markup.value
         row.description = order.description
         _apply_binding_fields(row, order.product.binding)
 
@@ -280,6 +282,7 @@ class SqlOrderRepository:
             id=order_id,
             product=Product(
                 parts_markup=Percent(row.parts_markup),
+                binding_markup=Percent(row.binding_markup),
                 pages=pages,
                 operations=operations,
                 binding=binding,

@@ -88,6 +88,8 @@ class OrderRow(Base):  # pylint: disable=too-few-public-methods
     count: Mapped[int] = mapped_column(Integer)
     parts_markup: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default="0")
+    binding_markup: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default="0")
     description: Mapped[str] = mapped_column(
         Text, nullable=False, server_default="")
     created_at: Mapped[datetime] = mapped_column(

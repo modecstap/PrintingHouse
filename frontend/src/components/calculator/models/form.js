@@ -172,6 +172,7 @@ export function emptyCalculatorForm() {
     count: "0",
     description: "",
     partsMarkup: "0",
+    bindingMarkup: "0",
     binding: emptyBinding(),
     blocks: [emptyBlock()],
     additionalWorks: [],

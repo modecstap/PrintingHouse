@@ -457,6 +457,7 @@ def test_delete_spring_referenced_by_order_raises_integrity_error(
     spec = run.specification
     product = Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages={spec: run.page_needed},
         operations=(),
         binding=binding,

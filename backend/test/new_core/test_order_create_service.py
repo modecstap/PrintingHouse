@@ -100,6 +100,7 @@ def test_save_persists_imposition_spacing_from_product():
     spec, setup = _with_spacing(run, 5, ctx)
     product = Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages={spec: WORKED_PAGE_COUNT},
         operations=(),
     )
@@ -125,6 +126,7 @@ def test_replace_stores_imposition_spacing_from_product():
     spec, setup = _with_spacing(run, 5, ctx)
     updated = Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages={spec: WORKED_PAGE_COUNT},
         operations=(),
     )
@@ -210,7 +212,12 @@ def test_quote_applies_product_parts_markup_to_each_block():
         """
         pages = {item.specification: WORKED_PAGE_COUNT for item in runs}
         productions = {item.specification: item.production for item in runs}
-        product = Product(parts_markup=markup, pages=pages, operations=())
+        product = Product(
+            parts_markup=markup,
+            binding_markup=Percent(0),
+            pages=pages,
+            operations=(),
+        )
         order = OrderFactory(uow.orders).create(product, count=4)
         order.produce(productions)
         return tuple(
@@ -242,6 +249,7 @@ def test_quote_with_missing_printer_raises_and_leaves_stores_empty():
     setup = replace(run.production, print=bad_print)
     product = Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages={run.specification: WORKED_PAGE_COUNT},
         operations=(),
     )
@@ -261,6 +269,7 @@ def test_quote_with_missing_film_raises_and_leaves_stores_empty():
     spec = replace(run.specification, film_id=FilmID(999))
     product = Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages={spec: WORKED_PAGE_COUNT},
         operations=(),
     )

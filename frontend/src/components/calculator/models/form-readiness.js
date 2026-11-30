@@ -251,6 +251,13 @@ export function calculatorFormMissingFieldLabels(form) {
   }
   pushWhenInvalid(missing, isPositiveIntegerField(form.count), "Тираж");
   collectBindingMissingLabels(form.binding, missing);
+  if (String(form.binding?.type ?? "").trim()) {
+    pushWhenInvalid(
+      missing,
+      isCoercibleIntegerField(form.bindingMarkup),
+      "Переплёт: Наценка",
+    );
+  }
   pushWhenInvalid(missing, isCoercibleIntegerField(form.partsMarkup), "Наценка");
   form.blocks.forEach((block, index) => {
     collectBlockMissingLabels(block, form.blocks.length, index, missing);

@@ -19,6 +19,7 @@ class Product:
     """
 
     parts_markup: Percent
+    binding_markup: Percent
     pages: dict[PageSpecification, int]
     operations: tuple[AdditionalWork, ...]
     binding: Binding | None = None

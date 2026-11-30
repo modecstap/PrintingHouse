@@ -37,6 +37,7 @@ def _stored_order(order_id: int) -> Order:
         id=OrderID(order_id),
         product=Product(
             parts_markup=Percent(0),
+        binding_markup=Percent(0),
             pages={run.specification: 1},
             operations=()),
         count=1,

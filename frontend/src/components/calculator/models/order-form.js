@@ -195,6 +195,7 @@ export function toCalculatorForm(order) {
     count: numberToFormString(order.count),
     description: order.description ?? "",
     partsMarkup: numberToFormString(order.product.parts_markup),
+    bindingMarkup: numberToFormString(order.product.binding_markup ?? 0),
     binding: mapBindingFromDto(order.product?.binding),
     blocks: blocks.map(mapBlockFromDto),
     additionalWorks: (order.product.operations ?? []).map((work) => ({

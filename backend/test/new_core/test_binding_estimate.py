@@ -66,6 +66,7 @@ def _spec(width: int, height: int, *, chroma_id: int = 1) -> PageSpecification:
 def _product(pages: dict[PageSpecification, int], binding) -> Product:
     return Product(
         parts_markup=Percent(0),
+        binding_markup=Percent(0),
         pages=pages,
         operations=(),
         binding=binding,
