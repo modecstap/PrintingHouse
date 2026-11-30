@@ -7,7 +7,15 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.errors import InvalidInput
+from backend.new_core.equipment.glue_binder import GlueBinderID
+from backend.new_core.equipment.spiral_binder import SpiralBinderID
+from backend.new_core.equipment.staple_binder import StapleBinderID
+from backend.new_core.materials.glue import GlueID
 from backend.new_core.materials.spring import SpringID
+from backend.new_core.materials.staple import StapleID
+from backend.new_core.personal.glue_operator import GlueOperatorID
+from backend.new_core.personal.spiral_operator import SpiralOperatorID
+from backend.new_core.personal.staple_operator import StapleOperatorID
 from backend.new_core.order.order import Order, OrderID
 from backend.new_core.operations import ProductionSetup
 from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
@@ -385,14 +393,23 @@ def _binding_type_name(binding: Binding) -> str:
     return type(binding).type.name
 
 
-def _priced_material_price(binding: StapleBinding | GlueBinding | HardcoverBinding) -> Money:
-    """Returns stored material price for priced binding kinds.
-
-    :param binding: staple, glue, or hardcover binding.
-
-    :return: the binding material price.
-    """
-    return binding.material_price
+def _null_binding_fields() -> dict[str, object]:
+    """All-null binding column values."""
+    return {
+        "binding_type": None,
+        "binding_side": None,
+        "binding_salary": None,
+        "binding_spring_id": None,
+        "binding_staple_id": None,
+        "binding_staple_operator_id": None,
+        "binding_staple_binder_id": None,
+        "binding_staple_count": None,
+        "binding_glue_id": None,
+        "binding_glue_operator_id": None,
+        "binding_glue_binder_id": None,
+        "binding_spiral_operator_id": None,
+        "binding_spiral_binder_id": None,
+    }
 
 
 def _binding_row_fields(binding: Binding | None) -> dict[str, object]:
@@ -403,28 +420,26 @@ def _binding_row_fields(binding: Binding | None) -> dict[str, object]:
     :return: keys for ``OrderRow`` constructor or ``_apply_binding_fields``.
     """
     if binding is None:
-        return {
-            "binding_type": None,
-            "binding_side": None,
-            "binding_material_price": None,
-            "binding_salary": None,
-            "binding_spring_id": None,
-        }
-    if isinstance(binding, SpiralBinding):
-        return {
-            "binding_type": _binding_type_name(binding),
-            "binding_side": binding.side.name,
-            "binding_material_price": None,
-            "binding_salary": binding.salary.amount,
-            "binding_spring_id": binding.spring_id.value,
-        }
-    return {
-        "binding_type": _binding_type_name(binding),
-        "binding_side": binding.side.name,
-        "binding_material_price": _priced_material_price(binding).amount,
-        "binding_salary": binding.salary.amount,
-        "binding_spring_id": None,
-    }
+        return _null_binding_fields()
+    fields = _null_binding_fields()
+    fields["binding_type"] = _binding_type_name(binding)
+    fields["binding_side"] = binding.side.name
+    if isinstance(binding, StapleBinding):
+        fields["binding_staple_id"] = binding.staple_id.value
+        fields["binding_staple_operator_id"] = binding.operator_id.value
+        fields["binding_staple_binder_id"] = binding.binder_id.value
+        fields["binding_staple_count"] = binding.staple_count
+    elif isinstance(binding, GlueBinding):
+        fields["binding_glue_id"] = binding.glue_id.value
+        fields["binding_glue_operator_id"] = binding.operator_id.value
+        fields["binding_glue_binder_id"] = binding.binder_id.value
+    elif isinstance(binding, SpiralBinding):
+        fields["binding_spring_id"] = binding.spring_id.value
+        fields["binding_spiral_operator_id"] = binding.operator_id.value
+        fields["binding_spiral_binder_id"] = binding.binder_id.value
+    elif isinstance(binding, HardcoverBinding):
+        fields["binding_salary"] = binding.salary.amount
+    return fields
 
 
 def _apply_binding_fields(row: OrderRow, binding: Binding | None) -> None:
@@ -433,22 +448,8 @@ def _apply_binding_fields(row: OrderRow, binding: Binding | None) -> None:
     :param row: the order row.
     :param binding: the product binding, if any.
     """
-    if binding is None:
-        row.binding_type = None
-        row.binding_side = None
-        row.binding_material_price = None
-        row.binding_salary = None
-        row.binding_spring_id = None
-        return
-    row.binding_type = _binding_type_name(binding)
-    row.binding_side = binding.side.name
-    row.binding_salary = binding.salary.amount
-    if isinstance(binding, SpiralBinding):
-        row.binding_material_price = None
-        row.binding_spring_id = binding.spring_id.value
-        return
-    row.binding_material_price = _priced_material_price(binding).amount
-    row.binding_spring_id = None
+    for key, value in _binding_row_fields(binding).items():
+        setattr(row, key, value)
 
 
 def _binding_from_row(row: OrderRow) -> Binding | None:
@@ -456,45 +457,83 @@ def _binding_from_row(row: OrderRow) -> Binding | None:
 
     :param row: the order row.
 
+    :raises InvalidInput: if binding columns do not match the stored type.
+
     :return: the binding, or ``None`` when the order has no binding.
     """
     if row.binding_type is None:
         return None
-    assert row.binding_side is not None
-    assert row.binding_salary is not None
+    if row.binding_side is None:
+        raise InvalidInput(
+            subject="order",
+            reason=f"binding_type={row.binding_type}: нет binding_side",
+        )
     binding_type = BindingType[row.binding_type]
     side = BindingSide[row.binding_side]
-    salary = Money(row.binding_salary)
+    if binding_type is BindingType.STAPLE:
+        for col in (
+            row.binding_staple_id,
+            row.binding_staple_operator_id,
+            row.binding_staple_binder_id,
+            row.binding_staple_count,
+        ):
+            if col is None:
+                raise InvalidInput(
+                    subject="order",
+                    reason=f"binding_type=STAPLE: неполные поля переплёта",
+                )
+        return StapleBinding(
+            side=side,
+            staple_id=StapleID(row.binding_staple_id),
+            operator_id=StapleOperatorID(row.binding_staple_operator_id),
+            binder_id=StapleBinderID(row.binding_staple_binder_id),
+            staple_count=row.binding_staple_count,
+        )
+    if binding_type is BindingType.GLUE:
+        for col in (
+            row.binding_glue_id,
+            row.binding_glue_operator_id,
+            row.binding_glue_binder_id,
+        ):
+            if col is None:
+                raise InvalidInput(
+                    subject="order",
+                    reason="binding_type=GLUE: неполные поля переплёта",
+                )
+        return GlueBinding(
+            side=side,
+            glue_id=GlueID(row.binding_glue_id),
+            operator_id=GlueOperatorID(row.binding_glue_operator_id),
+            binder_id=GlueBinderID(row.binding_glue_binder_id),
+        )
     if binding_type is BindingType.SPIRAL:
-        assert row.binding_spring_id is not None
-        assert row.binding_material_price is None
+        for col in (
+            row.binding_spring_id,
+            row.binding_spiral_operator_id,
+            row.binding_spiral_binder_id,
+        ):
+            if col is None:
+                raise InvalidInput(
+                    subject="order",
+                    reason="binding_type=SPIRAL: неполные поля переплёта",
+                )
         return SpiralBinding(
             side=side,
             spring_id=SpringID(row.binding_spring_id),
-            salary=salary,
-        )
-    assert row.binding_material_price is not None
-    assert row.binding_spring_id is None
-    material_price = Money(row.binding_material_price)
-    if binding_type is BindingType.STAPLE:
-        return StapleBinding(
-            side=side,
-            material_price=material_price,
-            salary=salary,
-        )
-    if binding_type is BindingType.GLUE:
-        return GlueBinding(
-            side=side,
-            material_price=material_price,
-            salary=salary,
+            operator_id=SpiralOperatorID(row.binding_spiral_operator_id),
+            binder_id=SpiralBinderID(row.binding_spiral_binder_id),
         )
     if binding_type is BindingType.HARDCOVER:
+        if row.binding_salary is None:
+            raise InvalidInput(
+                subject="order",
+                reason="binding_type=HARDCOVER: нет binding_salary",
+            )
         return HardcoverBinding(
             side=side,
-            material_price=material_price,
-            salary=salary,
+            salary=Money(row.binding_salary),
         )
     raise InvalidInput(
-        subject="Order",
+        subject="order",
         reason=f"неизвестный тип переплёта: {row.binding_type}",
     )

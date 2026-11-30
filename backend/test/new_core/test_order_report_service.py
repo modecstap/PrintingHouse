@@ -7,6 +7,8 @@ import pytest
 
 from backend.new_core.materials.spring import SpringFactory
 from backend.new_core.materials.spring import SpringKind
+from backend.new_core.equipment.spiral_binder import SpiralBinderID
+from backend.new_core.personal.spiral_operator import SpiralOperatorID
 from backend.new_core.product import BindingSide, Product, SpiralBinding
 from backend.new_core.order.order import Order, OrderID
 from backend.new_core.order.repository import OrderNotFound
@@ -27,6 +29,7 @@ from backend.test.new_core.test_print_run import (
     build_run_without_block_operations,
     build_worked_run,
     chroma_zero_zero,
+    binding_estimate_factory,
     order_service,
     tax_scaling_order,
 )
@@ -185,7 +188,12 @@ def test_order_report_reflects_catalog_spring_replace_after_save():
     springs.save(spring)
     spring_id = spring.id
     uow = InMemoryUnitOfWork()
-    service = order_service(uow, ctx, springs=springs)
+    service = order_service(
+        uow,
+        ctx,
+        springs=springs,
+        binding_factory=binding_estimate_factory(springs=springs),
+    )
     product = Product(
         parts_markup=Percent(0),
         pages={run.specification: 1},
@@ -193,7 +201,8 @@ def test_order_report_reflects_catalog_spring_replace_after_save():
         binding=SpiralBinding(
             side=BindingSide.LONG,
             spring_id=spring_id,
-            salary=Money.zero(),
+            operator_id=SpiralOperatorID(0),
+            binder_id=SpiralBinderID(0),
         ),
     )
     order_id = service.save(product, {run.specification: run.production}, count=1)

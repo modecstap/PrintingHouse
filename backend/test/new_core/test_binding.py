@@ -11,9 +11,17 @@ from backend.new_core.errors import InvalidInput
 from backend.new_core.format import Format
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
+from backend.new_core.equipment.glue_binder import GlueBinderID
+from backend.new_core.equipment.spiral_binder import SpiralBinderID
+from backend.new_core.equipment.staple_binder import StapleBinderID
+from backend.new_core.materials.glue import GlueID
 from backend.new_core.materials.spring import SpringFactory
 from backend.new_core.materials.spring import SpringID, SpringKind
 from backend.new_core.materials.spring import SpringNotFound
+from backend.new_core.materials.staple import StapleID
+from backend.new_core.personal.glue_operator import GlueOperatorID
+from backend.new_core.personal.spiral_operator import SpiralOperatorID
+from backend.new_core.personal.staple_operator import StapleOperatorID
 from backend.new_core.product import (
     Binding,
     BindingSide,
@@ -32,7 +40,6 @@ from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.new_core.operations import ProductionSetup
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
-from backend.new_core.pricing import BindingEstimateFactory
 from backend.test.new_core.in_memory_repositories import (
     InMemorySpringRepository,
     InMemoryUnitOfWork,
@@ -40,6 +47,7 @@ from backend.test.new_core.in_memory_repositories import (
 from backend.test.new_core.test_print_run import (
     _RunPricingFixtures,
     _estimate,
+    binding_estimate_factory,
     build_run_without_block_operations,
     build_worked_run,
     chroma_zero_zero,
@@ -98,16 +106,21 @@ def _long_side_zero_print() -> tuple[PageSpecification, ProductionSetup, _RunPri
     return run.specification, run.production, ctx
 
 
-def _product_cost_report(order: Order, ctx: _RunPricingFixtures) -> CostReport:
+def _product_cost_report(
+    order: Order,
+    ctx: _RunPricingFixtures,
+    *,
+    binding_factory=None,
+) -> CostReport:
     estimates = tuple(
         _estimate(run, ctx, parts_markup=order.product.parts_markup)
         for run in order.print_runs
     )
-    factory = BindingEstimateFactory(InMemorySpringRepository())
+    factory = binding_factory or binding_estimate_factory()
     return Accountant().product_cost_report(
         order.product,
         estimates,
-        binding_estimate=factory.for_product(order.product),
+        binding_estimate=factory.for_product(order.product, order.count),
     )
 
 
@@ -117,8 +130,15 @@ def _quote_product(
     ctx: _RunPricingFixtures,
     *,
     count: int = 1,
+    binding_factory=None,
+    springs: InMemorySpringRepository | None = None,
 ) -> OrderReport:
-    service = order_service(InMemoryUnitOfWork(), ctx)
+    service = order_service(
+        InMemoryUnitOfWork(),
+        ctx,
+        springs=springs,
+        binding_factory=binding_factory,
+    )
     return service.quote(product, productions, count)
 
 
@@ -126,15 +146,29 @@ def _zero_binding(
     binding_type: BindingType,
     side: BindingSide = BindingSide.LONG,
 ) -> Binding:
-    zero = Money(Decimal("0"))
-    salary = Money(Decimal("0"))
     if binding_type is BindingType.STAPLE:
-        return StapleBinding(side=side, material_price=zero, salary=salary)
+        return StapleBinding(
+            side=side,
+            staple_id=StapleID(0),
+            operator_id=StapleOperatorID(0),
+            binder_id=StapleBinderID(0),
+            staple_count=1,
+        )
     if binding_type is BindingType.GLUE:
-        return GlueBinding(side=side, material_price=zero, salary=salary)
+        return GlueBinding(
+            side=side,
+            glue_id=GlueID(0),
+            operator_id=GlueOperatorID(0),
+            binder_id=GlueBinderID(0),
+        )
     if binding_type is BindingType.HARDCOVER:
-        return HardcoverBinding(side=side, material_price=zero, salary=salary)
-    return SpiralBinding(side=side, spring_id=SpringID(1), salary=salary)
+        return HardcoverBinding(side=side, salary=Money.zero())
+    return SpiralBinding(
+        side=side,
+        spring_id=SpringID(0),
+        operator_id=SpiralOperatorID(0),
+        binder_id=SpiralBinderID(0),
+    )
 
 
 def _page_spec(
@@ -495,8 +529,10 @@ def test_binding_is_added_once_for_two_blocks():
     spec_b = _second_block_spec(spec_a)
     binding = StapleBinding(
         side=BindingSide.LONG,
-        material_price=Money(Decimal("10")),
-        salary=Money(Decimal("3")),
+        staple_id=StapleID(0),
+        operator_id=StapleOperatorID(0),
+        binder_id=StapleBinderID(0),
+        staple_count=1,
     )
     product = Product(
         parts_markup=Percent(0),
@@ -512,7 +548,11 @@ def test_binding_is_added_once_for_two_blocks():
             productions={spec_a: production, spec_b: production},
         ),
     )
-    report = _product_cost_report(order, ctx)
+    factory = binding_estimate_factory(
+        staple_price=Money(Decimal("10")),
+        staple_operator_salary=Money(Decimal("3")),
+    )
+    report = _product_cost_report(order, ctx, binding_factory=factory)
     assert report.material == Money(Decimal("10"))
     assert report.work == Money(Decimal("3"))
     assert report.startup == Money.zero()
@@ -524,8 +564,10 @@ def test_binding_material_is_deducted_from_income():
     spec, production, ctx = _long_side_zero_print()
     binding = StapleBinding(
         side=BindingSide.LONG,
-        material_price=Money(Decimal("93")),
-        salary=Money(Decimal("0")),
+        staple_id=StapleID(0),
+        operator_id=StapleOperatorID(0),
+        binder_id=StapleBinderID(0),
+        staple_count=1,
     )
     product = Product(
         parts_markup=Percent(0),
@@ -533,7 +575,10 @@ def test_binding_material_is_deducted_from_income():
         operations=(),
         binding=binding,
     )
-    report = _quote_product(product, {spec: production}, ctx)
+    factory = binding_estimate_factory(staple_price=Money(Decimal("93")))
+    report = _quote_product(
+        product, {spec: production}, ctx, binding_factory=factory
+    )
     assert report.product_price == Money(Decimal("100"))
     assert report.income == Money(Decimal("0"))
 
@@ -543,8 +588,10 @@ def test_binding_salary_stays_in_income():
     spec, production, ctx = _long_side_zero_print()
     binding = StapleBinding(
         side=BindingSide.LONG,
-        material_price=Money(Decimal("0")),
-        salary=Money(Decimal("93")),
+        staple_id=StapleID(0),
+        operator_id=StapleOperatorID(0),
+        binder_id=StapleBinderID(0),
+        staple_count=1,
     )
     product = Product(
         parts_markup=Percent(0),
@@ -552,7 +599,10 @@ def test_binding_salary_stays_in_income():
         operations=(),
         binding=binding,
     )
-    report = _quote_product(product, {spec: production}, ctx)
+    factory = binding_estimate_factory(staple_operator_salary=Money(Decimal("93")))
+    report = _quote_product(
+        product, {spec: production}, ctx, binding_factory=factory
+    )
     assert report.product_price == Money(Decimal("100"))
     assert report.income == Money(Decimal("100"))
 
@@ -562,8 +612,10 @@ def test_parts_markup_does_not_change_binding():
     spec, production, ctx = _long_side_zero_print()
     binding = StapleBinding(
         side=BindingSide.LONG,
-        material_price=Money(Decimal("93")),
-        salary=Money(Decimal("93")),
+        staple_id=StapleID(0),
+        operator_id=StapleOperatorID(0),
+        binder_id=StapleBinderID(0),
+        staple_count=1,
     )
     product = Product(
         parts_markup=Percent(30),
@@ -571,18 +623,24 @@ def test_parts_markup_does_not_change_binding():
         operations=(),
         binding=binding,
     )
+    factory = binding_estimate_factory(
+        staple_price=Money(Decimal("93")),
+        staple_operator_salary=Money(Decimal("93")),
+    )
     order = make_order(
         1,
         OrderContent(product=product, count=1, productions={spec: production}),
     )
-    report = _product_cost_report(order, ctx)
+    report = _product_cost_report(order, ctx, binding_factory=factory)
     assert report.material == Money(Decimal("93"))
     assert report.work == Money(Decimal("93"))
     assert report.startup == Money.zero()
     assert report.markup == Money.zero()
     assert report.total() == Money(Decimal("186"))
 
-    quoted = _quote_product(product, {spec: production}, ctx)
+    quoted = _quote_product(
+        product, {spec: production}, ctx, binding_factory=factory
+    )
     assert quoted.product_price == Money(Decimal("200"))
     assert quoted.income == Money(Decimal("100"))
 
@@ -592,8 +650,10 @@ def test_saved_order_report_matches_quote():
     spec, production, ctx = _long_side_zero_print()
     binding = StapleBinding(
         side=BindingSide.LONG,
-        material_price=Money(Decimal("93")),
-        salary=Money(Decimal("93")),
+        staple_id=StapleID(0),
+        operator_id=StapleOperatorID(0),
+        binder_id=StapleBinderID(0),
+        staple_count=1,
     )
     product = Product(
         parts_markup=Percent(30),
@@ -601,8 +661,12 @@ def test_saved_order_report_matches_quote():
         operations=(),
         binding=binding,
     )
+    factory = binding_estimate_factory(
+        staple_price=Money(Decimal("93")),
+        staple_operator_salary=Money(Decimal("93")),
+    )
     uow = InMemoryUnitOfWork()
-    service = order_service(uow, ctx)
+    service = order_service(uow, ctx, binding_factory=factory)
     quote = service.quote(product, {spec: production}, count=1)
 
     order_id = service.save(product, {spec: production}, count=1)
@@ -656,10 +720,16 @@ def test_quote_compensates_bobbin_binding_material() -> None:
         binding=SpiralBinding(
             side=BindingSide.LONG,
             spring_id=spring_id,
-            salary=Money.zero(),
+            operator_id=SpiralOperatorID(0),
+            binder_id=SpiralBinderID(0),
         ),
     )
-    service = order_service(InMemoryUnitOfWork(), ctx, springs=springs)
+    service = order_service(
+        InMemoryUnitOfWork(),
+        ctx,
+        springs=springs,
+        binding_factory=binding_estimate_factory(springs=springs),
+    )
     report = service.quote(product, {spec: production}, count=1)
     assert report.product_price == Money(Decimal("22.58"))
     assert report.income == Money.zero()
@@ -684,11 +754,17 @@ def test_quote_and_save_reject_strip_shorter_than_binding() -> None:
         binding=SpiralBinding(
             side=BindingSide.SHORT,
             spring_id=spring_id,
-            salary=Money.zero(),
+            operator_id=SpiralOperatorID(0),
+            binder_id=SpiralBinderID(0),
         ),
     )
     uow = InMemoryUnitOfWork()
-    service = order_service(uow, ctx, springs=springs)
+    service = order_service(
+        uow,
+        ctx,
+        springs=springs,
+        binding_factory=binding_estimate_factory(springs=springs),
+    )
     with pytest.raises(InvalidInput):
         service.quote(product, {spec: production}, count=1)
     with pytest.raises(InvalidInput):
@@ -706,10 +782,15 @@ def test_quote_and_save_reject_missing_spring() -> None:
         binding=SpiralBinding(
             side=BindingSide.LONG,
             spring_id=SpringID(99),
-            salary=Money.zero(),
+            operator_id=SpiralOperatorID(0),
+            binder_id=SpiralBinderID(0),
         ),
     )
-    service = order_service(InMemoryUnitOfWork(), ctx)
+    service = order_service(
+        InMemoryUnitOfWork(),
+        ctx,
+        binding_factory=binding_estimate_factory(),
+    )
     with pytest.raises(SpringNotFound):
         service.quote(product, {spec: production}, count=1)
     with pytest.raises(SpringNotFound):

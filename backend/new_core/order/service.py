@@ -116,7 +116,9 @@ class OrderService:
         :return: the OrderReport result.
         """
         order = self._uow.orders.take(order_id)
-        binding_estimate = self._binding_factory.for_product(order.product)
+        binding_estimate = self._binding_factory.for_product(
+            order.product, order.count
+        )
         parts_markup = order.product.parts_markup
         estimates = tuple(
             self._run_estimate(run, parts_markup)
@@ -147,7 +149,9 @@ class OrderService:
         """
         order = self._order_factory.create(product, count)
         order.produce(productions)
-        binding_estimate = self._binding_factory.for_product(order.product)
+        binding_estimate = self._binding_factory.for_product(
+            order.product, order.count
+        )
         parts_markup = order.product.parts_markup
         estimates = tuple(
             self._run_estimate(run, parts_markup) for run in order.print_runs
@@ -178,7 +182,7 @@ class OrderService:
 
         :return: the OrderID result.
         """
-        self._binding_factory.for_product(product)
+        self._binding_factory.for_product(product, count)
         last_occupied: OrderIdOccupied | None = None
         for _ in range(_MAX_ORDER_ID_ATTEMPTS):
             try:
@@ -219,7 +223,7 @@ class OrderService:
         :return: the OrderID result.
         """
         require_order_count(content.count)
-        self._binding_factory.for_product(content.product)
+        self._binding_factory.for_product(content.product, content.count)
 
         def work() -> OrderID:
             """Handles work.

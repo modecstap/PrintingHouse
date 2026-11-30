@@ -11,17 +11,33 @@ from backend.new_core.pricing import (
 )
 from backend.new_core.order.factory import OrderFactory
 from backend.test.new_core.in_memory_repositories import InMemoryUnitOfWork
+from backend.new_core.equipment.glue_binder import GlueBinder, GlueBinderID
+from backend.new_core.equipment.spiral_binder import SpiralBinder, SpiralBinderID
+from backend.new_core.equipment.staple_binder import StapleBinder, StapleBinderID
+from backend.new_core.materials.glue import Glue, GlueID
+from backend.new_core.materials.staple import Staple, StapleID
+from backend.new_core.personal.glue_operator import GlueOperator, GlueOperatorID
+from backend.new_core.personal.spiral_operator import SpiralOperator, SpiralOperatorID
+from backend.new_core.personal.staple_operator import StapleOperator, StapleOperatorID
 from backend.test.new_core.in_memory_repositories import (
     InMemoryCutterOperatorRepository,
     InMemoryCutterRepository,
     InMemoryDieCutterOperatorRepository,
     InMemoryFilmRepository,
+    InMemoryGlueBinderRepository,
+    InMemoryGlueOperatorRepository,
+    InMemoryGlueRepository,
     InMemoryLaminatorOperatorRepository,
     InMemoryLaminatorRepository,
     InMemoryPressOperatorRepository,
     InMemoryPrinterRepository,
     InMemoryReferenceRepository,
+    InMemorySpiralBinderRepository,
+    InMemorySpiralOperatorRepository,
     InMemorySpringRepository,
+    InMemoryStapleBinderRepository,
+    InMemoryStapleOperatorRepository,
+    InMemoryStapleRepository,
 )
 from backend.new_core.equipment.cutter import Cutter, CutterID
 from backend.new_core.equipment.laminator import Laminator, LaminatorID
@@ -203,6 +219,64 @@ def pricing_strategy_factory(
     )
 
 
+def binding_estimate_factory(  # pylint: disable=too-many-arguments,too-many-locals
+    *,
+    springs: InMemorySpringRepository | None = None,
+    staple_price: Money | None = None,
+    staple_operator_salary: Money | None = None,
+    staple_binder_startup: Money | None = None,
+    glue_price: Money | None = None,
+    glue_operator_salary: Money | None = None,
+    glue_binder_startup: Money | None = None,
+    spiral_operator_salary: Money | None = None,
+    spiral_binder_startup: Money | None = None,
+) -> BindingEstimateFactory:
+    """In-memory binding factory with one zero-priced row per catalog at id 0."""
+    zero = Money.zero()
+    staples = InMemoryStapleRepository()
+    staples.save(Staple(StapleID(0), "скоба", staple_price or zero))
+    staple_operators = InMemoryStapleOperatorRepository()
+    staple_operators.save(
+        StapleOperator(StapleOperatorID(0), "оператор", staple_operator_salary or zero)
+    )
+    staple_binders = InMemoryStapleBinderRepository()
+    staple_binders.save(
+        StapleBinder(StapleBinderID(0), "станок", staple_binder_startup or zero)
+    )
+    glues = InMemoryGlueRepository()
+    glues.save(Glue(GlueID(0), "клей", glue_price or zero))
+    glue_operators = InMemoryGlueOperatorRepository()
+    glue_operators.save(
+        GlueOperator(GlueOperatorID(0), "оператор", glue_operator_salary or zero)
+    )
+    glue_binders = InMemoryGlueBinderRepository()
+    glue_binders.save(
+        GlueBinder(GlueBinderID(0), "станок", glue_binder_startup or zero)
+    )
+    spring_repo = springs or InMemorySpringRepository()
+    spiral_operators = InMemorySpiralOperatorRepository()
+    spiral_operators.save(
+        SpiralOperator(
+            SpiralOperatorID(0), "оператор", spiral_operator_salary or zero
+        )
+    )
+    spiral_binders = InMemorySpiralBinderRepository()
+    spiral_binders.save(
+        SpiralBinder(SpiralBinderID(0), "станок", spiral_binder_startup or zero)
+    )
+    return BindingEstimateFactory(
+        staples,
+        staple_operators,
+        staple_binders,
+        glues,
+        glue_operators,
+        glue_binders,
+        spring_repo,
+        spiral_operators,
+        spiral_binders,
+    )
+
+
 def order_service(
     uow: InMemoryUnitOfWork,
     ctx: _RunPricingFixtures,
@@ -210,6 +284,7 @@ def order_service(
     films: InMemoryFilmRepository | None = None,
     springs: InMemorySpringRepository | None = None,
     references: InMemoryReferenceRepository | None = None,
+    binding_factory: BindingEstimateFactory | None = None,
 ) -> OrderService:
     """OrderService wired like production with in-memory catalogs.
 
@@ -226,9 +301,8 @@ def order_service(
         uow=uow,
         order_factory=OrderFactory(uow.orders),
         pricing_factory=pricing_factory,
-        binding_factory=BindingEstimateFactory(
-            springs or InMemorySpringRepository()
-        ),
+        binding_factory=binding_factory
+        or binding_estimate_factory(springs=springs or InMemorySpringRepository()),
         references=references or InMemoryReferenceRepository(),
     )
 

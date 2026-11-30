@@ -9,6 +9,8 @@ from sqlalchemy.orm import Session
 
 from backend.new_core.materials.film import FilmID
 from backend.new_core.materials.spring import SpringID, SpringKind
+from backend.new_core.equipment.spiral_binder import SpiralBinderFactory
+from backend.new_core.personal.spiral_operator import SpiralOperatorFactory
 from backend.new_core.product import BindingSide, Product, SpiralBinding
 from backend.new_core.order.order import OrderContent
 from backend.new_core.format import Format
@@ -32,6 +34,8 @@ from backend.new_core.materials.spring import SpringFactory
 from backend.storage.materials.film_repository import SqlFilmRepository
 from backend.storage.materials.sheet_repository import SqlSheetRepository
 from backend.storage.materials.spring_repository import SqlSpringRepository
+from backend.storage.equipment.spiral_binder_repository import SqlSpiralBinderRepository
+from backend.storage.personal.spiral_operator_repository import SqlSpiralOperatorRepository
 from backend.storage.order.repository import SqlOrderRepository
 from backend.storage.materials.tables import FilmRow, SheetRow
 from backend.storage.part.tables import PartRow
@@ -431,11 +435,24 @@ def test_delete_spring_referenced_by_order_raises_integrity_error(
         SpringKind.BOBBIN,
         length=None,
     )
+    spiral_operator_repo = SqlSpiralOperatorRepository(db_session)
+    operator = SpiralOperatorFactory(spiral_operator_repo).create(
+        "оператор",
+        Money(Decimal("1")),
+    )
+    spiral_operator_repo.save(operator)
+    spiral_binder_repo = SqlSpiralBinderRepository(db_session)
+    binder = SpiralBinderFactory(spiral_binder_repo).create(
+        "станок",
+        Money.zero(),
+    )
+    spiral_binder_repo.save(binder)
     db_session.flush()
     binding = SpiralBinding(
         side=BindingSide.LONG,
         spring_id=spring_id,
-        salary=Money(Decimal("1")),
+        operator_id=operator.id,
+        binder_id=binder.id,
     )
     spec = run.specification
     product = Product(

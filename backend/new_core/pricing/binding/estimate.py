@@ -11,16 +11,23 @@ __all__ = ["BindingEstimate"]
 
 @dataclass(frozen=True, slots=True)
 class BindingEstimate:
-    """Material and salary of one product's binding, as a cost report."""
+    """Material, work, and startup of one product's binding, as a cost report."""
 
     _report: CostReport
 
     @classmethod
-    def create(cls, *, material: Money, work: Money) -> "BindingEstimate":
-        """Builds the binding slice with zero startup and markup.
+    def create(
+        cls,
+        *,
+        material: Money,
+        work: Money,
+        startup: Money,
+    ) -> "BindingEstimate":
+        """Builds the binding slice with zero markup.
 
         :param material: binding material for one product.
-        :param work: binding salary for one product.
+        :param work: binding work for one product.
+        :param startup: per-product share of machine startup.
 
         :return: the BindingEstimate result.
         """
@@ -28,7 +35,7 @@ class BindingEstimate:
             _report=CostReport(
                 material=material,
                 work=work,
-                startup=Money.zero(),
+                startup=startup,
                 markup=Money.zero(),
             )
         )

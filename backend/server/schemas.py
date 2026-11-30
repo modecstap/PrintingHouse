@@ -380,38 +380,120 @@ class BindingDto(BaseModel):
 
     type: Literal["STAPLE", "GLUE", "SPIRAL", "HARDCOVER"]
     side: Literal["SHORT", "LONG"]
-    salary: str
-    material_price: str | None = None
+    staple_id: int | None = None
+    staple_operator_id: int | None = None
+    staple_binder_id: int | None = None
+    staple_count: int | None = None
+    glue_id: int | None = None
+    glue_operator_id: int | None = None
+    glue_binder_id: int | None = None
     spring_id: int | None = None
+    spiral_operator_id: int | None = None
+    spiral_binder_id: int | None = None
+    salary: str | None = None
 
     @model_validator(mode="after")
-    def validate_price_fields(self) -> Self:
-        """Rejects SPIRAL without ``spring_id`` or priced types without material."""
-        if self.type == "SPIRAL":
-            if self.spring_id is None:
-                msg = "для SPIRAL нужен spring_id"
+    def validate_binding_fields(self) -> Self:
+        """Requires fields for the binding type and rejects unrelated keys."""
+        if self.type == "STAPLE":
+            for field in (
+                "staple_id",
+                "staple_operator_id",
+                "staple_binder_id",
+                "staple_count",
+            ):
+                if getattr(self, field) is None:
+                    msg = f"для STAPLE нужен {field}"
+                    raise ValueError(msg)
+            if self.staple_count is not None and self.staple_count < 1:
+                msg = "для STAPLE staple_count должен быть не меньше 1"
                 raise ValueError(msg)
-            if self.material_price is not None:
-                msg = "для SPIRAL нельзя передавать material_price"
-                raise ValueError(msg)
+            for field in (
+                "glue_id",
+                "glue_operator_id",
+                "glue_binder_id",
+                "spring_id",
+                "spiral_operator_id",
+                "spiral_binder_id",
+                "salary",
+            ):
+                if getattr(self, field) is not None:
+                    msg = f"для STAPLE нельзя передавать {field}"
+                    raise ValueError(msg)
             return self
-        if self.material_price is None:
-            msg = f"для {self.type} нужен material_price"
+        if self.type == "GLUE":
+            for field in ("glue_id", "glue_operator_id", "glue_binder_id"):
+                if getattr(self, field) is None:
+                    msg = f"для GLUE нужен {field}"
+                    raise ValueError(msg)
+            for field in (
+                "staple_id",
+                "staple_operator_id",
+                "staple_binder_id",
+                "staple_count",
+                "spring_id",
+                "spiral_operator_id",
+                "spiral_binder_id",
+                "salary",
+            ):
+                if getattr(self, field) is not None:
+                    msg = f"для GLUE нельзя передавать {field}"
+                    raise ValueError(msg)
+            return self
+        if self.type == "SPIRAL":
+            for field in ("spring_id", "spiral_operator_id", "spiral_binder_id"):
+                if getattr(self, field) is None:
+                    msg = f"для SPIRAL нужен {field}"
+                    raise ValueError(msg)
+            for field in (
+                "staple_id",
+                "staple_operator_id",
+                "staple_binder_id",
+                "staple_count",
+                "glue_id",
+                "glue_operator_id",
+                "glue_binder_id",
+                "salary",
+            ):
+                if getattr(self, field) is not None:
+                    msg = f"для SPIRAL нельзя передавать {field}"
+                    raise ValueError(msg)
+            return self
+        if self.salary is None:
+            msg = "для HARDCOVER нужен salary"
             raise ValueError(msg)
-        if self.spring_id is not None:
-            msg = f"для {self.type} нельзя передавать spring_id"
-            raise ValueError(msg)
+        for field in (
+            "staple_id",
+            "staple_operator_id",
+            "staple_binder_id",
+            "staple_count",
+            "glue_id",
+            "glue_operator_id",
+            "glue_binder_id",
+            "spring_id",
+            "spiral_operator_id",
+            "spiral_binder_id",
+        ):
+            if getattr(self, field) is not None:
+                msg = f"для HARDCOVER нельзя передавать {field}"
+                raise ValueError(msg)
         return self
 
     @model_serializer(mode="wrap")
     def serialize_binding(self, serializer):
-        """Omits ``material_price`` for spiral and ``spring_id`` for priced types."""
+        """Drops keys that do not apply to this binding type."""
         data = serializer(self)
-        if self.type == "SPIRAL":
-            data.pop("material_price", None)
+        if self.type == "STAPLE":
+            keep = {"type", "side", "staple_id", "staple_operator_id",
+                    "staple_binder_id", "staple_count"}
+        elif self.type == "GLUE":
+            keep = {"type", "side", "glue_id", "glue_operator_id", "glue_binder_id"}
+        elif self.type == "SPIRAL":
+            keep = {"type", "side", "spring_id", "spiral_operator_id",
+                    "spiral_binder_id"}
         else:
-            data.pop("spring_id", None)
-        return data
+            keep = {"type", "side", "salary"}
+        return {key: value for key, value in data.items() if key in keep}
 
 
 class ProductDto(BaseModel):

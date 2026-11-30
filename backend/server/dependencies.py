@@ -227,7 +227,17 @@ def get_order_service(
             SqlDieCutterOperatorRepository(session),
             SqlFilmRepository(session),
         ),
-        BindingEstimateFactory(SqlSpringRepository(session)),
+        BindingEstimateFactory(
+            SqlStapleRepository(session),
+            SqlStapleOperatorRepository(session),
+            SqlStapleBinderRepository(session),
+            SqlGlueRepository(session),
+            SqlGlueOperatorRepository(session),
+            SqlGlueBinderRepository(session),
+            SqlSpringRepository(session),
+            SqlSpiralOperatorRepository(session),
+            SqlSpiralBinderRepository(session),
+        ),
         SqlReferenceRepository(session),
     )
 

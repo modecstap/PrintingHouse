@@ -7,7 +7,12 @@ import pytest
 from pydantic import ValidationError
 
 from backend.new_core.errors import InvalidInput
+from backend.new_core.equipment.spiral_binder import SpiralBinderID
+from backend.new_core.equipment.staple_binder import StapleBinderID
 from backend.new_core.materials.spring import SpringID
+from backend.new_core.materials.staple import StapleID
+from backend.new_core.personal.spiral_operator import SpiralOperatorID
+from backend.new_core.personal.staple_operator import StapleOperatorID
 from backend.new_core.product import BindingSide, Product, SpiralBinding, StapleBinding
 from backend.new_core.values.money import Money
 from backend.new_core.operations.die_cut.die_cut import DieCut
@@ -29,7 +34,8 @@ from backend.test.storage.helpers import TEST_ORDER_CREATED_AT, product_from_run
 __all__ = [
     "test_product_binding_round_trips",
     "test_product_spiral_binding_round_trips",
-    "test_spiral_binding_dto_rejects_material_price",
+    "test_staple_binding_dto_rejects_salary",
+    "test_spiral_binding_dto_rejects_staple_id",
     "test_omitted_binding_stays_absent",
     "test_product_dto_embeds_press_sheet",
     "test_product_from_dto_round_trips_press_sheet",
@@ -98,8 +104,10 @@ def test_product_binding_round_trips():
     spec = next(iter(prepared.product.pages))
     binding = StapleBinding(
         side=BindingSide.LONG,
-        material_price=Money(Decimal("10.50")),
-        salary=Money(Decimal("0")),
+        staple_id=StapleID(1),
+        operator_id=StapleOperatorID(2),
+        binder_id=StapleBinderID(3),
+        staple_count=2,
     )
     product = Product(
         parts_markup=prepared.product.parts_markup,
@@ -112,8 +120,10 @@ def test_product_binding_round_trips():
     assert set(dumped["binding"]) == {
         "type",
         "side",
-        "material_price",
-        "salary",
+        "staple_id",
+        "staple_operator_id",
+        "staple_binder_id",
+        "staple_count",
     }
     restored, _ = product_from_dto(dto)
     assert restored.binding == binding
@@ -127,7 +137,8 @@ def test_product_spiral_binding_round_trips():
     binding = SpiralBinding(
         side=BindingSide.LONG,
         spring_id=SpringID(7),
-        salary=Money(Decimal("3")),
+        operator_id=SpiralOperatorID(4),
+        binder_id=SpiralBinderID(5),
     )
     product = Product(
         parts_markup=prepared.product.parts_markup,
@@ -137,28 +148,52 @@ def test_product_spiral_binding_round_trips():
     )
     dto = product_to_dto(product, prepared.productions)
     dumped = dto.model_dump()
-    assert set(dumped["binding"]) == {"type", "side", "salary", "spring_id"}
+    assert set(dumped["binding"]) == {
+        "type",
+        "side",
+        "spring_id",
+        "spiral_operator_id",
+        "spiral_binder_id",
+    }
     assert dumped["binding"] == {
         "type": "SPIRAL",
         "side": "LONG",
-        "salary": "3.00",
         "spring_id": 7,
+        "spiral_operator_id": 4,
+        "spiral_binder_id": 5,
     }
     restored, _ = product_from_dto(dto)
     assert restored.binding == binding
     assert restored.pages[spec] == prepared.product.pages[spec]
 
 
-def test_spiral_binding_dto_rejects_material_price():
-    """SPIRAL with material_price is rejected at DTO validation."""
+def test_staple_binding_dto_rejects_salary():
+    """STAPLE with salary is rejected at DTO validation."""
+    with pytest.raises(ValidationError):
+        BindingDto.model_validate(
+            {
+                "type": "STAPLE",
+                "side": "LONG",
+                "staple_id": 0,
+                "staple_operator_id": 0,
+                "staple_binder_id": 0,
+                "staple_count": 1,
+                "salary": "10",
+            }
+        )
+
+
+def test_spiral_binding_dto_rejects_staple_id():
+    """SPIRAL with staple_id is rejected at DTO validation."""
     with pytest.raises(ValidationError):
         BindingDto.model_validate(
             {
                 "type": "SPIRAL",
                 "side": "LONG",
-                "salary": "0",
                 "spring_id": 1,
-                "material_price": "10",
+                "spiral_operator_id": 0,
+                "spiral_binder_id": 0,
+                "staple_id": 0,
             }
         )
 

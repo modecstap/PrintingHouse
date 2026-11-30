@@ -1,13 +1,22 @@
-"""Product binding: type, side, and salary."""
+"""Product binding: type, side, and catalog ids."""
 
 from abc import ABC
 from dataclasses import dataclass
 from enum import Enum
 from typing import ClassVar
 
+from backend.new_core.errors import InvalidInput
 from backend.new_core.format import Format
-from backend.new_core.materials.spring import SpringID
+from backend.new_core.equipment.glue_binder import GlueBinderID
+from backend.new_core.equipment.spiral_binder import SpiralBinderID
+from backend.new_core.equipment.staple_binder import StapleBinderID
 from backend.new_core.imposition import Spread, SpreadFactory
+from backend.new_core.materials.glue import GlueID
+from backend.new_core.materials.spring import SpringID
+from backend.new_core.materials.staple import StapleID
+from backend.new_core.personal.glue_operator import GlueOperatorID
+from backend.new_core.personal.spiral_operator import SpiralOperatorID
+from backend.new_core.personal.staple_operator import StapleOperatorID
 from backend.new_core.values.money import Money
 
 
@@ -57,10 +66,9 @@ class BindingSide(Enum):
 
 
 class Binding(ABC):
-    """Product binding. Subclasses differ by imposition, side, and salary."""
+    """Product binding. Subclasses differ by imposition, side, and priced fields."""
 
     side: BindingSide
-    salary: Money
 
     def press_spread(self, page: Format) -> Spread:
         """Returns the imposition cell for this binding and page.
@@ -76,13 +84,26 @@ class Binding(ABC):
 
 @dataclass(frozen=True, slots=True)
 class StapleBinding(Binding):
-    """Staple binding with spread imposition and a fixed material price."""
+    """Staple binding with spread imposition and catalog ids."""
 
     type: ClassVar[BindingType] = BindingType.STAPLE
 
     side: BindingSide
-    material_price: Money
-    salary: Money
+    staple_id: StapleID
+    operator_id: StapleOperatorID
+    binder_id: StapleBinderID
+    staple_count: int
+
+    def __post_init__(self) -> None:
+        """Validates staple count.
+
+        :raises InvalidInput: when staple_count is below 1.
+        """
+        if self.staple_count < 1:
+            raise InvalidInput(
+                "StapleBinding",
+                f"количество скоб меньше 1, количество={self.staple_count}",
+            )
 
     def press_spread(self, page: Format) -> Spread:
         """Returns the staple spread for this side.
@@ -98,32 +119,33 @@ class StapleBinding(Binding):
 
 @dataclass(frozen=True, slots=True)
 class GlueBinding(Binding):
-    """Glue binding with a fixed material price."""
+    """Glue binding with catalog material, operator, and machine ids."""
 
     type: ClassVar[BindingType] = BindingType.GLUE
 
     side: BindingSide
-    material_price: Money
-    salary: Money
+    glue_id: GlueID
+    operator_id: GlueOperatorID
+    binder_id: GlueBinderID
 
 
 @dataclass(frozen=True, slots=True)
 class HardcoverBinding(Binding):
-    """Hardcover binding with a fixed material price."""
+    """Hardcover binding with side and salary only."""
 
     type: ClassVar[BindingType] = BindingType.HARDCOVER
 
     side: BindingSide
-    material_price: Money
     salary: Money
 
 
 @dataclass(frozen=True, slots=True)
 class SpiralBinding(Binding):
-    """Spiral binding with a catalog spring id."""
+    """Spiral binding with spring, operator, and machine catalog ids."""
 
     type: ClassVar[BindingType] = BindingType.SPIRAL
 
     side: BindingSide
     spring_id: SpringID
-    salary: Money
+    operator_id: SpiralOperatorID
+    binder_id: SpiralBinderID

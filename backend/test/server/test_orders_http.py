@@ -13,7 +13,12 @@ from backend.auth.tokens import create_access_token
 from backend.new_core.pricing import OrderReport
 from backend.new_core.order import OrderIdAllocationFailed
 from backend.new_core.errors import CatalogNotFound
+from backend.new_core.equipment.spiral_binder import SpiralBinderID
+from backend.new_core.equipment.staple_binder import StapleBinderID
 from backend.new_core.materials.spring import SpringID
+from backend.new_core.materials.staple import StapleID
+from backend.new_core.personal.spiral_operator import SpiralOperatorID
+from backend.new_core.personal.staple_operator import StapleOperatorID
 from backend.new_core.product import BindingSide, Product, SpiralBinding, StapleBinding
 from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.new_core.order.repository import OrderNotFound
@@ -46,7 +51,8 @@ __all__ = [
     "test_negative_binding_price_is_422_and_does_not_save",
     "test_get_and_list_return_binding",
     "test_get_and_list_return_spiral_binding",
-    "test_spiral_with_material_price_is_422_and_does_not_save",
+    "test_staple_missing_staple_id_is_422_and_does_not_save",
+    "test_staple_count_zero_is_422_and_does_not_save",
 ]
 
 @dataclass
@@ -333,8 +339,10 @@ def test_unknown_binding_type_is_422_and_does_not_save():
     payload["product"]["binding"] = {
         "type": "CLIP",
         "side": "LONG",
-        "material_price": "0",
-        "salary": "0",
+        "staple_id": 0,
+        "staple_operator_id": 0,
+        "staple_binder_id": 0,
+        "staple_count": 1,
     }
     response = client.post("/api/orders", headers=headers, json=payload)
     assert response.status_code == 422
@@ -350,8 +358,10 @@ def test_unknown_binding_side_is_422_and_does_not_save():
     payload["product"]["binding"] = {
         "type": "STAPLE",
         "side": "MIDDLE",
-        "material_price": "0",
-        "salary": "0",
+        "staple_id": 0,
+        "staple_operator_id": 0,
+        "staple_binder_id": 0,
+        "staple_count": 1,
     }
     response = client.post("/api/orders", headers=headers, json=payload)
     assert response.status_code == 422
@@ -360,22 +370,19 @@ def test_unknown_binding_side_is_422_and_does_not_save():
 
 
 def test_negative_binding_price_is_422_and_does_not_save():
-    """Negative binding money strings are rejected before save."""
+    """Negative hardcover salary is rejected before save."""
     fake = _FakeOrderService()
     client, headers = _client_with_fake(fake)
-    for field, other in (("material_price", "salary"), ("salary", "material_price")):
-        payload = _product_payload()
-        payload["product"]["binding"] = {
-            "type": "STAPLE",
-            "side": "LONG",
-            field: "-1",
-            other: "0",
-        }
-        response = client.post("/api/orders", headers=headers, json=payload)
-        assert response.status_code == 422
-        assert "неотрицательным" in response.json()["detail"]
-        assert not any(call.startswith("save:") for call in fake.calls)
-        fake.calls.clear()
+    payload = _product_payload()
+    payload["product"]["binding"] = {
+        "type": "HARDCOVER",
+        "side": "LONG",
+        "salary": "-1",
+    }
+    response = client.post("/api/orders", headers=headers, json=payload)
+    assert response.status_code == 422
+    assert "неотрицательным" in response.json()["detail"]
+    assert not any(call.startswith("save:") for call in fake.calls)
 
 
 def test_get_and_list_return_binding():
@@ -385,8 +392,10 @@ def test_get_and_list_return_binding():
     spec = next(iter(prepared.product.pages))
     staple_binding = StapleBinding(
         side=BindingSide.LONG,
-        material_price=Money(Decimal("10")),
-        salary=Money(Decimal("3")),
+        staple_id=StapleID(1),
+        operator_id=StapleOperatorID(2),
+        binder_id=StapleBinderID(3),
+        staple_count=1,
     )
     with_binding = Product(
         parts_markup=prepared.product.parts_markup,
@@ -412,8 +421,10 @@ def test_get_and_list_return_binding():
     expected_binding = {
         "type": "STAPLE",
         "side": "LONG",
-        "material_price": "10.00",
-        "salary": "3.00",
+        "staple_id": 1,
+        "staple_operator_id": 2,
+        "staple_binder_id": 3,
+        "staple_count": 1,
     }
     get_response = client.get("/api/orders/5", headers=headers)
     assert get_response.status_code == 200
@@ -437,7 +448,8 @@ def test_get_and_list_return_spiral_binding():
     spiral_binding = SpiralBinding(
         side=BindingSide.SHORT,
         spring_id=SpringID(4),
-        salary=Money(Decimal("2")),
+        operator_id=SpiralOperatorID(5),
+        binder_id=SpiralBinderID(6),
     )
     with_binding = Product(
         parts_markup=prepared.product.parts_markup,
@@ -459,8 +471,9 @@ def test_get_and_list_return_spiral_binding():
     expected_binding = {
         "type": "SPIRAL",
         "side": "SHORT",
-        "salary": "2.00",
         "spring_id": 4,
+        "spiral_operator_id": 5,
+        "spiral_binder_id": 6,
     }
     get_response = client.get("/api/orders/8", headers=headers)
     assert get_response.status_code == 200
@@ -471,21 +484,39 @@ def test_get_and_list_return_spiral_binding():
     assert list_response.json()[0]["product"]["binding"] == expected_binding
 
 
-def test_spiral_with_material_price_is_422_and_does_not_save():
-    """SPIRAL that also sends material_price is rejected before save."""
+def test_staple_missing_staple_id_is_422_and_does_not_save():
+    """STAPLE without staple_id is rejected before save."""
     fake = _FakeOrderService()
     client, headers = _client_with_fake(fake)
     payload = _product_payload()
     payload["product"]["binding"] = {
-        "type": "SPIRAL",
+        "type": "STAPLE",
         "side": "LONG",
-        "salary": "0",
-        "spring_id": 1,
-        "material_price": "0",
+        "staple_operator_id": 0,
+        "staple_binder_id": 0,
+        "staple_count": 1,
     }
     response = client.post("/api/orders", headers=headers, json=payload)
     assert response.status_code == 422
-    assert "material_price" in response.json()["detail"]
+    assert "staple_id" in response.json()["detail"]
+    assert not any(call.startswith("save:") for call in fake.calls)
+
+
+def test_staple_count_zero_is_422_and_does_not_save():
+    """STAPLE with staple_count 0 is rejected before save."""
+    fake = _FakeOrderService()
+    client, headers = _client_with_fake(fake)
+    payload = _product_payload()
+    payload["product"]["binding"] = {
+        "type": "STAPLE",
+        "side": "LONG",
+        "staple_id": 0,
+        "staple_operator_id": 0,
+        "staple_binder_id": 0,
+        "staple_count": 0,
+    }
+    response = client.post("/api/orders", headers=headers, json=payload)
+    assert response.status_code == 422
     assert not any(call.startswith("save:") for call in fake.calls)
 
 

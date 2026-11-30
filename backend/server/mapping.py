@@ -14,7 +14,15 @@ from backend.new_core.operations.cut.cut import Cut
 from backend.new_core.operations.die_cut.die_cut import DieCut
 from backend.new_core.operations.laminate.laminate import Laminate
 from backend.new_core.operations.print.print import Print
+from backend.new_core.equipment.glue_binder import GlueBinderID
+from backend.new_core.equipment.spiral_binder import SpiralBinderID
+from backend.new_core.equipment.staple_binder import StapleBinderID
+from backend.new_core.materials.glue import GlueID
 from backend.new_core.materials.spring import SpringID
+from backend.new_core.materials.staple import StapleID
+from backend.new_core.personal.glue_operator import GlueOperatorID
+from backend.new_core.personal.spiral_operator import SpiralOperatorID
+from backend.new_core.personal.staple_operator import StapleOperatorID
 from backend.new_core.order.order import Order, OrderID, page_productions
 from backend.new_core.operations import ProductionSetup
 from backend.new_core.product import (
@@ -179,32 +187,42 @@ def _binding_from_dto(dto: BindingDto) -> Binding:
     :return: the Binding result.
     """
     side = BindingSide[dto.side]
-    salary = _money_from_str(dto.salary)
+    if dto.type == "STAPLE":
+        assert dto.staple_id is not None
+        assert dto.staple_operator_id is not None
+        assert dto.staple_binder_id is not None
+        assert dto.staple_count is not None
+        return StapleBinding(
+            side=side,
+            staple_id=StapleID(dto.staple_id),
+            operator_id=StapleOperatorID(dto.staple_operator_id),
+            binder_id=StapleBinderID(dto.staple_binder_id),
+            staple_count=dto.staple_count,
+        )
+    if dto.type == "GLUE":
+        assert dto.glue_id is not None
+        assert dto.glue_operator_id is not None
+        assert dto.glue_binder_id is not None
+        return GlueBinding(
+            side=side,
+            glue_id=GlueID(dto.glue_id),
+            operator_id=GlueOperatorID(dto.glue_operator_id),
+            binder_id=GlueBinderID(dto.glue_binder_id),
+        )
     if dto.type == "SPIRAL":
         assert dto.spring_id is not None
+        assert dto.spiral_operator_id is not None
+        assert dto.spiral_binder_id is not None
         return SpiralBinding(
             side=side,
             spring_id=SpringID(dto.spring_id),
-            salary=salary,
+            operator_id=SpiralOperatorID(dto.spiral_operator_id),
+            binder_id=SpiralBinderID(dto.spiral_binder_id),
         )
-    assert dto.material_price is not None
-    material_price = _money_from_str(dto.material_price)
-    if dto.type == "STAPLE":
-        return StapleBinding(
-            side=side,
-            material_price=material_price,
-            salary=salary,
-        )
-    if dto.type == "GLUE":
-        return GlueBinding(
-            side=side,
-            material_price=material_price,
-            salary=salary,
-        )
+    assert dto.salary is not None
     return HardcoverBinding(
         side=side,
-        material_price=material_price,
-        salary=salary,
+        salary=_money_from_str(dto.salary),
     )
 
 
@@ -215,17 +233,35 @@ def _binding_to_dto(binding: Binding) -> BindingDto:
 
     :return: the BindingDto result.
     """
+    if isinstance(binding, StapleBinding):
+        return BindingDto(
+            type="STAPLE",
+            side=binding.side.name,
+            staple_id=binding.staple_id.value,
+            staple_operator_id=binding.operator_id.value,
+            staple_binder_id=binding.binder_id.value,
+            staple_count=binding.staple_count,
+        )
+    if isinstance(binding, GlueBinding):
+        return BindingDto(
+            type="GLUE",
+            side=binding.side.name,
+            glue_id=binding.glue_id.value,
+            glue_operator_id=binding.operator_id.value,
+            glue_binder_id=binding.binder_id.value,
+        )
     if isinstance(binding, SpiralBinding):
         return BindingDto(
             type="SPIRAL",
             side=binding.side.name,
-            salary=_money_to_str(binding.salary),
             spring_id=binding.spring_id.value,
+            spiral_operator_id=binding.operator_id.value,
+            spiral_binder_id=binding.binder_id.value,
         )
+    assert isinstance(binding, HardcoverBinding)
     return BindingDto(
-        type=type(binding).type.name,
+        type="HARDCOVER",
         side=binding.side.name,
-        material_price=_money_to_str(binding.material_price),
         salary=_money_to_str(binding.salary),
     )
 
