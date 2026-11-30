@@ -121,7 +121,7 @@ export default function Calculator({
                   setForm({
                     ...form,
                     binding,
-                    ...(!binding.type ? { bindingMarkup: "0" } : {}),
+                    ...(!binding.type ? { bindingMarkup: "80" } : {}),
                   })
                 }
               />

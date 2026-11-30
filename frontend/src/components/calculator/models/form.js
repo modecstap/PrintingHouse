@@ -79,7 +79,7 @@ export function emptyAdditionalWork() {
     name: "",
     price: "0",
     description: "",
-    markup: "0",
+    markup: "80",
   };
 }
 
@@ -171,8 +171,8 @@ export function emptyCalculatorForm() {
   return {
     count: "0",
     description: "",
-    partsMarkup: "0",
-    bindingMarkup: "0",
+    partsMarkup: "80",
+    bindingMarkup: "80",
     binding: emptyBinding(),
     blocks: [emptyBlock()],
     additionalWorks: [],

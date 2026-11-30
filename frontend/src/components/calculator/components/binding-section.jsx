@@ -23,7 +23,7 @@ const namedRowLabel = (row) => row.name;
 
 export default function BindingSection({
   binding,
-  bindingMarkup = "0",
+  bindingMarkup = "80",
   profitHidden = false,
   catalogs,
   onBindingMarkupChange = () => {},

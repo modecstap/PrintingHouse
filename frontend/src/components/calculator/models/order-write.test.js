@@ -13,7 +13,7 @@ describe("toOrderWrite", () => {
       count: 0,
       description: "",
       product: {
-        parts_markup: 0,
+        parts_markup: 80,
         binding_markup: 0,
         blocks: [
           {
