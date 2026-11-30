@@ -2,11 +2,8 @@ import { Dropdown } from "../../generic/dropdown/dropdown";
 import { NumberField } from "../../generic/number-field/number-field";
 import { TextField } from "../../generic/text-field/text-field";
 import { applyBindingTypeChange } from "../models/form";
-import {
-  catalogSelectOptionLabel,
-  springLabel,
-  springShortLabel,
-} from "../models/catalog-label";
+import { springLabel, springShortLabel } from "../models/catalog-label";
+import { catalogDropdownOptions } from "../models/catalog-options";
 
 const BINDING_TYPE_OPTIONS = [
   { value: "STAPLE", label: "Скоба" },
@@ -20,29 +17,7 @@ const BINDING_SIDE_OPTIONS = [
   { value: "LONG", label: "Длинная" },
 ];
 
-function namedCatalogOptions(items, value) {
-  return (items ?? []).map((row) => ({
-    value: String(row.id),
-    label: catalogSelectOptionLabel({
-      value,
-      optionValue: row.id,
-      shortLabel: row.name,
-      detailLabel: row.name,
-    }),
-  }));
-}
-
-function springCatalogOptions(springs, springValue) {
-  return (springs ?? []).map((spring) => ({
-    value: String(spring.id),
-    label: catalogSelectOptionLabel({
-      value: springValue,
-      optionValue: spring.id,
-      shortLabel: springShortLabel(spring),
-      detailLabel: springLabel(spring),
-    }),
-  }));
-}
+const namedRowLabel = (row) => row.name;
 
 export default function BindingSection({ binding, catalogs, onChange }) {
   const staples = catalogs?.staples ?? [];
@@ -85,7 +60,12 @@ export default function BindingSection({ binding, catalogs, onChange }) {
                 value={binding.stapleId ?? ""}
                 onChange={(stapleId) => onChange({ ...binding, stapleId })}
                 emptyOptionLabel="—"
-                options={namedCatalogOptions(staples, binding.stapleId)}
+                options={catalogDropdownOptions(
+                  staples,
+                  binding.stapleId,
+                  namedRowLabel,
+                  namedRowLabel,
+                )}
               />
               <Dropdown
                 id="calculator-binding-staple-binder"
@@ -95,7 +75,12 @@ export default function BindingSection({ binding, catalogs, onChange }) {
                   onChange({ ...binding, stapleBinderId })
                 }
                 emptyOptionLabel="—"
-                options={namedCatalogOptions(stapleBinders, binding.stapleBinderId)}
+                options={catalogDropdownOptions(
+                  stapleBinders,
+                  binding.stapleBinderId,
+                  namedRowLabel,
+                  namedRowLabel,
+                )}
               />
               <Dropdown
                 id="calculator-binding-staple-operator"
@@ -105,9 +90,11 @@ export default function BindingSection({ binding, catalogs, onChange }) {
                   onChange({ ...binding, stapleOperatorId })
                 }
                 emptyOptionLabel="—"
-                options={namedCatalogOptions(
+                options={catalogDropdownOptions(
                   stapleOperators,
                   binding.stapleOperatorId,
+                  namedRowLabel,
+                  namedRowLabel,
                 )}
               />
               <NumberField
@@ -126,7 +113,12 @@ export default function BindingSection({ binding, catalogs, onChange }) {
                 value={binding.glueId ?? ""}
                 onChange={(glueId) => onChange({ ...binding, glueId })}
                 emptyOptionLabel="—"
-                options={namedCatalogOptions(glues, binding.glueId)}
+                options={catalogDropdownOptions(
+                  glues,
+                  binding.glueId,
+                  namedRowLabel,
+                  namedRowLabel,
+                )}
               />
               <Dropdown
                 id="calculator-binding-glue-binder"
@@ -136,7 +128,12 @@ export default function BindingSection({ binding, catalogs, onChange }) {
                   onChange({ ...binding, glueBinderId })
                 }
                 emptyOptionLabel="—"
-                options={namedCatalogOptions(glueBinders, binding.glueBinderId)}
+                options={catalogDropdownOptions(
+                  glueBinders,
+                  binding.glueBinderId,
+                  namedRowLabel,
+                  namedRowLabel,
+                )}
               />
               <Dropdown
                 id="calculator-binding-glue-operator"
@@ -146,7 +143,12 @@ export default function BindingSection({ binding, catalogs, onChange }) {
                   onChange({ ...binding, glueOperatorId })
                 }
                 emptyOptionLabel="—"
-                options={namedCatalogOptions(glueOperators, binding.glueOperatorId)}
+                options={catalogDropdownOptions(
+                  glueOperators,
+                  binding.glueOperatorId,
+                  namedRowLabel,
+                  namedRowLabel,
+                )}
               />
             </>
           ) : null}
@@ -158,7 +160,12 @@ export default function BindingSection({ binding, catalogs, onChange }) {
                 value={binding.springId ?? ""}
                 onChange={(springId) => onChange({ ...binding, springId })}
                 emptyOptionLabel="—"
-                options={springCatalogOptions(springs, binding.springId ?? "")}
+                options={catalogDropdownOptions(
+                  springs,
+                  binding.springId ?? "",
+                  springShortLabel,
+                  springLabel,
+                )}
               />
               <Dropdown
                 id="calculator-binding-spiral-binder"
@@ -168,7 +175,12 @@ export default function BindingSection({ binding, catalogs, onChange }) {
                   onChange({ ...binding, spiralBinderId })
                 }
                 emptyOptionLabel="—"
-                options={namedCatalogOptions(spiralBinders, binding.spiralBinderId)}
+                options={catalogDropdownOptions(
+                  spiralBinders,
+                  binding.spiralBinderId,
+                  namedRowLabel,
+                  namedRowLabel,
+                )}
               />
               <Dropdown
                 id="calculator-binding-spiral-operator"
@@ -178,9 +190,11 @@ export default function BindingSection({ binding, catalogs, onChange }) {
                   onChange({ ...binding, spiralOperatorId })
                 }
                 emptyOptionLabel="—"
-                options={namedCatalogOptions(
+                options={catalogDropdownOptions(
                   spiralOperators,
                   binding.spiralOperatorId,
+                  namedRowLabel,
+                  namedRowLabel,
                 )}
               />
             </>

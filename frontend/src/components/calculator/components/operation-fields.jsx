@@ -1,5 +1,4 @@
 import {
-  catalogSelectOptionLabel,
   cutterDetailLabel,
   cutterLabel,
   laminatorDetailLabel,
@@ -9,6 +8,7 @@ import {
   printerDetailLabel,
   printerLabel,
 } from "../models/catalog-label";
+import { catalogDropdownOptions } from "../models/catalog-options";
 import { Dropdown } from "../../generic/dropdown/dropdown";
 import styles from "../calculator.module.css";
 
@@ -18,18 +18,6 @@ const KIND_HEADING = {
   cut: "Рез",
   die_cut: "Высечка",
 };
-
-function catalogDropdownOptions(items, value, shortLabel, detailLabel) {
-  return items.map((item) => ({
-    value: String(item.id),
-    label: catalogSelectOptionLabel({
-      value,
-      optionValue: item.id,
-      shortLabel: shortLabel(item),
-      detailLabel: detailLabel(item),
-    }),
-  }));
-}
 
 export default function OperationFields({
   kind,

@@ -11,7 +11,6 @@ import {
   sheetFormatFromSheet,
 } from "../models/form";
 import {
-  catalogSelectOptionLabel,
   chromaLabel,
   edgesLabel,
   filmLabel,
@@ -20,6 +19,7 @@ import {
   filmShortLabel,
   sheetLabel,
 } from "../models/catalog-label";
+import { catalogDropdownOptions } from "../models/catalog-options";
 import { DIE_CUT_OPTIONS, LAMINATION_OPTIONS } from "../models/operation-options";
 import {
   filterSheetsByPaperFilters,
@@ -358,15 +358,12 @@ export default function BlockSection({
               value={block.targetManual ? "" : block.targetFormatId}
               onChange={selectTargetFormat}
               emptyOptionLabel="Вручную"
-              options={formatRows.map((row) => ({
-                value: row.id,
-                label: catalogSelectOptionLabel({
-                  value: block.targetManual ? "" : block.targetFormatId,
-                  optionValue: row.id,
-                  shortLabel: formatLabel(row),
-                  detailLabel: formatDetailLabel(row),
-                }),
-              }))}
+              options={catalogDropdownOptions(
+                formatRows,
+                block.targetManual ? "" : block.targetFormatId,
+                formatLabel,
+                formatDetailLabel,
+              )}
             />
           )}
           {showManualTargetFields && (
@@ -448,15 +445,12 @@ export default function BlockSection({
               value={filmValue}
               onChange={selectFilm}
               emptyOptionLabel="—"
-              options={films.map((film) => ({
-                value: String(film.id),
-                label: catalogSelectOptionLabel({
-                  value: filmValue,
-                  optionValue: film.id,
-                  shortLabel: filmShortLabel(film),
-                  detailLabel: filmLabel(film),
-                }),
-              }))}
+              options={catalogDropdownOptions(
+                films,
+                filmValue,
+                filmShortLabel,
+                filmLabel,
+              )}
             />
           )}
         </div>
