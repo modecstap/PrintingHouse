@@ -5,7 +5,6 @@ from backend.new_core.order.order import (
     Order,
     OrderContent,
     OrderID,
-    page_productions,
 )
 from backend.new_core.order.repository import (
     OrderIdOccupied,
@@ -27,7 +26,6 @@ __all__ = [
     "OrderRepository",
     "OrderService",
     "OrderUnitOfWork",
-    "page_productions",
 ]
 
 

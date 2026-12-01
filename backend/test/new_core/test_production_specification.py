@@ -1,4 +1,4 @@
-"""Production setup matches the press sheet and operations."""
+"""Page operations match the press sheet and finishing flags."""
 
 from dataclasses import replace
 from decimal import Decimal
@@ -7,28 +7,25 @@ import pytest
 
 from backend.new_core.errors import InvalidInput
 from backend.new_core.format import Format
-from backend.new_core.imposition import Imposition
+from backend.new_core.imposition import Imposition, Spread
 from backend.new_core.materials import Paper, PaperDensity, PaperType
-from backend.new_core.operations import Cut, Laminate, Print
+from backend.new_core.operations import Cut, Laminate, PageOperations, Print
+from backend.new_core.operations.die_cut.die_cut import DieCut
 from backend.new_core.product import PageSpecification
-from backend.new_core.operations import ProductionSetup
 from backend.new_core.chroma import Chroma
 from backend.new_core.edges import Edges
 from backend.new_core.equipment.laminator import LaminatorID
 from backend.new_core.equipment.printer import PrinterID
 from backend.new_core.materials.film import FilmID
 from backend.new_core.materials.sheet import Sheet, SheetID
-from backend.new_core.operations.die_cut.die_cut import DieCut
 from backend.new_core.product import Lamination
 from backend.new_core.personal.die_cutter_operator import DieCutterOperatorID
 from backend.new_core.personal.laminator_operator import LaminatorOperatorID
 from backend.new_core.personal.press_operator import PressOperatorID
 from backend.new_core.values.money import Money
-from backend.new_core.imposition import Spread
+from backend.new_core.order.assemble import validate_page_operations
 from backend.test.new_core.test_imposition import imposition_test_sheet
-from backend.test.new_core.test_print_run import (
-    chroma_four_zero,
-)
+from backend.test.new_core.test_print_run import chroma_four_zero
 
 
 __all__ = [
@@ -47,10 +44,6 @@ __all__ = [
 
 
 def _chroma() -> Chroma:
-    """Handles chroma.
-
-    :return: the Chroma result.
-    """
     return chroma_four_zero()
 
 
@@ -65,19 +58,6 @@ def _spec(
     target: Format | None = None,
     edges: Edges | None = None,
 ) -> PageSpecification:
-    """Handles spec.
-
-    :param sheet: the sheet.
-    :param paper_type: the paper type.
-    :param paper_density: the paper density.
-    :param lamination: the lamination.
-    :param film_id: id of the film.
-    :param die_cut: the die cut.
-    :param target: the target.
-    :param edges: the edges.
-
-    :return: the PageSpecification result.
-    """
     return PageSpecification(
         target=target or Format(name="t", height=100, width=100),
         paper_type=paper_type or sheet.paper.type,
@@ -91,12 +71,6 @@ def _spec(
 
 
 def _print(sheet: Sheet | None = None) -> Print:
-    """Handles print.
-
-    :param sheet: the sheet.
-
-    :return: the Print result.
-    """
     return Print(
         printer_id=PrinterID(1),
         operator_id=PressOperatorID(1),
@@ -104,47 +78,53 @@ def _print(sheet: Sheet | None = None) -> Print:
     )
 
 
-def _setup(
+def _page_operations(
+    *,
+    sheet: Sheet | None = None,
+    laminate: Laminate | None = None,
+    die_cut: DieCut | None = None,
+    cut: Cut | None = None,
+) -> PageOperations:
+    press_sheet = sheet or imposition_test_sheet(200, 300)
+    return PageOperations(
+        press_sheet=press_sheet,
+        print=_print(press_sheet),
+        laminate=laminate,
+        die_cut=die_cut,
+        cut=cut,
+    )
+
+
+def _check(
     *,
     sheet: Sheet | None = None,
     specification: PageSpecification | None = None,
     laminate: Laminate | None = None,
     die_cut: DieCut | None = None,
     cut: Cut | None = None,
-) -> ProductionSetup:
-    """Builds a setup and runs ``satisfy`` against the specification.
-
-    :param sheet: the press sheet for print.
-    :param specification: the page specification.
-    :param laminate: optional laminate step.
-    :param die_cut: optional die-cut step.
-    :param cut: optional cut step.
-
-    :return: the checked ProductionSetup result.
-    """
+) -> None:
     press_sheet = sheet or imposition_test_sheet(200, 300)
     spec = specification or _spec(press_sheet)
-    setup = ProductionSetup(
-        print=_print(press_sheet),
+    ops = _page_operations(
+        sheet=press_sheet,
         laminate=laminate,
         die_cut=die_cut,
         cut=cut,
     )
-    setup.satisfy(spec, Spread.from_format(spec.target, 1))
-    return setup
+    spread = Spread.from_format(spec.target, 1)
+    Imposition(spread=spread, press_sheet=ops.press_sheet, edges=spec.edges)
+    validate_page_operations(ops, spec)
 
 
 def test_paper_type_matches_after_stripping_spaces():
-    """Leading and trailing spaces on the paper type still match."""
     sheet = imposition_test_sheet(200, 300)
-    _setup(
+    _check(
         sheet=sheet,
         specification=_spec(sheet, paper_type=PaperType(" sheet ")),
     )
 
 
 def test_paper_type_rejects_different_case():
-    """Press does not match press."""
     sheet = replace(
         imposition_test_sheet(200, 300),
         paper=replace(
@@ -159,23 +139,21 @@ def test_paper_type_rejects_different_case():
             "спецификация=Press, лист=press"
         ),
     ):
-        _setup(
+        _check(
             sheet=sheet,
             specification=_spec(sheet, paper_type=PaperType("Press")),
         )
 
 
 def test_paper_density_matches_the_same_value():
-    """The same density matches."""
     sheet = imposition_test_sheet(200, 300)
-    _setup(
+    _check(
         sheet=sheet,
         specification=_spec(sheet, paper_density=PaperDensity(60)),
     )
 
 
 def test_paper_density_rejects_a_different_value():
-    """A different density is rejected with the density text."""
     sheet = imposition_test_sheet(200, 300)
     with pytest.raises(
         InvalidInput,
@@ -184,14 +162,13 @@ def test_paper_density_rejects_a_different_value():
             "спецификация=80 г/м², лист=60 г/м²"
         ),
     ):
-        _setup(
+        _check(
             sheet=sheet,
             specification=_spec(sheet, paper_density=PaperDensity(80)),
         )
 
 
 def test_sheet_thickness_price_and_format_are_not_compared():
-    """Another thickness, kilo price, and sheet format still build a part."""
     base = imposition_test_sheet(200, 300)
     sheet = Sheet(
         id=SheetID(1),
@@ -203,16 +180,15 @@ def test_sheet_thickness_price_and_format_are_not_compared():
         ),
         format=Format(name="other", height=400, width=300),
     )
-    _setup(sheet=sheet, specification=_spec(sheet))
+    _check(sheet=sheet, specification=_spec(sheet))
 
 
 def test_production_rejects_laminate_when_lamination_is_dont():
-    """A laminate operation is rejected when lamination is DONT."""
     with pytest.raises(
         InvalidInput,
         match="при ламинации «Нет» операции ламинации нет",
     ):
-        _setup(
+        _check(
             laminate=Laminate(
                 laminator_id=LaminatorID(1),
                 operator_id=LaminatorOperatorID(1),
@@ -222,10 +198,9 @@ def test_production_rejects_laminate_when_lamination_is_dont():
 
 
 def test_production_rejects_missing_laminate_when_one_zero():
-    """ONE_ZERO without a laminate operation is rejected."""
     sheet = imposition_test_sheet(200, 300)
-    with pytest.raises(InvalidInput, match="ProductionSetup: нет ламинации"):
-        _setup(
+    with pytest.raises(InvalidInput, match="print_run: нет ламинации"):
+        _check(
             sheet=sheet,
             specification=_spec(
                 sheet,
@@ -236,48 +211,41 @@ def test_production_rejects_missing_laminate_when_one_zero():
 
 
 def test_part_specification_rejects_one_zero_without_film():
-    """ONE_ZERO without film_id is rejected on PageSpecification."""
     sheet = imposition_test_sheet(200, 300)
     with pytest.raises(InvalidInput, match="PageSpecification: нет плёнки"):
         _spec(sheet, lamination=Lamination.ONE_ZERO, film_id=None)
 
 
 def test_production_rejects_die_cut_when_flag_is_false():
-    """A die-cut operation is rejected when die_cut is false."""
     with pytest.raises(
         InvalidInput,
         match="при высечке «Нет» операции высечки нет",
     ):
-        _setup(die_cut=DieCut(operator_id=DieCutterOperatorID(1)))
+        _check(die_cut=DieCut(operator_id=DieCutterOperatorID(1)))
 
 
 def test_production_rejects_missing_die_cut_when_flag_is_true():
-    """die_cut true without an operation is rejected."""
     sheet = imposition_test_sheet(200, 300)
     with pytest.raises(
         InvalidInput,
         match="при высечке «Да» нет оператора",
     ):
-        _setup(
+        _check(
             sheet=sheet,
             specification=_spec(sheet, die_cut=True),
         )
 
 
 def test_production_imposition_count_matches_direct_imposition():
-    """The same sizes yield the same imposition count as Imposition."""
     sheet = imposition_test_sheet(320, 450)
     edges = Edges(name="", bleeds=5, spacing=11)
     target = Format(name="t", height=100, width=100)
-    setup = _setup(
-        sheet=sheet,
-        specification=_spec(sheet, target=target, edges=edges),
-    )
+    ops = _page_operations(sheet=sheet)
     spread = Spread.from_format(target, 1)
     direct = Imposition(spread=spread, press_sheet=sheet, edges=edges)
     built = Imposition(
         spread=spread,
-        press_sheet=setup.print.sheet,
+        press_sheet=ops.press_sheet,
         edges=edges,
     )
     assert built.count() == direct.count()

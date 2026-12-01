@@ -16,8 +16,10 @@ from backend.new_core.order.order import (
     OrderID,
     require_order_count,
 )
+from backend.new_core.equipment.cutter.repository import CutterRepository
+from backend.new_core.operations.page_operations import PageOperations
+from backend.new_core.order.assemble import assemble_print_runs
 from backend.new_core.product import PageSpecification, Product
-from backend.new_core.operations import ProductionSetup
 from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
 from backend.new_core.reference.repository import ReferenceRepository
 from backend.new_core.order.unit_of_work import OrderUnitOfWork
@@ -70,6 +72,7 @@ class OrderService:
         pricing_factory: PricingStrategyFactory,
         binding_factory: BindingEstimateFactory,
         references: ReferenceRepository,
+        cutters: CutterRepository,
     ) -> None:
         """:param uow: the uow.
 
@@ -77,12 +80,14 @@ class OrderService:
         :param pricing_factory: the pricing factory.
         :param binding_factory: binding estimate factory for the product.
         :param references: reference catalog for delete guard checks.
+        :param cutters: cutter catalog for cut stack height on assembly.
         """
         self._uow = uow
         self._order_factory = order_factory
         self._pricing_factory = pricing_factory
         self._binding_factory = binding_factory
         self._references = references
+        self._cutters = cutters
 
     def get_orders(self, limit: int) -> tuple[Order, ...]:
         """Returns the latest orders by id.
@@ -131,7 +136,7 @@ class OrderService:
     def quote(
             self,
             product: Product,
-            productions: dict[PageSpecification, ProductionSetup],
+            productions: dict[PageSpecification, PageOperations],
             count: int,
     ) -> OrderReport:
         """Prices the product without persisting an order.
@@ -148,7 +153,7 @@ class OrderService:
         :return: the OrderReport result.
         """
         order = self._order_factory.create(product, count)
-        order.produce(productions)
+        self._assemble(order, productions)
         binding_estimate = self._binding_factory.for_product(
             order.product, order.count
         )
@@ -163,7 +168,7 @@ class OrderService:
     def save(
             self,
             product: Product,
-            productions: dict[PageSpecification, ProductionSetup],
+            productions: dict[PageSpecification, PageOperations],
             count: int,
             description: str = "",
     ) -> OrderID:
@@ -193,7 +198,7 @@ class OrderService:
                     """
                     order = self._order_factory.create(product, count,
                                                        description)
-                    order.produce(productions)
+                    self._assemble(order, productions)
                     self._uow.orders.save(order)
                     return order.id
 
@@ -234,7 +239,7 @@ class OrderService:
             existing.product = content.product
             existing.count = content.count
             existing.description = content.description
-            existing.produce(content.productions)
+            self._assemble(existing, content.productions)
             self._uow.orders.replace(existing)
             return order_id
 
@@ -255,6 +260,19 @@ class OrderService:
             self._uow.orders.delete(order_id)
 
         self._uow.transaction(work)
+
+    def _assemble(
+        self,
+        order: Order,
+        productions: dict[PageSpecification, PageOperations],
+    ) -> None:
+        """Builds print runs on the order from page operations.
+
+        :param order: the order.
+        :param productions: page operations per specification.
+        """
+        runs = assemble_print_runs(order, productions, self._cutters)
+        order.adopt_print_runs(runs)
 
     def _run_estimate(
             self,

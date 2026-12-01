@@ -6,17 +6,54 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import NamedTuple
 
+from backend.new_core.equipment.cutter import Cutter, CutterID
+from backend.new_core.order.assemble import assemble_print_runs
 from backend.new_core.order.order import Order
 from backend.new_core.product import AdditionalWork, Product
 from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
 from backend.new_core.order.order import OrderContent, OrderID
-from backend.new_core.operations import ProductionSetup
+from backend.new_core.operations.page_operations import PageOperations
 from backend.new_core.product import PageSpecification
+from backend.new_core.operations.cut.cut import Cut
+from backend.new_core.operations.die_cut.die_cut import DieCut
+from backend.new_core.operations.laminate.laminate import Laminate
+from backend.new_core.operations.print.print import Print
 from backend.new_core.order.print_run.print_run import PrintRun
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
+from backend.test.new_core.in_memory_repositories import InMemoryCutterRepository
+
+def page_operations_from_run(run: PrintRun) -> PageOperations:
+    """Builds page operations from a run's imposition sheet and operation keys.
+
+    :param run: an assembled print run.
+
+    :return: the PageOperations result.
+    """
+    print_op: Print | None = None
+    laminate: Laminate | None = None
+    die_cut: DieCut | None = None
+    cut: Cut | None = None
+    for operation in run.operations:
+        if isinstance(operation, Print):
+            print_op = operation
+        elif isinstance(operation, Laminate):
+            laminate = operation
+        elif isinstance(operation, DieCut):
+            die_cut = operation
+        elif isinstance(operation, Cut):
+            cut = operation
+    return PageOperations(
+        press_sheet=run.imposition.press_sheet,
+        print=print_op,
+        laminate=laminate,
+        die_cut=die_cut,
+        cut=cut,
+    )
+
 
 __all__ = [
+    "page_operations_from_run",
     "TEST_ORDER_CREATED_AT",
     "make_order",
     "assembly_additional_work",
@@ -33,13 +70,25 @@ WORKED_PAGE_COUNT = 3
 
 
 class PreparedProduct(NamedTuple):
-    """Product pages and the setup that produces each page."""
+    """Product pages and the page operations that produce each page."""
 
     product: Product
-    productions: dict[PageSpecification, ProductionSetup]
+    productions: dict[PageSpecification, PageOperations]
 
 
 TEST_ORDER_CREATED_AT = datetime(2026, 6, 15, 12, 0, 0, tzinfo=UTC)
+
+
+def _cutters_for_productions(
+    productions: dict[PageSpecification, PageOperations],
+) -> InMemoryCutterRepository:
+    items: dict[CutterID, Cutter] = {}
+    for ops in productions.values():
+        if ops.cut is not None:
+            cutter_id = ops.cut.cutter_id
+            if cutter_id not in items:
+                items[cutter_id] = Cutter(cutter_id, "test", max_stack=50)
+    return InMemoryCutterRepository(items=items)
 
 
 def make_order(
@@ -63,7 +112,9 @@ def make_order(
         description=content.description,
         created_at=created_at,
     )
-    order.produce(content.productions)
+    cutters = _cutters_for_productions(content.productions)
+    runs = assemble_print_runs(order, content.productions, cutters)
+    order.adopt_print_runs(runs)
     return order
 
 
@@ -139,8 +190,9 @@ def sample_printer(
 
 def product_from_run(
     run: PrintRun,
+    specification: PageSpecification,
     *,
-    extra_run: PrintRun | None = None,
+    extra_run: tuple[PrintRun, PageSpecification] | None = None,
     parts_markup: Percent = Percent(0),
     binding_markup: Percent = Percent(0),
     operations: tuple[AdditionalWork, ...] | None = None,
@@ -148,7 +200,8 @@ def product_from_run(
     """Builds a product whose pages are the worked-run page count.
 
     :param run: the run.
-    :param extra_run: a second page specification, when the product has two.
+    :param specification: page specification for the run.
+    :param extra_run: a second page and its specification.
     :param parts_markup: the parts markup.
     :param binding_markup: the binding markup.
     :param operations: additional work. Defaults to one assembly line.
@@ -157,12 +210,15 @@ def product_from_run(
     """
     if operations is None:
         operations = (assembly_additional_work(),)
-    runs = (run,) if extra_run is None else (run, extra_run)
+    if extra_run is None:
+        page_runs = ((run, specification),)
+    else:
+        page_runs = ((run, specification), extra_run)
     pages: dict[PageSpecification, int] = {}
-    productions: dict[PageSpecification, ProductionSetup] = {}
-    for item in runs:
-        pages[item.specification] = WORKED_PAGE_COUNT
-        productions[item.specification] = item.production
+    productions: dict[PageSpecification, PageOperations] = {}
+    for item, spec in page_runs:
+        pages[spec] = WORKED_PAGE_COUNT
+        productions[spec] = page_operations_from_run(item)
     return PreparedProduct(
         Product(
             parts_markup=parts_markup,
@@ -176,27 +232,31 @@ def product_from_run(
 
 def content_from_run(
     run: PrintRun,
+    specification: PageSpecification,
     *,
     count: int,
     description: str = "",
     parts_markup: Percent = Percent(0),
     binding_markup: Percent = Percent(0),
-    extra_run: PrintRun | None = None,
+    extra_run: tuple[PrintRun, PageSpecification] | None = None,
     operations: tuple[AdditionalWork, ...] | None = None,
 ) -> OrderContent:
     """Order content for one worked run.
 
     :param run: the run.
+    :param specification: page specification for the run.
     :param count: the count.
     :param description: the description.
     :param parts_markup: the parts markup.
-    :param extra_run: a second page specification.
+    :param binding_markup: the binding markup.
+    :param extra_run: a second page and its specification.
     :param operations: additional work.
 
     :return: the OrderContent result.
     """
     prepared = product_from_run(
         run,
+        specification,
         extra_run=extra_run,
         parts_markup=parts_markup,
         binding_markup=binding_markup,
@@ -218,6 +278,7 @@ def assert_print_run_equal(stored: PrintRun, expected: PrintRun) -> None:
     """
     assert stored.id == expected.id
     assert stored.page_needed == expected.page_needed
-    assert stored.specification == expected.specification
-    assert stored.production == expected.production
     assert stored.imposition == expected.imposition
+    assert stored.operations == expected.operations
+    assert stored.chroma == expected.chroma
+    assert stored.lamination == expected.lamination

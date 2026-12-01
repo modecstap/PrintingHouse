@@ -1,13 +1,13 @@
 """Code for new_core.order.order.py.
 """
 
-from collections.abc import Mapping
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 
 from backend.new_core.errors import InvalidInput
+from backend.new_core.operations.page_operations import PageOperations
 from backend.new_core.product import PageSpecification, Product
-from backend.new_core.operations import ProductionSetup
 from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
 
 
@@ -15,7 +15,6 @@ __all__ = [
     "OrderID",
     "OrderContent",
     "Order",
-    "page_productions",
     "require_order_count",
 ]
 
@@ -58,7 +57,7 @@ class OrderContent:  # pylint: disable=too-few-public-methods
     product: Product
     count: int
     description: str = field(default="")
-    productions: dict[PageSpecification, ProductionSetup] = field(
+    productions: dict[PageSpecification, PageOperations] = field(
         default_factory=dict,
     )
 
@@ -94,47 +93,23 @@ class Order:
         self.print_runs: list[PrintRun] = []
         self._next_print_run_id = 0
 
-    def produce(
-            self,
-            productions: Mapping[PageSpecification, ProductionSetup],
-    ) -> None:
-        """Builds one print run for every page of the product.
+    def allocate_print_run_id(self) -> PrintRunID:
+        """Returns the next print run id for this order and advances the counter.
 
-        ``page_needed`` is the order count times the product's block-sheet
-        count for the block, so waste and volume markup follow the whole
-        job. The page price itself stays per product and is scaled by the
-        order count later.
-
-        :param productions: one setup for each page specification.
-
-        :raises InvalidInput: if production keys do not match product pages;
-            if a setup does not satisfy its page specification; or if a
-            print run cannot be built.
+        :return: a new PrintRunID.
         """
-        if set(productions) != set(self.product.pages):
-            raise InvalidInput(
-                subject="order",
-                reason="настройки производства не совпадают со страницами",
-            )
+        run_id = PrintRunID(self._next_print_run_id)
+        self._next_print_run_id += 1
+        return run_id
 
-        next_id = self._next_print_run_id
-        runs: list[PrintRun] = []
-        for spec in self.product.pages:
-            setup = productions[spec]
-            spread = self.product.press_spread(spec)
-            setup.satisfy(spec, spread)
-            runs.append(
-                PrintRun(
-                    id=PrintRunID(next_id),
-                    page_needed=self.count * self.product.printed_pieces(spec),
-                    specification=spec,
-                    production=setup,
-                    press_spread=spread,
-                ),
-            )
-            next_id += 1
-        self.print_runs = runs
-        self._next_print_run_id = next_id
+    def adopt_print_runs(self, runs: Sequence[PrintRun]) -> None:
+        """Replaces print runs and continues id allocation from the highest id.
+
+        :param runs: assembled print runs in product page order.
+        """
+        self.print_runs = list(runs)
+        if runs:
+            self._next_print_run_id = max(run.id.value for run in runs) + 1
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, Order):
@@ -147,15 +122,3 @@ class Order:
             and self.created_at == other.created_at
             and self.print_runs == other.print_runs
         )
-
-
-def page_productions(
-        order: Order,
-) -> dict[PageSpecification, ProductionSetup]:
-    """Production setup per page from the order's print runs.
-
-    :param order: the order.
-
-    :return: one setup for each page specification in the runs.
-    """
-    return {run.specification: run.production for run in order.print_runs}

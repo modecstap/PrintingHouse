@@ -55,7 +55,7 @@ def test_references_returns_stored_rows_in_order():
 def test_save_stores_reference_when_order_exists():
     """Handles test save stores reference when order exists.
     """
-    run, _, _, _, _ = build_worked_run(
+    run, _, _, _, _, spec = build_worked_run(
         with_laminate=False,
         with_cut=False,
     )
@@ -64,7 +64,7 @@ def test_save_stores_reference_when_order_exists():
         product=Product(
             parts_markup=Percent(0),
         binding_markup=Percent(0),
-            pages={run.specification: 1},
+            pages={spec: 1},
             operations=()),
         count=1,
         description="",
@@ -92,7 +92,7 @@ def test_save_raises_when_order_is_missing():
 def test_save_raises_when_reference_already_exists():
     """Duplicate name, description, and order id are rejected at save.
     """
-    run, _, _, _, _ = build_worked_run(
+    run, _, _, _, _, spec = build_worked_run(
         with_laminate=False,
         with_cut=False,
     )
@@ -101,7 +101,7 @@ def test_save_raises_when_reference_already_exists():
         product=Product(
             parts_markup=Percent(0),
         binding_markup=Percent(0),
-            pages={run.specification: 1},
+            pages={spec: 1},
             operations=()),
         count=1,
         description="",
@@ -121,7 +121,7 @@ def test_save_raises_when_reference_already_exists():
 def test_reference_orders_loads_orders_in_reference_order():
     """Handles test reference orders loads orders in reference order.
     """
-    run, _, _, _, _ = build_worked_run(
+    run, _, _, _, _, spec = build_worked_run(
         with_laminate=False,
         with_cut=False,
     )
@@ -130,7 +130,7 @@ def test_reference_orders_loads_orders_in_reference_order():
         product=Product(
             parts_markup=Percent(0),
         binding_markup=Percent(0),
-            pages={run.specification: 1},
+            pages={spec: 1},
             operations=()),
         count=1,
         description="",
@@ -141,7 +141,7 @@ def test_reference_orders_loads_orders_in_reference_order():
         product=Product(
             parts_markup=Percent(0),
         binding_markup=Percent(0),
-            pages={run.specification: 1},
+            pages={spec: 1},
             operations=()),
         count=2,
         description="",

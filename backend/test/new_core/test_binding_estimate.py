@@ -30,7 +30,11 @@ from backend.new_core.pricing import BindingEstimate
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
 from backend.test.new_core.in_memory_repositories import InMemorySpringRepository
-from backend.test.new_core.test_print_run import binding_estimate_factory
+from backend.test.new_core.test_print_run import (
+    _estimate,
+    binding_estimate_factory,
+    build_run_without_block_operations,
+)
 from backend.test.storage.helpers import TEST_ORDER_CREATED_AT
 
 
@@ -139,6 +143,11 @@ def test_binding_startup_divided_by_count() -> None:
     assert report.startup == Money(Decimal("2.50"))
 
 
+def _zero_run_estimate():
+    run, _, _, _, ctx, _ = build_run_without_block_operations()
+    return _estimate(run, ctx)
+
+
 def test_order_cost_report_sums_binding_startup() -> None:
     """Order cost report totals one machine startup when it divides evenly."""
     product = _product(
@@ -162,7 +171,9 @@ def test_order_cost_report_sums_binding_startup() -> None:
         created_at=TEST_ORDER_CREATED_AT,
     )
     report = Accountant().order_cost_report(
-        (), order, binding_estimate=estimate
+        (_zero_run_estimate(),),
+        order,
+        binding_estimate=estimate,
     )
     assert report.startup == Money(Decimal("10.00"))
 
@@ -185,7 +196,9 @@ def test_accountant_uses_binding_estimate_not_product_binding() -> None:
         startup=Money.zero(),
     )
     report = Accountant().product_cost_report(
-        product, (), binding_estimate=estimate
+        product,
+        (_zero_run_estimate(),),
+        binding_estimate=estimate,
     )
     assert report.material == Money(Decimal("99"))
     assert report.work == Money(Decimal("1"))

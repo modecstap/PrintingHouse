@@ -73,7 +73,7 @@ from backend.new_core.chroma import Chroma
 from backend.new_core.edges import Edges
 from backend.new_core.format import Format
 from backend.new_core.materials import Paper, PaperDensity, PaperType
-from backend.new_core.operations import Cut, Laminate, Print
+from backend.new_core.operations import Cut, Laminate, PageOperations, Print
 from backend.new_core.product import PageSpecification, Product
 from backend.new_core.values import Percent
 from backend.new_core.operations.die_cut.die_cut import DieCut
@@ -83,7 +83,10 @@ from backend.test.storage.helpers import (
 )
 
 
+from backend.test.storage.helpers import page_operations_from_run
+
 __all__ = [
+    "page_operations_from_run",
     "pricing_strategy_factory",
     "order_service",
     "build_worked_run",
@@ -307,6 +310,7 @@ def order_service(
         binding_factory=binding_factory
         or binding_estimate_factory(springs=springs or InMemorySpringRepository()),
         references=references or InMemoryReferenceRepository(),
+        cutters=InMemoryCutterRepository(items=dict(ctx.cutters)),
     )
 
 

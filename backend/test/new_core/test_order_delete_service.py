@@ -29,7 +29,7 @@ __all__ = [
 
 
 def _stored_order(order_id: int) -> Order:
-    run, _, _, _, _ = build_worked_run(
+    run, _, _, _, _, spec = build_worked_run(
         with_laminate=False,
         with_cut=False,
     )
@@ -38,7 +38,7 @@ def _stored_order(order_id: int) -> Order:
         product=Product(
             parts_markup=Percent(0),
         binding_markup=Percent(0),
-            pages={run.specification: 1},
+            pages={spec: 1},
             operations=()),
         count=1,
         description="",

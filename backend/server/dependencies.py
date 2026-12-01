@@ -214,6 +214,7 @@ def get_order_service(
     :return: the OrderService result.
     """
     uow = SqlOrderUnitOfWork(session)
+    cutters = SqlCutterRepository(session)
     return OrderService(
         uow,
         OrderFactory(uow.orders),
@@ -222,7 +223,7 @@ def get_order_service(
             SqlPressOperatorRepository(session),
             SqlLaminatorRepository(session),
             SqlLaminatorOperatorRepository(session),
-            SqlCutterRepository(session),
+            cutters,
             SqlCutterOperatorRepository(session),
             SqlDieCutterOperatorRepository(session),
             SqlFilmRepository(session),
@@ -239,6 +240,7 @@ def get_order_service(
             SqlSpiralBinderRepository(session),
         ),
         SqlReferenceRepository(session),
+        cutters,
     )
 
 

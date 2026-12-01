@@ -16,10 +16,12 @@ from backend.new_core.materials.film import FilmID
 from backend.new_core.materials.film import FilmNotFound
 from backend.new_core.order.print_run.errors import UnsupportedRunOperation
 from backend.new_core.materials.sheet import SheetID
-from backend.new_core.operations import ProductionSetup
+from backend.new_core.operations import PageOperations
+from backend.new_core.order.assemble import assemble_print_runs
+from backend.test.new_core.in_memory_repositories import InMemoryCutterRepository
 from backend.new_core.order.factory import OrderFactory
 from backend.new_core.order.order import Order, OrderContent, OrderID
-from backend.new_core.product import Product
+from backend.new_core.product import PageSpecification, Product
 from backend.new_core.order import OrderIdAllocationFailed, OrderService
 from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
 from backend.test.new_core.in_memory_repositories import (
@@ -31,6 +33,7 @@ from backend.test.new_core.test_print_run import (
     _RunPricingFixtures,
     build_worked_run,
     order_service,
+    page_operations_from_run,
     pricing_strategy_factory,
 )
 from backend.test.storage.helpers import (
@@ -71,33 +74,43 @@ def _create_service(uow: InMemoryUnitOfWork, ctx: _RunPricingFixtures) -> OrderS
     return order_service(uow, ctx)
 
 
-def _with_spacing(run: PrintRun, spacing: int, ctx: _RunPricingFixtures):
-    """Page specification and setup whose edges use this spacing.
+def _with_spacing(
+    run: PrintRun,
+    spec: PageSpecification,
+    spacing: int,
+    ctx: _RunPricingFixtures,
+) -> tuple[PageSpecification, PageOperations]:
+    """Page specification and operations whose edges use this spacing.
 
     :param run: the run.
+    :param spec: the page specification.
     :param spacing: the spacing.
     :param ctx: shared test fixtures.
 
-    :return: the specification and the production setup.
+    :return: the specification and page operations.
     """
-    sheet = ctx.sheets[run.production.print.sheet.id]
-    spec = replace(
-        run.specification,
-        edges=replace(run.specification.edges, spacing=spacing),
+    sheet = ctx.sheets[run.imposition.press_sheet.id]
+    updated_spec = replace(
+        spec,
+        edges=replace(spec.edges, spacing=spacing),
     )
-    setup = replace(
-        run.production,
-        print=replace(run.production.print, sheet=sheet),
+    ops = page_operations_from_run(run)
+    printing = ops.print
+    assert printing is not None
+    ops = replace(
+        ops,
+        press_sheet=sheet,
+        print=replace(printing, sheet=sheet),
     )
-    return spec, setup
+    return updated_spec, ops
 
 
 def test_save_persists_imposition_spacing_from_product():
     """Save stores imposition spacing from the product block."""
-    run, _, _, _, ctx = build_worked_run()
+    run, _, _, _, ctx, spec = build_worked_run()
     uow = InMemoryUnitOfWork()
     service = _create_service(uow, ctx)
-    spec, setup = _with_spacing(run, 5, ctx)
+    spec, setup = _with_spacing(run, spec, 5, ctx)
     product = Product(
         parts_markup=Percent(0),
         binding_markup=Percent(0),
@@ -107,7 +120,12 @@ def test_save_persists_imposition_spacing_from_product():
     productions = {spec: setup}
 
     order = OrderFactory(uow.orders).create(product, count=1)
-    order.produce(productions)
+    runs = assemble_print_runs(
+        order,
+        productions,
+        InMemoryCutterRepository(items=dict(ctx.cutters)),
+    )
+    order.adopt_print_runs(runs)
     assert order.print_runs[0].imposition.spacing == 5
 
     order_id = service.save(product, productions, count=1)
@@ -117,13 +135,13 @@ def test_save_persists_imposition_spacing_from_product():
 
 def test_replace_stores_imposition_spacing_from_product():
     """Replace keeps imposition spacing from the new product."""
-    run, _, _, _, ctx = build_worked_run()
+    run, _, _, _, ctx, spec = build_worked_run()
     uow = InMemoryUnitOfWork()
     service = _create_service(uow, ctx)
-    prepared = product_from_run(run)
+    prepared = product_from_run(run, spec)
 
     order_id = service.save(prepared.product, prepared.productions, count=1)
-    spec, setup = _with_spacing(run, 5, ctx)
+    spec, setup = _with_spacing(run, spec, 5, ctx)
     updated = Product(
         parts_markup=Percent(0),
         binding_markup=Percent(0),
@@ -145,10 +163,10 @@ def test_replace_stores_imposition_spacing_from_product():
 
 def test_quote_returns_report_and_does_not_write_stores():
     """Quote prices the product and leaves order and print-run maps empty."""
-    run, _, _, _, ctx = build_worked_run()
+    run, _, _, _, ctx, spec = build_worked_run()
     uow = InMemoryUnitOfWork()
     service = _create_service(uow, ctx)
-    prepared = product_from_run(run)
+    prepared = product_from_run(run, spec)
 
     report = service.quote(prepared.product, prepared.productions, count=4)
 
@@ -159,22 +177,22 @@ def test_quote_returns_report_and_does_not_write_stores():
 
 def test_quote_with_two_blocks_reports_two_imposition_counts():
     """Two page specifications yield two imposition counts in page order."""
-    run, _, _, _, ctx = build_worked_run(
+    run, _, _, _, ctx, spec = build_worked_run(
         target_width=10,
         target_height=20,
         press_width=30,
         press_height=40,
     )
-    run2, _, _, _, ctx2 = build_worked_run(
+    run2, _, _, _, ctx2, spec2 = build_worked_run(
         target_width=10,
         target_height=20,
         press_width=60,
         press_height=40,
         sheet_id=SheetID(2),
     )
-    run2.specification = replace(
-        run2.specification,
-        chroma=replace(run2.specification.chroma, name="вторая"),
+    spec2 = replace(
+        spec2,
+        chroma=replace(spec2.chroma, name="вторая"),
     )
     for repo, other in ((ctx, ctx2), (ctx2, ctx)):
         repo.printers.update(other.printers)
@@ -186,7 +204,7 @@ def test_quote_with_two_blocks_reports_two_imposition_counts():
         repo.sheets.update(other.sheets)
     uow = InMemoryUnitOfWork()
     service = _create_service(uow, ctx)
-    prepared = product_from_run(run, extra_run=run2)
+    prepared = product_from_run(run, spec, extra_run=(run2, spec2))
 
     report = service.quote(prepared.product, prepared.productions, count=1)
 
@@ -198,20 +216,27 @@ def test_quote_applies_product_parts_markup_to_each_block():
 
     :return: the computed value.
     """
-    run, _, _, _, ctx = build_worked_run()
+    run, _, _, _, ctx, spec = build_worked_run()
     uow = InMemoryUnitOfWork()
     service = _create_service(uow, ctx)
     markup = Percent(10)
 
-    def sheet_markups(*runs: PrintRun) -> tuple:
+    def sheet_markups(
+        specifications: tuple[PageSpecification, ...],
+        runs: tuple[PrintRun, ...],
+    ) -> tuple:
         """Handles sheet markups.
 
-        :param runs: the runs.
+        :param specifications: page keys aligned with runs.
+        :param runs: assembled print runs.
 
         :return: the tuple result.
         """
-        pages = {item.specification: WORKED_PAGE_COUNT for item in runs}
-        productions = {item.specification: item.production for item in runs}
+        pages = {item: WORKED_PAGE_COUNT for item in specifications}
+        productions = {
+            spec: page_operations_from_run(item)
+            for spec, item in zip(specifications, runs, strict=True)
+        }
         product = Product(
             parts_markup=markup,
             binding_markup=Percent(0),
@@ -219,7 +244,12 @@ def test_quote_applies_product_parts_markup_to_each_block():
             operations=(),
         )
         order = OrderFactory(uow.orders).create(product, count=4)
-        order.produce(productions)
+        assembled = assemble_print_runs(
+            order,
+            productions,
+            InMemoryCutterRepository(items=dict(ctx.cutters)),
+        )
+        order.adopt_print_runs(assembled)
         return tuple(
             service._run_estimate(
                 item, order.product.parts_markup,
@@ -227,46 +257,45 @@ def test_quote_applies_product_parts_markup_to_each_block():
             for item in order.print_runs
         )
 
-    other = PrintRun(
-        id=run.id,
-        page_needed=run.page_needed,
-        specification=replace(
-            run.specification,
-            chroma=replace(run.specification.chroma, name="вторая"),
-        ),
-        production=run.production,
-    )
-    reference = sheet_markups(run)[0]
-    assert sheet_markups(run, other) == (reference, reference)
+    other_spec = replace(spec, chroma=replace(spec.chroma, name="вторая"))
+    reference = sheet_markups((spec,), (run,))[0]
+    assert sheet_markups((spec, other_spec), (run, run)) == (reference, reference)
 
 
 def test_quote_with_missing_printer_raises_and_leaves_stores_empty():
     """A missing printer id raises PrinterNotFound and does not write stores."""
-    run, _, _, _, ctx = build_worked_run()
+    run, _, _, _, ctx, spec = build_worked_run()
     uow = InMemoryUnitOfWork()
     service = _create_service(uow, ctx)
-    bad_print = replace(run.production.print, printer_id=PrinterID(999))
-    setup = replace(run.production, print=bad_print)
+    ops = page_operations_from_run(run)
+    assert ops.print is not None
+    bad_ops = replace(
+        ops,
+        print=replace(ops.print, printer_id=PrinterID(999)),
+    )
     product = Product(
         parts_markup=Percent(0),
         binding_markup=Percent(0),
-        pages={run.specification: WORKED_PAGE_COUNT},
+        pages={spec: WORKED_PAGE_COUNT},
         operations=(),
     )
 
     with pytest.raises(PrinterNotFound):
-        service.quote(product, {run.specification: setup}, count=4)
+        service.quote(product, {spec: bad_ops}, count=4)
 
     assert not uow.orders.orders
 
 
 def test_quote_with_missing_film_raises_and_leaves_stores_empty():
     """A missing film id raises FilmNotFound and does not write stores."""
-    run, _, _, _, ctx = build_worked_run()
+    run, _, _, _, ctx, spec = build_worked_run()
     uow = InMemoryUnitOfWork()
     service = _create_service(uow, ctx)
 
-    spec = replace(run.specification, film_id=FilmID(999))
+    spec = replace(spec, film_id=FilmID(999))
+    ops = page_operations_from_run(run)
+    assert ops.laminate is not None
+    ops = replace(ops, laminate=replace(ops.laminate, film=FilmID(999)))
     product = Product(
         parts_markup=Percent(0),
         binding_markup=Percent(0),
@@ -275,17 +304,17 @@ def test_quote_with_missing_film_raises_and_leaves_stores_empty():
     )
 
     with pytest.raises(FilmNotFound):
-        service.quote(product, {spec: run.production}, count=4)
+        service.quote(product, {spec: ops}, count=4)
 
     assert not uow.orders.orders
 
 
 def test_save_persists_order_and_runs():
     """Save returns an order id and stores the order with all runs."""
-    run, _, _, _, ctx = build_worked_run()
+    run, _, _, _, ctx, spec = build_worked_run()
     uow = InMemoryUnitOfWork()
     service = _create_service(uow, ctx)
-    prepared = product_from_run(run)
+    prepared = product_from_run(run, spec)
 
     order_id = service.save(
         prepared.product,
@@ -305,8 +334,8 @@ def test_save_persists_order_and_runs():
 def test_save_maps_each_block_to_one_run_in_order():
     """Each block becomes one run with required_count order.count times
     block.count."""
-    run, _, _, _, ctx = build_worked_run()
-    run2, _, _, _, ctx2 = build_worked_run(
+    run, _, _, _, ctx, spec = build_worked_run()
+    run2, _, _, _, ctx2, spec2 = build_worked_run(
         target_height=20,
         sheet_id=SheetID(2),
         page_needed=5,
@@ -321,7 +350,7 @@ def test_save_maps_each_block_to_one_run_in_order():
         repo.sheets.update(other.sheets)
     uow = InMemoryUnitOfWork()
     service = _create_service(uow, ctx)
-    prepared = product_from_run(run, extra_run=run2)
+    prepared = product_from_run(run, spec, extra_run=(run2, spec2))
     order_count = 2
 
     order_id = service.save(
@@ -343,10 +372,10 @@ def test_two_orders_may_share_the_same_print_run_id_value():
 
     Two orders can both use PrintRunID(0).
     """
-    run, _, _, _, ctx = build_worked_run()
+    run, _, _, _, ctx, spec = build_worked_run()
     uow = InMemoryUnitOfWork()
     service = _create_service(uow, ctx)
-    prepared = product_from_run(run)
+    prepared = product_from_run(run, spec)
 
     first_id = service.save(prepared.product, prepared.productions, count=4)
     second_id = service.save(prepared.product, prepared.productions, count=4)
@@ -379,9 +408,9 @@ def test_save_retries_on_occupied_order_id():
 
     when the first allocated id is already stored.
     """
-    run, _, _, _, ctx = build_worked_run()
-    prepared = product_from_run(run)
-    existing = make_order(1, content_from_run(run, count=1))
+    run, _, _, _, ctx, spec = build_worked_run()
+    prepared = product_from_run(run, spec)
+    existing = make_order(1, content_from_run(run, spec, count=1))
     orders = _SeededOrderRepository(
         orders={OrderID(1): existing},
         preset=[1, 2],
@@ -413,9 +442,9 @@ class _AlwaysOccupiedOrderRepository(InMemoryOrderRepository):
 def test_save_raises_after_three_occupied_ids():
     """Three occupied ids yield OrderIdAllocationFailed and empty maps except
     the seed."""
-    run, _, _, _, ctx = build_worked_run()
-    prepared = product_from_run(run)
-    seed = make_order(1, content_from_run(run, count=1))
+    run, _, _, _, ctx, spec = build_worked_run()
+    prepared = product_from_run(run, spec)
+    seed = make_order(1, content_from_run(run, spec, count=1))
     orders = _AlwaysOccupiedOrderRepository(
         orders={OrderID(1): seed},
         fixed_id=1,
@@ -433,7 +462,7 @@ def test_save_raises_after_three_occupied_ids():
 
 def test_build_run_estimate_rejects_unknown_operation() -> None:
     """An unsupported operation type raises UnsupportedRunOperation."""
-    run, _, _, _, ctx = build_worked_run()
+    run, _, _, _, ctx, spec = build_worked_run()
 
     class _UnknownOperation:  # pylint: disable=too-few-public-methods
         """Unknown Operation.
@@ -449,10 +478,10 @@ def test_replace_keeps_created_at_and_updates_description():
 
     but keeps the original created_at.
     """
-    run, _, _, _, ctx = build_worked_run()
+    run, _, _, _, ctx, spec = build_worked_run()
     uow = InMemoryUnitOfWork()
     service = _create_service(uow, ctx)
-    prepared = product_from_run(run)
+    prepared = product_from_run(run, spec)
 
     order_id = service.save(
         prepared.product,
@@ -480,10 +509,10 @@ def test_replace_keeps_created_at_and_updates_description():
 
 def test_save_does_not_retry_on_invalid_input():
     """InvalidInput during assemble does not retry and leaves stores empty."""
-    run, _, _, _, ctx = build_worked_run()
+    run, _, _, _, ctx, spec = build_worked_run()
     uow = InMemoryUnitOfWork()
     service = _create_service(uow, ctx)
-    prepared = product_from_run(run)
+    prepared = product_from_run(run, spec)
 
     with pytest.raises(InvalidInput):
         service.save(prepared.product, prepared.productions, count=0)

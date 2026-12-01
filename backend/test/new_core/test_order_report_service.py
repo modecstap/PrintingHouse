@@ -31,6 +31,7 @@ from backend.test.new_core.test_print_run import (
     chroma_zero_zero,
     binding_estimate_factory,
     order_service,
+    page_operations_from_run,
     tax_scaling_order,
 )
 from backend.test.storage.helpers import TEST_ORDER_CREATED_AT, product_from_run
@@ -64,8 +65,8 @@ def test_order_report_scales_the_product_by_tax_and_the_order_count():
     The run has no operations, so its block report is zero. Income equals
     the order price because material and startup stay zero.
     """
-    run, _, _, _, ctx = build_run_without_block_operations()
-    order = tax_scaling_order(run)
+    run, _, _, _, ctx, spec = build_run_without_block_operations()
+    order = tax_scaling_order(run, spec)
 
     orders = InMemoryOrderRepository(orders={order.id: order})
     service = order_service(
@@ -80,14 +81,14 @@ def test_order_report_scales_the_product_by_tax_and_the_order_count():
 
 def test_order_report_prices_die_cut_through_order_service():
     """OrderService builds a DieCut estimate when pricing a stored run."""
-    run, _, _, _, ctx = build_run_without_block_operations()
+    run, _, _, _, ctx, spec = build_run_without_block_operations()
     attach_die_cut_operator(run, ctx)
     order = Order(
         id=OrderID(5),
         product=Product(
             parts_markup=Percent(0),
         binding_markup=Percent(0),
-            pages={run.specification: 1},
+            pages={spec: 1},
             operations=()),
         count=1,
         description="",
@@ -101,10 +102,11 @@ def test_order_report_prices_die_cut_through_order_service():
 
     plain = build_run_without_block_operations()
     plain_run = plain[0]
+    plain_spec = plain[5]
     plain_product = Product(
         parts_markup=Percent(0),
         binding_markup=Percent(0),
-        pages={plain_run.specification: 1},
+        pages={plain_spec: 1},
         operations=(),
     )
     plain_order = Order(
@@ -129,11 +131,11 @@ def test_order_report_prices_die_cut_through_order_service():
 
 def test_order_report_keeps_stored_sheet_price_after_catalog_replace():
     """Report prices paper from the stored run, not live catalog sheet rows."""
-    run, _, _, _, ctx = build_worked_run(with_laminate=False)
+    run, _, _, _, ctx, spec = build_worked_run(with_laminate=False)
     sheets = InMemorySheetRepository(items=dict(ctx.sheets))
     uow = InMemoryUnitOfWork()
     service = order_service(uow, ctx)
-    prepared = product_from_run(run, operations=())
+    prepared = product_from_run(run, spec, operations=())
     order_id = service.save(prepared.product, prepared.productions, count=1)
     before = service.order_report(order_id)
     sheet = sheets.take(run.imposition.press_sheet.id)
@@ -152,7 +154,7 @@ def test_order_report_keeps_stored_sheet_price_after_catalog_replace():
 
 def test_order_report_reflects_catalog_film_replace_after_save():
     """After PUT on the film catalog, report uses the new film price."""
-    run, _, _, _, ctx = build_worked_run(
+    run, _, _, _, ctx, spec = build_worked_run(
         press_price=0,
         printer_startup=0,
         chroma=chroma_zero_zero(),
@@ -161,10 +163,10 @@ def test_order_report_reflects_catalog_film_replace_after_save():
     films = InMemoryFilmRepository(items=dict(ctx.films))
     uow = InMemoryUnitOfWork()
     service = order_service(uow, ctx, films=films)
-    prepared = product_from_run(run, operations=())
+    prepared = product_from_run(run, spec, operations=())
     order_id = service.save(prepared.product, prepared.productions, count=1)
     before = service.order_report(order_id)
-    film_id = run.specification.film_id
+    film_id = spec.film_id
     assert film_id is not None
     film = films.take(film_id)
     films.replace(replace(film, price=Money(Decimal(500))))
@@ -174,7 +176,7 @@ def test_order_report_reflects_catalog_film_replace_after_save():
 
 def test_order_report_reflects_catalog_spring_replace_after_save():
     """After replace on the spring catalog, report uses the new bobbin price."""
-    run, _, _, _, ctx = build_run_without_block_operations(
+    run, _, _, _, ctx, spec = build_run_without_block_operations(
         target_width=148,
         target_height=210,
         press_width=296,
@@ -199,7 +201,7 @@ def test_order_report_reflects_catalog_spring_replace_after_save():
     product = Product(
         parts_markup=Percent(0),
         binding_markup=Percent(0),
-        pages={run.specification: 1},
+        pages={spec: 1},
         operations=(),
         binding=SpiralBinding(
             side=BindingSide.LONG,
@@ -208,7 +210,11 @@ def test_order_report_reflects_catalog_spring_replace_after_save():
             binder_id=SpiralBinderID(0),
         ),
     )
-    order_id = service.save(product, {run.specification: run.production}, count=1)
+    order_id = service.save(
+        product,
+        {spec: page_operations_from_run(run)},
+        count=1,
+    )
     before = service.order_report(order_id)
     bobbin = springs.take(spring_id)
     springs.replace(replace(bobbin, price=Money(Decimal(500))))
@@ -218,7 +224,7 @@ def test_order_report_reflects_catalog_spring_replace_after_save():
 
 def test_order_report_raises_when_order_is_missing():
     """An unknown order id raises OrderNotFound from the order repository."""
-    run, _, _, _, ctx = build_run_without_block_operations()
+    run, _, _, _, ctx, spec = build_run_without_block_operations()
     service = _service_from_fixtures(run, ctx)
 
     with pytest.raises(OrderNotFound):

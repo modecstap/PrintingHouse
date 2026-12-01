@@ -37,7 +37,7 @@ from backend.new_core.product import (
 from backend.new_core.imposition import SpreadFactory
 from backend.new_core.pricing import Accountant, CostReport, OrderReport
 from backend.new_core.order.order import Order, OrderContent, OrderID
-from backend.new_core.operations import ProductionSetup
+from backend.new_core.operations import PageOperations
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
 from backend.test.new_core.in_memory_repositories import (
@@ -52,6 +52,7 @@ from backend.test.new_core.test_print_run import (
     build_worked_run,
     chroma_zero_zero,
     order_service,
+    page_operations_from_run,
 )
 from backend.test.storage.helpers import TEST_ORDER_CREATED_AT, make_order
 
@@ -82,8 +83,8 @@ __all__ = [
 ]
 
 
-def _long_side_pricing() -> tuple[PageSpecification, ProductionSetup, _RunPricingFixtures]:
-    run, _, _, _, ctx = build_worked_run(
+def _long_side_pricing() -> tuple[PageSpecification, PageOperations, _RunPricingFixtures]:
+    run, _, _, _, ctx, spec = build_worked_run(
         target_width=148,
         target_height=210,
         press_width=296,
@@ -95,17 +96,17 @@ def _long_side_pricing() -> tuple[PageSpecification, ProductionSetup, _RunPricin
         with_laminate=False,
         with_cut=False,
     )
-    return run.specification, run.production, ctx
+    return spec, page_operations_from_run(run), ctx
 
 
-def _long_side_zero_print() -> tuple[PageSpecification, ProductionSetup, _RunPricingFixtures]:
-    run, _, _, _, ctx = build_run_without_block_operations(
+def _long_side_zero_print() -> tuple[PageSpecification, PageOperations, _RunPricingFixtures]:
+    run, _, _, _, ctx, spec = build_run_without_block_operations(
         target_width=148,
         target_height=210,
         press_width=296,
         press_height=420,
     )
-    return run.specification, run.production, ctx
+    return spec, page_operations_from_run(run), ctx
 
 
 def _product_cost_report(
@@ -128,7 +129,7 @@ def _product_cost_report(
 
 def _quote_product(
     product: Product,
-    productions: dict[PageSpecification, ProductionSetup],
+    productions: dict[PageSpecification, PageOperations],
     ctx: _RunPricingFixtures,
     *,
     count: int = 1,
@@ -197,8 +198,8 @@ def _page_spec(
     )
 
 
-def _long_side_run() -> tuple[PageSpecification, ProductionSetup]:
-    run, _, _, _, _ = build_worked_run(
+def _long_side_run() -> tuple[PageSpecification, PageOperations]:
+    run, _, _, _, _, spec = build_worked_run(
         target_width=148,
         target_height=210,
         press_width=296,
@@ -208,12 +209,12 @@ def _long_side_run() -> tuple[PageSpecification, ProductionSetup]:
         lamination=Lamination.DONT,
         page_needed=1,
     )
-    return run.specification, run.production
+    return spec, page_operations_from_run(run)
 
 
 def _make_bound_order(
     spec: PageSpecification,
-    production: ProductionSetup,
+    production: PageOperations,
     *,
     sheet_count: int,
     count: int = 1,
@@ -319,7 +320,7 @@ def test_staple_long_side_imposes_count_two_not_four():
 def test_bleeds_go_around_the_spread_and_not_across_the_fold():
     """Bleeds wrap the spread cell; a fold bleed would reject this sheet."""
     edges = Edges(name="", bleeds=10, spacing=0)
-    run, _, _, _, _ = build_worked_run(
+    run, _, _, _, _, spec = build_worked_run(
         target_width=100,
         target_height=100,
         press_width=220,
@@ -329,8 +330,8 @@ def test_bleeds_go_around_the_spread_and_not_across_the_fold():
         lamination=Lamination.DONT,
         page_needed=1,
     )
-    spec = replace(run.specification, edges=edges)
-    production = run.production
+    spec = replace(spec, edges=edges)
+    production = page_operations_from_run(run)
     staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
     order = _make_bound_order(
         spec,
@@ -345,7 +346,7 @@ def test_bleeds_go_around_the_spread_and_not_across_the_fold():
 def test_spread_that_does_not_fit_is_rejected():
     """A spread that does not fit is rejected like an oversized page."""
     spec, production = _long_side_run()
-    run_tight, _, _, _, _ = build_worked_run(
+    run_tight, _, _, _, ctx, tight_spec = build_worked_run(
         target_width=148,
         target_height=210,
         press_width=200,
@@ -355,25 +356,20 @@ def test_spread_that_does_not_fit_is_rejected():
         lamination=Lamination.DONT,
         page_needed=1,
     )
-    spec = run_tight.specification
-    production = run_tight.production
     staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
     product = Product(
         parts_markup=Percent(0),
         binding_markup=Percent(0),
-        pages={spec: 1},
+        pages={tight_spec: 1},
         operations=(),
         binding=staple,
     )
-    order = Order(
-        id=OrderID(1),
-        product=product,
-        count=1,
-        description="",
-        created_at=TEST_ORDER_CREATED_AT,
-    )
     with pytest.raises(InvalidInput):
-        order.produce({spec: production})
+        _quote_product(
+            product,
+            {tight_spec: page_operations_from_run(run_tight)},
+            ctx,
+        )
 
 
 def test_staple_of_eight_sheets_prints_three_runs():
