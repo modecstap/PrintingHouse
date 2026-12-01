@@ -44,7 +44,7 @@ def test_cost_report_prices_the_worked_run():
     Each target field is the press amount divided by 6. The block has 3
     sheets, so the block report is the target report times 3.
     """
-    run, _, _, _, ctx = build_worked_run()
+    run, _, _, _, ctx, _ = build_worked_run()
 
     assert run.production_count() == 12
     assert run.imposition_count() == 2
@@ -83,7 +83,7 @@ def test_cost_report_drops_ink_and_printer_salary_for_zero_chroma():
 
     The press sheet is 6.99, 16, 39, and 18.60. The total is 80.59.
     """
-    run, _, _, _, ctx = build_worked_run(chroma=chroma_zero_zero())
+    run, _, _, _, ctx, _ = build_worked_run(chroma=chroma_zero_zero())
 
     sheet = _estimate(run, ctx).sheet_report()
 
@@ -101,7 +101,7 @@ def test_cost_report_omits_lamination_when_it_is_not_passed():
 
     The press sheet is 9.84, 11, 40, and 18.25.
     """
-    run, _, _, _, ctx = build_worked_run(with_laminate=False)
+    run, _, _, _, ctx, _ = build_worked_run(with_laminate=False)
 
     sheet = _estimate(run, ctx).sheet_report()
 
@@ -135,7 +135,7 @@ def test_press_sheet_material_scales_chroma_shares_for_the_default_sheet(
     :param chroma: the chroma.
     :param material: the material.
     """
-    run, _, _, _, ctx = build_run_with_free_chroma_pricing(chroma=chroma)
+    run, _, _, _, ctx, _ = build_run_with_free_chroma_pricing(chroma=chroma)
 
     sheet = _estimate(run, ctx).sheet_report()
 
@@ -160,7 +160,7 @@ def test_press_sheet_material_scales_ink_with_the_sheet_area(
     :param press_height: the press height.
     :param material: the material.
     """
-    run, _, _, _, ctx = build_worked_run(
+    run, _, _, _, ctx, _ = build_worked_run(
         press_width=press_width,
         press_height=press_height,
         chroma=chroma_four_zero(),
@@ -184,7 +184,7 @@ def test_list_report_divides_by_the_imposition_count():
 
     The press sheet is 9.84, 10, 5, and 7.45. The sheet total is 32.29.
     """
-    run, _, _, _, ctx = build_worked_run(
+    run, _, _, _, ctx, _ = build_worked_run(
         page_needed=3,
         printer_startup=10,
         with_laminate=False,
@@ -220,9 +220,9 @@ def test_cost_report_is_zero_without_operations():
 
     and still produce 12 sheets.
     """
-    run, printing, _, _, ctx = build_run_without_block_operations()
+    run, printing, _, _, ctx, _ = build_run_without_block_operations()
 
-    assert run.production.operations() == (printing,)
+    assert tuple(run.operations) == (printing,)
     assert run.production_count() == 12
     report = _estimate(run, ctx).page_report()
 
@@ -238,7 +238,7 @@ def test_cost_report_prices_two_film_sides_once_for_salary():
 
     and salary once at 4.
     """
-    run, _, _, _, ctx = build_worked_run(
+    run, _, _, _, ctx, _ = build_worked_run(
         lamination=Lamination.ONE_ONE,
         press_price=0,
         printer_startup=0,
@@ -260,7 +260,7 @@ def test_cost_report_uses_the_longer_press_sheet_side_for_film_length():
 
     Laminator salary and startup stay 4 and 5.
     """
-    run, _, _, _, ctx = build_worked_run(
+    run, _, _, _, ctx, _ = build_worked_run(
         press_width=400,
         press_height=200,
         press_price=0,
@@ -281,7 +281,7 @@ def test_cost_report_adds_the_die_cutter_salary_once():
 
     The target work is 8 divided by 6.
     """
-    run, _, _, _, ctx = build_run_without_block_operations()
+    run, _, _, _, ctx, _ = build_run_without_block_operations()
     attach_die_cut_operator(run, ctx)
 
     estimate = _estimate(run, ctx)

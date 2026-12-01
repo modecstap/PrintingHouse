@@ -3,7 +3,6 @@
 import pytest
 
 from backend.new_core.pricing import PrintPricing, RunEstimate
-from backend.new_core.order.order import OrderID
 from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
 from backend.test.new_core.test_print_run import build_worked_run
 
@@ -16,24 +15,26 @@ __all__ = [
 def test_create_rejects_strategies_for_different_runs():
     """Handles test create rejects strategies for different runs.
     """
-    run_a, printing, _, _, ctx = build_worked_run()
+    run_a, printing, _, _, ctx, spec = build_worked_run()
     run_b = PrintRun(
         id=PrintRunID(99),
+        imposition=run_a.imposition,
         page_needed=run_a.page_needed,
-        specification=run_a.specification,
-        production=run_a.production,
     )
+    run_b.print(printing, spec.chroma)
     strategy_a = PrintPricing(
         printer=ctx.printers[printing.printer_id],
         operator=ctx.press_operators[printing.operator_id],
-        chroma=run_a.specification.chroma,
+        chroma=spec.chroma,
         print_run=run_a,
+        times=run_a.operations[printing],
     )
     strategy_b = PrintPricing(
         printer=ctx.printers[printing.printer_id],
         operator=ctx.press_operators[printing.operator_id],
-        chroma=run_b.specification.chroma,
+        chroma=spec.chroma,
         print_run=run_b,
+        times=run_b.operations[printing],
     )
 
     with pytest.raises(ValueError, match="same run"):

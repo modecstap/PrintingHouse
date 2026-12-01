@@ -45,8 +45,11 @@ class Accountant:
         """
         total_report = CostReport.zero()
 
-        for estimate in estimates:
-            specification = estimate.page_specification()
+        for (specification, _), estimate in zip(
+                product.pages.items(),
+                estimates,
+                strict=True,
+        ):
             total_report += (
                 estimate.page_report()
                 * product.printed_pieces(specification)

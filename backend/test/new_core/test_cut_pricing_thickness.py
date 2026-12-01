@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from backend.new_core.pricing import CutPricing
+from backend.new_core.order.print_run.print_run import cut_times, sheets_in_stack
 from backend.test.new_core.test_print_run import build_worked_run
 
 
@@ -10,13 +10,14 @@ __all__ = ["test_cut_pricing_sheets_in_stack_with_fractional_thickness"]
 
 def test_cut_pricing_sheets_in_stack_with_fractional_thickness():
     """Stack sheet count uses Decimal thickness (ceil(50 / 0.15) == 334)."""
-    run, _, _, cut, ctx = build_worked_run(
+    run, _, _, cut, _, _ = build_worked_run(
         paper_thickness=Decimal("0.15"),
         max_stack=50,
     )
-    pricing = CutPricing(
-        cutter=ctx.cutters[cut.cutter_id],
-        operator=ctx.cutter_operators[cut.operator_id],
-        print_run=run,
+    assert sheets_in_stack(50, Decimal("0.15")) == 334
+    assert run.operations[cut] == cut_times(
+        run.imposition_count(),
+        50,
+        Decimal("0.15"),
+        run.imposition.cuts(),
     )
-    assert pricing.sheets_in_stack() == 334

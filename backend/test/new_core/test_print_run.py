@@ -693,14 +693,12 @@ def _estimate(
     ctx: _RunPricingFixtures,
     *,
     parts_markup: Percent = Percent(0),
-    specification: PageSpecification,
 ) -> RunEstimate:
     """Handles estimate.
 
     :param run: the run.
     :param ctx: shared test fixtures.
     :param parts_markup: the parts markup.
-    :param specification: product page matched to the run.
 
     :return: the RunEstimate result.
     """
@@ -712,7 +710,6 @@ def _estimate(
         strategies,
         run=run,
         parts_markup=parts_markup,
-        page_specification=specification,
     )
 
 

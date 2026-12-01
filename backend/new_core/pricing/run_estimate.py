@@ -7,7 +7,6 @@ from dataclasses import dataclass
 
 from backend.new_core.pricing.cost_report import CostReport
 from backend.new_core.pricing.strategy import PricingStrategy
-from backend.new_core.product import PageSpecification
 from backend.new_core.order.print_run.print_run import PrintRun
 from backend.new_core.values.percent import Percent
 
@@ -38,7 +37,6 @@ class RunEstimate:
     _strategies: tuple[PricingStrategy, ...]
     _run: PrintRun
     _parts_markup: Percent = Percent(0)
-    _page_specification: PageSpecification | None = None
 
     @classmethod
     def create(
@@ -47,15 +45,12 @@ class RunEstimate:
             *,
             run: PrintRun | None = None,
             parts_markup: Percent = Percent(0),
-            page_specification: PageSpecification | None = None,
     ) -> RunEstimate:
         """Builds an estimate from strategies and optionally pins the run.
 
         :param strategies: the strategies.
         :param run: the run.
         :param parts_markup: the parts markup.
-        :param page_specification: product page matched to this run until
-            estimates are zipped by position.
 
         :raises ValueError: if strategies disagree on the run, or both are empty
 
@@ -76,7 +71,6 @@ class RunEstimate:
             _strategies=tuple(strategies),
             _run=resolved,
             _parts_markup=parts_markup,
-            _page_specification=page_specification,
         )
 
     def sheet_report(self) -> CostReport:
@@ -87,8 +81,10 @@ class RunEstimate:
         report = CostReport.zero()
         for strategy in self._strategies:
             report += strategy.report()
+        spreads = self._run.imposition_count()
+        report = report / spreads
         report = report.apply_markup(self._parts_markup)
-        volume_markup = _volume_factor(self._run.imposition_count())
+        volume_markup = _volume_factor(spreads)
         return report.apply_markup(volume_markup)
 
     def page_report(self) -> CostReport:
@@ -107,14 +103,3 @@ class RunEstimate:
         :return: the int result.
         """
         return self._run.imposition.page_on_count()
-
-    def page_specification(self) -> PageSpecification:
-        """Returns the page specification this estimate prices.
-
-        :return: the PageSpecification result.
-        """
-        if self._page_specification is None:
-            raise ValueError(
-                "Run estimate needs an explicit page specification.",
-            )
-        return self._page_specification

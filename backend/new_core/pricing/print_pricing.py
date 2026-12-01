@@ -49,6 +49,7 @@ class PrintPricing:
     operator: PressOperator
     chroma: Chroma
     print_run: PrintRun
+    times: int
 
     def report(self) -> CostReport:
         """Handles report.
@@ -69,7 +70,7 @@ class PrintPricing:
             + prices.black * black
         )
         paper = self.print_run.imposition.press_sheet.price()
-        material = paper + ink
+        material = (paper + ink) * self.times
         chroma = self.chroma
         if (
             chroma.cyan.value == 0
@@ -79,12 +80,12 @@ class PrintPricing:
         ):
             work = Money.zero()
         else:
-            work = self.operator.salary_by_operation
+            work = self.operator.salary_by_operation * self.times
 
         return CostReport(
             material=material,
             work=work,
-            startup=prices.startup / self.print_run.imposition_count(),
+            startup=prices.startup,
             markup=Money.zero(),
         )
 

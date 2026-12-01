@@ -272,7 +272,7 @@ class OrderService:
         """
         strategies = [
             self._pricing_factory.create(operation, run)
-            for operation in run.production.operations()
+            for operation in run.operations
         ]
         return RunEstimate.create(
             strategies, run=run, parts_markup=parts_markup)

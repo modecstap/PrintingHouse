@@ -82,7 +82,7 @@ def test_constructor_print_stays_out_of_the_run():
     )
 
     assert tuple(run.operations) == (printing,)
-    estimate = _estimate(run, ctx, specification=spec)
+    estimate = _estimate(run, ctx)
     sheet = estimate.sheet_report()
     per_item = estimate.page_report()
 
@@ -114,7 +114,6 @@ def test_sheet_cost_report_adds_block_markup_to_volume_markup():
         run,
         ctx,
         parts_markup=Percent(10),
-        specification=spec,
     ).sheet_report()
 
     assert sheet.markup == Money(Decimal("28.33"))
@@ -128,7 +127,7 @@ def test_sheet_cost_report_uses_the_15_percent_volume_band():
         page_needed=24,
     )
 
-    sheet = _estimate(run, ctx, specification=spec).sheet_report()
+    sheet = _estimate(run, ctx).sheet_report()
 
     assert run.imposition_count() == 5
     assert sheet.material == Money(Decimal("3.84"))
@@ -147,7 +146,7 @@ def test_order_report_scales_the_product_by_tax_and_the_order_count():
     run, _, _, _, ctx, spec = build_run_without_block_operations()
     order = tax_scaling_order(run, spec)
 
-    estimate = _estimate(run, ctx, specification=spec)
+    estimate = _estimate(run, ctx)
     accountant = Accountant()
     priced = accountant.order_cost_report(
         [estimate], order, binding_estimate=BindingEstimate.zero()
@@ -209,7 +208,7 @@ def test_sheet_cost_report_uses_volume_markup_tiers(
 
     assert run.imposition_count() == press_sheets
 
-    sheet = _estimate(run, ctx, specification=spec).sheet_report()
+    sheet = _estimate(run, ctx).sheet_report()
 
     assert sheet.work == Money(Decimal(8))
     assert sheet.markup == Money(expected_markup)

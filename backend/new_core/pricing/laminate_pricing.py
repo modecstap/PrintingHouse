@@ -27,6 +27,7 @@ class LaminatePricing:
     lamination: Lamination
     film: Film
     print_run: PrintRun
+    times: int
 
     def report(self) -> CostReport:
         """Handles report.
@@ -42,9 +43,9 @@ class LaminatePricing:
             / Decimal(1000)
         )
         return CostReport(
-            material=self.film.price * length_m * sides,
-            work=self.operator.salary_by_operation,
-            startup=self.laminator.startup / self.print_run.imposition_count(),
+            material=self.film.price * length_m * sides * self.times,
+            work=self.operator.salary_by_operation * self.times,
+            startup=self.laminator.startup,
             markup=Money.zero(),
         )
 

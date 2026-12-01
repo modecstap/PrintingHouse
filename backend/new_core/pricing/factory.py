@@ -109,6 +109,7 @@ class PricingStrategyFactory:  # pylint: disable=too-many-instance-attributes
             operator=self._press_operators.take(operation.operator_id),
             chroma=chroma,
             print_run=print_run,
+            times=print_run.operations[operation],
         )
 
     def _laminate_pricing(
@@ -132,6 +133,7 @@ class PricingStrategyFactory:  # pylint: disable=too-many-instance-attributes
             lamination=lamination,
             film=self._films.take(operation.film),
             print_run=print_run,
+            times=print_run.operations[operation],
         )
 
     def _cut_pricing(self, operation: Cut, print_run: PrintRun) -> CutPricing:
@@ -142,10 +144,11 @@ class PricingStrategyFactory:  # pylint: disable=too-many-instance-attributes
 
         :return: the CutPricing result.
         """
+        self._cutters.take(operation.cutter_id)
         return CutPricing(
-            cutter=self._cutters.take(operation.cutter_id),
             operator=self._cutter_operators.take(operation.operator_id),
             print_run=print_run,
+            times=print_run.operations[operation],
         )
 
     def _die_cut_pricing(
@@ -163,4 +166,5 @@ class PricingStrategyFactory:  # pylint: disable=too-many-instance-attributes
         return DieCutPricing(
             operator=self._die_cut_operators.take(operation.operator_id),
             print_run=print_run,
+            times=print_run.operations[operation],
         )

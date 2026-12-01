@@ -18,6 +18,7 @@ class DieCutPricing:
 
     operator: DieCutterOperator
     print_run: PrintRun
+    times: int
 
     def report(self) -> CostReport:
         """Handles report.
@@ -26,7 +27,7 @@ class DieCutPricing:
         """
         return CostReport(
             material=Money.zero(),
-            work=self.operator.salary_by_operation,
+            work=self.operator.salary_by_operation * self.times,
             startup=Money.zero(),
             markup=Money.zero(),
         )
