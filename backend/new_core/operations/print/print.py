@@ -20,3 +20,6 @@ class Print:
     printer_id: PrinterID
     operator_id: PressOperatorID
     sheet: Sheet
+
+    def __hash__(self) -> int:
+        return hash((self.printer_id, self.operator_id, self.sheet.id))

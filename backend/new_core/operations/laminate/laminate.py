@@ -21,3 +21,6 @@ class Laminate:
     laminator_id: LaminatorID
     operator_id: LaminatorOperatorID
     film: FilmID
+
+    def __hash__(self) -> int:
+        return hash((self.laminator_id, self.operator_id, self.film))

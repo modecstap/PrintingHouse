@@ -1,6 +1,8 @@
 """Shared fixtures and builders for print-run pricing tests."""
 
 from dataclasses import dataclass, field, replace
+
+import pytest
 from decimal import Decimal
 
 from backend.new_core.order import OrderService
@@ -9,6 +11,7 @@ from backend.new_core.pricing import (
     PricingStrategyFactory,
     RunEstimate,
 )
+from backend.new_core.errors import InvalidInput
 from backend.new_core.order.factory import OrderFactory
 from backend.test.new_core.in_memory_repositories import InMemoryUnitOfWork
 from backend.new_core.equipment.glue_binder import GlueBinder, GlueBinderID
@@ -46,7 +49,7 @@ from backend.new_core.materials.film import Film, FilmID
 from backend.new_core.materials.film import FilmDensity
 from backend.new_core.materials.sheet import Sheet, SheetID
 from backend.new_core.order.order import Order, OrderID
-from backend.new_core.operations import ProductionSetup
+from backend.new_core.imposition import Imposition, Spread
 from backend.new_core.personal.cutter_operator import (
     CutterOperator,
     CutterOperatorID,
@@ -469,6 +472,7 @@ def build_worked_run(  # pylint: disable=too-many-arguments
     Laminate | None,
     Cut | None,
     _RunPricingFixtures,
+    PageSpecification,
 ]:
     """Assembles one run and the operations the flags allow.
 
@@ -491,7 +495,7 @@ def build_worked_run(  # pylint: disable=too-many-arguments
     :param sheet_id: id of the sheet.
     :param film_id: id of the film.
 
-    :return: the tuple[PrintRun, Print | None, Laminate | None, Cut | None, _RunPricingFixtures] result.
+    :return: run, operations, fixtures, and the matching page specification.
     """
     catalog = _worked_run_catalog(
         printer_startup=printer_startup,
@@ -528,16 +532,17 @@ def build_worked_run(  # pylint: disable=too-many-arguments
         with_cut=with_cut,
         lamination=lamination,
     )
-    run = PrintRun(
-        id=PrintRunID(1),
-        page_needed=page_needed,
-        specification=specification,
-        production=ProductionSetup(
-            print=printing,
-            laminate=laminate,
-            cut=cut,
-        ),
+    imposition = Imposition(
+        spread=Spread.from_format(target, 1),
+        press_sheet=catalog.press_sheet,
+        edges=edges,
     )
+    run = PrintRun(PrintRunID(1), imposition, page_needed)
+    run.print(printing, chroma)
+    if laminate is not None:
+        run.laminate(laminate, specification.lamination)
+    if cut is not None:
+        run.cut(cut, catalog.cutter.max_stack)
     sheet = catalog.press_sheet
     ctx = _RunPricingFixtures(
         printers={catalog.printer.id: catalog.printer},
@@ -551,7 +556,7 @@ def build_worked_run(  # pylint: disable=too-many-arguments
         sheets={sheet.id: sheet},
         films={catalog.film.id: catalog.film},
     )
-    return run, printing, laminate, cut, ctx
+    return run, printing, laminate, cut, ctx, specification
 
 
 def build_run_without_block_operations(
@@ -562,6 +567,7 @@ def build_run_without_block_operations(
     Laminate | None,
     Cut | None,
     _RunPricingFixtures,
+    PageSpecification,
 ]:
     """Worked run with one zero-price print and no laminate or cut.
 
@@ -624,10 +630,14 @@ def build_run_with_free_chroma_pricing(*,
     return build_worked_run(**kwargs)
 
 
-def tax_scaling_order(run: PrintRun) -> Order:
+def tax_scaling_order(
+        run: PrintRun,
+        specification: PageSpecification,
+) -> Order:
     """Order with сборка work priced for tax and count scaling tests.
 
     :param run: the run.
+    :param specification: product page matched to the run.
 
     :return: the Order result.
     """
@@ -636,7 +646,7 @@ def tax_scaling_order(run: PrintRun) -> Order:
         product=Product(
             parts_markup=Percent(0),
         binding_markup=Percent(0),
-            pages={run.specification: 3},
+            pages={specification: 3},
             operations=(
                 assembly_additional_work(
                     price=Decimal(100),
@@ -673,11 +683,7 @@ def attach_die_cut_operator(
         name=f"№ {operator_id}",
         salary_by_operation=Money(salary),
     )
-    run.specification = replace(run.specification, die_cut=True)
-    run.production = replace(
-        run.production,
-        die_cut=DieCut(operator_id=die_operator.id),
-    )
+    run.die_cut(DieCut(operator_id=die_operator.id))
     ctx.die_cut_operators[die_operator.id] = die_operator
     return die_operator
 
@@ -687,17 +693,73 @@ def _estimate(
     ctx: _RunPricingFixtures,
     *,
     parts_markup: Percent = Percent(0),
+    specification: PageSpecification,
 ) -> RunEstimate:
     """Handles estimate.
 
     :param run: the run.
     :param ctx: shared test fixtures.
     :param parts_markup: the parts markup.
+    :param specification: product page matched to the run.
 
     :return: the RunEstimate result.
     """
     strategies = [
         pricing_strategy_factory(ctx).create(operation, run)
-        for operation in run.production.operations()
+        for operation in run.operations
     ]
-    return RunEstimate.create(strategies, run=run, parts_markup=parts_markup)
+    return RunEstimate.create(
+        strategies,
+        run=run,
+        parts_markup=parts_markup,
+        page_specification=specification,
+    )
+
+
+def test_print_run_allows_empty_operations():
+    """A run may have no operations until methods are called."""
+    run, _, _, _, _, _ = build_worked_run(with_cut=False)
+    fresh = PrintRun(run.id, run.imposition, run.page_needed)
+    assert fresh.operations == {}
+
+
+def test_print_run_rejects_second_print():
+    """A second print raises."""
+    run, printing, _, _, _, spec = build_run_without_block_operations()
+    with pytest.raises(InvalidInput, match="печать уже добавлена"):
+        run.print(printing, spec.chroma)
+
+
+def test_print_run_rejects_print_with_foreign_sheet():
+    """Print rejects a sheet that is not the imposition press sheet."""
+    run, printing, _, _, _, spec = build_run_without_block_operations()
+    foreign = replace(
+        printing,
+        sheet=replace(
+            printing.sheet,
+            id=SheetID(printing.sheet.id.value + 99),
+        ),
+    )
+    with pytest.raises(InvalidInput, match="печатный лист не совпадает"):
+        run.print(foreign, spec.chroma)
+
+
+def test_print_run_cut_count_matches_stack_math():
+    """Cut times use ceil(stack height / thickness) like CutPricing."""
+    from backend.new_core.order.print_run.print_run import (  # pylint: disable=import-outside-toplevel
+        cut_times,
+        sheets_in_stack,
+    )
+
+    run, _, _, cut, _, _ = build_worked_run(
+        paper_thickness=Decimal("0.15"),
+        max_stack=50,
+    )
+    assert sheets_in_stack(50, Decimal("0.15")) == 334
+    expected = cut_times(
+        run.imposition_count(),
+        50,
+        Decimal("0.15"),
+        run.imposition.cuts(),
+    )
+    assert run.operations[cut] == expected

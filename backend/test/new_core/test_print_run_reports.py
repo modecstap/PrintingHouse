@@ -7,7 +7,7 @@ from decimal import Decimal
 import pytest
 
 from backend.new_core.operations.die_cut.die_cut import DieCut
-from backend.new_core.product import Lamination
+from backend.new_core.product import Lamination, PageSpecification
 from backend.new_core.personal.die_cutter_operator import (
     DieCutterOperator,
     DieCutterOperatorID,
@@ -41,25 +41,24 @@ __all__ = [
     "test_sheet_cost_report_uses_volume_markup_tiers",
 ]
 
+
 def test_factories_append_in_call_order():
     """Operations append print, laminate, cut, then die cut, in call order.
 
     Print keeps the block chroma and the press sheet. Laminate keeps the
     block lamination and film. The die cut keeps the operator that was passed.
     """
-    run, printing, laminate, cut, ctx = build_worked_run()
+    run, printing, laminate, cut, ctx, spec = build_worked_run()
     operator = DieCutterOperator(
         id=DieCutterOperatorID(2),
         name="№ 2",
         salary_by_operation=Money(Decimal(8)),
     )
     die_cut = DieCut(operator_id=operator.id)
-    run.specification = replace(run.specification, die_cut=True)
-    run.production = replace(run.production, die_cut=die_cut)
-    ctx.die_cut_operators[operator.id] = operator
+    attach_die_cut_operator(run, ctx, operator_id=2, salary=Decimal(8))
+    spec = replace(spec, die_cut=True)
 
-    assert run.production.operations() == (printing, laminate, die_cut, cut)
-    spec = run.specification
+    assert tuple(run.operations) == (printing, laminate, cut, die_cut)
     assert spec.chroma == chroma_four_zero()
     assert run.imposition.press_sheet.paper.type.value == "press"
     assert spec.lamination is Lamination.ONE_ZERO
@@ -74,7 +73,7 @@ def test_constructor_print_stays_out_of_the_run():
     Each target field is that amount divided by 6, and the target total
     is the sum of the four target parts.
     """
-    run, printing, _, _, ctx = build_worked_run(
+    run, printing, _, _, ctx, spec = build_worked_run(
         with_laminate=False, with_cut=False)
     Print(
         printer_id=printing.printer_id,
@@ -82,8 +81,8 @@ def test_constructor_print_stays_out_of_the_run():
         sheet=printing.sheet,
     )
 
-    assert run.production.operations() == (printing,)
-    estimate = _estimate(run, ctx)
+    assert tuple(run.operations) == (printing,)
+    estimate = _estimate(run, ctx, specification=spec)
     sheet = estimate.sheet_report()
     per_item = estimate.page_report()
 
@@ -109,9 +108,14 @@ def test_sheet_cost_report_adds_block_markup_to_volume_markup():
 
     The markups are 7.08 and 21.25. The second does not scale the first.
     """
-    run, _, _, _, ctx = build_worked_run(parts_markup=Percent(10))
+    run, _, _, _, ctx, spec = build_worked_run(parts_markup=Percent(10))
 
-    sheet = _estimate(run, ctx, parts_markup=Percent(10)).sheet_report()
+    sheet = _estimate(
+        run,
+        ctx,
+        parts_markup=Percent(10),
+        specification=spec,
+    ).sheet_report()
 
     assert sheet.markup == Money(Decimal("28.33"))
     assert sheet.total() == Money(Decimal("99.16"))
@@ -119,12 +123,12 @@ def test_sheet_cost_report_adds_block_markup_to_volume_markup():
 
 def test_sheet_cost_report_uses_the_15_percent_volume_band():
     """Five press sheets add 15 percent of the ink, not 30."""
-    run, _, _, _, ctx = build_run_with_free_chroma_pricing(
+    run, _, _, _, ctx, spec = build_run_with_free_chroma_pricing(
         chroma=chroma_four_zero(),
         page_needed=24,
     )
 
-    sheet = _estimate(run, ctx).sheet_report()
+    sheet = _estimate(run, ctx, specification=spec).sheet_report()
 
     assert run.imposition_count() == 5
     assert sheet.material == Money(Decimal("3.84"))
@@ -140,10 +144,10 @@ def test_order_report_scales_the_product_by_tax_and_the_order_count():
     The run has no operations, so its block report is zero. Income equals
     the order price because material and startup stay zero.
     """
-    run, _, _, _, ctx = build_run_without_block_operations()
-    order = tax_scaling_order(run)
+    run, _, _, _, ctx, spec = build_run_without_block_operations()
+    order = tax_scaling_order(run, spec)
 
-    estimate = _estimate(run, ctx)
+    estimate = _estimate(run, ctx, specification=spec)
     accountant = Accountant()
     priced = accountant.order_cost_report(
         [estimate], order, binding_estimate=BindingEstimate.zero()
@@ -166,18 +170,19 @@ def test_print_run_rejects_a_required_count_of_zero():
 
 
 def _die_cut_only_run(
-        required_count: int) -> tuple[PrintRun, _RunPricingFixtures]:
+        required_count: int,
+) -> tuple[PrintRun, _RunPricingFixtures, PageSpecification]:
     """Handles die cut only run.
 
     :param required_count: the required count.
 
     :return: the tuple[PrintRun, _RunPricingFixtures] result.
     """
-    run, _, _, _, ctx = build_run_without_block_operations(
+    run, _, _, _, ctx, spec = build_run_without_block_operations(
         page_needed=required_count,
     )
     attach_die_cut_operator(run, ctx)
-    return run, ctx
+    return run, ctx, spec
 
 
 @pytest.mark.parametrize(
@@ -200,11 +205,11 @@ def test_sheet_cost_report_uses_volume_markup_tiers(
     :param press_sheets: the press sheets.
     :param expected_markup: the expected markup.
     """
-    run, ctx = _die_cut_only_run(required_count)
+    run, ctx, spec = _die_cut_only_run(required_count)
 
     assert run.imposition_count() == press_sheets
 
-    sheet = _estimate(run, ctx).sheet_report()
+    sheet = _estimate(run, ctx, specification=spec).sheet_report()
 
     assert sheet.work == Money(Decimal(8))
     assert sheet.markup == Money(expected_markup)

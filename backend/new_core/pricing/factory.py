@@ -27,7 +27,7 @@ from backend.new_core.personal.laminator_operator import (
 from backend.new_core.personal.press_operator import (
     PressOperatorRepository,
 )
-from backend.new_core.errors import CatalogNotFound
+from backend.new_core.errors import CatalogNotFound, InvalidInput
 from backend.new_core.order.print_run.errors import UnsupportedRunOperation
 from backend.new_core.order.print_run.print_run import PrintRun
 
@@ -101,11 +101,13 @@ class PricingStrategyFactory:  # pylint: disable=too-many-instance-attributes
 
         :return: the PrintPricing result.
         """
-        specification = print_run.specification
+        chroma = print_run.chroma
+        if chroma is None:
+            raise InvalidInput("print_run", "нет хромы для печати")
         return PrintPricing(
             printer=self._printers.take(operation.printer_id),
             operator=self._press_operators.take(operation.operator_id),
-            chroma=specification.chroma,
+            chroma=chroma,
             print_run=print_run,
         )
 
@@ -121,14 +123,14 @@ class PricingStrategyFactory:  # pylint: disable=too-many-instance-attributes
 
         :return: the LaminatePricing result.
         """
-        specification = print_run.specification
-        film_id = specification.film_id
-        assert film_id is not None
+        lamination = print_run.lamination
+        if lamination is None:
+            raise InvalidInput("print_run", "нет режима ламинации")
         return LaminatePricing(
             laminator=self._laminators.take(operation.laminator_id),
             operator=self._laminator_operators.take(operation.operator_id),
-            lamination=specification.lamination,
-            film=self._films.take(film_id),
+            lamination=lamination,
+            film=self._films.take(operation.film),
             print_run=print_run,
         )
 

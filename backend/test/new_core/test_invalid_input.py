@@ -17,7 +17,6 @@ from backend.new_core.personal.die_cutter_operator import DieCutterOperatorID
 from backend.new_core.personal.laminator_operator import LaminatorOperatorID
 from backend.new_core.personal.press_operator import PressOperatorID
 from backend.new_core.order.order import OrderID
-from backend.new_core.operations import ProductionSetup
 from backend.new_core.order.print_run.print_run import PrintRunID
 from backend.test.storage.helpers import TEST_ORDER_CREATED_AT
 from backend.new_core.values.money import Money
@@ -242,11 +241,8 @@ def test_cutter_rejects_a_stack_height_of_zero():
             "print_run: необходимое количество меньше 0, количество=-1",
             lambda: PrintRun(
                 id=PrintRunID(1),
+                imposition=_fitting_imposition(),
                 page_needed=-1,
-                specification=_fitting_spec(),
-                production=ProductionSetup(
-                    print=_fitting_print(),
-                ),
             ),
             id="required count",
         ),
