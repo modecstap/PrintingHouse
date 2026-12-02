@@ -613,7 +613,8 @@ def assert_tax_scaling_report_prices(report: object) -> None:
     assert report.order_price == (
         Money(Decimal(400) * compensation) + Money(Decimal(40) * compensation)
     )
-    assert report.income == report.order_price
+    markup_income = Money(Decimal(10) * compensation) * 4
+    assert report.income == markup_income
     assert report.impositions == (6,)
 
 

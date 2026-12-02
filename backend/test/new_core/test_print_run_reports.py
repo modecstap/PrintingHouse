@@ -156,8 +156,8 @@ def test_order_report_scales_the_product_by_tax_and_the_order_count():
 
     Then times 100/93, then times 4.
 
-    The run has no operations, so its block report is zero. Income equals
-    the order price because material and startup stay zero.
+    The run has no operations, so its block report is zero. Order cost report
+    asserts work and markup before tax scaling on the aggregate.
     """
     run, _, _, _, ctx, spec = build_run_without_block_operations()
     order = tax_scaling_order(run, spec)

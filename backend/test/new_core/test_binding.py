@@ -71,7 +71,7 @@ __all__ = [
     "test_seven_sheets_are_priced_as_eight_block_sheets",
     "test_binding_is_added_once_for_two_blocks",
     "test_binding_material_is_deducted_from_income",
-    "test_binding_salary_stays_in_income",
+    "test_binding_salary_zeroes_income",
     "test_binding_markup_applies_only_to_binding_slice",
     "test_parts_markup_does_not_change_binding",
     "test_saved_order_report_matches_quote",
@@ -464,7 +464,7 @@ def test_glue_keeps_page_imposition_for_an_odd_block():
 
 
 def test_eight_sheets_contribute_sheet_price_over_two_times_four():
-    """Eight staple sheets price four spreads with volume markup on three runs."""
+    """Eight staple sheets price four spreads per page with no block markup."""
     spec, production, ctx = _long_side_pricing()
     staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
     product = Product(
@@ -496,8 +496,7 @@ def test_eight_sheets_contribute_sheet_price_over_two_times_four():
     for field in ("material", "startup", "work", "markup"):
         assert getattr(product_report, field) == getattr(per_piece, field) * 8
 
-    base = sheet.material + sheet.startup + sheet.work
-    assert sheet.markup == base * Decimal("0.30")
+    assert sheet.markup == Money.zero()
 
 
 def test_seven_sheets_are_priced_as_eight_block_sheets():
@@ -566,7 +565,7 @@ def test_binding_is_added_once_for_two_blocks():
 
 
 def test_binding_material_is_deducted_from_income():
-    """Binding material is in cost price; income is zero at list price 100."""
+    """Binding material is in cost price; gross-up leaves income at zero."""
     spec, production, ctx = _long_side_zero_print()
     binding = StapleBinding(
         side=BindingSide.LONG,
@@ -590,8 +589,8 @@ def test_binding_material_is_deducted_from_income():
     assert report.income == Money(Decimal("0"))
 
 
-def test_binding_salary_stays_in_income():
-    """Binding salary is work, not cost price; income keeps the full list price."""
+def test_binding_salary_zeroes_income():
+    """Binding salary is production cost; income is zero after tax compensation."""
     spec, production, ctx = _long_side_zero_print()
     binding = StapleBinding(
         side=BindingSide.LONG,
@@ -612,7 +611,7 @@ def test_binding_salary_stays_in_income():
         product, {spec: production}, ctx, binding_factory=factory
     )
     assert report.product_price == Money(Decimal("100"))
-    assert report.income == Money(Decimal("100"))
+    assert report.income == Money.zero()
 
 
 def test_binding_markup_applies_only_to_binding_slice():
@@ -698,7 +697,7 @@ def test_parts_markup_does_not_change_binding():
         product, {spec: production}, ctx, binding_factory=factory
     )
     assert quoted.product_price == Money(Decimal("200"))
-    assert quoted.income == Money(Decimal("100"))
+    assert quoted.income == Money.zero()
 
 
 def test_saved_order_report_matches_quote():
