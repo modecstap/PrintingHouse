@@ -16,7 +16,9 @@ from backend.new_core.personal.staple_operator import StapleOperatorID
 from backend.new_core.product import BindingSide, Product, SpiralBinding, StapleBinding
 from backend.new_core.values.money import Money
 from backend.new_core.operations.die_cut.die_cut import DieCut
-from backend.new_core.order.order import Order, OrderID, page_productions
+from backend.new_core.order.assemble import assemble_print_runs
+from backend.new_core.equipment.cutter import Cutter, CutterID
+from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.new_core.values.percent import Percent
 from backend.new_core.personal.die_cutter_operator import DieCutterOperatorID
 from backend.server.mapping import (
@@ -28,7 +30,12 @@ from backend.server.mapping import (
 )
 from backend.server.schemas import BindingDto, ProductDto, ReferenceDto
 from backend.test.new_core.test_print_run import build_worked_run, chroma_four_zero
-from backend.test.storage.helpers import TEST_ORDER_CREATED_AT, product_from_run
+from backend.test.new_core.in_memory_repositories import InMemoryCutterRepository
+from backend.test.storage.helpers import (
+    TEST_ORDER_CREATED_AT,
+    make_order,
+    product_from_run,
+)
 
 
 __all__ = [
@@ -57,22 +64,22 @@ __all__ = [
 def _product_with_die_cut():
     """Handles product with die cut.
 
-    :return: the product and its production setups.
+    :return: the product and its page operations.
     """
-    run, _, _, _, _ = build_worked_run(with_cut=False)
-    spec = replace(run.specification, die_cut=True)
-    setup = replace(
-        run.production,
+    run, _, _, _, _, spec = build_worked_run(with_cut=False)
+    die_cut_spec = replace(spec, die_cut=True)
+    prepared = product_from_run(run, spec)
+    ops = replace(
+        prepared.productions[spec],
         die_cut=DieCut(operator_id=DieCutterOperatorID(2)),
     )
-    prepared = product_from_run(run)
     product = Product(
         parts_markup=Percent(0),
         binding_markup=Percent(0),
-        pages={spec: prepared.product.pages[run.specification]},
+        pages={die_cut_spec: prepared.product.pages[spec]},
         operations=prepared.product.operations,
     )
-    return product, {spec: setup}
+    return product, {die_cut_spec: ops}
 
 
 def _sample_block() -> dict:
@@ -80,7 +87,8 @@ def _sample_block() -> dict:
 
     :return: the dict result.
     """
-    prepared = product_from_run(build_worked_run()[0])
+    run, _, _, _, _, spec = build_worked_run()
+    prepared = product_from_run(run, spec)
     return product_to_dto(
         prepared.product,
         prepared.productions,
@@ -104,8 +112,8 @@ def _product_payload(block: dict) -> dict:
 
 def test_product_binding_round_trips():
     """Binding type, side, and money survive product JSON round-trip."""
-    prepared = product_from_run(build_worked_run()[0])
-    spec = next(iter(prepared.product.pages))
+    run, _, _, _, _, spec = build_worked_run()
+    prepared = product_from_run(run, spec)
     binding = StapleBinding(
         side=BindingSide.LONG,
         staple_id=StapleID(1),
@@ -137,8 +145,8 @@ def test_product_binding_round_trips():
 
 def test_product_binding_markup_round_trips():
     """binding_markup survives product JSON round-trip."""
-    prepared = product_from_run(build_worked_run()[0])
-    spec = next(iter(prepared.product.pages))
+    run, _, _, _, _, spec = build_worked_run()
+    prepared = product_from_run(run, spec)
     binding = StapleBinding(
         side=BindingSide.LONG,
         staple_id=StapleID(1),
@@ -162,7 +170,8 @@ def test_product_binding_markup_round_trips():
 
 def test_product_dto_omitted_binding_markup_defaults_to_zero():
     """Legacy JSON without binding_markup maps to zero on the product."""
-    prepared = product_from_run(build_worked_run()[0])
+    run, _, _, _, _, spec = build_worked_run()
+    prepared = product_from_run(run, spec)
     payload = product_to_dto(prepared.product, prepared.productions).model_dump()
     del payload["binding_markup"]
     dto = ProductDto.model_validate(payload)
@@ -172,8 +181,8 @@ def test_product_dto_omitted_binding_markup_defaults_to_zero():
 
 def test_product_spiral_binding_round_trips():
     """Spiral binding exposes spring_id and omits material_price in JSON."""
-    prepared = product_from_run(build_worked_run()[0])
-    spec = next(iter(prepared.product.pages))
+    run, _, _, _, _, spec = build_worked_run()
+    prepared = product_from_run(run, spec)
     binding = SpiralBinding(
         side=BindingSide.LONG,
         spring_id=SpringID(7),
@@ -276,20 +285,23 @@ def test_product_from_dto_round_trips_press_sheet():
     )
     spec = next(iter(product.pages))
     assert restored.pages[spec] == product.pages[spec]
-    assert restored_setups[spec].print.sheet == productions[spec].print.sheet
-    assert spec.film_id == restored_setups[spec].laminate.film
+    assert restored_setups[spec].press_sheet == productions[spec].press_sheet
+    laminate = restored_setups[spec].laminate
+    assert laminate is not None
+    assert spec.film_id == laminate.film
 
 
 def test_specification_extra_fields_ignored():
     """Handles test specification extra fields ignored.
     """
-    prepared = product_from_run(build_worked_run()[0])
+    run, _, _, _, _, spec = build_worked_run()
+    prepared = product_from_run(run, spec)
     dumped = product_to_dto(prepared.product, prepared.productions).model_dump()
     dumped["blocks"][0]["specification"]["ignored_field"] = 1
     dto = ProductDto.model_validate(dumped)
     restored, setups = product_from_dto(dto)
     spec = next(iter(prepared.product.pages))
-    assert setups[spec].print.sheet == prepared.productions[spec].print.sheet
+    assert setups[spec].press_sheet == prepared.productions[spec].press_sheet
     assert restored.pages[spec] == prepared.product.pages[spec]
 
 
@@ -343,7 +355,7 @@ def test_page_print_kind_rejected():
 
 
 def test_product_from_dto_rejects_laminate_mismatch():
-    """ONE_ZERO spec without a laminate object is rejected in ``produce``."""
+    """ONE_ZERO spec without a laminate object is rejected when assembling runs."""
     sample = _sample_block()
     block = dict(sample)
     block["laminate"] = None
@@ -356,13 +368,17 @@ def test_product_from_dto_rejects_laminate_mismatch():
         description="",
         created_at=TEST_ORDER_CREATED_AT,
     )
-    with pytest.raises(InvalidInput, match="ProductionSetup: нет ламинации"):
-        order.produce(productions)
+    cutters = InMemoryCutterRepository(
+        items={CutterID(1): Cutter(CutterID(1), "test", max_stack=50)},
+    )
+    with pytest.raises(InvalidInput, match="print_run: нет ламинации"):
+        assemble_print_runs(order, productions, cutters)
 
 
 def test_dump_print_chroma_as_read_object():
     """Print chroma serializes as name and CMYK ints, not an enum name."""
-    prepared = product_from_run(build_worked_run()[0])
+    run, _, _, _, _, spec = build_worked_run()
+    prepared = product_from_run(run, spec)
     dto = product_to_dto(prepared.product, prepared.productions)
     chroma = dto.blocks[0].specification.chroma
     expected = chroma_four_zero()
@@ -376,15 +392,18 @@ def test_dump_print_chroma_as_read_object():
 def test_order_id_dumps_as_int():
     """Handles test order id dumps as int.
     """
-    prepared = product_from_run(build_worked_run()[0])
-    order = Order(
-        id=OrderID(7),
-        product=prepared.product,
-        count=3,
-        description="визитки",
+    run, _, _, _, _, spec = build_worked_run()
+    prepared = product_from_run(run, spec)
+    order = make_order(
+        7,
+        OrderContent(
+            product=prepared.product,
+            count=3,
+            description="визитки",
+            productions=prepared.productions,
+        ),
         created_at=TEST_ORDER_CREATED_AT,
     )
-    order.produce(prepared.productions)
     dto = order_to_dto(order)
     assert dto.id == 7
     assert dto.description == "визитки"

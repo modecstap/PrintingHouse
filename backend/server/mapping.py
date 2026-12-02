@@ -23,8 +23,9 @@ from backend.new_core.materials.staple import StapleID
 from backend.new_core.personal.glue_operator import GlueOperatorID
 from backend.new_core.personal.spiral_operator import SpiralOperatorID
 from backend.new_core.personal.staple_operator import StapleOperatorID
-from backend.new_core.order.order import Order, OrderID, page_productions
-from backend.new_core.operations import ProductionSetup
+from backend.new_core.order.order import Order, OrderID
+from backend.new_core.operations.page_operations import PageOperations
+from backend.new_core.order.print_run.print_run import PrintRun
 from backend.new_core.product import (
     AdditionalWork,
     Binding,
@@ -133,17 +134,17 @@ def _specification_from_dto(dto: PageSpecificationDto) -> PageSpecification:
 
 def _page_from_dto(
         dto: PageDto,
-) -> tuple[PageSpecification, int, ProductionSetup]:
-    """Builds one page specification, count, and production from JSON.
+) -> tuple[PageSpecification, int, PageOperations]:
+    """Builds one page specification, count, and page operations from JSON.
 
-    Does not check that the setup matches the specification; use
-    ``Order.produce`` for that.
+    Does not check that operations match the specification; assembly on
+    ``OrderService`` performs that.
 
     :param dto: the dto.
 
     :raises InvalidInput: if laminate is set but the specification has no film.
 
-    :return: the specification, count, and ProductionSetup.
+    :return: the specification, count, and PageOperations.
     """
     specification = _specification_from_dto(dto.specification)
     press_sheet = sheet_from_read_dto(dto.press_sheet)
@@ -155,7 +156,7 @@ def _page_from_dto(
     laminate: Laminate | None = None
     if dto.laminate is not None:
         if specification.film_id is None:
-            raise InvalidInput("ProductionSetup", "нет плёнки")
+            raise InvalidInput("print_run", "нет плёнки")
         laminate = Laminate(
             laminator_id=LaminatorID(dto.laminate.laminator_id),
             operator_id=LaminatorOperatorID(dto.laminate.operator_id),
@@ -170,13 +171,14 @@ def _page_from_dto(
             cutter_id=CutterID(dto.cut.cutter_id),
             operator_id=CutterOperatorID(dto.cut.operator_id),
         )
-    setup = ProductionSetup(
+    operations = PageOperations(
+        press_sheet=press_sheet,
         print=printing,
         laminate=laminate,
         die_cut=die_cut,
         cut=cut,
     )
-    return specification, dto.count, setup
+    return specification, dto.count, operations
 
 
 def _binding_from_dto(dto: BindingDto) -> Binding:
@@ -283,29 +285,29 @@ def _additional_work_from_dto(dto: AdditionalWorkDto) -> AdditionalWork:
 
 def product_from_dto(
         dto: ProductDto,
-) -> tuple[Product, dict[PageSpecification, ProductionSetup]]:
-    """Builds a domain product and the production setup of each page.
+) -> tuple[Product, dict[PageSpecification, PageOperations]]:
+    """Builds a domain product and the page operations of each block.
 
     :param dto: the dto.
 
     :raises InvalidInput: if two blocks share one page specification, or
         if a block has laminate without a film on the specification.
-        Whether each setup fits its specification is checked in
-        ``Order.produce``.
+        Whether each operation bag fits its specification is checked when
+        the order is assembled.
 
-    :return: the product and the setups, in block order.
+    :return: the product and the page operations, in block order.
     """
     pages: dict[PageSpecification, int] = {}
-    productions: dict[PageSpecification, ProductionSetup] = {}
+    productions: dict[PageSpecification, PageOperations] = {}
     for block in dto.blocks:
-        specification, count, setup = _page_from_dto(block)
+        specification, count, operations = _page_from_dto(block)
         if specification in pages:
             raise InvalidInput(
                 subject="Product",
                 reason="спецификация страницы повторяется",
             )
         pages[specification] = count
-        productions[specification] = setup
+        productions[specification] = operations
     binding = None if dto.binding is None else _binding_from_dto(dto.binding)
     return Product(
         parts_markup=Percent(dto.parts_markup),
@@ -350,43 +352,126 @@ def _specification_to_dto(specification: PageSpecification) -> PageSpecification
     )
 
 
+def _operation_dtos_from_run(
+        run: PrintRun,
+) -> tuple[PrintOpDto, LaminateOpDto | None, DieCutOpDto | None, CutOpDto | None]:
+    """Builds operation DTO fields from a stored print run.
+
+    :param run: the run.
+
+    :raises InvalidInput: if the run has no print operation on the wire.
+
+    :return: print, laminate, die_cut, and cut DTOs.
+    """
+    printing: Print | None = None
+    laminate: Laminate | None = None
+    die_cut: DieCut | None = None
+    cut: Cut | None = None
+    for operation in run.operations:
+        if isinstance(operation, Print):
+            printing = operation
+        elif isinstance(operation, Laminate):
+            laminate = operation
+        elif isinstance(operation, DieCut):
+            die_cut = operation
+        elif isinstance(operation, Cut):
+            cut = operation
+    if printing is None:
+        raise InvalidInput(subject="print_run", reason="нет печати")
+    laminate_dto: LaminateOpDto | None = None
+    if laminate is not None:
+        laminate_dto = LaminateOpDto(
+            laminator_id=laminate.laminator_id.value,
+            operator_id=laminate.operator_id.value,
+        )
+    die_cut_dto: DieCutOpDto | None = None
+    if die_cut is not None:
+        die_cut_dto = DieCutOpDto(
+            operator_id=die_cut.operator_id.value,
+        )
+    cut_dto: CutOpDto | None = None
+    if cut is not None:
+        cut_dto = CutOpDto(
+            cutter_id=cut.cutter_id.value,
+            operator_id=cut.operator_id.value,
+        )
+    return (
+        PrintOpDto(
+            printer_id=printing.printer_id.value,
+            operator_id=printing.operator_id.value,
+        ),
+        laminate_dto,
+        die_cut_dto,
+        cut_dto,
+    )
+
+
 def _page_to_dto(
         specification: PageSpecification,
         count: int,
-        setup: ProductionSetup,
+        run: PrintRun,
 ) -> PageDto:
-    """Serializes one product page.
+    """Serializes one product page from its specification and print run.
 
     :param specification: the specification.
     :param count: how many of this page are in one product.
-    :param setup: the setup.
+    :param run: assembled print run for this page.
 
     :return: the PageDto result.
     """
+    print_dto, laminate_dto, die_cut_dto, cut_dto = _operation_dtos_from_run(run)
+    return PageDto(
+        specification=_specification_to_dto(specification),
+        count=count,
+        press_sheet=sheet_to_read_dto(run.imposition.press_sheet),
+        print=print_dto,
+        laminate=laminate_dto,
+        die_cut=die_cut_dto,
+        cut=cut_dto,
+    )
+
+
+def _page_to_dto_from_operations(
+        specification: PageSpecification,
+        count: int,
+        operations: PageOperations,
+) -> PageDto:
+    """Serializes one product page from page operations without a stored run.
+
+    :param specification: the specification.
+    :param count: how many of this page are in one product.
+    :param operations: equipment and materials for this page.
+
+    :raises InvalidInput: if operations omit print on the wire.
+
+    :return: the PageDto result.
+    """
+    if operations.print is None:
+        raise InvalidInput(subject="print_run", reason="нет печати")
     laminate_dto: LaminateOpDto | None = None
-    if setup.laminate is not None:
+    if operations.laminate is not None:
         laminate_dto = LaminateOpDto(
-            laminator_id=setup.laminate.laminator_id.value,
-            operator_id=setup.laminate.operator_id.value,
+            laminator_id=operations.laminate.laminator_id.value,
+            operator_id=operations.laminate.operator_id.value,
         )
     die_cut_dto: DieCutOpDto | None = None
-    if setup.die_cut is not None:
+    if operations.die_cut is not None:
         die_cut_dto = DieCutOpDto(
-            operator_id=setup.die_cut.operator_id.value,
+            operator_id=operations.die_cut.operator_id.value,
         )
     cut_dto: CutOpDto | None = None
-    if setup.cut is not None:
+    if operations.cut is not None:
         cut_dto = CutOpDto(
-            cutter_id=setup.cut.cutter_id.value,
-            operator_id=setup.cut.operator_id.value,
+            cutter_id=operations.cut.cutter_id.value,
+            operator_id=operations.cut.operator_id.value,
         )
     return PageDto(
         specification=_specification_to_dto(specification),
         count=count,
-        press_sheet=sheet_to_read_dto(setup.print.sheet),
+        press_sheet=sheet_to_read_dto(operations.press_sheet),
         print=PrintOpDto(
-            printer_id=setup.print.printer_id.value,
-            operator_id=setup.print.operator_id.value,
+            printer_id=operations.print.printer_id.value,
+            operator_id=operations.print.operator_id.value,
         ),
         laminate=laminate_dto,
         die_cut=die_cut_dto,
@@ -411,12 +496,12 @@ def _additional_work_to_dto(work: AdditionalWork) -> AdditionalWorkDto:
 
 def product_to_dto(
         product: Product,
-        productions: dict[PageSpecification, ProductionSetup],
+        productions: dict[PageSpecification, PageOperations],
 ) -> ProductDto:
     """Serializes a domain product to JSON.
 
     :param product: the product.
-    :param productions: how each page specification is produced.
+    :param productions: operations for each page specification.
 
     :return: the ProductDto result.
     """
@@ -427,7 +512,7 @@ def product_to_dto(
         parts_markup=product.parts_markup.value,
         binding_markup=product.binding_markup.value,
         blocks=tuple(
-            _page_to_dto(spec, count, productions[spec])
+            _page_to_dto_from_operations(spec, count, productions[spec])
             for spec, count in product.pages.items()
         ),
         operations=tuple(
@@ -444,12 +529,32 @@ def order_to_dto(order: Order) -> OrderDto:
 
     :return: the OrderDto result.
     """
+    binding_dto = (
+        None
+        if order.product.binding is None
+        else _binding_to_dto(order.product.binding)
+    )
     return OrderDto(
         id=order.id.value,
         count=order.count,
         description=order.description,
         created_at=order.created_at,
-        product=product_to_dto(order.product, page_productions(order)),
+        product=ProductDto(
+            parts_markup=order.product.parts_markup.value,
+            binding_markup=order.product.binding_markup.value,
+            blocks=tuple(
+                _page_to_dto(spec, count, run)
+                for (spec, count), run in zip(
+                    order.product.pages.items(),
+                    order.print_runs,
+                    strict=True,
+                )
+            ),
+            operations=tuple(
+                _additional_work_to_dto(op) for op in order.product.operations
+            ),
+            binding=binding_dto,
+        ),
     )
 
 
