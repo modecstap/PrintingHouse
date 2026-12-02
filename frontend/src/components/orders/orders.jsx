@@ -10,6 +10,7 @@ import Button from "../generic/button/button";
 import pageStyles from "../generic/page/page.module.css";
 import Table from "../generic/table/table";
 import { useAbortableLoad } from "../../hooks/useAbortableLoad";
+import { errorText } from "../../lib/error-text";
 import { formatOrderCreatedDate } from "../calculator/models/order-summary";
 import styles from "./orders.module.css";
 
@@ -43,10 +44,7 @@ export default function Orders({ catalogs, catalogLoadState }) {
       }
 
       if (formResult.status === "rejected") {
-        const message =
-          formResult.reason instanceof Error
-            ? formResult.reason.message
-            : String(formResult.reason);
+        const message = errorText(formResult.reason, String(formResult.reason));
         setModalState({ status: "error", message });
         return;
       }
@@ -57,10 +55,10 @@ export default function Orders({ catalogs, catalogLoadState }) {
       if (reportResult.status === "fulfilled") {
         report = reportResult.value;
       } else {
-        reportError =
-          reportResult.reason instanceof Error
-            ? reportResult.reason.message
-            : String(reportResult.reason);
+        reportError = errorText(
+          reportResult.reason,
+          String(reportResult.reason),
+        );
       }
 
       setModalState({ status: "ready", form, report, reportError });

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { requestJson } from "../../lib/api";
+import { errorText } from "../../lib/error-text";
 import { useAuthSession } from "../../lib/auth-session";
 import Button from "../generic/button/button";
 import { TextField } from "../generic/text-field/text-field";
@@ -38,7 +39,7 @@ const Auth = () => {
         setSuccessMsg("Вход выполнен: токен сохранён");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Произошла неизвестная ошибка");
+      setError(errorText(err, "Произошла неизвестная ошибка"));
     } finally {
       setLoading(false);
     }

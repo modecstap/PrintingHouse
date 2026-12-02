@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { loadCatalogs } from "../lib/catalog-api";
+import { errorText } from "../lib/error-text";
 
 export const EMPTY_CATALOGS = {
   printers: [],
@@ -64,8 +65,7 @@ export function useCatalogs() {
         if (controller.signal.aborted || reason?.name === "AbortError") {
           return;
         }
-        const message =
-          reason instanceof Error ? reason.message : String(reason);
+        const message = errorText(reason, String(reason));
         setCatalogLoadState({
           status: "error",
           catalogs: EMPTY_CATALOGS,

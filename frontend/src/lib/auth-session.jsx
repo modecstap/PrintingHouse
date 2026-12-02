@@ -9,6 +9,7 @@ import {
 } from "react";
 import { fetchCurrentUserRole } from "../components/auth/api/current-user";
 import { setUnauthorizedHandler } from "./api";
+import { errorText } from "./error-text";
 
 const TOKEN_KEY = "access_token";
 
@@ -60,8 +61,7 @@ export function AuthSessionProvider({ children }) {
         if (!localStorage.getItem(TOKEN_KEY)) {
           return IDLE_ROLE_STATE;
         }
-        const message =
-          error instanceof Error ? error.message : String(error);
+        const message = errorText(error, String(error));
         const next = { status: "error", message };
         setRoleState(next);
         return next;
@@ -100,8 +100,7 @@ export function AuthSessionProvider({ children }) {
         if (!localStorage.getItem(TOKEN_KEY)) {
           return;
         }
-        const message =
-          error instanceof Error ? error.message : String(error);
+        const message = errorText(error, String(error));
         setRoleState({ status: "error", message });
       });
 

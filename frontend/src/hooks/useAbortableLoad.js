@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { errorText } from "../lib/error-text";
 
 /**
  * @param {(signal: AbortSignal) => Promise<unknown>} loader
@@ -31,8 +32,7 @@ export function useAbortableLoad(loader, deps) {
         if (reason?.name === "AbortError" || controller.signal.aborted) {
           return;
         }
-        const message =
-          reason instanceof Error ? reason.message : String(reason);
+        const message = errorText(reason, String(reason));
         setError(message);
         setStatus("error");
       });

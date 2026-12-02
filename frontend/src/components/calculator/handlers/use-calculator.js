@@ -10,6 +10,7 @@ import {
 } from "../models/apply-catalogs";
 import { emptyBlock, emptyCalculatorForm } from "../models/form";
 import { isCalculatorFormReadyForQuote } from "../models/form-readiness";
+import { errorText } from "../../../lib/error-text";
 
 const EMPTY_CATALOGS = {
   printers: [],
@@ -126,10 +127,7 @@ export function useCalculator({
         setReferencesState({
           status: "error",
           references: [],
-          message:
-            error instanceof Error
-              ? error.message
-              : "Не удалось загрузить пресеты",
+          message: errorText(error, "Не удалось загрузить пресеты"),
         });
       });
     return () => controller.abort();
@@ -211,10 +209,7 @@ export function useCalculator({
             setReport(null);
             setQuoteState({
               status: "error",
-              message:
-                error instanceof Error
-                  ? error.message
-                  : "Произошла неизвестная ошибка",
+              message: errorText(error, "Произошла неизвестная ошибка"),
             });
           });
       })();
@@ -264,8 +259,7 @@ export function useCalculator({
     } catch (error) {
       setSaveState({
         status: "error",
-        message:
-          error instanceof Error ? error.message : "Произошла неизвестная ошибка",
+        message: errorText(error, "Произошла неизвестная ошибка"),
       });
     }
   };
@@ -320,8 +314,7 @@ export function useCalculator({
     } catch (error) {
       setPresetLoadState({
         status: "error",
-        message:
-          error instanceof Error ? error.message : "Не удалось загрузить пресет",
+        message: errorText(error, "Не удалось загрузить пресет"),
       });
     }
   };

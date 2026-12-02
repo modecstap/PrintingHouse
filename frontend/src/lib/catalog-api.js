@@ -1,4 +1,5 @@
 import { requestJson } from "./api";
+import { errorText } from "./error-text";
 import {
   toChroma,
   toCutter,
@@ -167,10 +168,6 @@ export const CATALOG_LIST_LOADERS = {
   "/api/chroma": fetchChroma,
 };
 
-function failureMessage(reason) {
-  return reason instanceof Error ? reason.message : String(reason);
-}
-
 export async function loadCatalogs(signal) {
   const settled = await Promise.allSettled(
     CATALOG_LOADERS.map(([, loader]) => loader(signal)),
@@ -186,7 +183,7 @@ export async function loadCatalogs(signal) {
       catalogs[key] = result.value;
     } else {
       catalogs[key] = [];
-      const message = failureMessage(result.reason);
+      const message = errorText(result.reason, String(result.reason));
       errors[key] = message;
       if (!firstError) {
         firstError = message;
