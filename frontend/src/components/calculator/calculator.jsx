@@ -14,6 +14,7 @@ import pageStyles from "../generic/page/page.module.css";
 import styles from "./calculator.module.css";
 import { useAuthSession } from "../../lib/auth-session";
 import { useCalculator } from "./handlers/use-calculator";
+import { usePresets } from "./handlers/use-presets";
 
 export default function Calculator({
   initialForm = emptyCalculatorForm(),
@@ -27,6 +28,7 @@ export default function Calculator({
   const showEquipmentDetails = roleReady && role === "engineer";
   const readinessRole = roleReady ? role : "engineer";
 
+  const presetsState = usePresets();
   const {
     form,
     setForm,
@@ -34,7 +36,6 @@ export default function Calculator({
     catalogState,
     quoteState,
     savedId,
-    referencesState,
     selectedPresetId,
     actionBusy,
     actionError,
@@ -50,6 +51,7 @@ export default function Calculator({
     editingOrderId,
     onSaved,
     catalogLoadState,
+    presetsState,
   });
 
   const missingFields = roleReady
@@ -64,18 +66,16 @@ export default function Calculator({
         <div className={styles.inputColumn}>
           <div className={styles.heading}>
             <h2>Калькулятор</h2>
-            {referencesState.status === "success" &&
-              referencesState.references.length > 0 && (
+            {presetsState.status === "success" &&
+              presetsState.references.length > 0 && (
               <Dropdown
                 id="calculator-preset"
                 label="Пресет"
                 value={selectedPresetId}
-                onChange={(v) =>
-                  handlePresetChange({ target: { value: v } })
-                }
+                onChange={handlePresetChange}
                 disabled={actionBusy || presetBusy}
                 emptyOptionLabel="Нет"
-                options={referencesState.references.map((row) => ({
+                options={presetsState.references.map((row) => ({
                   value: row.order_id,
                   label: row.description
                     ? `${row.name} (${row.description})`

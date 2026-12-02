@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuthSession } from "../../../lib/auth-session";
-import { fetchReferences } from "../../references/api/references";
-import { fetchOrderForm } from "../../orders/api/orders";
-import { loadCatalogs } from "../../../lib/catalog-api";
-import { quoteOrder, replaceOrder, saveOrder } from "../api/order";
+import { emptyCatalogs, loadCatalogs } from "../../../lib/catalog-api";
+import { fetchOrderForm, quoteOrder, replaceOrder, saveOrder } from "../api/order";
 import {
   applyCatalogsToForm,
   applyBlockCatalogDefaults,
@@ -12,32 +10,8 @@ import { emptyBlock, emptyCalculatorForm } from "../models/form";
 import { isCalculatorFormReadyForQuote } from "../models/form-readiness";
 import { errorText } from "../../../lib/error-text";
 
-const EMPTY_CATALOGS = {
-  printers: [],
-  laminators: [],
-  cutters: [],
-  stapleBinders: [],
-  glueBinders: [],
-  spiralBinders: [],
-  pressOperators: [],
-  laminatorOperators: [],
-  cutterOperators: [],
-  dieCutOperators: [],
-  stapleOperators: [],
-  glueOperators: [],
-  spiralOperators: [],
-  sheets: [],
-  films: [],
-  staples: [],
-  glues: [],
-  springs: [],
-  edges: [],
-  chroma: [],
-  formats: [],
-};
-
 function catalogStateFromLoadState(catalogLoadState) {
-  const merged = { ...EMPTY_CATALOGS, ...catalogLoadState.catalogs };
+  const merged = { ...emptyCatalogs(), ...catalogLoadState.catalogs };
   return {
     status: catalogLoadState.status,
     catalogs: merged,
@@ -51,6 +25,7 @@ export function useCalculator({
   editingOrderId = null,
   onSaved,
   catalogLoadState,
+  presetsState,
 } = {}) {
   const catalogsFromApp = catalogLoadState !== undefined;
   const { roleStatus, role, refreshRole } = useAuthSession();
@@ -62,18 +37,13 @@ export function useCalculator({
       ? catalogStateFromLoadState(catalogLoadState)
       : {
           status: "loading",
-          catalogs: EMPTY_CATALOGS,
+          catalogs: emptyCatalogs(),
           message: null,
         },
   );
   const [quoteState, setQuoteState] = useState({ status: "idle" });
   const [saveState, setSaveState] = useState({ status: "idle" });
   const [savedId, setSavedId] = useState(null);
-  const [referencesState, setReferencesState] = useState({
-    status: "loading",
-    references: [],
-    message: null,
-  });
   const [selectedPresetId, setSelectedPresetId] = useState("");
   const [presetLoadState, setPresetLoadState] = useState({ status: "idle" });
   const quoteRequestId = useRef(0);
@@ -98,7 +68,7 @@ export function useCalculator({
       if (controller.signal.aborted) {
         return;
       }
-      const merged = { ...EMPTY_CATALOGS, ...catalogs };
+      const merged = { ...emptyCatalogs(), ...catalogs };
       setCatalogState({
         status: error ? "error" : "success",
         catalogs: merged,
@@ -110,28 +80,6 @@ export function useCalculator({
     });
     return () => controller.abort();
   }, [catalogsFromApp]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchReferences(controller.signal)
-      .then((references) => {
-        if (controller.signal.aborted) {
-          return;
-        }
-        setReferencesState({ status: "success", references, message: null });
-      })
-      .catch((error) => {
-        if (error?.name === "AbortError" || controller.signal.aborted) {
-          return;
-        }
-        setReferencesState({
-          status: "error",
-          references: [],
-          message: errorText(error, "Не удалось загрузить пресеты"),
-        });
-      });
-    return () => controller.abort();
-  }, []);
 
   const actionBusy =
     quoteState.status === "loading" || saveState.status === "loading";
@@ -145,8 +93,8 @@ export function useCalculator({
           ? presetLoadState.message
           : catalogState.status === "error"
             ? catalogState.message
-            : referencesState.status === "error"
-              ? referencesState.message
+            : presetsState.status === "error"
+              ? presetsState.message
               : null;
 
   const presetBusy = presetLoadState.status === "loading";
@@ -290,8 +238,7 @@ export function useCalculator({
     });
   };
 
-  const handlePresetChange = async (event) => {
-    const orderId = event.target.value;
+  const handlePresetChange = async (orderId) => {
     setSelectedPresetId(orderId);
     setPresetLoadState({ status: "idle" });
     setQuoteState((prev) =>
@@ -326,7 +273,6 @@ export function useCalculator({
     catalogState,
     quoteState,
     savedId,
-    referencesState,
     selectedPresetId,
     actionBusy,
     actionError,
