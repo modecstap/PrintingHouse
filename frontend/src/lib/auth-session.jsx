@@ -8,15 +8,18 @@ import {
   useState,
 } from "react";
 import { fetchCurrentUserRole } from "../components/auth/api/current-user";
+import {
+  clearAccessToken,
+  readAccessToken,
+  writeAccessToken,
+} from "./access-token";
 import { setUnauthorizedHandler } from "./api";
 import { errorText } from "./error-text";
-
-const TOKEN_KEY = "access_token";
 
 const AuthSessionContext = createContext(null);
 
 function readStoredToken() {
-  return localStorage.getItem(TOKEN_KEY);
+  return readAccessToken();
 }
 
 const IDLE_ROLE_STATE = { status: "idle" };
@@ -29,12 +32,12 @@ export function AuthSessionProvider({ children }) {
   const roleAbortRef = useRef(null);
 
   const login = useCallback((accessToken) => {
-    localStorage.setItem(TOKEN_KEY, accessToken);
+    writeAccessToken(accessToken);
     setToken(accessToken);
   }, []);
 
   const logout = useCallback(() => {
-    localStorage.removeItem(TOKEN_KEY);
+    clearAccessToken();
     setToken(null);
     setRoleState(IDLE_ROLE_STATE);
   }, []);
@@ -58,7 +61,7 @@ export function AuthSessionProvider({ children }) {
         if (error?.name === "AbortError") {
           throw error;
         }
-        if (!localStorage.getItem(TOKEN_KEY)) {
+        if (!readAccessToken()) {
           return IDLE_ROLE_STATE;
         }
         const message = errorText(error, String(error));
@@ -97,7 +100,7 @@ export function AuthSessionProvider({ children }) {
         if (controller.signal.aborted || error?.name === "AbortError") {
           return;
         }
-        if (!localStorage.getItem(TOKEN_KEY)) {
+        if (!readAccessToken()) {
           return;
         }
         const message = errorText(error, String(error));

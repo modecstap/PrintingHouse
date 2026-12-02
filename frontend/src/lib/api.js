@@ -1,3 +1,5 @@
+import { clearAccessToken, readAccessToken } from "./access-token";
+
 export const BackendIP = "";
 
 let unauthorizedHandler = null;
@@ -7,7 +9,7 @@ export function setUnauthorizedHandler(fn) {
 }
 
 function authHeaders(body) {
-  const token = localStorage.getItem("access_token");
+  const token = readAccessToken();
   const headers = {
     Authorization: `Bearer ${token ?? ""}`,
   };
@@ -52,7 +54,7 @@ export async function requestJson(path, { method = "GET", body, signal } = {}) {
     }
 
     if (response.status === 401) {
-      localStorage.removeItem("access_token");
+      clearAccessToken();
       unauthorizedHandler?.();
     }
 
