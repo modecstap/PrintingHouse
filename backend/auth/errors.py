@@ -7,6 +7,7 @@ __all__ = [
     "InvalidCredentials",
     "CredentialsError",
     "UnknownRole",
+    "UsernameTaken",
 ]
 
 class MissingJwtSecret(Exception):
@@ -31,3 +32,7 @@ class UnknownRole(Exception):
     def __init__(self, value: str | None) -> None:
         self.value = value
         super().__init__(f"unknown user role: {value!r}")
+
+
+class UsernameTaken(Exception):
+    """Reports that the username is already stored."""

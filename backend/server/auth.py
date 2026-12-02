@@ -1,16 +1,36 @@
-"""Login route."""
+"""Login and registration routes."""
 
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
 
-from backend.auth import AuthConfig, InvalidCredentials, UnknownRole, login, parse_user_role
+from backend.auth import (
+    AuthConfig,
+    InvalidCredentials,
+    UnknownRole,
+    UsernameTaken,
+    login,
+    parse_user_role,
+    register_user,
+)
 from backend.auth.login import PasswordLogin
-from backend.server.dependencies import get_auth_config, get_user_store, require_user
-from backend.server.schemas import CurrentUserRoleResponse, LoginRequest, TokenResponse
+from backend.auth.register import RegisterCredentials
+from backend.server.dependencies import (
+    get_auth_config,
+    get_db_session,
+    get_user_store,
+    require_user,
+)
+from backend.server.schemas import (
+    CurrentUserRoleResponse,
+    LoginRequest,
+    RegisterRequest,
+    TokenResponse,
+)
 from backend.storage.user.repository import SqlUserRepository
 
-__all__ = ["issue_token", "current_user_role"]
+__all__ = ["issue_token", "register", "current_user_role"]
 
 router = APIRouter()
 
@@ -48,6 +68,39 @@ def issue_token(
             status_code=403,
             detail="Неизвестная роль пользователя",
         ) from None
+    return TokenResponse(access_token=token)
+
+
+@router.post("/auth/register", response_model=TokenResponse)
+def register(
+    body: RegisterRequest,
+    store: Annotated[SqlUserRepository, Depends(get_user_store)],
+    auth_config: Annotated[AuthConfig, Depends(get_auth_config)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> TokenResponse:
+    """Creates a new user and returns a JWT (role ``sales-manager``).
+
+    :param body: request body payload.
+    :param store: user persistence store.
+    :param auth_config: the auth config.
+    :param session: database session.
+
+    :raises HTTPException: 409 when the username is already taken.
+
+    :return: the TokenResponse result.
+    """
+    try:
+        token = register_user(
+            RegisterCredentials(username=body.username, password=body.password),
+            store,
+            auth_config,
+        )
+    except UsernameTaken:
+        raise HTTPException(
+            status_code=409,
+            detail="Пользователь с таким логином уже существует",
+        ) from None
+    session.commit()
     return TokenResponse(access_token=token)
 
 

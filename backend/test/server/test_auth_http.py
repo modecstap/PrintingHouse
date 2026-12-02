@@ -4,7 +4,7 @@
 from fastapi.testclient import TestClient
 
 from backend.auth.config import AuthConfig
-from backend.auth.passwords import hash_password
+from backend.auth.passwords import hash_password, verify_password
 from backend.auth.roles import ENGINEER, SALES_MANAGER
 from backend.auth.tokens import create_access_token
 from backend.server.app import create_app
@@ -19,6 +19,9 @@ __all__ = [
     "test_auth_me_unknown_role_403",
     "test_auth_me_missing_user_401",
     "test_auth_me_without_token_401",
+    "test_register_returns_bearer_token",
+    "test_register_duplicate_username_409",
+    "test_register_then_login_and_auth_me",
 ]
 
 def test_login_returns_bearer_token(api_client):
@@ -150,3 +153,51 @@ def test_auth_me_missing_user_401(auth_config):
     assert response.status_code == 401
     assert response.json()["detail"] == "Could not validate credentials"
     assert response.headers.get("WWW-Authenticate") == "Bearer"
+
+
+def test_register_returns_bearer_token(api_client, user_store):
+    """POST /auth/register issues a bearer token for a new username."""
+    response = api_client.post(
+        "/auth/register",
+        json={"username": "newbie", "password": "secret"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["token_type"] == "bearer"
+    assert body["access_token"]
+    user = user_store.get_by_username("newbie")
+    assert user is not None
+    assert user.role == SALES_MANAGER
+    assert verify_password("secret", user.password_hash)
+
+
+def test_register_duplicate_username_409(api_client):
+    """POST /auth/register returns 409 when the username already exists."""
+    response = api_client.post(
+        "/auth/register",
+        json={"username": "tester", "password": "other"},
+    )
+    assert response.status_code == 409
+    assert (
+        response.json()["detail"]
+        == "Пользователь с таким логином уже существует"
+    )
+    assert "access_token" not in response.json()
+
+
+def test_register_then_login_and_auth_me(api_client):
+    """A user created via register can log in and call GET /auth/me."""
+    reg = api_client.post(
+        "/auth/register",
+        json={"username": "fresh", "password": "pw"},
+    )
+    assert reg.status_code == 200
+    token = reg.json()["access_token"]
+    login_resp = api_client.post(
+        "/auth/token",
+        json={"username": "fresh", "password": "pw"},
+    )
+    assert login_resp.status_code == 200
+    me = api_client.get("/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert me.status_code == 200
+    assert me.json() == {"role": SALES_MANAGER}

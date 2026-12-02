@@ -8,9 +8,11 @@ from backend.auth.errors import (
     InvalidCredentials,
     MissingJwtSecret,
     UnknownRole,
+    UsernameTaken,
 )
 from backend.auth.roles import ENGINEER, KNOWN_ROLES, SALES_MANAGER, parse_user_role
 from backend.auth.login import login
+from backend.auth.register import register_user
 from backend.auth.seed import seed_admin_if_empty
 from backend.auth.users import StoredUser, UserStore
 
@@ -25,8 +27,10 @@ __all__ = [
     "SALES_MANAGER",
     "StoredUser",
     "UnknownRole",
+    "UsernameTaken",
     "UserStore",
     "login",
+    "register_user",
     "parse_user_role",
     "seed_admin_if_empty",
     "username_from_token",

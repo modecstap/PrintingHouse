@@ -45,6 +45,7 @@ __all__ = [
     "SaveOrderResponseDto",
     "ReferenceDto",
     "LoginRequest",
+    "RegisterRequest",
     "TokenResponse",
     "CurrentUserRoleResponse",
     "PrinterDto",
@@ -557,6 +558,13 @@ class ReferenceDto(BaseModel):
 class LoginRequest(BaseModel):
     """Login Request.
     """
+    username: str
+    password: str
+
+
+class RegisterRequest(BaseModel):
+    """New user credentials."""
+
     username: str
     password: str
 
