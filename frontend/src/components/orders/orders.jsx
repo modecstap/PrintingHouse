@@ -1,11 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import Calculator from "../calculator/calculator";
 import Modal from "../generic/modal/modal";
-import {
-  fetchOrderForm,
-  fetchOrderReport,
-  fetchOrderSummaries,
-} from "./api/orders";
+import { fetchOrderForm } from "../calculator/api/order";
+import { fetchOrderReport, fetchOrderSummaries } from "./api/orders";
 import Button from "../generic/button/button";
 import pageStyles from "../generic/page/page.module.css";
 import Table from "../generic/table/table";
