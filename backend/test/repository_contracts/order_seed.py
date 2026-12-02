@@ -66,9 +66,15 @@ def build_contract_order(
     description: str = "",
 ) -> tuple[Order, _RunPricingFixtures]:
     """One worked-run order with ``parts_markup=Percent(17)`` for contract tests."""
-    run, _, _, _, ctx = build_worked_run()
+    run, _, _, _, ctx, spec = build_worked_run()
     order = make_order(
         order_id,
-        content_from_run(run, count=count, description=description, parts_markup=Percent(17)),
+        content_from_run(
+            run,
+            spec,
+            count=count,
+            description=description,
+            parts_markup=Percent(17),
+        ),
     )
     return order, ctx

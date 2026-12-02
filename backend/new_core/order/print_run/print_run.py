@@ -240,7 +240,7 @@ class PrintRun:
             chroma: Chroma | None = None,
             lamination: Lamination | None = None,
     ) -> None:
-        """Restores one stored operation when loading from storage.
+        """Restores one stored operation when loading a persisted run.
 
         :param operation: the operation value object.
         :param times: persisted run count.

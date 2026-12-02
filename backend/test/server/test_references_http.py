@@ -95,8 +95,8 @@ def test_references_without_token_401():
 def test_list_and_orders_happy_path():
     """Handles test list and orders happy path.
     """
-    run, _, _, _, _ = build_worked_run()
-    order = make_order(1, content_from_run(run, count=1))
+    run, _, _, _, _, spec = build_worked_run()
+    order = make_order(1, content_from_run(run, spec, count=1))
     ref = Reference(name="r1", description="d", order_id=order.id)
     fake = _FakeReferenceService(references_rows=(ref,), orders_rows=(order,))
     client, headers = _client_with_fake(fake)

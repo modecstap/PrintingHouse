@@ -96,10 +96,10 @@ def test_save_then_take_round_trips_binding_markup(
 ) -> None:
     """``binding_markup`` survives ``save`` and ``take``."""
     repo, kind = order_repo
-    run, _, _, _, ctx = build_worked_run()
+    run, _, _, _, ctx, spec = build_worked_run()
     order = make_order(
         20,
-        content_from_run(run, count=2, binding_markup=Percent(25)),
+        content_from_run(run, spec, count=2, binding_markup=Percent(25)),
     )
     if kind == "sql":
         session: Session = request.getfixturevalue("db_session")
@@ -180,11 +180,12 @@ def test_replace_updates_description_and_count_keeps_created_at(
         description="до",
     )
     assert order.created_at == TEST_ORDER_CREATED_AT
-    run, _, _, _, _ = build_worked_run()
+    run, _, _, _, _, spec = build_worked_run()
     replaced = make_order(
         12,
         content_from_run(
             run,
+            spec,
             count=5,
             description="после",
             parts_markup=Percent(17),

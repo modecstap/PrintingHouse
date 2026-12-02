@@ -197,8 +197,8 @@ def _product_payload() -> dict:
 
     :return: the dict result.
     """
-    run, _, _, _, _ = build_worked_run()
-    prepared = product_from_run(run)
+    run, _, _, _, _, spec = build_worked_run()
+    prepared = product_from_run(run, spec)
     from backend.server.mapping import product_to_dto
 
     return {
@@ -274,8 +274,8 @@ def test_get_order_404():
 def test_list_limit_query():
     """Handles test list limit query.
     """
-    run, _, _, _, _ = build_worked_run()
-    order = make_order(1, content_from_run(run, count=1))
+    run, _, _, _, _, spec = build_worked_run()
+    order = make_order(1, content_from_run(run, spec, count=1))
     fake = _FakeOrderService(orders=(order,))
     client, headers = _client_with_fake(fake)
     response = client.get("/api/orders?limit=1", headers=headers)
@@ -388,9 +388,8 @@ def test_negative_binding_price_is_422_and_does_not_save():
 
 def test_get_and_list_return_binding():
     """GET and list return binding on the product; absent binding is null."""
-    run, _, _, _, _ = build_worked_run()
-    prepared = product_from_run(run)
-    spec = next(iter(prepared.product.pages))
+    run, _, _, _, _, spec = build_worked_run()
+    prepared = product_from_run(run, spec)
     staple_binding = StapleBinding(
         side=BindingSide.LONG,
         staple_id=StapleID(1),
@@ -416,7 +415,7 @@ def test_get_and_list_return_binding():
     )
     plain_order = make_order(
         6,
-        content_from_run(run, count=1),
+        content_from_run(run, spec, count=1),
     )
     fake = _FakeOrderService(orders=(bound_order, plain_order))
     client, headers = _client_with_fake(fake)
@@ -445,8 +444,8 @@ def test_get_and_list_return_binding():
 
 def test_get_and_list_return_spiral_binding():
     """GET and list return spiral binding with spring_id, without material_price."""
-    run, _, _, _, _ = build_worked_run()
-    prepared = product_from_run(run)
+    run, _, _, _, _, spec = build_worked_run()
+    prepared = product_from_run(run, spec)
     spiral_binding = SpiralBinding(
         side=BindingSide.SHORT,
         spring_id=SpringID(4),
