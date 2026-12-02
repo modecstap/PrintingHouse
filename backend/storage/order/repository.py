@@ -11,13 +11,17 @@ from backend.new_core.equipment.glue_binder import GlueBinderID
 from backend.new_core.equipment.spiral_binder import SpiralBinderID
 from backend.new_core.equipment.staple_binder import StapleBinderID
 from backend.new_core.materials.glue import GlueID
+from backend.new_core.materials.sheet import Sheet
+from backend.new_core.operations.run_operation import RunOperation
 from backend.new_core.materials.spring import SpringID
 from backend.new_core.materials.staple import StapleID
 from backend.new_core.personal.glue_operator import GlueOperatorID
 from backend.new_core.personal.spiral_operator import SpiralOperatorID
 from backend.new_core.personal.staple_operator import StapleOperatorID
 from backend.new_core.order.order import Order, OrderID
-from backend.new_core.operations import ProductionSetup
+from backend.new_core.imposition import Imposition
+from backend.new_core.operations.laminate.laminate import Laminate
+from backend.new_core.operations.print.print import Print
 from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
 from backend.new_core.product import (
     AdditionalWork,
@@ -118,7 +122,8 @@ class SqlOrderRepository:
 
         self._save_pages(order)
         SqlPrintRunRepository(self._session).save_all_for_order(
-            order.id, tuple(order.print_runs),
+            order.id,
+            list(zip(order.product.pages, order.print_runs, strict=True)),
         )
         self._sync_print_run_id_counter(order)
 
@@ -173,7 +178,8 @@ class SqlOrderRepository:
 
         self._save_pages(order)
         SqlPrintRunRepository(self._session).save_all_for_order(
-            order.id, tuple(order.print_runs),
+            order.id,
+            list(zip(order.product.pages, order.print_runs, strict=True)),
         )
         self._sync_print_run_id_counter(order)
 
@@ -204,12 +210,19 @@ class SqlOrderRepository:
 
         :param order: the order.
         """
-        for position, (spec, page_count) in enumerate(order.product.pages.items()):
+        for position, ((spec, page_count), run) in enumerate(
+            zip(
+                order.product.pages.items(),
+                order.print_runs,
+                strict=True,
+            ),
+        ):
             part_id = persist_page(
                 self._session,
                 spec,
                 page_count,
-                self._production_for_page(order, spec),
+                run.imposition.press_sheet,
+                run.operations,
             )
             self._session.add(
                 OrderBlockRow(
@@ -253,13 +266,15 @@ class SqlOrderRepository:
         )
         block_rows = self._session.execute(blocks_stmt).scalars().all()
         pages: dict[PageSpecification, int] = {}
-        productions: dict[PageSpecification, ProductionSetup] = {}
+        block_operations: list[
+            tuple[PageSpecification, Sheet, dict[RunOperation, int]]
+        ] = []
         for block_row in block_rows:
-            specification, page_count, setup = load_page(
+            specification, page_count, sheet, operations = load_page(
                 self._session, block_row.part_id,
             )
             pages[specification] = page_count
-            productions[specification] = setup
+            block_operations.append((specification, sheet, operations))
 
         works_stmt = (
             select(OrderAdditionalWorkRow)
@@ -291,40 +306,27 @@ class SqlOrderRepository:
             description=row.description,
             created_at=row.created_at,
         )
-        return self._attach_print_runs(order, productions)
-
-    def _production_for_page(
-            self,
-            order: Order,
-            specification: PageSpecification,
-    ) -> ProductionSetup:
-        """Returns the production setup for one product page.
-
-        :param order: the order.
-        :param specification: the page specification.
-
-        :raises InvalidInput: if no run matches the specification.
-        """
-        for run in order.print_runs:
-            if run.specification == specification:
-                return run.production
-        raise InvalidInput(
-            subject="order",
-            reason="нет настройки производства для страницы",
-        )
+        return self._attach_print_runs(order, block_operations)
 
     def _attach_print_runs(
             self,
             order: Order,
-            block_productions: dict[PageSpecification, ProductionSetup],
+            block_operations: list[
+                tuple[PageSpecification, Sheet, dict[RunOperation, int]],
+            ],
     ) -> Order:
         """Fills ``order.print_runs`` from storage or from product blocks.
 
         :param order: the order.
-        :param block_productions: setups loaded from order blocks.
+        :param block_operations: specs, sheets, and operations per block row.
 
         :return: the same order with ``print_runs`` set.
         """
+        if len(block_operations) != len(order.product.pages):
+            raise InvalidInput(
+                subject="order",
+                reason="нет настройки производства для страницы",
+            )
         press_spreads = {
             spec: order.product.press_spread(spec)
             for spec in order.product.pages
@@ -333,22 +335,45 @@ class SqlOrderRepository:
             order.id, press_spreads,
         )
         if stored:
-            order.print_runs = list(stored)
+            order.adopt_print_runs(stored)
         else:
-            order.print_runs = [
-                PrintRun(
-                    id=PrintRunID(position),
-                    page_needed=order.count * order.product.printed_pieces(
-                        specification,
-                    ),
-                    specification=specification,
-                    production=block_productions[specification],
-                    press_spread=press_spreads[specification],
+            runs: list[PrintRun] = []
+            for position, (specification, sheet, operations) in enumerate(
+                block_operations,
+            ):
+                spread = press_spreads[specification]
+                imposition = Imposition(
+                    spread=spread,
+                    press_sheet=sheet,
+                    edges=specification.edges,
                 )
-                for position, (specification, _page_count) in enumerate(
-                    order.product.pages.items(),
+                page_needed = order.count * order.product.printed_pieces(
+                    specification,
                 )
-            ]
+                run = PrintRun(
+                    PrintRunID(position),
+                    imposition,
+                    page_needed,
+                )
+                for operation, times in operations.items():
+                    chroma = (
+                        specification.chroma
+                        if isinstance(operation, Print)
+                        else None
+                    )
+                    lamination = (
+                        specification.lamination
+                        if isinstance(operation, Laminate)
+                        else None
+                    )
+                    run.restore(
+                        operation,
+                        times,
+                        chroma=chroma,
+                        lamination=lamination,
+                    )
+                runs.append(run)
+            order.adopt_print_runs(runs)
         self._restore_print_run_id_counter(order)
         return order
 

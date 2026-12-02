@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.new_core.format import Format
 from backend.new_core.materials.film import FilmID
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
@@ -15,8 +16,6 @@ from backend.new_core.operations.die_cut.die_cut import DieCut
 from backend.new_core.operations.laminate.laminate import Laminate
 from backend.new_core.operations.print.print import Print
 from backend.new_core.operations.run_operation import RunOperation
-from backend.new_core.errors import InvalidInput
-from backend.new_core.operations import ProductionSetup
 from backend.new_core.product import Lamination, PageSpecification
 from backend.new_core.equipment.cutter import CutterID
 from backend.new_core.equipment.laminator import LaminatorID
@@ -48,19 +47,19 @@ __all__ = [
 def load_page(
         session: Session,
         page_id: int,
-) -> tuple[PageSpecification, int, ProductionSetup]:
-    """Loads a page specification, count, and production for a stored row.
+) -> tuple[PageSpecification, int, Sheet, dict[RunOperation, int]]:
+    """Loads a page specification, count, sheet, and operation counts.
 
-    Does not check that the setup matches the specification; use
-    ``Order.produce`` for that.
+    Does not validate operations against the specification.
 
     :param session: database session.
     :param page_id: id of the stored page row.
 
     :raises LookupError: if ``page_id`` is not found.
-    :raises InvalidInput: if the stored specification or operations are invalid.
+    :raises InvalidInput: if the stored specification is invalid.
+    :raises RuntimeError: if stored operation rows are inconsistent.
 
-    :return: the specification, count, and ProductionSetup.
+    :return: the specification, count, press sheet, and operations with times.
     """
     row = session.get(PartRow, page_id)
     if row is None:
@@ -82,22 +81,23 @@ def load_page(
         edges=edges,
     )
     operations = _load_operations(session, page_id, sheet, film_id)
-    setup = _setup_from_operations(operations)
-    return specification, row.count, setup
+    return specification, row.count, sheet, operations
 
 
 def persist_page(
         session: Session,
         specification: PageSpecification,
         count: int,
-        production: ProductionSetup,
+        sheet: Sheet,
+        operations: Mapping[RunOperation, int],
 ) -> int:
-    """Writes a page specification, count, and operations; returns the row id.
+    """Writes a page specification, count, sheet, and operations; returns the row id.
 
     :param session: database session.
     :param specification: the specification.
     :param count: how many of this page are in one product, or 0 for a run.
-    :param production: the production.
+    :param sheet: press sheet for this part.
+    :param operations: operation instances and persisted run counts.
 
     :return: the int result.
     """
@@ -109,7 +109,7 @@ def persist_page(
     row = PartRow(
         count=count,
         format_id=format_id,
-        sheet_id=production.print.sheet.id.value,
+        sheet_id=sheet.id.value,
         edges_id=edges_id,
         paper_type=spec.paper_type.value,
         paper_density=spec.paper_density.value,
@@ -120,12 +120,13 @@ def persist_page(
     )
     session.add(row)
     session.flush()
-    for position, operation in enumerate(production.operations()):
+    for position, (operation, times) in enumerate(operations.items()):
         kind = _operation_kind(operation)
         op_row = PartOperationRow(
             part_id=row.id,
             position=position,
             kind=kind,
+            times=times,
         )
         session.add(op_row)
         session.flush()
@@ -133,54 +134,20 @@ def persist_page(
     return row.id
 
 
-def _setup_from_operations(
-        operations: tuple[RunOperation, ...],
-) -> ProductionSetup:
-    """Assembles domain production from loaded operation rows.
-
-    :param operations: operations read from storage, in position order.
-
-    :raises InvalidInput: when print is missing.
-
-    :return: the ProductionSetup result.
-    """
-    printing: Print | None = None
-    laminate: Laminate | None = None
-    die_cut: DieCut | None = None
-    cut: Cut | None = None
-    for operation in operations:
-        if isinstance(operation, Print):
-            printing = operation
-        elif isinstance(operation, Laminate):
-            laminate = operation
-        elif isinstance(operation, DieCut):
-            die_cut = operation
-        elif isinstance(operation, Cut):
-            cut = operation
-    if printing is None:
-        raise InvalidInput(subject="ProductionSetup", reason="нет печати")
-    return ProductionSetup(
-        print=printing,
-        laminate=laminate,
-        die_cut=die_cut,
-        cut=cut,
-    )
-
-
 def _load_operations(
         session: Session,
         part_id: int,
         sheet: Sheet,
         film_id: FilmID | None,
-) -> tuple[RunOperation, ...]:
-    """Handles load operations.
+) -> dict[RunOperation, int]:
+    """Loads operation value objects and persisted counts for one part.
 
     :param session: database session.
     :param part_id: id of the stored page row.
     :param sheet: the press sheet stored on the page.
     :param film_id: the film stored on the page, if the page is laminated.
 
-    :return: the tuple[RunOperation, ...] result.
+    :return: operations in storage order with ``times``.
     """
     stmt = (
         select(PartOperationRow)
@@ -188,12 +155,11 @@ def _load_operations(
         .order_by(PartOperationRow.position)
     )
     op_rows = session.execute(stmt).scalars().all()
-    loaded: list[RunOperation] = []
+    loaded: dict[RunOperation, int] = {}
     for op_row in op_rows:
-        loaded.append(
-            _load_operation_subtype(session, op_row, sheet, film_id),
-        )
-    return tuple(loaded)
+        operation = _load_operation_subtype(session, op_row, sheet, film_id)
+        loaded[operation] = op_row.times
+    return loaded
 
 
 def _require_subtype_row(

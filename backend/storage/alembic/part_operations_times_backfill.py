@@ -9,8 +9,12 @@ from backend.new_core.equipment.cutter import CutterNotFound
 from backend.new_core.errors import InvalidInput
 from backend.new_core.imposition import Imposition
 from backend.new_core.materials.sheet import Sheet, SheetID
-from backend.new_core.operations import ProductionSetup
+from backend.new_core.operations.cut.cut import Cut
+from backend.new_core.operations.die_cut.die_cut import DieCut
+from backend.new_core.operations.laminate.laminate import Laminate
 from backend.new_core.operations.page_operations import PageOperations
+from backend.new_core.operations.print.print import Print
+from backend.new_core.operations.run_operation import RunOperation
 from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
 from backend.new_core.product import PageSpecification, Product
 from backend.new_core.values.percent import Percent
@@ -18,7 +22,7 @@ from backend.storage.equipment.cutter_repository import SqlCutterRepository
 from backend.storage.materials.sheet_repository import SqlSheetRepository
 from backend.storage.order.repository import _binding_from_row
 from backend.storage.order.tables import OrderBlockRow, OrderRow
-from backend.storage.part.mapping import _load_operations, load_page
+from backend.storage.part.mapping import load_page
 from backend.storage.part.tables import PartOperationRow, PartRow
 from backend.storage.print_run.tables import PrintRunRow
 
@@ -151,13 +155,9 @@ def _times_for_part(
 
     :raises RuntimeError: when assembly or pricing prep fails.
     """
-    specification, _, setup = load_page(session, part_id)
+    specification, _, sheet, stored_ops = load_page(session, part_id)
     product = _product_for_order(session, order_id)
-    part_row = session.get(PartRow, part_id)
-    if part_row is None:
-        raise RuntimeError(f"part id={part_id} missing")
-    sheet = SqlSheetRepository(session).take(SheetID(part_row.sheet_id))
-    operations = _page_operations_from_setup(setup, sheet)
+    operations = _page_operations_from_dict(stored_ops, sheet)
     spread = product.press_spread(specification)
     try:
         imposition = Imposition(
@@ -176,12 +176,7 @@ def _times_for_part(
     except InvalidInput as exc:
         raise RuntimeError(f"part id={part_id}: {exc}") from exc
 
-    film_id = (
-        specification.film_id
-        if specification.film_id is not None
-        else None
-    )
-    loaded_ops = _load_operations(session, part_id, sheet, film_id)
+    loaded_ops = tuple(stored_ops.keys())
     op_rows = session.execute(
         select(PartOperationRow)
         .where(PartOperationRow.part_id == part_id)
@@ -283,7 +278,7 @@ def _product_for_order(session: Session, order_id: int) -> Product:
     ).scalars().all()
     pages: dict = {}
     for block_row in block_rows:
-        specification, page_count, _setup = load_page(
+        specification, page_count, _sheet, _ops = load_page(
             session,
             block_row.part_id,
         )
@@ -297,22 +292,34 @@ def _product_for_order(session: Session, order_id: int) -> Product:
     )
 
 
-def _page_operations_from_setup(
-    setup: ProductionSetup,
+def _page_operations_from_dict(
+    operations: dict[RunOperation, int],
     sheet: Sheet,
 ) -> PageOperations:
-    """Maps a legacy production setup to page operations.
+    """Maps stored operations to page operations for assembly.
 
-    :param setup: stored operations.
+    :param operations: operations with persisted counts.
     :param sheet: press sheet from the part row.
     """
-    press_sheet = setup.print.sheet
+    print_op: Print | None = None
+    laminate: Laminate | None = None
+    die_cut: DieCut | None = None
+    cut: Cut | None = None
+    for operation in operations:
+        if isinstance(operation, Print):
+            print_op = operation
+        elif isinstance(operation, Laminate):
+            laminate = operation
+        elif isinstance(operation, DieCut):
+            die_cut = operation
+        elif isinstance(operation, Cut):
+            cut = operation
     return PageOperations(
-        press_sheet=press_sheet,
-        print=setup.print,
-        laminate=setup.laminate,
-        die_cut=setup.die_cut,
-        cut=setup.cut,
+        press_sheet=sheet,
+        print=print_op,
+        laminate=laminate,
+        die_cut=die_cut,
+        cut=cut,
     )
 
 

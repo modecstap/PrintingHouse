@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from backend.new_core.imposition import Imposition
+from backend.new_core.imposition.spread import Spread
+from backend.new_core.operations.print.print import Print
+from backend.new_core.operations.laminate.laminate import Laminate
 from backend.new_core.order.order import OrderID
-from backend.new_core.imposition import Spread
 from backend.new_core.product import PageSpecification
 from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
 from backend.storage.part.mapping import load_page, persist_page
@@ -36,7 +39,7 @@ class SqlPrintRunRepository:
         """Returns every print run linked to the order.
 
         :param order_id: id of the order.
-        :param press_spreads: imposition cell per block when reloading runs.
+        :param press_spreads: imposition spread per block when reloading runs.
 
         :return: the tuple[PrintRun, ...] result.
         """
@@ -48,35 +51,57 @@ class SqlPrintRunRepository:
         rows = self._session.execute(stmt).scalars().all()
         runs: list[PrintRun] = []
         for row in rows:
-            specification, _, production = load_page(
+            specification, _, sheet, operations = load_page(
                 self._session, row.part_id,
             )
-            press_spread = (
+            spread = (
                 press_spreads.get(specification)
                 if press_spreads is not None
                 else None
             )
-            runs.append(
-                PrintRun(
-                    id=PrintRunID(row.id),
-                    page_needed=row.required_count,
-                    specification=specification,
-                    production=production,
-                    press_spread=press_spread,
-                ),
+            if spread is None:
+                raise RuntimeError(
+                    f"print run id={row.id}: no press spread for specification",
+                )
+            imposition = Imposition(
+                spread=spread,
+                press_sheet=sheet,
+                edges=specification.edges,
             )
+            run = PrintRun(
+                PrintRunID(row.id),
+                imposition,
+                row.required_count,
+            )
+            for operation, times in operations.items():
+                chroma = (
+                    specification.chroma
+                    if isinstance(operation, Print)
+                    else None
+                )
+                lamination = (
+                    specification.lamination
+                    if isinstance(operation, Laminate)
+                    else None
+                )
+                run.restore(
+                    operation,
+                    times,
+                    chroma=chroma,
+                    lamination=lamination,
+                )
+            runs.append(run)
         return tuple(runs)
 
     def save_all_for_order(
         self,
         order_id: OrderID,
-        runs: tuple[PrintRun, ...],
+        pages: Sequence[tuple[PageSpecification, PrintRun]],
     ) -> None:
         """Replaces all print runs linked to the order.
 
-        :param order_id:
-        :param runs:
-
+        :param order_id: stored order id.
+        :param pages: each product page spec and its print run, in page order.
         """
         part_ids = self._session.execute(
             select(PrintRunRow.part_id).where(
@@ -90,14 +115,13 @@ class SqlPrintRunRepository:
         for part_id in part_ids:
             self._session.execute(delete(PartRow).where(PartRow.id == part_id))
 
-        for position, run in enumerate(runs):
-            # The product page count lives on the order. This row only
-            # keeps the specification and the production for the run.
+        for position, (specification, run) in enumerate(pages):
             part_id = persist_page(
                 self._session,
-                run.specification,
+                specification,
                 0,
-                run.production,
+                run.imposition.press_sheet,
+                run.operations,
             )
             self._session.add(
                 PrintRunRow(

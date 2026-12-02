@@ -24,10 +24,10 @@ def test_transaction_rolls_back_orders_and_print_runs(db_session: Session):
 
     :raises RuntimeError: when the operation fails.
     """
-    run, _, _, _, ctx = build_worked_run()
+    run, _, _, _, ctx, spec = build_worked_run()
     insert_catalogs_from_ctx(db_session, ctx)
     uow = SqlOrderUnitOfWork(db_session)
-    order = make_order(4, content_from_run(run, count=2))
+    order = make_order(4, content_from_run(run, spec, count=2))
 
     def work() -> None:
         """Handles work.
@@ -49,10 +49,10 @@ def test_transaction_commits_orders_and_print_runs(db_session: Session):
 
     :param db_session: the db session.
     """
-    run, _, _, _, ctx = build_worked_run()
+    run, _, _, _, ctx, spec = build_worked_run()
     insert_catalogs_from_ctx(db_session, ctx)
     uow = SqlOrderUnitOfWork(db_session)
-    order = make_order(8, content_from_run(run, count=2))
+    order = make_order(8, content_from_run(run, spec, count=2))
 
     def work() -> None:
         """Handles work.
@@ -73,10 +73,10 @@ def test_rollback_does_not_rewind_order_id_sequence(db_session: Session):
 
     :raises RuntimeError: when the operation fails.
     """
-    run, _, _, _, ctx = build_worked_run()
+    run, _, _, _, ctx, spec = build_worked_run()
     insert_catalogs_from_ctx(db_session, ctx)
     uow = SqlOrderUnitOfWork(db_session)
-    order = make_order(0, content_from_run(run, count=1))
+    order = make_order(0, content_from_run(run, spec, count=1))
 
     assert uow.orders.next_id() == OrderID(0)
     db_session.commit()

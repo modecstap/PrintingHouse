@@ -49,7 +49,9 @@ from backend.test.storage.catalog_insert import (
     insert_edges,
 )
 from backend.test.storage.helpers import (
+    WORKED_PAGE_COUNT,
     make_order,
+    page_operations_from_run,
     product_from_run,
 )
 
@@ -389,7 +391,7 @@ def test_delete_film_referenced_by_part_raises_integrity_error(db_session: Sessi
 
     :param db_session: the db session.
     """
-    _, _, _, _, ctx = build_worked_run(with_laminate=True, with_cut=False)
+    _, _, _, _, ctx, _spec = build_worked_run(with_laminate=True, with_cut=False)
     insert_catalogs_from_ctx(db_session, ctx)
     film_id = next(iter(ctx.films.keys()))
     sheet = next(iter(ctx.sheets.values()))
@@ -425,7 +427,7 @@ def test_delete_spring_referenced_by_order_raises_integrity_error(
 
     :param db_session: the db session.
     """
-    run, _, _, _, ctx = build_worked_run(with_laminate=False, with_cut=False)
+    run, _, _, _, ctx, spec = build_worked_run(with_laminate=False, with_cut=False)
     insert_catalogs_from_ctx(db_session, ctx)
     spring_repo = SqlSpringRepository(db_session)
     spring_id = _insert_spring(
@@ -454,18 +456,17 @@ def test_delete_spring_referenced_by_order_raises_integrity_error(
         operator_id=operator.id,
         binder_id=binder.id,
     )
-    spec = run.specification
     product = Product(
         parts_markup=Percent(0),
         binding_markup=Percent(0),
-        pages={spec: run.page_needed},
+        pages={spec: WORKED_PAGE_COUNT},
         operations=(),
         binding=binding,
     )
     content = OrderContent(
         product=product,
         count=1,
-        productions={spec: run.production},
+        productions={spec: page_operations_from_run(run)},
     )
     order_repo = SqlOrderRepository(db_session)
     order_repo.save(make_order(50, content))
@@ -623,17 +624,21 @@ def test_persist_page_load_page_round_trips_target(db_session: Session):
 
     :param db_session: the db session.
     """
-    run, _, _, _, ctx = build_worked_run(with_laminate=False, with_cut=False)
+    run, _, _, _, ctx, spec = build_worked_run(with_laminate=False, with_cut=False)
     insert_catalogs_from_ctx(db_session, ctx)
-    prepared = product_from_run(run)
-    spec = run.specification
-    setup = prepared.productions[spec]
+    prepared = product_from_run(run, spec)
     count = prepared.product.pages[spec]
 
     with db_session.begin():
-        part_id = persist_page(db_session, spec, count, setup)
+        part_id = persist_page(
+            db_session,
+            spec,
+            count,
+            run.imposition.press_sheet,
+            run.operations,
+        )
 
-    loaded_spec, loaded_count, _ = load_page(db_session, part_id)
+    loaded_spec, loaded_count, _sheet, _ops = load_page(db_session, part_id)
     assert loaded_spec.target == spec.target
     assert loaded_count == count
 
@@ -643,26 +648,36 @@ def test_should_round_trip_edges_and_chroma_when_page_is_saved(db_session: Sessi
 
     :param db_session: the db session.
     """
-    run, _, _, _, ctx = build_worked_run(with_laminate=False, with_cut=False)
+    run, _, _, _, ctx, spec = build_worked_run(with_laminate=False, with_cut=False)
     insert_catalogs_from_ctx(db_session, ctx)
-    prepared = product_from_run(run)
-    spec = run.specification
-    setup = prepared.productions[spec]
+    prepared = product_from_run(run, spec)
     count = prepared.product.pages[spec]
     edges_repo = SqlEdgesRepository(db_session)
     chroma_repo = SqlChromaRepository(db_session)
 
     with db_session.begin():
-        part_id = persist_page(db_session, spec, count, setup)
+        part_id = persist_page(
+            db_session,
+            spec,
+            count,
+            run.imposition.press_sheet,
+            run.operations,
+        )
 
-    loaded_spec, loaded_count, _ = load_page(db_session, part_id)
+    loaded_spec, loaded_count, _sheet, _ops = load_page(db_session, part_id)
     assert loaded_spec.edges == spec.edges
     assert loaded_spec.chroma == spec.chroma
     assert loaded_count == count
     edges_after_first = len(edges_repo.all())
     chroma_after_first = len(chroma_repo.all())
 
-    persist_page(db_session, spec, count, setup)
+    persist_page(
+        db_session,
+        spec,
+        count,
+        run.imposition.press_sheet,
+        run.operations,
+    )
     db_session.commit()
 
     assert len(edges_repo.all()) == edges_after_first
