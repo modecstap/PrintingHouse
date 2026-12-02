@@ -31,17 +31,21 @@ export function toPrinter(raw) {
   };
 }
 
-export function toLaminator(raw) {
+function toIdNameStartup(raw, modelName) {
   if (typeof raw?.id !== "number") {
-    throw new Error("laminator: id must be a number");
+    throw new Error(`${modelName}: id must be a number`);
   }
   if (typeof raw?.name !== "string") {
-    throw new Error("laminator: name must be a string");
+    throw new Error(`${modelName}: name must be a string`);
   }
   if (typeof raw?.startup !== "string") {
-    throw new Error("laminator: startup must be a string");
+    throw new Error(`${modelName}: startup must be a string`);
   }
   return { id: raw.id, name: raw.name, startup: raw.startup };
+}
+
+export function toLaminator(raw) {
+  return toIdNameStartup(raw, "laminator");
 }
 
 export function toCutter(raw) {
@@ -216,16 +220,7 @@ export function toNamedPrice(raw) {
 }
 
 export function toStartupMachine(raw) {
-  if (typeof raw?.id !== "number") {
-    throw new Error("startup machine: id must be a number");
-  }
-  if (typeof raw?.name !== "string") {
-    throw new Error("startup machine: name must be a string");
-  }
-  if (typeof raw?.startup !== "string") {
-    throw new Error("startup machine: startup must be a string");
-  }
-  return { id: raw.id, name: raw.name, startup: raw.startup };
+  return toIdNameStartup(raw, "startup machine");
 }
 
 function toList(raw, itemParser, modelName) {
