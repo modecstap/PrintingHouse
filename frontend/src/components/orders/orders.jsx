@@ -14,7 +14,7 @@ import { errorText } from "../../lib/error-text";
 import { formatOrderCreatedDate } from "../calculator/models/order-summary";
 import styles from "./orders.module.css";
 
-export default function Orders({ catalogs, catalogLoadState }) {
+export default function Orders({ catalogLoadState }) {
   const {
     data: orders,
     status: listStatus,
@@ -165,7 +165,6 @@ export default function Orders({ catalogs, catalogLoadState }) {
                 initialReport={modalState.report}
                 editingOrderId={selectedId}
                 onSaved={handleSaved}
-                catalogs={catalogs}
                 catalogLoadState={catalogLoadState}
               />
             </>

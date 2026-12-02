@@ -6,7 +6,12 @@ import ReferencesEquipment from "./references-equipment";
 import ReferencesMaterials from "./references-materials";
 import ReferencesStaff from "./references-staff";
 import { jsonResponse } from "../../test-utils/json-response";
+import { CatalogProvider } from "../../hooks/useCatalogs";
 import { renderWithToken } from "../../test-utils/render-with-token";
+
+function renderPage(ui, options) {
+  return renderWithToken(<CatalogProvider>{ui}</CatalogProvider>, options);
+}
 
 function empty204Response() {
   return Promise.resolve({
@@ -90,7 +95,7 @@ describe("Reference pages", () => {
       return jsonResponse({}, 404);
     });
 
-    renderWithToken(<ReferenceValues />);
+    renderPage(<ReferenceValues />);
 
     await waitFor(() => {
       expect(within(templateTable()).getByText("Шаблон")).toBeInTheDocument();
@@ -120,7 +125,7 @@ describe("Reference pages", () => {
       return jsonResponse({}, 404);
     });
 
-    renderWithToken(<ReferenceValues />);
+    renderPage(<ReferenceValues />);
 
     await waitFor(() => {
       expect(
@@ -154,7 +159,7 @@ describe("Reference pages", () => {
       return jsonResponse({}, 404);
     });
 
-    renderWithToken(<ReferenceValues />);
+    renderPage(<ReferenceValues />);
 
     await waitFor(() => {
       expect(
@@ -188,7 +193,7 @@ describe("Reference pages", () => {
       return jsonResponse({}, 404);
     });
 
-    renderWithToken(<ReferenceValues />);
+    renderPage(<ReferenceValues />);
 
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Значения" })).toBeInTheDocument();
@@ -222,7 +227,7 @@ describe("Reference pages", () => {
       return jsonResponse({}, 404);
     });
 
-    const { unmount: unmountEquipment } = renderWithToken(
+    const { unmount: unmountEquipment } = renderPage(
       <ReferencesEquipment />
     );
     await waitFor(() => {
@@ -240,7 +245,7 @@ describe("Reference pages", () => {
     }
     unmountEquipment();
 
-    const { unmount: unmountStaff } = renderWithToken(<ReferencesStaff />);
+    const { unmount: unmountStaff } = renderPage(<ReferencesStaff />);
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Персонал" })).toBeInTheDocument();
     });
@@ -257,7 +262,7 @@ describe("Reference pages", () => {
     }
     unmountStaff();
 
-    renderWithToken(<ReferencesMaterials />);
+    renderPage(<ReferencesMaterials />);
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Материалы" })).toBeInTheDocument();
     });
@@ -306,7 +311,7 @@ describe("Reference pages", () => {
       return jsonResponse({}, 404);
     });
 
-    renderWithToken(<ReferencesEquipment />);
+    renderPage(<ReferencesEquipment />);
 
     const region = await screen.findByRole("region", { name: "Принтеры" });
 
@@ -403,7 +408,7 @@ describe("Reference pages", () => {
       return jsonResponse({}, 404);
     });
 
-    renderWithToken(<ReferencesMaterials />);
+    renderPage(<ReferencesMaterials />);
 
     const sheets = await screen.findByRole("region", { name: "Листы" });
     expect(
@@ -526,7 +531,7 @@ describe("Reference pages", () => {
       return jsonResponse({}, 404);
     });
 
-    renderWithToken(<ReferencesMaterials />);
+    renderPage(<ReferencesMaterials />);
 
     const springs = await screen.findByRole("region", { name: "Пружины" });
 
@@ -618,7 +623,7 @@ describe("Reference pages", () => {
       return jsonResponse({}, 404);
     });
 
-    renderWithToken(<ReferencesMaterials />);
+    renderPage(<ReferencesMaterials />);
 
     const sheets = await screen.findByRole("region", { name: "Листы" });
     const paperFieldset = within(sheets).getByRole("group", { name: "Бумага" });
@@ -650,7 +655,6 @@ describe("Reference pages", () => {
 
   it("should delete a cutter row and show load error only in that catalog", async () => {
     let cutterGets = 0;
-    let printerGets = 0;
 
     global.fetch = jest.fn((url, options) => {
       if (url === "/api/references") {
@@ -667,11 +671,7 @@ describe("Reference pages", () => {
         return jsonResponse([]);
       }
       if (url === "/api/equipment/printers") {
-        printerGets += 1;
-        if (printerGets === 1) {
-          return jsonResponse({ detail: "printers down" }, 500);
-        }
-        return jsonResponse([]);
+        return jsonResponse({ detail: "printers down" }, 500);
       }
       const catalog = catalogGets()(url);
       if (catalog) {
@@ -680,7 +680,7 @@ describe("Reference pages", () => {
       return jsonResponse({}, 404);
     });
 
-    renderWithToken(<ReferencesEquipment />);
+    renderPage(<ReferencesEquipment />);
 
     const cutters = await screen.findByRole("region", { name: "Резаки" });
     await waitFor(() => {

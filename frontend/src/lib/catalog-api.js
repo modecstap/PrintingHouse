@@ -110,12 +110,3 @@ export async function loadCatalogs(signal) {
 
   return { catalogs, error: firstError, errors };
 }
-
-export async function fetchCatalogList(path, signal) {
-  const entry = CATALOGS.find((catalog) => catalog.path === path);
-  if (!entry) {
-    throw new Error(`Нет загрузчика каталога для пути: ${path}`);
-  }
-  const data = await requestJson(path, { signal });
-  return entry.parseList(data);
-}

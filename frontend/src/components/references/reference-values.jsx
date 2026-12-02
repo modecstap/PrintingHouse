@@ -11,7 +11,7 @@ import styles from "./references.module.css";
 
 const EMPTY_FORM = { name: "", description: "", orderId: "" };
 
-export default function ReferenceValues({ onCatalogsInvalidated }) {
+export default function ReferenceValues() {
   const {
     data: references,
     status: listStatus,
@@ -42,11 +42,7 @@ export default function ReferenceValues({ onCatalogsInvalidated }) {
     saveState.status === "error" ? saveState.message : null;
 
   return (
-    <CatalogGroupPage
-      title="Значения"
-      catalogs={VALUE_CATALOGS}
-      onCatalogsInvalidated={onCatalogsInvalidated}
-    >
+    <CatalogGroupPage title="Значения" catalogs={VALUE_CATALOGS}>
       {listStatus === "loading" && <div>Загрузка...</div>}
 
       {listStatus === "error" && <div role="alert">{listError}</div>}

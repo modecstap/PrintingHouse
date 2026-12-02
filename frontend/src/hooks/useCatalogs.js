@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { emptyCatalogs, loadCatalogs } from "../lib/catalog-api";
 import { errorText } from "../lib/error-text";
 
@@ -57,4 +65,25 @@ export function useCatalogs() {
   }, [reloadCatalogs]);
 
   return { catalogLoadState, reloadCatalogs };
+}
+
+const CatalogContext = createContext(null);
+
+export function CatalogProvider({ children }) {
+  const { catalogLoadState, reloadCatalogs } = useCatalogs();
+  const value = useMemo(
+    () => ({ catalogLoadState, reloadCatalogs }),
+    [catalogLoadState, reloadCatalogs],
+  );
+  return (
+    <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>
+  );
+}
+
+export function useCatalogLoad() {
+  const value = useContext(CatalogContext);
+  if (!value) {
+    throw new Error("useCatalogLoad must be used within CatalogProvider");
+  }
+  return value;
 }

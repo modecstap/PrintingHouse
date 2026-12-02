@@ -2,7 +2,6 @@ import { useId, useState } from "react";
 import {
   createCatalog,
   deleteCatalog,
-  fetchCatalog,
   replaceCatalog,
 } from "./api/catalog";
 import Button from "../generic/button/button";
@@ -11,24 +10,16 @@ import { NumberField } from "../generic/number-field/number-field";
 import Table from "../generic/table/table";
 import { Dropdown } from "../generic/dropdown/dropdown";
 import { TextField } from "../generic/text-field/text-field";
-import { useAbortableLoad } from "../../hooks/useAbortableLoad";
+import { useCatalogLoad } from "../../hooks/useCatalogs";
 import styles from "./references.module.css";
 
 function isFieldGroup(fieldDef) {
   return Array.isArray(fieldDef.fields);
 }
 
-export default function CatalogPanel({ def, onCatalogsInvalidated }) {
+export default function CatalogPanel({ def, rows, listStatus, listError }) {
   const headingId = useId();
-  const {
-    data: rows,
-    status: listStatus,
-    error: listError,
-    reload: reloadList,
-  } = useAbortableLoad(
-    (signal) => fetchCatalog(def.listPath, def.parseList, signal),
-    [def.listPath, def.parseList],
-  );
+  const { reloadCatalogs } = useCatalogLoad();
   const [form, setForm] = useState(def.emptyForm);
   const [saveState, setSaveState] = useState({ status: "idle" });
   const [deleteError, setDeleteError] = useState(null);
@@ -106,8 +97,7 @@ export default function CatalogPanel({ def, onCatalogsInvalidated }) {
         setForm(def.emptyForm);
         setEditingId(null);
         setSaveState({ status: "idle" });
-        reloadList();
-        onCatalogsInvalidated?.();
+        reloadCatalogs();
       })
       .catch((error) => {
         setSaveState({ status: "error", message: error.message });
@@ -134,8 +124,7 @@ export default function CatalogPanel({ def, onCatalogsInvalidated }) {
       ? deleteCatalog(def.listPath, def.toDeleteBody(row))
       : deleteCatalog(def.itemPath(row.id)))
       .then(() => {
-        reloadList();
-        onCatalogsInvalidated?.();
+        reloadCatalogs();
         if (editingId === row.id) {
           setForm(def.emptyForm);
           setEditingId(null);

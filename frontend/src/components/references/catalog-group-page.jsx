@@ -1,12 +1,19 @@
 import CatalogPanel from "./catalog-panel";
 import pageStyles from "../generic/page/page.module.css";
+import { useCatalogLoad } from "../../hooks/useCatalogs";
 
-export default function CatalogGroupPage({
-  title,
-  catalogs,
-  onCatalogsInvalidated,
-  children,
-}) {
+function panelListState(def, { status, catalogs, errors, message }) {
+  const wholeFailure = status === "error" && Object.keys(errors).length === 0;
+  const listError = errors[def.key] ?? (wholeFailure ? message : null);
+  return {
+    rows: catalogs[def.key] ?? [],
+    listStatus: status === "loading" ? "loading" : listError ? "error" : "success",
+    listError,
+  };
+}
+
+export default function CatalogGroupPage({ title, catalogs, children }) {
+  const { catalogLoadState } = useCatalogLoad();
   return (
     <div className={pageStyles.page}>
       <div className={pageStyles.pageTitle}>
@@ -17,7 +24,7 @@ export default function CatalogGroupPage({
         <CatalogPanel
           key={def.key}
           def={def}
-          onCatalogsInvalidated={onCatalogsInvalidated}
+          {...panelListState(def, catalogLoadState)}
         />
       ))}
     </div>
