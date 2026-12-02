@@ -5,6 +5,8 @@ from fastapi.testclient import TestClient
 
 from backend.auth.config import AuthConfig
 from backend.auth.passwords import hash_password
+from backend.auth.roles import ENGINEER, SALES_MANAGER
+from backend.auth.tokens import create_access_token
 from backend.server.app import create_app
 from backend.test.server.conftest import InMemoryUserStore, _DummyDatabase
 
@@ -13,6 +15,10 @@ __all__ = [
     "test_wrong_password_401_without_www_authenticate",
     "test_login_unknown_role_403_without_token",
     "test_protected_route_without_token_401",
+    "test_auth_me_returns_role",
+    "test_auth_me_unknown_role_403",
+    "test_auth_me_missing_user_401",
+    "test_auth_me_without_token_401",
 ]
 
 def test_login_returns_bearer_token(api_client):
@@ -70,6 +76,77 @@ def test_protected_route_without_token_401(api_client):
     :param api_client: the api client.
     """
     response = api_client.get("/api/orders")
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Could not validate credentials"
+    assert response.headers.get("WWW-Authenticate") == "Bearer"
+
+
+def test_auth_me_without_token_401(api_client):
+    """Handles test auth me without token 401.
+
+    :param api_client: the api client.
+    """
+    response = api_client.get("/auth/me")
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Could not validate credentials"
+    assert response.headers.get("WWW-Authenticate") == "Bearer"
+
+
+def test_auth_me_returns_role(api_client, auth_headers, user_store):
+    """Handles test auth me returns role.
+
+    :param api_client: the api client.
+    :param auth_headers: bearer authorization headers.
+    :param user_store: the user store.
+    """
+    user_store.add("manager", hash_password("pass"), SALES_MANAGER)
+    token = create_access_token("manager", api_client.app.state.auth_config)
+    response = api_client.get(
+        "/auth/me",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 200
+    assert response.json() == {"role": SALES_MANAGER}
+
+    response_engineer = api_client.get("/auth/me", headers=auth_headers)
+    assert response_engineer.status_code == 200
+    assert response_engineer.json() == {"role": ENGINEER}
+
+
+def test_auth_me_unknown_role_403(auth_config):
+    store = InMemoryUserStore()
+    store.add("tester", hash_password("pass"), "bad-role")
+    app = create_app(auth_config, _DummyDatabase())
+    from backend.server import dependencies
+
+    app.dependency_overrides[dependencies.get_user_store] = lambda: store
+    app.dependency_overrides[dependencies.get_auth_config] = lambda: auth_config
+    token = create_access_token("tester", auth_config)
+    with TestClient(app) as client:
+        response = client.get(
+            "/auth/me",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+    app.dependency_overrides.clear()
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Неизвестная роль пользователя"
+    assert "WWW-Authenticate" not in response.headers
+
+
+def test_auth_me_missing_user_401(auth_config):
+    store = InMemoryUserStore()
+    app = create_app(auth_config, _DummyDatabase())
+    from backend.server import dependencies
+
+    app.dependency_overrides[dependencies.get_user_store] = lambda: store
+    app.dependency_overrides[dependencies.get_auth_config] = lambda: auth_config
+    token = create_access_token("ghost", auth_config)
+    with TestClient(app) as client:
+        response = client.get(
+            "/auth/me",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+    app.dependency_overrides.clear()
     assert response.status_code == 401
     assert response.json()["detail"] == "Could not validate credentials"
     assert response.headers.get("WWW-Authenticate") == "Bearer"

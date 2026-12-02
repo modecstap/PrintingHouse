@@ -4,13 +4,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from backend.auth import AuthConfig, InvalidCredentials, UnknownRole, login
+from backend.auth import AuthConfig, InvalidCredentials, UnknownRole, login, parse_user_role
 from backend.auth.login import PasswordLogin
-from backend.server.dependencies import get_auth_config, get_user_store
-from backend.server.schemas import LoginRequest, TokenResponse
+from backend.server.dependencies import get_auth_config, get_user_store, require_user
+from backend.server.schemas import CurrentUserRoleResponse, LoginRequest, TokenResponse
 from backend.storage.user.repository import SqlUserRepository
 
-__all__ = ["issue_token"]
+__all__ = ["issue_token", "current_user_role"]
 
 router = APIRouter()
 
@@ -49,3 +49,34 @@ def issue_token(
             detail="Неизвестная роль пользователя",
         ) from None
     return TokenResponse(access_token=token)
+
+
+@router.get("/auth/me", response_model=CurrentUserRoleResponse)
+def current_user_role(
+    username: Annotated[str, Depends(require_user)],
+    store: Annotated[SqlUserRepository, Depends(get_user_store)],
+) -> CurrentUserRoleResponse:
+    """Returns the stored role for the authenticated user.
+
+    :param username: username from a valid Bearer JWT.
+    :param store: user persistence store.
+
+    :raises HTTPException: 401 when the user no longer exists; 403 when the stored role is unknown.
+
+    :return: the role known to the application.
+    """
+    user = store.get_by_username(username)
+    if user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Could not validate credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    try:
+        role = parse_user_role(user.role)
+    except UnknownRole:
+        raise HTTPException(
+            status_code=403,
+            detail="Неизвестная роль пользователя",
+        ) from None
+    return CurrentUserRoleResponse(role=role)

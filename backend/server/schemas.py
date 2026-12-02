@@ -46,6 +46,7 @@ __all__ = [
     "ReferenceDto",
     "LoginRequest",
     "TokenResponse",
+    "CurrentUserRoleResponse",
     "PrinterDto",
     "LaminatorDto",
     "CutterDto",
@@ -565,6 +566,12 @@ class TokenResponse(BaseModel):
     """
     access_token: str
     token_type: Literal["bearer"] = "bearer"
+
+
+class CurrentUserRoleResponse(BaseModel):
+    """Current user's role from the database."""
+
+    role: Literal["sales-manager", "engineer"]
 
 
 class PrinterDto(BaseModel):
