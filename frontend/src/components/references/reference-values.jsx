@@ -68,7 +68,7 @@ export default function ReferenceValues() {
         </Table>
       )}
 
-      <div className={styles.calculatorBlock}>
+      <div className={styles.formBlock}>
         <div className={styles.formRow}>
           <div className={styles.field}>
             <TextField

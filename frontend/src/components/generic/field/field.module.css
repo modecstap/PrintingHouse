@@ -1,0 +1,38 @@
+.control {
+  width: 100%;
+  padding: var(--spacing-1) var(--spacing-2);
+  border: none;
+  border-bottom: 1px solid var(--text-color);
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  outline: none;
+}
+
+.control:focus {
+  outline: none;
+}
+
+.textInput:disabled {
+  background: var(--bg-muted);
+  color: var(--text-contrast);
+  cursor: not-allowed;
+}
+
+.textInput[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.textInput[type="number"]::-webkit-outer-spin-button,
+.textInput[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.selectInput:disabled {
+  background: transparent;
+  color: var(--text-muted);
+  opacity: 1;
+  cursor: not-allowed;
+}

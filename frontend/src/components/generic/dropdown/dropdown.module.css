@@ -8,28 +8,6 @@
   align-items: center;
 }
 
-.input {
-  padding: var(--spacing-1) var(--spacing-2);
-  width: 100%;
-  border: none;
-  border-bottom: 1px solid var(--text-color);
-  background: transparent;
-  color: var(--text-color);
-  font: inherit;
-  outline: none;
-}
-
-.input:focus {
-  outline: none;
-}
-
-.inputUnset {
+.unset {
   color: var(--text-muted);
-}
-
-.input:disabled {
-  background: transparent;
-  color: var(--text-muted);
-  opacity: 1;
-  cursor: not-allowed;
 }

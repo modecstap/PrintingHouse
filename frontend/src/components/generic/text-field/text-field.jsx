@@ -1,3 +1,4 @@
+import fieldStyles from "../field/field.module.css";
 import styles from "./text-field.module.css";
 
 export function TextField({
@@ -18,7 +19,7 @@ export function TextField({
       <label className={styles.label} htmlFor={id}>{label}:</label>
       <input
         id={id}
-        className={styles.input}
+        className={`${fieldStyles.control} ${fieldStyles.textInput}`}
         type={type}
         inputMode={inputMode}
         step={step ?? (type === "number" ? "1" : undefined)}

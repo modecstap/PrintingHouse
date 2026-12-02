@@ -186,7 +186,7 @@ export default function CatalogPanel({ def, rows, listStatus, listError }) {
         </Table>
       )}
 
-      <div className={styles.calculatorBlock}>
+      <div className={styles.formBlock}>
         <div className={styles.formRow}>
           {def.fields.map((fieldDef) => {
             if (isFieldGroup(fieldDef)) {

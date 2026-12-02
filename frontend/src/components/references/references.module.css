@@ -1,4 +1,4 @@
-.calculatorBlock {
+.formBlock {
   text-align: left;
 }
 
@@ -16,23 +16,6 @@
   min-width: 300px;
 }
 
-.field input,
-.field select,
-.field textarea {
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid var(--text-color);
-  color: var(--text-color);
-  font: inherit;
-  outline: none;
-}
-
-.field input:focus,
-.field select:focus,
-.field textarea:focus {
-  outline: none;
-}
-
 .buttonRow {
   display: flex;
   justify-content: flex-start;
@@ -47,10 +30,6 @@
 
 .catalogPanel {
   margin-bottom: var(--spacing-8);
-}
-
-.groupHeading {
-  margin: var(--spacing-6) 0 var(--spacing-4);
 }
 
 .fieldset {
