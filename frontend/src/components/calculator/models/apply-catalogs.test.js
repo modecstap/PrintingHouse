@@ -38,12 +38,10 @@ describe("applyCatalogDefaultsToForm", () => {
     expect(next.blocks[0].target.width).toBe("210");
     expect(next.blocks[0].target.height).toBe("297");
     expect(next.blocks[0].edgesManual).toBe(false);
-    expect(next.blocks[0].edgesCatalogId).toBe("std\u241f2\u241f3");
+    expect(next.blocks[0].edgesName).toBe("std");
     expect(next.blocks[0].bleeds).toBe("2");
     expect(next.blocks[0].spacing).toBe("3");
-    expect(next.blocks[0].chromaCatalogId).toBe(
-      "4+4\u241f200\u241f200\u241f200\u241f200",
-    );
+    expect(next.blocks[0].chromaName).toBe("4+4");
     expect(next.blocks[0].chromaManual).toBe(false);
     expect(next.blocks[0].print.printerId).toBe("7");
     expect(next.blocks[0].print.operatorId).toBe("3");

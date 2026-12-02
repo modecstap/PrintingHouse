@@ -12,6 +12,11 @@ import {
 } from "../models/block-updates";
 import { isLaminationActive } from "../models/form";
 import {
+  chromaListId,
+  edgesListId,
+  targetListId,
+} from "../models/catalog-or-manual";
+import {
   chromaLabel,
   edgesLabel,
   filmLabel,
@@ -20,6 +25,7 @@ import {
   filmShortLabel,
   sheetLabel,
 } from "../models/catalog-label";
+import CatalogOrManualFields from "./catalog-or-manual-fields";
 import { catalogDropdownOptions } from "../models/catalog-options";
 import { DIE_CUT_OPTIONS, LAMINATION_OPTIONS } from "../models/operation-options";
 import {
@@ -73,16 +79,8 @@ export default function BlockSection({
   };
 
   const formatRows = catalogs.formats ?? [];
-  const showFormatDropdown = formatRows.length > 0;
-  const showManualTargetFields = !showFormatDropdown || block.targetManual;
-
   const edgesRows = catalogs.edges ?? [];
-  const showEdgesDropdown = edgesRows.length > 0;
-  const showManualEdgeFields = !showEdgesDropdown || block.edgesManual;
-
   const chromaRows = catalogs.chroma ?? [];
-  const showChromaDropdown = chromaRows.length > 0;
-  const showManualChromaFields = !showChromaDropdown || block.chromaManual;
 
   const applyBlockUpdate = (next) => {
     if (next !== null) {
@@ -145,74 +143,66 @@ export default function BlockSection({
 
       <div className={styles.blockContent}>
         <div className={styles.left}>
-          {showFormatDropdown && (
-            <Dropdown
-              id={`${idPrefix}-target-format`}
-              label="Формат"
-              value={block.targetManual ? "" : block.targetFormatId}
-              onChange={selectTargetFormat}
-              emptyOptionLabel="Вручную"
-              options={catalogDropdownOptions(
-                formatRows,
-                block.targetManual ? "" : block.targetFormatId,
-                formatLabel,
-                formatDetailLabel,
-              )}
+          <CatalogOrManualFields
+            idPrefix={`${idPrefix}-target-format`}
+            label="Формат"
+            rows={formatRows}
+            manual={block.targetManual}
+            listId={targetListId(block)}
+            onSelect={selectTargetFormat}
+            options={catalogDropdownOptions(
+              formatRows,
+              targetListId(block),
+              formatLabel,
+              formatDetailLabel,
+            )}
+          >
+            <TextField
+              id={`${idPrefix}-target-width`}
+              label="Ширина"
+              value={block.target.width}
+              type="number"
+              onChange={(v) =>
+                update({ target: { ...block.target, width: v } })
+              }
             />
-          )}
-          {showManualTargetFields && (
-            <>
-              <TextField
-                id={`${idPrefix}-target-width`}
-                label="Ширина"
-                value={block.target.width}
-                type="number"
-                onChange={(v) =>
-                  update({ target: { ...block.target, width: v } })
-                }
-              />
-              <TextField
-                id={`${idPrefix}-target-height`}
-                label="Высота"
-                value={block.target.height}
-                type="number"
-                onChange={(v) =>
-                  update({ target: { ...block.target, height: v } })
-                }
-              />
-            </>
-          )}
-          {showEdgesDropdown && (
-            <Dropdown
-              id={`${idPrefix}-edges-profile`}
-              label="Края"
-              value={block.edgesManual ? "" : block.edgesCatalogId}
-              onChange={selectEdgesProfile}
-              emptyOptionLabel="Вручную"
-              options={edgesRows.map((row) => ({
-                value: String(row.id),
-                label: edgesLabel(row),
-              }))}
+            <TextField
+              id={`${idPrefix}-target-height`}
+              label="Высота"
+              value={block.target.height}
+              type="number"
+              onChange={(v) =>
+                update({ target: { ...block.target, height: v } })
+              }
             />
-          )}
-          {showManualEdgeFields && (
-            <>
-              <TextField
-                id={`${idPrefix}-bleeds`}
-                label="Вылеты"
-                value={block.bleeds}
-                type="number"
-                onChange={(v) => update({ bleeds: v })}
-              />
-              <TextField
-                id={`${idPrefix}-spacing`}
-                label="Поля"
-                value={block.spacing}
-                type="number"
-                onChange={(v) => update({ spacing: v })}
-              />
-            </>
-          )}
+          </CatalogOrManualFields>
+          <CatalogOrManualFields
+            idPrefix={`${idPrefix}-edges-profile`}
+            label="Края"
+            rows={edgesRows}
+            manual={block.edgesManual}
+            listId={edgesListId(block)}
+            onSelect={selectEdgesProfile}
+            options={edgesRows.map((row) => ({
+              value: String(row.id),
+              label: edgesLabel(row),
+            }))}
+          >
+            <TextField
+              id={`${idPrefix}-bleeds`}
+              label="Вылеты"
+              value={block.bleeds}
+              type="number"
+              onChange={(v) => update({ bleeds: v })}
+            />
+            <TextField
+              id={`${idPrefix}-spacing`}
+              label="Поля"
+              value={block.spacing}
+              type="number"
+              onChange={(v) => update({ spacing: v })}
+            />
+          </CatalogOrManualFields>
         </div>
         <div className={styles.right}>
           <Dropdown
@@ -249,51 +239,47 @@ export default function BlockSection({
           )}
         </div>
         <div className={styles.thirdColumn}>
-          {showChromaDropdown && (
-            <Dropdown
-              id={`${idPrefix}-chroma`}
-              label="Цветность"
-              value={block.chromaManual ? "" : block.chromaCatalogId}
-              onChange={selectChromaProfile}
-              emptyOptionLabel="Вручную"
-              options={chromaRows.map((row) => ({
-                value: String(row.id),
-                label: chromaLabel(row),
-              }))}
+          <CatalogOrManualFields
+            idPrefix={`${idPrefix}-chroma`}
+            label="Цветность"
+            rows={chromaRows}
+            manual={block.chromaManual}
+            listId={chromaListId(block)}
+            onSelect={selectChromaProfile}
+            options={chromaRows.map((row) => ({
+              value: String(row.id),
+              label: chromaLabel(row),
+            }))}
+          >
+            <TextField
+              id={`${idPrefix}-chroma-cyan`}
+              label="C"
+              value={block.cyan}
+              type="number"
+              onChange={(v) => update({ cyan: v })}
             />
-          )}
-          {showManualChromaFields && (
-            <>
-              <TextField
-                id={`${idPrefix}-chroma-cyan`}
-                label="C"
-                value={block.cyan}
-                type="number"
-                onChange={(v) => update({ cyan: v })}
-              />
-              <TextField
-                id={`${idPrefix}-chroma-magenta`}
-                label="M"
-                value={block.magenta}
-                type="number"
-                onChange={(v) => update({ magenta: v })}
-              />
-              <TextField
-                id={`${idPrefix}-chroma-yellow`}
-                label="Y"
-                value={block.yellow}
-                type="number"
-                onChange={(v) => update({ yellow: v })}
-              />
-              <TextField
-                id={`${idPrefix}-chroma-black`}
-                label="K"
-                value={block.black}
-                type="number"
-                onChange={(v) => update({ black: v })}
-              />
-            </>
-          )}
+            <TextField
+              id={`${idPrefix}-chroma-magenta`}
+              label="M"
+              value={block.magenta}
+              type="number"
+              onChange={(v) => update({ magenta: v })}
+            />
+            <TextField
+              id={`${idPrefix}-chroma-yellow`}
+              label="Y"
+              value={block.yellow}
+              type="number"
+              onChange={(v) => update({ yellow: v })}
+            />
+            <TextField
+              id={`${idPrefix}-chroma-black`}
+              label="K"
+              value={block.black}
+              type="number"
+              onChange={(v) => update({ black: v })}
+            />
+          </CatalogOrManualFields>
           <Dropdown
             id={`${idPrefix}-lamination`}
             label="Ламинация"

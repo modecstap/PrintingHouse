@@ -15,10 +15,8 @@ describe("toCalculatorForm", () => {
     expect(form.blocks[0].paperType).toBe("Мелованная");
     expect(form.blocks[0].paperDensity).toBe("150");
     expect(form.blocks[0].pressSheet.id).toBe("1");
-    expect(form.blocks[0].chromaCatalogId).toBe(
-      "4+0\u241f100\u241f100\u241f100\u241f100",
-    );
     expect(form.blocks[0].chromaName).toBe("4+0");
+    expect(form.blocks[0].chromaManual).toBe(false);
     expect(form.blocks[0].cyan).toBe("100");
     expect(form.blocks[0].lamination).toBe("ONE_ZERO");
     expect(form.blocks[0].filmId).toBe("2");

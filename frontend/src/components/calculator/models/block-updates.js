@@ -62,78 +62,11 @@ export function blockAfterDieCutChange(block, dieCut, catalogs) {
   };
 }
 
-export function blockAfterTargetFormatSelect(block, formatId, formatRows) {
-  if (formatId === "") {
-    return {
-      ...block,
-      targetManual: true,
-      targetFormatId: "",
-      target: { ...block.target, name: "" },
-    };
-  }
-  const row = formatRows.find((item) => item.id === formatId);
-  if (!row) {
-    return null;
-  }
-  return {
-    ...block,
-    targetFormatId: formatId,
-    targetManual: false,
-    target: {
-      name: row.name,
-      width: String(row.width),
-      height: String(row.height),
-    },
-  };
-}
-
-export function blockAfterChromaSelect(block, chromaCatalogId, chromaRows) {
-  if (chromaCatalogId === "") {
-    return {
-      ...block,
-      chromaManual: true,
-      chromaCatalogId: "",
-      chromaName: "",
-    };
-  }
-  const row = chromaRows.find((item) => String(item.id) === chromaCatalogId);
-  if (!row) {
-    return null;
-  }
-  return {
-    ...block,
-    chromaCatalogId,
-    chromaName: row.name,
-    chromaManual: false,
-    cyan: String(row.cyan),
-    magenta: String(row.magenta),
-    yellow: String(row.yellow),
-    black: String(row.black),
-  };
-}
-
-export function blockAfterEdgesSelect(block, edgesCatalogId, edgesRows) {
-  if (edgesCatalogId === "") {
-    return {
-      ...block,
-      edgesCatalogId: "",
-      edgesName: "",
-      edgesManual: true,
-    };
-  }
-  const row = edgesRows.find((item) => String(item.id) === edgesCatalogId);
-  if (!row) {
-    return null;
-  }
-  return {
-    ...block,
-    edgesCatalogId,
-    edgesName: row.name,
-    edgesManual: false,
-    bleeds: String(row.bleeds),
-    spacing: String(row.spacing),
-  };
-}
+export {
+  blockAfterChromaSelect,
+  blockAfterEdgesSelect,
+  blockAfterTargetFormatSelect,
+} from "./catalog-or-manual";
 
 export function blockAfterFilmSelect(block, filmId) {
   return { ...block, filmId };

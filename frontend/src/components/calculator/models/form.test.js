@@ -18,8 +18,8 @@ describe("emptyCalculatorForm", () => {
     const block = form.blocks[0];
     expect(block.count).toBe("0");
     expect(block.target).toEqual({ name: "", width: "0", height: "0" });
-    expect(block.targetFormatId).toBe("");
     expect(block.targetManual).toBe(false);
+    expect(block).not.toHaveProperty("targetFormatId");
     expect(block.paperType).toBe("");
     expect(block.paperDensity).toBe("");
     expect(block.pressSheet).toEqual({
@@ -36,8 +36,9 @@ describe("emptyCalculatorForm", () => {
     expect(block.dieCut).toBe(false);
     expect(block.bleeds).toBe("0");
     expect(block.spacing).toBe("0");
-    expect(block.edgesCatalogId).toBe("");
     expect(block.edgesManual).toBe(false);
+    expect(block).not.toHaveProperty("edgesCatalogId");
+    expect(block).not.toHaveProperty("chromaCatalogId");
     expect(block.print).toEqual({ printerId: "", operatorId: "" });
     expect(block.laminate).toEqual({ laminatorId: "", operatorId: "" });
     expect(block.cut).toEqual({ cutterId: "", operatorId: "" });

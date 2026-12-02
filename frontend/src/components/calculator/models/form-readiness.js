@@ -121,8 +121,7 @@ function collectBlockMissingLabels(block, blockCount, blockIndex, missing, role)
   }
   const chromaCatalogSelected =
     !block.chromaManual &&
-    typeof block.chromaCatalogId === "string" &&
-    block.chromaCatalogId.trim() !== "";
+    String(block.chromaName ?? "").trim() !== "";
   const chromaFilled =
     chromaCatalogSelected ||
     (isCoercibleIntegerField(block.cyan) &&

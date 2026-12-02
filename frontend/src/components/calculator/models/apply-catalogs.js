@@ -1,4 +1,9 @@
 import {
+  applyChromaCatalogOrManual,
+  applyEdgesCatalogOrManual,
+  applyTargetCatalogOrManual,
+} from "./catalog-or-manual";
+import {
   assignPressSheet,
   catalogFirstId,
   catalogPressSheetRef,
@@ -66,167 +71,10 @@ export function applyOperationCatalogDefaults(step, operation, catalogs, block) 
   return operation;
 }
 
-function targetFieldsFromFormatRow(row) {
-  return {
-    targetFormatId: row.id,
-    targetManual: false,
-    target: {
-      name: row.name,
-      width: String(row.width),
-      height: String(row.height),
-    },
-  };
-}
-
-function applyTargetCatalogDefaults(block, catalogs) {
-  const rows = catalogs.formats ?? [];
-  if (rows.length === 0) {
-    return {
-      ...block,
-      targetManual: true,
-      targetFormatId: "",
-      target: { ...block.target, name: "" },
-    };
-  }
-  if (block.targetManual) {
-    return {
-      ...block,
-      targetFormatId: "",
-      target: { ...block.target, name: "" },
-    };
-  }
-  const selected = rows.find((row) => row.id === block.targetFormatId);
-  if (selected) {
-    return {
-      ...block,
-      ...targetFieldsFromFormatRow(selected),
-    };
-  }
-  if (block.targetFormatId === "" || block.targetFormatId === undefined) {
-    return {
-      ...block,
-      targetManual: false,
-      ...targetFieldsFromFormatRow(rows[0]),
-    };
-  }
-  return {
-    ...block,
-    targetManual: true,
-    targetFormatId: "",
-    target: { ...block.target, name: "" },
-  };
-}
-
-function blockFieldsFromEdgesRow(row) {
-  return {
-    edgesCatalogId: String(row.id),
-    edgesName: row.name,
-    bleeds: String(row.bleeds),
-    spacing: String(row.spacing),
-  };
-}
-
-function chromaFieldsFromRow(row) {
-  return {
-    chromaCatalogId: String(row.id),
-    chromaName: row.name,
-    chromaManual: false,
-    cyan: String(row.cyan),
-    magenta: String(row.magenta),
-    yellow: String(row.yellow),
-    black: String(row.black),
-  };
-}
-
-function applyChromaCatalogDefaults(block, catalogs) {
-  const rows = catalogs.chroma ?? [];
-  if (rows.length === 0) {
-    return {
-      ...block,
-      chromaManual: true,
-      chromaCatalogId: "",
-    };
-  }
-  if (block.chromaManual) {
-    return {
-      ...block,
-      chromaCatalogId: "",
-      chromaName: String(block.chromaName ?? ""),
-    };
-  }
-  const selected = rows.find(
-    (row) => String(row.id) === block.chromaCatalogId,
-  );
-  if (selected) {
-    return {
-      ...block,
-      ...chromaFieldsFromRow(selected),
-    };
-  }
-  if (
-    block.chromaCatalogId === "" ||
-    block.chromaCatalogId === undefined
-  ) {
-    return {
-      ...block,
-      ...chromaFieldsFromRow(rows[0]),
-    };
-  }
-  return {
-    ...block,
-    chromaManual: true,
-    chromaCatalogId: "",
-  };
-}
-
-function applyEdgesCatalogDefaults(block, catalogs) {
-  const rows = catalogs.edges ?? [];
-  if (rows.length === 0) {
-    return {
-      ...block,
-      edgesCatalogId: "",
-      edgesName: "",
-      edgesManual: true,
-    };
-  }
-  if (block.edgesManual) {
-    return {
-      ...block,
-      edgesCatalogId: "",
-      edgesName: String(block.edgesName ?? ""),
-    };
-  }
-  const selected = rows.find(
-    (row) => String(row.id) === block.edgesCatalogId,
-  );
-  if (selected) {
-    return {
-      ...block,
-      edgesManual: false,
-      ...blockFieldsFromEdgesRow(selected),
-    };
-  }
-  if (
-    block.edgesCatalogId === "" ||
-    block.edgesCatalogId === undefined
-  ) {
-    return {
-      ...block,
-      edgesManual: false,
-      ...blockFieldsFromEdgesRow(rows[0]),
-    };
-  }
-  return {
-    ...block,
-    edgesManual: true,
-    edgesCatalogId: "",
-  };
-}
-
 export function applyBlockCatalogDefaults(block, catalogs) {
-  let next = applyTargetCatalogDefaults({ ...block }, catalogs);
-  next = applyEdgesCatalogDefaults(next, catalogs);
-  next = applyChromaCatalogDefaults(next, catalogs);
+  let next = applyTargetCatalogOrManual({ ...block }, catalogs.formats ?? []);
+  next = applyEdgesCatalogOrManual(next, catalogs.edges ?? []);
+  next = applyChromaCatalogOrManual(next, catalogs.chroma ?? []);
   if (isLaminationActive(next.lamination)) {
     next = {
       ...next,

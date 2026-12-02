@@ -1,8 +1,3 @@
-import {
-  chromaCatalogId,
-  edgesCatalogId,
-  formatCatalogId,
-} from "../../../lib/catalog-parsers";
 import { numberToFormString } from "./form-coerce";
 import {
   emptyBinding,
@@ -64,8 +59,7 @@ function mapChromaFromDto(chroma) {
   const yellow = chroma?.yellow ?? 0;
   const black = chroma?.black ?? 0;
   return {
-    chromaManual: false,
-    chromaCatalogId: chromaCatalogId(name, cyan, magenta, yellow, black),
+    chromaManual: name.trim() === "",
     chromaName: name,
     cyan: chroma?.cyan != null ? numberToFormString(chroma.cyan) : "",
     magenta:
@@ -82,10 +76,6 @@ function mapTargetFromDto(target) {
   const trimmedName = name.trim();
   return {
     target: { name, width, height },
-    targetFormatId:
-      trimmedName !== ""
-        ? formatCatalogId(name, target.height, target.width)
-        : "",
     targetManual: trimmedName === "",
   };
 }
@@ -125,12 +115,7 @@ function mapBlockFromDto(block) {
         ? numberToFormString(specification.film_id)
         : "",
     dieCut: Boolean(specification.die_cut),
-    edgesManual: false,
-    edgesCatalogId: edgesCatalogId(
-      edges?.name ?? "",
-      edges?.bleeds ?? 0,
-      edges?.spacing ?? 0,
-    ),
+    edgesManual: (edges?.name ?? "").trim() === "",
     edgesName: edges?.name ?? "",
     bleeds: numberToFormString(edges?.bleeds ?? 0),
     spacing: numberToFormString(edges?.spacing ?? 0),

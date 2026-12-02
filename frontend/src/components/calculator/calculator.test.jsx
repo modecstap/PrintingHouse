@@ -971,8 +971,8 @@ describe("Calculator", () => {
         magenta: "200",
         yellow: "200",
         black: "200",
-        chromaCatalogId: "4+4\u241f200\u241f200\u241f200\u241f200",
         chromaName: "4+4",
+        chromaManual: false,
       };
       initialForm.binding = {
         ...initialForm.binding,
