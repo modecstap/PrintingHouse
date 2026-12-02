@@ -406,6 +406,12 @@ describe("Reference pages", () => {
     renderWithToken(<ReferencesMaterials />);
 
     const sheets = await screen.findByRole("region", { name: "Листы" });
+    expect(
+      await within(sheets).findByRole("columnheader", { name: "Бумага" }),
+    ).toBeInTheDocument();
+    expect(
+      within(sheets).getByRole("columnheader", { name: "Формат листа" }),
+    ).toBeInTheDocument();
     const films = screen.getByRole("region", { name: "Плёнки" });
 
     const paperFieldset = within(sheets).getByRole("group", {

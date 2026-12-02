@@ -223,13 +223,13 @@ const SHEETS = {
   columns: [
     { header: "Номер", render: (row) => row.id },
     { header: "Плотность", render: (row) => row.paper.density },
-    { header: "Название", render: (row) => row.paper.name },
+    { header: "Бумага", render: (row) => row.paper.name },
     { header: "Толщина", render: (row) => formatThicknessMm(row.paper.thickness) },
     {
       header: "Цена за кг",
       render: (row) => formatMoney(row.paper.price_per_kilo),
     },
-    { header: "Название", render: (row) => row.format.name },
+    { header: "Формат листа", render: (row) => row.format.name },
     { header: "Ширина", render: (row) => row.format.width },
     { header: "Высота", render: (row) => row.format.height },
   ],
