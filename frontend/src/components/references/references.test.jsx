@@ -237,9 +237,9 @@ describe("Reference pages", () => {
       "Принтеры",
       "Ламинаторы",
       "Резаки",
-      "Скоба",
-      "Клей",
-      "Пружина",
+      "Степлер",
+      "КБС",
+      "Брошюровщик",
     ]) {
       expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
     }
@@ -254,9 +254,9 @@ describe("Reference pages", () => {
       "Ламинация",
       "Рез",
       "Высечка",
-      "Скоба",
-      "Клей",
-      "Пружина",
+      "Степлер",
+      "КБС",
+      "Брошюровщик",
     ]) {
       expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
     }

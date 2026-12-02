@@ -386,15 +386,15 @@ const SPRINGS = {
 
 const STAPLE_BINDERS = startupCatalog({
   key: "stapleBinders",
-  title: "Скоба",
+  title: "Степлер",
 });
 const GLUE_BINDERS = startupCatalog({
   key: "glueBinders",
-  title: "Клей",
+  title: "КБС",
 });
 const SPIRAL_BINDERS = startupCatalog({
   key: "spiralBinders",
-  title: "Пружина",
+  title: "Брошюровщик",
 });
 
 export const EQUIPMENT_CATALOGS = [
@@ -411,9 +411,9 @@ export const STAFF_CATALOGS = [
   staffCatalog({ key: "laminatorOperators", title: "Ламинация" }),
   staffCatalog({ key: "cutterOperators", title: "Рез" }),
   staffCatalog({ key: "dieCutOperators", title: "Высечка" }),
-  staffCatalog({ key: "stapleOperators", title: "Скоба" }),
-  staffCatalog({ key: "glueOperators", title: "Клей" }),
-  staffCatalog({ key: "spiralOperators", title: "Пружина" }),
+  staffCatalog({ key: "stapleOperators", title: "Степлер" }),
+  staffCatalog({ key: "glueOperators", title: "КБС" }),
+  staffCatalog({ key: "spiralOperators", title: "Брошюровщик" }),
 ];
 
 const CHROMA = {
