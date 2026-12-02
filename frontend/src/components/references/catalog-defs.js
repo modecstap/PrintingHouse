@@ -2,35 +2,101 @@ import { springKindLabel } from "../../lib/catalog-parsers";
 import { coerceJsonInt } from "../../lib/coerce-json-int";
 import { formatMoney } from "../../lib/format-money";
 import { formatThicknessMm } from "../../lib/format-thickness-mm";
-import {
-  toChromaList,
-  toCutterList,
-  toEdgesList,
-  toFormatList,
-  toFilmList,
-  toJsonDecimal,
-  toLaminatorList,
-  toNamedPriceList,
-  toOperatorList,
-  toPrinterList,
-  toSheetList,
-  toSpringList,
-  toStartupMachineList,
-} from "./models/catalog";
+import { CATALOGS } from "../../lib/catalog-api";
+import { toJsonDecimal } from "./models/catalog";
 
 const MONEY = { inputMode: "decimal" };
 const INT = { inputType: "number" };
 const THICKNESS_MM = { inputType: "number", step: "0.01" };
 
-function staffCatalog({ key, title, listPath }) {
-  const itemPath = (id) => `${listPath}/${id}`;
+function registryForKey(key) {
+  const entry = CATALOGS.find((catalog) => catalog.key === key);
+  if (!entry) {
+    throw new Error(`Нет каталога с ключом: ${key}`);
+  }
+  return entry;
+}
+
+function pathsFromRegistry(key) {
+  const { path, parseList } = registryForKey(key);
+  return {
+    path,
+    listPath: path,
+    parseList,
+    itemPath(id) {
+      return `${path}/${id}`;
+    },
+  };
+}
+
+function startupCatalog({ key, title }) {
   return {
     key,
     title,
-    listPath,
-    itemPath,
-    parseList: toOperatorList,
-    clientId: false,
+    ...pathsFromRegistry(key),
+    putBodyIncludesId: true,
+    canReplace: true,
+    columns: [
+      { header: "Номер", render: (row) => row.id },
+      { header: "Название", render: (row) => row.name },
+      { header: "Запуск", render: (row) => formatMoney(row.startup) },
+    ],
+    fields: [
+      { name: "name", label: "Название" },
+      { name: "startup", label: "Запуск", ...MONEY },
+    ],
+    emptyForm: { name: "", startup: "" },
+    formFromRow(row) {
+      return {
+        name: row.name,
+        startup: row.startup,
+      };
+    },
+    toPayload(form) {
+      return {
+        name: form.name.trim(),
+        startup: form.startup.trim(),
+      };
+    },
+  };
+}
+
+function namedPriceCatalog({ key, title }) {
+  return {
+    key,
+    title,
+    ...pathsFromRegistry(key),
+    canReplace: true,
+    columns: [
+      { header: "Номер", render: (row) => row.id },
+      { header: "Название", render: (row) => row.name },
+      { header: "Цена", render: (row) => formatMoney(row.price) },
+    ],
+    fields: [
+      { name: "name", label: "Название" },
+      { name: "price", label: "Цена", ...MONEY },
+    ],
+    emptyForm: { name: "", price: "" },
+    formFromRow(row) {
+      return {
+        name: row.name,
+        price: row.price,
+      };
+    },
+    toPayload(form) {
+      return {
+        name: form.name.trim(),
+        price: form.price.trim(),
+      };
+    },
+  };
+}
+
+function staffCatalog({ key, title }) {
+  return {
+    key,
+    title,
+    ...pathsFromRegistry(key),
     putBodyIncludesId: true,
     canReplace: true,
     columns: [
@@ -64,12 +130,7 @@ function staffCatalog({ key, title, listPath }) {
 const PRINTERS = {
   key: "printers",
   title: "Принтеры",
-  listPath: "/api/equipment/printers",
-  itemPath(id) {
-    return `/api/equipment/printers/${id}`;
-  },
-  parseList: toPrinterList,
-  clientId: false,
+  ...pathsFromRegistry("printers"),
   putBodyIncludesId: true,
   canReplace: true,
   columns: [
@@ -119,50 +180,15 @@ const PRINTERS = {
   },
 };
 
-const LAMINATORS = {
+const LAMINATORS = startupCatalog({
   key: "laminators",
   title: "Ламинаторы",
-  listPath: "/api/equipment/laminators",
-  itemPath(id) {
-    return `/api/equipment/laminators/${id}`;
-  },
-  parseList: toLaminatorList,
-  clientId: false,
-  putBodyIncludesId: true,
-  canReplace: true,
-  columns: [
-    { header: "Номер", render: (row) => row.id },
-    { header: "Название", render: (row) => row.name },
-    { header: "Запуск", render: (row) => formatMoney(row.startup) },
-  ],
-  fields: [
-    { name: "name", label: "Название" },
-    { name: "startup", label: "Запуск", ...MONEY },
-  ],
-  emptyForm: { name: "", startup: "" },
-  formFromRow(row) {
-    return {
-      name: row.name,
-      startup: row.startup,
-    };
-  },
-  toPayload(form) {
-    return {
-      name: form.name.trim(),
-      startup: form.startup.trim(),
-    };
-  },
-};
+});
 
 const CUTTERS = {
   key: "cutters",
   title: "Резаки",
-  listPath: "/api/equipment/cutters",
-  itemPath(id) {
-    return `/api/equipment/cutters/${id}`;
-  },
-  parseList: toCutterList,
-  clientId: false,
+  ...pathsFromRegistry("cutters"),
   putBodyIncludesId: true,
   canReplace: true,
   columns: [
@@ -192,12 +218,7 @@ const CUTTERS = {
 const SHEETS = {
   key: "sheets",
   title: "Листы",
-  listPath: "/api/materials/sheets",
-  itemPath(id) {
-    return `/api/materials/sheets/${id}`;
-  },
-  parseList: toSheetList,
-  clientId: false,
+  ...pathsFromRegistry("sheets"),
   canReplace: true,
   columns: [
     { header: "Номер", render: (row) => row.id },
@@ -271,12 +292,7 @@ const SHEETS = {
 const FILMS = {
   key: "films",
   title: "Плёнки",
-  listPath: "/api/materials/films",
-  itemPath(id) {
-    return `/api/materials/films/${id}`;
-  },
-  parseList: toFilmList,
-  clientId: false,
+  ...pathsFromRegistry("films"),
   canReplace: true,
   columns: [
     { header: "Номер", render: (row) => row.id },
@@ -306,86 +322,13 @@ const FILMS = {
   },
 };
 
-const STAPLES = {
-  key: "staples",
-  title: "Скобы",
-  listPath: "/api/materials/staples",
-  itemPath(id) {
-    return `/api/materials/staples/${id}`;
-  },
-  parseList: toNamedPriceList,
-  clientId: false,
-  canReplace: true,
-  columns: [
-    { header: "Номер", render: (row) => row.id },
-    { header: "Название", render: (row) => row.name },
-    { header: "Цена", render: (row) => formatMoney(row.price) },
-  ],
-  fields: [
-    { name: "name", label: "Название" },
-    { name: "price", label: "Цена", ...MONEY },
-  ],
-  emptyForm: { name: "", price: "" },
-  formFromRow(row) {
-    return {
-      name: row.name,
-      price: row.price,
-    };
-  },
-  toPayload(form) {
-    return {
-      name: form.name.trim(),
-      price: form.price.trim(),
-    };
-  },
-};
-
-const GLUES = {
-  key: "glues",
-  title: "Клей",
-  listPath: "/api/materials/glues",
-  itemPath(id) {
-    return `/api/materials/glues/${id}`;
-  },
-  parseList: toNamedPriceList,
-  clientId: false,
-  canReplace: true,
-  columns: [
-    { header: "Номер", render: (row) => row.id },
-    { header: "Название", render: (row) => row.name },
-    {
-      header: "Цена",
-      render: (row) => formatMoney(row.price),
-    },
-  ],
-  fields: [
-    { name: "name", label: "Название" },
-    { name: "price", label: "Цена", ...MONEY },
-  ],
-  emptyForm: { name: "", price: "" },
-  formFromRow(row) {
-    return {
-      name: row.name,
-      price: row.price,
-    };
-  },
-  toPayload(form) {
-    return {
-      name: form.name.trim(),
-      price: form.price.trim(),
-    };
-  },
-};
+const STAPLES = namedPriceCatalog({ key: "staples", title: "Скобы" });
+const GLUES = namedPriceCatalog({ key: "glues", title: "Клей" });
 
 const SPRINGS = {
   key: "springs",
   title: "Пружины",
-  listPath: "/api/materials/springs",
-  itemPath(id) {
-    return `/api/materials/springs/${id}`;
-  },
-  parseList: toSpringList,
-  clientId: false,
+  ...pathsFromRegistry("springs"),
   canReplace: true,
   columns: [
     { header: "Номер", render: (row) => row.id },
@@ -441,110 +384,18 @@ const SPRINGS = {
   },
 };
 
-const STAPLE_BINDERS = {
-  key: "staple-binders",
+const STAPLE_BINDERS = startupCatalog({
+  key: "stapleBinders",
   title: "Скоба",
-  listPath: "/api/equipment/staple-binders",
-  itemPath(id) {
-    return `/api/equipment/staple-binders/${id}`;
-  },
-  parseList: toStartupMachineList,
-  clientId: false,
-  putBodyIncludesId: true,
-  canReplace: true,
-  columns: [
-    { header: "Номер", render: (row) => row.id },
-    { header: "Название", render: (row) => row.name },
-    { header: "Запуск", render: (row) => formatMoney(row.startup) },
-  ],
-  fields: [
-    { name: "name", label: "Название" },
-    { name: "startup", label: "Запуск", ...MONEY },
-  ],
-  emptyForm: { name: "", startup: "" },
-  formFromRow(row) {
-    return {
-      name: row.name,
-      startup: row.startup,
-    };
-  },
-  toPayload(form) {
-    return {
-      name: form.name.trim(),
-      startup: form.startup.trim(),
-    };
-  },
-};
-
-const GLUE_BINDERS = {
-  key: "glue-binders",
+});
+const GLUE_BINDERS = startupCatalog({
+  key: "glueBinders",
   title: "Клей",
-  listPath: "/api/equipment/glue-binders",
-  itemPath(id) {
-    return `/api/equipment/glue-binders/${id}`;
-  },
-  parseList: toStartupMachineList,
-  clientId: false,
-  putBodyIncludesId: true,
-  canReplace: true,
-  columns: [
-    { header: "Номер", render: (row) => row.id },
-    { header: "Название", render: (row) => row.name },
-    { header: "Запуск", render: (row) => formatMoney(row.startup) },
-  ],
-  fields: [
-    { name: "name", label: "Название" },
-    { name: "startup", label: "Запуск", ...MONEY },
-  ],
-  emptyForm: { name: "", startup: "" },
-  formFromRow(row) {
-    return {
-      name: row.name,
-      startup: row.startup,
-    };
-  },
-  toPayload(form) {
-    return {
-      name: form.name.trim(),
-      startup: form.startup.trim(),
-    };
-  },
-};
-
-const SPIRAL_BINDERS = {
-  key: "spiral-binders",
+});
+const SPIRAL_BINDERS = startupCatalog({
+  key: "spiralBinders",
   title: "Пружина",
-  listPath: "/api/equipment/spiral-binders",
-  itemPath(id) {
-    return `/api/equipment/spiral-binders/${id}`;
-  },
-  parseList: toStartupMachineList,
-  clientId: false,
-  putBodyIncludesId: true,
-  canReplace: true,
-  columns: [
-    { header: "Номер", render: (row) => row.id },
-    { header: "Название", render: (row) => row.name },
-    { header: "Запуск", render: (row) => formatMoney(row.startup) },
-  ],
-  fields: [
-    { name: "name", label: "Название" },
-    { name: "startup", label: "Запуск", ...MONEY },
-  ],
-  emptyForm: { name: "", startup: "" },
-  formFromRow(row) {
-    return {
-      name: row.name,
-      startup: row.startup,
-    };
-  },
-  toPayload(form) {
-    return {
-      name: form.name.trim(),
-      startup: form.startup.trim(),
-    };
-  },
-};
+});
 
 export const EQUIPMENT_CATALOGS = [
   PRINTERS,
@@ -556,49 +407,19 @@ export const EQUIPMENT_CATALOGS = [
 ];
 
 export const STAFF_CATALOGS = [
-  staffCatalog({
-    key: "press-operators",
-    title: "Печатники",
-    listPath: "/api/staff/press-operators",
-  }),
-  staffCatalog({
-    key: "laminator-operators",
-    title: "Ламинация",
-    listPath: "/api/staff/laminator-operators",
-  }),
-  staffCatalog({
-    key: "cutter-operators",
-    title: "Рез",
-    listPath: "/api/staff/cutter-operators",
-  }),
-  staffCatalog({
-    key: "die-cut-operators",
-    title: "Высечка",
-    listPath: "/api/staff/die-cut-operators",
-  }),
-  staffCatalog({
-    key: "staple-operators",
-    title: "Скоба",
-    listPath: "/api/staff/staple-operators",
-  }),
-  staffCatalog({
-    key: "glue-operators",
-    title: "Клей",
-    listPath: "/api/staff/glue-operators",
-  }),
-  staffCatalog({
-    key: "spiral-operators",
-    title: "Пружина",
-    listPath: "/api/staff/spiral-operators",
-  }),
+  staffCatalog({ key: "pressOperators", title: "Печатники" }),
+  staffCatalog({ key: "laminatorOperators", title: "Ламинация" }),
+  staffCatalog({ key: "cutterOperators", title: "Рез" }),
+  staffCatalog({ key: "dieCutOperators", title: "Высечка" }),
+  staffCatalog({ key: "stapleOperators", title: "Скоба" }),
+  staffCatalog({ key: "glueOperators", title: "Клей" }),
+  staffCatalog({ key: "spiralOperators", title: "Пружина" }),
 ];
 
 const CHROMA = {
   key: "chroma",
   title: "Цветность",
-  listPath: "/api/chroma",
-  parseList: toChromaList,
-  clientId: false,
+  ...pathsFromRegistry("chroma"),
   canReplace: false,
   deleteWithBody: true,
   columns: [
@@ -654,9 +475,7 @@ const CHROMA = {
 const FORMATS = {
   key: "formats",
   title: "Форматы",
-  listPath: "/api/formats",
-  parseList: toFormatList,
-  clientId: false,
+  ...pathsFromRegistry("formats"),
   canReplace: false,
   deleteWithBody: true,
   columns: [
@@ -696,9 +515,7 @@ const FORMATS = {
 const EDGES = {
   key: "edges",
   title: "Края",
-  listPath: "/api/edges",
-  parseList: toEdgesList,
-  clientId: false,
+  ...pathsFromRegistry("edges"),
   canReplace: false,
   deleteWithBody: true,
   columns: [
