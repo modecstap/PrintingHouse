@@ -154,7 +154,7 @@ describe("calculatorFormMissingFieldLabels", () => {
     const base = sampleForm();
     const block = {
       ...base.blocks[0],
-      paperSheetId: "",
+      pressSheet: { ...base.blocks[0].pressSheet, id: "" },
       print: { printerId: "", operatorId: "" },
       laminate: { laminatorId: "", operatorId: "" },
       cut: { cutterId: "", operatorId: "" },

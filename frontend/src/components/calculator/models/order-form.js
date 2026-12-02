@@ -9,7 +9,10 @@ import {
   emptyCut,
   emptyDieCutOperation,
   emptyLaminate,
+  emptyPaperFields,
   emptyPrint,
+  emptyPressSheet,
+  emptySheetFormat,
   newClientKey,
   paperFromSheet,
   sheetFormatFromSheet,
@@ -100,19 +103,21 @@ function mapBlockFromDto(block) {
       specification.paper_density != null
         ? numberToFormString(specification.paper_density)
         : "",
-    paperSheetId:
-      pressSheet?.id != null ? numberToFormString(pressSheet.id) : "",
-    paper: pressSheet?.paper
-      ? paperFromSheet(pressSheet)
-      : {
-          name: "",
-          density: "",
-          thickness: "",
-          price_per_kilo: "0",
-        },
-    sheetFormat: pressSheet
-      ? sheetFormatFromSheet(pressSheet)
-      : { name: "", width: "0", height: "0" },
+    pressSheet: pressSheet
+      ? {
+          id: pressSheet.id != null ? numberToFormString(pressSheet.id) : "",
+          paper: pressSheet.paper
+            ? paperFromSheet(pressSheet)
+            : emptyPaperFields(),
+          format: pressSheet.format
+            ? {
+                name: pressSheet.format.name ?? "",
+                width: numberToFormString(pressSheet.format.width ?? 0),
+                height: numberToFormString(pressSheet.format.height ?? 0),
+              }
+            : emptySheetFormat(),
+        }
+      : emptyPressSheet(),
     ...mapChromaFromDto(specification.chroma),
     lamination: specification.lamination ?? "DONT",
     filmId:

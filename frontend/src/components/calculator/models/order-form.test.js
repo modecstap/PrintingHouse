@@ -14,7 +14,7 @@ describe("toCalculatorForm", () => {
     expect(form.blocks[0].count).toBe("2");
     expect(form.blocks[0].paperType).toBe("Мелованная");
     expect(form.blocks[0].paperDensity).toBe("150");
-    expect(form.blocks[0].paperSheetId).toBe("1");
+    expect(form.blocks[0].pressSheet.id).toBe("1");
     expect(form.blocks[0].chromaCatalogId).toBe(
       "4+0\u241f100\u241f100\u241f100\u241f100",
     );

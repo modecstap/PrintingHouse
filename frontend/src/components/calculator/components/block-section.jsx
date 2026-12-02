@@ -25,7 +25,7 @@ import { catalogDropdownOptions } from "../models/catalog-options";
 import { DIE_CUT_OPTIONS, LAMINATION_OPTIONS } from "../models/operation-options";
 import {
   filterSheetsByPaperFilters,
-  resolvePaperSheetId,
+  sheetId,
   uniquePaperDensityOptionsFromSheets,
   uniquePaperTypeOptionsForDensity,
 } from "../models/sheet-paper-filters";
@@ -114,11 +114,7 @@ export default function BlockSection({
     onChange(blockAfterPaperSheetSelect(block, sheetId, sheets));
   };
 
-  const paperSheetValue = resolvePaperSheetId(
-    block.paperSheetId,
-    block.paper,
-    sheets,
-  );
+  const paperSheetValue = sheetId(block.pressSheet, sheets);
 
   const onPaperTypeChange = (nextType) => {
     onChange(blockAfterPaperTypeChange(block, nextType, sheets));

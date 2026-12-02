@@ -63,14 +63,16 @@ export function sampleForm() {
         targetManual: false,
         paperType: "Мелованная",
         paperDensity: "150",
-        paperSheetId: "1",
-        paper: {
-          name: "Мелованная",
-          density: "150",
-          thickness: "1",
-          price_per_kilo: "80.50",
+        pressSheet: {
+          id: "1",
+          paper: {
+            name: "Мелованная",
+            density: "150",
+            thickness: "1",
+            price_per_kilo: "80.50",
+          },
+          format: { name: "SRA3", width: "320", height: "450" },
         },
-        sheetFormat: { name: "SRA3", width: "320", height: "450" },
         chromaCatalogId: "4+0\u241f100\u241f100\u241f100\u241f100",
         chromaName: "4+0",
         chromaManual: false,

@@ -4,10 +4,11 @@ import {
   emptyFilmFields,
   emptyLaminateOperation,
   emptyPaperFields,
+  assignPressSheet,
+  emptyPressSheet,
   filmOptionFromCatalog,
   isLaminationActive,
-  paperFromSheet,
-  sheetFormatFromSheet,
+  pressSheetSnapshotFromSheet,
 } from "./form";
 import {
   paperFiltersAfterDensityChange,
@@ -26,27 +27,6 @@ export function resolveFilmId(filmId, film, films) {
       String(row.density) === String(film.density),
   );
   return match ? String(match.id) : "";
-}
-
-export function clearPressSheet(block) {
-  return {
-    ...block,
-    paperSheetId: "",
-    paper: emptyPaperFields(),
-    sheetFormat: { name: "", width: "0", height: "0" },
-  };
-}
-
-export function applyPressSheetToBlock(block, sheet) {
-  if (!sheet) {
-    return clearPressSheet(block);
-  }
-  return {
-    ...block,
-    paperSheetId: String(sheet.id),
-    paper: paperFromSheet(sheet),
-    sheetFormat: sheetFormatFromSheet(sheet),
-  };
 }
 
 export function blockAfterLaminationChange(block, lamination, catalogs) {
@@ -195,26 +175,19 @@ export function blockAfterFilmSelect(block, filmId, films) {
 
 export function blockAfterPaperSheetSelect(block, sheetId, sheets) {
   if (sheetId === "") {
-    return clearPressSheet(block);
+    return assignPressSheet(block, emptyPressSheet());
   }
   const sheet = sheets.find((row) => String(row.id) === sheetId);
   if (!sheet) {
-    return { ...block, paperSheetId: sheetId };
+    return assignPressSheet(block, { ...emptyPressSheet(), id: sheetId });
   }
-  return {
-    ...block,
-    paperSheetId: sheetId,
-    paper: paperFromSheet(sheet),
-    sheetFormat: sheetFormatFromSheet(sheet),
-  };
+  return assignPressSheet(block, pressSheetSnapshotFromSheet(sheet));
 }
 
 export function blockAfterPaperTypeChange(block, nextType, sheets) {
   const nextFilters = paperFiltersAfterTypeChange(
     sheets,
     block.paperDensity,
-    block.paperSheetId,
-    block.paper,
     nextType,
   );
   const next = {
@@ -222,15 +195,15 @@ export function blockAfterPaperTypeChange(block, nextType, sheets) {
     paperType: nextFilters.paperType,
     paperDensity: nextFilters.paperDensity,
   };
-  return applyPressSheetToBlock(
+  const sheet = pressSheetForTypeAndDensity(
+    sheets,
+    next.paperType,
+    next.paperDensity,
+    next.pressSheet,
+  );
+  return assignPressSheet(
     next,
-    pressSheetForTypeAndDensity(
-      sheets,
-      next.paperType,
-      next.paperDensity,
-      next.paperSheetId,
-      next.paper,
-    ),
+    sheet ? pressSheetSnapshotFromSheet(sheet) : emptyPressSheet(),
   );
 }
 
@@ -238,8 +211,6 @@ export function blockAfterPaperDensityChange(block, nextDensity, sheets) {
   const nextFilters = paperFiltersAfterDensityChange(
     sheets,
     block.paperType,
-    block.paperSheetId,
-    block.paper,
     nextDensity,
   );
   const next = {
@@ -247,14 +218,14 @@ export function blockAfterPaperDensityChange(block, nextDensity, sheets) {
     paperDensity: nextFilters.paperDensity,
     paperType: nextFilters.paperType,
   };
-  return applyPressSheetToBlock(
+  const sheet = pressSheetForTypeAndDensity(
+    sheets,
+    next.paperType,
+    next.paperDensity,
+    next.pressSheet,
+  );
+  return assignPressSheet(
     next,
-    pressSheetForTypeAndDensity(
-      sheets,
-      next.paperType,
-      next.paperDensity,
-      next.paperSheetId,
-      next.paper,
-    ),
+    sheet ? pressSheetSnapshotFromSheet(sheet) : emptyPressSheet(),
   );
 }

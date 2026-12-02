@@ -22,14 +22,16 @@ describe("emptyCalculatorForm", () => {
     expect(block.targetManual).toBe(false);
     expect(block.paperType).toBe("");
     expect(block.paperDensity).toBe("");
-    expect(block.paperSheetId).toBe("");
-    expect(block.paper).toEqual({
-      name: "",
-      density: "",
-      thickness: "",
-      price_per_kilo: "0",
+    expect(block.pressSheet).toEqual({
+      id: "",
+      paper: {
+        name: "",
+        density: "",
+        thickness: "",
+        price_per_kilo: "0",
+      },
+      format: { name: "", width: "0", height: "0" },
     });
-    expect(block.sheetFormat).toEqual({ name: "", width: "0", height: "0" });
     expect(block.lamination).toBe("DONT");
     expect(block.dieCut).toBe(false);
     expect(block.bleeds).toBe("0");

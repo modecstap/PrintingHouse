@@ -30,7 +30,7 @@ describe("applyCatalogDefaultsToForm", () => {
       ],
     };
     const next = applyCatalogDefaultsToForm(form, catalogs);
-    expect(next.blocks[0].paperSheetId).toBe("");
+    expect(next.blocks[0].pressSheet.id).toBe("");
     expect(next.blocks[0].paperType).toBe("");
     expect(next.blocks[0].paperDensity).toBe("");
     expect(next.blocks[0].targetManual).toBe(false);

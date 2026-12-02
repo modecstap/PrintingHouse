@@ -1,10 +1,11 @@
+import { emptyPressSheet } from "./form";
 import {
   uniquePaperTypeOptionsFromSheets,
   uniquePaperDensityOptionsFromSheets,
   uniquePaperDensityOptionsForType,
   uniquePaperTypeOptionsForDensity,
   filterSheetsByPaperFilters,
-  isSelectedPaperSheetInFilteredList,
+  sheetId,
   pressSheetForTypeAndDensity,
 } from "./sheet-paper-filters";
 
@@ -98,32 +99,30 @@ describe("sheet paper filters", () => {
     ]);
   });
 
-  it("should treat empty selection as in filtered list", () => {
+  it("should resolve id from stored id on press sheet", () => {
     expect(
-      isSelectedPaperSheetInFilteredList("", emptyPaper(), SHEETS, SHEETS),
-    ).toBe(true);
+      sheetId(
+        { id: "3", paper: null, format: null },
+        SHEETS,
+      ),
+    ).toBe("3");
   });
 
-  it("should report false when selected sheet is outside filter", () => {
+  it("should match catalog row by paper fields when id is empty", () => {
     expect(
-      isSelectedPaperSheetInFilteredList(
-        "3",
-        emptyPaper(),
+      sheetId(
+        {
+          ...emptyPressSheet(),
+          paper: {
+            name: "мелованная",
+            density: "150",
+            thickness: "1",
+            price_per_kilo: "80",
+          },
+        },
         SHEETS,
-        filterSheetsByPaperFilters(SHEETS, "офсет", ""),
       ),
-    ).toBe(false);
-  });
-
-  it("should report true when selected sheet matches filter", () => {
-    expect(
-      isSelectedPaperSheetInFilteredList(
-        "1",
-        emptyPaper(),
-        SHEETS,
-        filterSheetsByPaperFilters(SHEETS, "офсет", ""),
-      ),
-    ).toBe(true);
+    ).toBe("3");
   });
 
   it("should pick the first sheet when type and density match several", () => {
@@ -132,8 +131,7 @@ describe("sheet paper filters", () => {
         OFFSET_80_PAIR,
         "офсет",
         "80",
-        "",
-        emptyPaper(),
+        emptyPressSheet(),
       ),
     ).toEqual(OFFSET_80_PAIR[0]);
   });
@@ -144,19 +142,14 @@ describe("sheet paper filters", () => {
         OFFSET_80_PAIR,
         "офсет",
         "80",
-        "4",
-        emptyPaper(),
+        { id: "4", paper: null, format: null },
       ),
     ).toEqual(OFFSET_80_PAIR[1]);
   });
 
   it("should return no sheet when density is empty", () => {
     expect(
-      pressSheetForTypeAndDensity(SHEETS, "офсет", "", "", emptyPaper()),
+      pressSheetForTypeAndDensity(SHEETS, "офсет", "", emptyPressSheet()),
     ).toBeNull();
   });
 });
-
-function emptyPaper() {
-  return { name: "", density: "", thickness: "", price_per_kilo: "" };
-}

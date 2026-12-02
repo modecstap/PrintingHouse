@@ -1,11 +1,12 @@
 import {
+  assignPressSheet,
   catalogFirstId,
+  catalogPressSheetRef,
   emptyBinding,
   filmOptionFromCatalog,
   isLaminationActive,
-  paperFromSheet,
-  sheetFormatFromSheet,
 } from "./form";
+import { sheetId } from "./sheet-paper-filters";
 
 function applyFilmCatalogToBlock(block, films) {
   if (!block.filmId) {
@@ -25,20 +26,15 @@ export function applySheetsCatalogToForm(form, sheets) {
   return {
     ...form,
     blocks: form.blocks.map((block) => {
-      if (!block.paperSheetId) {
+      const id = sheetId(block.pressSheet, sheets);
+      if (!id) {
         return block;
       }
-      const sheet = sheets.find(
-        (row) => String(row.id) === String(block.paperSheetId),
-      );
+      const sheet = sheets.find((row) => String(row.id) === String(id));
       if (!sheet) {
         return block;
       }
-      return {
-        ...block,
-        paper: paperFromSheet(sheet),
-        sheetFormat: sheetFormatFromSheet(sheet),
-      };
+      return assignPressSheet(block, catalogPressSheetRef(sheet));
     }),
   };
 }

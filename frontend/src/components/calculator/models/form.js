@@ -42,14 +42,7 @@ export function emptyBlock() {
     targetManual: false,
     paperType: "",
     paperDensity: "",
-    paperSheetId: "",
-    paper: {
-      name: "",
-      density: "",
-      thickness: "",
-      price_per_kilo: "0",
-    },
-    sheetFormat: { name: "", width: "0", height: "0" },
+    pressSheet: emptyPressSheet(),
     chromaCatalogId: "",
     chromaName: "",
     chromaManual: false,
@@ -185,6 +178,67 @@ export function emptyPaperFields() {
     density: "",
     thickness: "",
     price_per_kilo: "0",
+  };
+}
+
+export function emptySheetFormat() {
+  return { name: "", width: "0", height: "0" };
+}
+
+export function emptyPressSheet() {
+  return {
+    id: "",
+    paper: emptyPaperFields(),
+    format: emptySheetFormat(),
+  };
+}
+
+export function pressSheetSnapshotFromSheet(sheet) {
+  if (!sheet) {
+    return emptyPressSheet();
+  }
+  return {
+    id: String(sheet.id),
+    paper: paperFromSheet(sheet),
+    format: sheetFormatFromSheet(sheet),
+  };
+}
+
+export function catalogPressSheetRef(sheet) {
+  return {
+    id: String(sheet.id),
+    paper: null,
+    format: null,
+  };
+}
+
+export function assignPressSheet(block, pressSheet) {
+  return {
+    ...block,
+    pressSheet: pressSheet ?? emptyPressSheet(),
+  };
+}
+
+export function pressSheetWriteFields(pressSheet, sheets) {
+  const base = pressSheet ?? emptyPressSheet();
+  const id = base.id ?? "";
+  if (base.paper != null && base.format != null) {
+    return { id, paper: base.paper, format: base.format };
+  }
+  if (id && sheets?.length) {
+    const sheet = sheets.find((row) => String(row.id) === String(id));
+    if (sheet) {
+      return {
+        id,
+        paper: paperFromSheet(sheet),
+        format: sheetFormatFromSheet(sheet),
+      };
+    }
+  }
+  return {
+    id,
+    paper: base.paper ?? emptyPaperFields(),
+    format: base.format ?? emptySheetFormat(),
   };
 }
 

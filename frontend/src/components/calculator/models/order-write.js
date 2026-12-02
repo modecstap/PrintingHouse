@@ -1,20 +1,21 @@
 import { coerceJsonInt } from "../../../lib/coerce-json-int";
 import { coerceMoneyField, isCoercibleIdField } from "./form-coerce";
-import { isLaminationActive } from "./form";
+import { isLaminationActive, pressSheetWriteFields } from "./form";
 
-function mapPressSheetToWrite(block) {
+function mapPressSheetToWrite(block, sheets) {
+  const { id, paper, format } = pressSheetWriteFields(block.pressSheet, sheets);
   return {
-    id: coerceJsonInt(block.paperSheetId),
+    id: coerceJsonInt(id),
     paper: {
-      name: String(block.paper?.name ?? ""),
-      density: coerceJsonInt(block.paper?.density),
-      thickness: coerceMoneyField(block.paper?.thickness),
-      price_per_kilo: coerceMoneyField(block.paper?.price_per_kilo),
+      name: String(paper?.name ?? ""),
+      density: coerceJsonInt(paper?.density),
+      thickness: coerceMoneyField(paper?.thickness),
+      price_per_kilo: coerceMoneyField(paper?.price_per_kilo),
     },
     format: {
-      name: String(block.sheetFormat?.name ?? ""),
-      width: coerceJsonInt(block.sheetFormat?.width),
-      height: coerceJsonInt(block.sheetFormat?.height),
+      name: String(format?.name ?? ""),
+      width: coerceJsonInt(format?.width),
+      height: coerceJsonInt(format?.height),
     },
   };
 }
@@ -42,7 +43,7 @@ function mapCutToWrite(cut) {
   return null;
 }
 
-function mapBlockToWrite(block) {
+function mapBlockToWrite(block, sheets) {
   const lamination = block.lamination || "DONT";
   return {
     specification: {
@@ -66,7 +67,7 @@ function mapBlockToWrite(block) {
       },
     },
     count: coerceJsonInt(block.count),
-    press_sheet: mapPressSheetToWrite(block),
+    press_sheet: mapPressSheetToWrite(block, sheets),
     print: {
       printer_id: coerceJsonInt(block.print.printerId),
       operator_id: coerceJsonInt(block.print.operatorId),
@@ -130,14 +131,14 @@ function mapBindingToWrite(binding) {
   return { type, side };
 }
 
-export function toOrderWrite(form) {
+export function toOrderWrite(form, sheets) {
   const binding = mapBindingToWrite(form.binding);
   const product = {
     parts_markup: coerceJsonInt(form.partsMarkup),
     binding_markup: binding
       ? coerceJsonInt(form.bindingMarkup)
       : 0,
-    blocks: form.blocks.map(mapBlockToWrite),
+    blocks: form.blocks.map((block) => mapBlockToWrite(block, sheets)),
     operations: form.additionalWorks.map((work) => ({
       name: work.name,
       price: coerceMoneyField(work.price),

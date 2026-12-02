@@ -954,7 +954,16 @@ describe("Calculator", () => {
         count: "1",
         paperType: "A",
         paperDensity: "150",
-        paperSheetId: "1",
+        pressSheet: {
+          id: "1",
+          paper: {
+            name: "A",
+            density: "150",
+            thickness: "1",
+            price_per_kilo: "1",
+          },
+          format: { name: "SRA3", width: "320", height: "450" },
+        },
         target: { name: "", width: "90", height: "50" },
         print: { printerId: "1", operatorId: "4" },
         cut: { cutterId: "2", operatorId: "6" },

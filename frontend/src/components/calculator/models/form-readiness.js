@@ -115,7 +115,7 @@ function collectBlockMissingLabels(block, blockCount, blockIndex, missing, role)
   if (includeEquipment) {
     pushWhenInvalid(
       missing,
-      isCoercibleIdField(block.paperSheetId),
+      isCoercibleIdField(block.pressSheet?.id ?? ""),
       `${prefix}Печатный лист`,
     );
   }
