@@ -14,22 +14,6 @@ from backend.new_core.values.percent import Percent
 __all__ = ["RunEstimate"]
 
 
-def _volume_factor(sheet_count: int) -> Percent:
-    """Handles volume factor.
-
-    :param sheet_count: the sheet count.
-
-    :return: the Percent result.
-    """
-    if sheet_count < 5:
-        return Percent(30)
-    if sheet_count < 100:
-        return Percent(15)
-    if sheet_count < 500:
-        return Percent(5)
-    return Percent(0)
-
-
 @dataclass(frozen=True, slots=True)
 class RunEstimate:
     """Pricing strategies for one print run, with one validated press run."""
@@ -83,9 +67,7 @@ class RunEstimate:
             report += strategy.report()
         spreads = self._run.imposition_count()
         report = report / spreads
-        report = report.apply_markup(self._parts_markup)
-        volume_markup = _volume_factor(spreads)
-        return report.apply_markup(volume_markup)
+        return report.apply_markup(self._parts_markup)
 
     def page_report(self) -> CostReport:
         """Returns the press-target cost divided across the target sheets.

@@ -12,7 +12,8 @@ __all__ = ["CostReport"]
 @dataclass(frozen=True, slots=True)
 class CostReport:
     """Value Object. A price split into material, startup, work,
-    and the markup added on top.
+    and markup. Sale price is (material + work) with markup, plus startup;
+    production cost is material + work only.
     """
 
     material: Money
@@ -21,13 +22,13 @@ class CostReport:
     markup: Money
 
     def apply_markup(self, percent: Percent) -> "CostReport":
-        """Adds a percent of material, startup, and work to markup.
+        """Adds a percent of material and work to markup; startup is not marked up.
 
         :param percent: the percent to add. Zero adds nothing.
 
         :return: the 'CostReport' result.
         """
-        base = self.material + self.startup + self.work
+        base = self.material + self.work
         added = base * (percent.factor() - 1)
         return CostReport(
             material=self.material,
@@ -44,11 +45,11 @@ class CostReport:
         return self.material + self.startup + self.work + self.markup
 
     def cost_price(self) -> Money:
-        """Returns material and startup, without work or markup.
+        """Returns production cost: material and work, without startup or markup.
 
         :return: the Money result.
         """
-        return self.material + self.startup
+        return self.material + self.work
 
     @classmethod
     def zero(cls) -> "CostReport":
