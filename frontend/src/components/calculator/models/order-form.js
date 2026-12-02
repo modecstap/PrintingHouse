@@ -124,7 +124,6 @@ function mapBlockFromDto(block) {
       specification.film_id != null
         ? numberToFormString(specification.film_id)
         : "",
-    film: { name: "", price: "0", density: "0" },
     dieCut: Boolean(specification.die_cut),
     edgesManual: false,
     edgesCatalogId: edgesCatalogId(

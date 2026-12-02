@@ -52,7 +52,6 @@ export function emptyBlock() {
     black: "",
     lamination: "DONT",
     filmId: "",
-    film: { name: "", price: "0", density: "0" },
     dieCut: false,
     edgesCatalogId: "",
     edgesName: "",
@@ -259,18 +258,6 @@ export function sheetFormatFromSheet(sheet) {
     name: sheet.format.name,
     width: String(sheet.format.width),
     height: String(sheet.format.height),
-  };
-}
-
-export function emptyFilmFields() {
-  return { name: "", price: "0", density: "0" };
-}
-
-export function filmOptionFromCatalog(film) {
-  return {
-    name: film.name,
-    price: film.price,
-    density: String(film.density),
   };
 }
 

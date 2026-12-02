@@ -1,12 +1,10 @@
 import { applyOperationCatalogDefaults } from "./apply-catalogs";
 import {
   emptyDieCutOperation,
-  emptyFilmFields,
   emptyLaminateOperation,
   emptyPaperFields,
   assignPressSheet,
   emptyPressSheet,
-  filmOptionFromCatalog,
   isLaminationActive,
   pressSheetSnapshotFromSheet,
 } from "./form";
@@ -16,23 +14,9 @@ import {
   pressSheetForTypeAndDensity,
 } from "./sheet-paper-filters";
 
-export function resolveFilmId(filmId, film, films) {
-  if (filmId) {
-    return filmId;
-  }
-  const match = films.find(
-    (row) =>
-      row.name === film.name &&
-      row.price === film.price &&
-      String(row.density) === String(film.density),
-  );
-  return match ? String(match.id) : "";
-}
-
 export function blockAfterLaminationChange(block, lamination, catalogs) {
   let nextLaminate = block.laminate;
   let filmId = block.filmId;
-  let film = block.film;
   const nextBlock = { ...block, lamination };
   if (isLaminationActive(lamination)) {
     nextLaminate = applyOperationCatalogDefaults(
@@ -45,20 +29,17 @@ export function blockAfterLaminationChange(block, lamination, catalogs) {
       const firstFilm = catalogs.films?.[0];
       if (firstFilm) {
         filmId = String(firstFilm.id);
-        film = filmOptionFromCatalog(firstFilm);
       }
     }
   } else {
     nextLaminate = emptyLaminateOperation();
     filmId = "";
-    film = emptyFilmFields();
   }
   return {
     ...block,
     lamination,
     laminate: nextLaminate,
     filmId,
-    film,
   };
 }
 
@@ -154,23 +135,8 @@ export function blockAfterEdgesSelect(block, edgesCatalogId, edgesRows) {
   };
 }
 
-export function blockAfterFilmSelect(block, filmId, films) {
-  if (filmId === "") {
-    return {
-      ...block,
-      filmId: "",
-      film: emptyFilmFields(),
-    };
-  }
-  const film = films.find((row) => String(row.id) === filmId);
-  if (!film) {
-    return { ...block, filmId };
-  }
-  return {
-    ...block,
-    filmId,
-    film: filmOptionFromCatalog(film),
-  };
+export function blockAfterFilmSelect(block, filmId) {
+  return { ...block, filmId };
 }
 
 export function blockAfterPaperSheetSelect(block, sheetId, sheets) {

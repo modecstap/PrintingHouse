@@ -82,7 +82,6 @@ export function sampleForm() {
         black: "100",
         lamination: "ONE_ZERO",
         filmId: "2",
-        film: { name: "Глянец", price: "3.00", density: "25" },
         dieCut: true,
         bleeds: "2",
         spacing: "0",

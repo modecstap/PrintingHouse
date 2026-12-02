@@ -9,7 +9,6 @@ import {
   blockAfterPaperSheetSelect,
   blockAfterPaperTypeChange,
   blockAfterTargetFormatSelect,
-  resolveFilmId,
 } from "../models/block-updates";
 import { isLaminationActive } from "../models/form";
 import {
@@ -106,8 +105,7 @@ export default function BlockSection({
   };
 
   const selectFilm = (filmId) => {
-    const films = catalogs.films ?? [];
-    onChange(blockAfterFilmSelect(block, filmId, films));
+    onChange(blockAfterFilmSelect(block, filmId));
   };
 
   const selectPaperSheet = (sheetId) => {
@@ -125,7 +123,7 @@ export default function BlockSection({
   };
 
   const films = catalogs.films ?? [];
-  const filmValue = resolveFilmId(block.filmId, block.film, films);
+  const filmValue = block.filmId;
 
   const pressSheetDisabled = !block.paperType || !block.paperDensity;
 
