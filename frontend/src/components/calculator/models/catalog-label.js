@@ -17,16 +17,8 @@ export function printerLabel(printer) {
   return printer.name;
 }
 
-export function printerDetailLabel(printer) {
-  return `${printer.name}`;
-}
-
 export function laminatorLabel(laminator) {
   return laminator.name;
-}
-
-export function laminatorDetailLabel(laminator) {
-  return `${laminator.name}`;
 }
 
 export function cutterLabel(cutter) {
@@ -39,10 +31,6 @@ export function cutterDetailLabel(cutter) {
 
 export function operatorLabel(operator) {
   return operator.name;
-}
-
-export function operatorDetailLabel(operator) {
-  return `${operator.name}`;
 }
 
 function sheetSizeLabel(format) {

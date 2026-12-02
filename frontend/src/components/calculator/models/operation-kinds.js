@@ -3,11 +3,8 @@ import { catalogFirstId } from "./binding-kinds";
 import {
   cutterDetailLabel,
   cutterLabel,
-  laminatorDetailLabel,
   laminatorLabel,
-  operatorDetailLabel,
   operatorLabel,
-  printerDetailLabel,
   printerLabel,
 } from "./catalog-label";
 import { isCoercibleIdField, numberToFormString } from "./form-coerce";
@@ -24,7 +21,6 @@ const PRINT_FIELDS = [
     uiLabel: "Принтер",
     readinessLabel: "Принтер",
     rowLabel: printerLabel,
-    rowDetailLabel: printerDetailLabel,
     dropdownSuffix: "printer",
   },
   {
@@ -34,7 +30,6 @@ const PRINT_FIELDS = [
     uiLabel: "печатник",
     readinessLabel: "Печатник",
     rowLabel: operatorLabel,
-    rowDetailLabel: operatorDetailLabel,
     dropdownSuffix: "press-operator",
   },
 ];
@@ -47,7 +42,6 @@ const LAMINATE_FIELDS = [
     uiLabel: "Ламинатор",
     readinessLabel: "Ламинатор",
     rowLabel: laminatorLabel,
-    rowDetailLabel: laminatorDetailLabel,
     dropdownSuffix: "laminator",
   },
   {
@@ -57,7 +51,6 @@ const LAMINATE_FIELDS = [
     uiLabel: "Оператор",
     readinessLabel: "Оператор",
     rowLabel: operatorLabel,
-    rowDetailLabel: operatorDetailLabel,
     dropdownSuffix: "laminate-operator",
   },
 ];
@@ -80,7 +73,6 @@ const CUT_FIELDS = [
     uiLabel: "Оператор",
     readinessLabel: "Оператор",
     rowLabel: operatorLabel,
-    rowDetailLabel: operatorDetailLabel,
     dropdownSuffix: "cut-operator",
   },
 ];
@@ -93,7 +85,6 @@ const DIE_CUT_FIELDS = [
     uiLabel: "Оператор",
     readinessLabel: "Оператор",
     rowLabel: operatorLabel,
-    rowDetailLabel: operatorDetailLabel,
     dropdownSuffix: "die-cut-operator",
   },
 ];

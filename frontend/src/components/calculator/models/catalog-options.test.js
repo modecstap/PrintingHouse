@@ -28,4 +28,10 @@ describe("catalogDropdownOptions", () => {
       [],
     );
   });
+
+  it("should use short label for selected option when detail label is omitted", () => {
+    const options = catalogDropdownOptions(items, "2", shortLabel);
+    expect(options[0].label).toBe("short:Коротко");
+    expect(options[1].label).toBe("short:Другой");
+  });
 });
