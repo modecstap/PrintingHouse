@@ -2,18 +2,29 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 from sqlalchemy.orm import Session
 
+from backend.new_core.operations.cut.cut import Cut
 from backend.new_core.order.order import OrderID
+from backend.new_core.order.print_run.print_run import PrintRunID
 from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
 from backend.new_core.values.percent import Percent
+from backend.storage.equipment.cutter_repository import SqlCutterRepository
 from backend.storage.order.repository import SqlOrderRepository
-from backend.test.new_core.in_memory_repositories import InMemoryOrderRepository
+from backend.test.new_core.in_memory_repositories import (
+    InMemoryCutterRepository,
+    InMemoryOrderRepository,
+)
 from backend.test.repository_contracts.entity_cases import BackendKind
 from backend.test.repository_contracts.order_seed import (
     build_contract_order,
+    build_order_with_staple_binding,
+    build_pages_without_print_runs,
     persist_ctx_catalogs,
+    persist_staple_binding_catalogs,
 )
 from backend.test.repository_contracts.session_commit import CommitAfterMutation
 from backend.test.new_core.test_print_run import build_worked_run
@@ -219,6 +230,83 @@ def test_take_latest_orders_by_descending_id(
     latest = repo.take_latest(2)  # type: ignore[attr-defined]
     assert [item.id.value for item in latest] == [10, 1]
     assert repo.take_latest(0) == ()  # type: ignore[attr-defined]
+
+
+def _cut_times(run: object) -> int:
+    operations = run.operations  # type: ignore[attr-defined]
+    for operation, times in operations.items():
+        if isinstance(operation, Cut):
+            return times
+    raise AssertionError("cut operation missing")
+
+
+def test_allocate_print_run_id_continues_after_save_and_take(
+    order_repo: tuple[object, BackendKind],
+    request: pytest.FixtureRequest,
+) -> None:
+    """After ``save``/``take``, the stored counter is used for the next print-run id."""
+    repo, kind = order_repo
+    order = _save_with_catalogs(repo, kind, request, 21, count=1)
+    loaded = repo.take(order.id)  # type: ignore[attr-defined]
+    assert loaded.allocate_print_run_id() == PrintRunID(1)
+    assert loaded == order
+
+
+def test_save_pages_without_print_runs_does_not_synthesize_runs(
+    order_repo: tuple[object, BackendKind],
+    request: pytest.FixtureRequest,
+) -> None:
+    """Product pages without runs round-trip with an empty ``print_runs`` tuple."""
+    repo, kind = order_repo
+    order, ctx = build_pages_without_print_runs(22)
+    if kind == "sql":
+        session: Session = request.getfixturevalue("db_session")
+        persist_ctx_catalogs(session, ctx)
+    repo.save(order)  # type: ignore[attr-defined]
+    loaded = repo.take(order.id)  # type: ignore[attr-defined]
+    assert not loaded.print_runs
+    assert loaded == order
+
+
+def test_staple_binding_round_trips(
+    order_repo: tuple[object, BackendKind],
+    request: pytest.FixtureRequest,
+) -> None:
+    """``StapleBinding`` on the product survives ``save`` and ``take``."""
+    repo, kind = order_repo
+    order, ctx = build_order_with_staple_binding(23)
+    if kind == "sql":
+        session: Session = request.getfixturevalue("db_session")
+        persist_ctx_catalogs(session, ctx)
+        persist_staple_binding_catalogs(session)
+    repo.save(order)  # type: ignore[attr-defined]
+    loaded = repo.take(order.id)  # type: ignore[attr-defined]
+    assert loaded.product.binding == order.product.binding
+    assert loaded == order
+
+
+def test_reload_keeps_stored_cut_times_after_cutter_max_stack_change(
+    order_repo: tuple[object, BackendKind],
+    request: pytest.FixtureRequest,
+) -> None:
+    """Changing ``Cutter.max_stack`` in the catalog does not reload cut counts."""
+    repo, kind = order_repo
+    _, _, _, cut, ctx, _ = build_worked_run()
+    order = _save_with_catalogs(repo, kind, request, 24)
+    before = _cut_times(order.print_runs[0])
+    cutter = ctx.cutters[cut.cutter_id]
+    updated_cutter = replace(cutter, max_stack=5)
+
+    if kind == "sql":
+        session: Session = request.getfixturevalue("db_session")
+        cutter_repo = CommitAfterMutation(SqlCutterRepository(session), session)
+        cutter_repo.replace(updated_cutter)
+    else:
+        cutter_repo = InMemoryCutterRepository(items=dict(ctx.cutters))
+        cutter_repo.replace(updated_cutter)
+
+    loaded = repo.take(order.id)  # type: ignore[attr-defined]
+    assert _cut_times(loaded.print_runs[0]) == before
 
 
 def test_delete_then_take_raises_order_not_found(
