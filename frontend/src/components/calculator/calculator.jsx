@@ -130,10 +130,9 @@ export default function Calculator({
                   <div
                     className={profitHidden ? styles.sensitiveBlur : undefined}
                   >
-                    <TextField
+                    <NumberField
                       id="order-parts-markup"
                       label="Наценка"
-                      type="number"
                       value={form.partsMarkup}
                       onChange={changePartsMarkup}
                     />

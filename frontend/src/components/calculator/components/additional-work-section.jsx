@@ -1,4 +1,5 @@
 import Button from "../../generic/button/button";
+import { NumberField } from "../../generic/number-field/number-field";
 import { TextField } from "../../generic/text-field/text-field";
 import styles from "../calculator.module.css";
 
@@ -50,11 +51,10 @@ export default function AdditionalWorkSection({ works, profitHidden, onChange })
                 onChange={(v) => updateWork(work.clientKey, { description: v })}
               />
               <div className={profitHidden ? styles.sensitiveBlur : undefined}>
-                <TextField
+                <NumberField
                   id={`${idPrefix}-work-markup`}
                   label="Наценка"
                   value={work.markup}
-                  type="number"
                   onChange={(v) => updateWork(work.clientKey, { markup: v })}
                 />
               </div>

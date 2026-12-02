@@ -93,10 +93,9 @@ export default function BindingSection({
             options={BINDING_SIDE_OPTIONS}
           />
           <div className={profitHidden ? styles.sensitiveBlur : undefined}>
-            <TextField
+            <NumberField
               id="calculator-binding-markup"
               label="Наценка"
-              type="number"
               value={bindingMarkup}
               onChange={onBindingMarkupChange}
             />

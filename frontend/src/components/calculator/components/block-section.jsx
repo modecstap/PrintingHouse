@@ -37,7 +37,7 @@ import {
 import OperationFields from "./operation-fields";
 import { Dropdown } from "../../generic/dropdown/dropdown";
 import Button from "../../generic/button/button";
-import { TextField } from "../../generic/text-field/text-field";
+import { NumberField } from "../../generic/number-field/number-field";
 import styles from "../calculator.module.css";
 
 export default function BlockSection({
@@ -129,11 +129,10 @@ export default function BlockSection({
     <section className={styles.calculatorBlock}>
       <div className={styles.heading}>
         <h3 className={styles.blockHeading}>{`Часть ${index + 1}`}</h3>
-        <TextField
+        <NumberField
           id={`${idPrefix}-block-count`}
           label="Листов"
           value={block.count}
-          type="number"
           onChange={(v) => update({ count: v })}
         />
         <Button type="button" onClick={onRemove} disabled={soleBlock}>
@@ -157,20 +156,18 @@ export default function BlockSection({
               formatDetailLabel,
             )}
           >
-            <TextField
+            <NumberField
               id={`${idPrefix}-target-width`}
               label="Ширина"
               value={block.target.width}
-              type="number"
               onChange={(v) =>
                 update({ target: { ...block.target, width: v } })
               }
             />
-            <TextField
+            <NumberField
               id={`${idPrefix}-target-height`}
               label="Высота"
               value={block.target.height}
-              type="number"
               onChange={(v) =>
                 update({ target: { ...block.target, height: v } })
               }
@@ -188,18 +185,16 @@ export default function BlockSection({
               label: edgesLabel(row),
             }))}
           >
-            <TextField
+            <NumberField
               id={`${idPrefix}-bleeds`}
               label="Вылеты"
               value={block.bleeds}
-              type="number"
               onChange={(v) => update({ bleeds: v })}
             />
-            <TextField
+            <NumberField
               id={`${idPrefix}-spacing`}
               label="Поля"
               value={block.spacing}
-              type="number"
               onChange={(v) => update({ spacing: v })}
             />
           </CatalogOrManualFields>
@@ -251,32 +246,28 @@ export default function BlockSection({
               label: chromaLabel(row),
             }))}
           >
-            <TextField
+            <NumberField
               id={`${idPrefix}-chroma-cyan`}
               label="C"
               value={block.cyan}
-              type="number"
               onChange={(v) => update({ cyan: v })}
             />
-            <TextField
+            <NumberField
               id={`${idPrefix}-chroma-magenta`}
               label="M"
               value={block.magenta}
-              type="number"
               onChange={(v) => update({ magenta: v })}
             />
-            <TextField
+            <NumberField
               id={`${idPrefix}-chroma-yellow`}
               label="Y"
               value={block.yellow}
-              type="number"
               onChange={(v) => update({ yellow: v })}
             />
-            <TextField
+            <NumberField
               id={`${idPrefix}-chroma-black`}
               label="K"
               value={block.black}
-              type="number"
               onChange={(v) => update({ black: v })}
             />
           </CatalogOrManualFields>
