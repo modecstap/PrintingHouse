@@ -242,6 +242,18 @@ export function useCalculator({
     });
   };
 
+  const changeBinding = (binding) => {
+    setForm({
+      ...form,
+      binding,
+      ...(!binding.type ? { bindingMarkup: "80" } : {}),
+    });
+  };
+
+  const changeBindingMarkup = (bindingMarkup) => {
+    setForm({ ...form, bindingMarkup });
+  };
+
   const handlePresetChange = async (orderId) => {
     setSelectedPresetId(orderId);
     setPresetLoadState({ status: "idle" });
@@ -286,5 +298,7 @@ export function useCalculator({
     removeBlock,
     addBlock,
     handlePresetChange,
+    changeBinding,
+    changeBindingMarkup,
   };
 }

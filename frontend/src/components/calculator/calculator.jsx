@@ -45,6 +45,8 @@ export default function Calculator({
     removeBlock,
     addBlock,
     handlePresetChange,
+    changeBinding,
+    changeBindingMarkup,
   } = useCalculator({
     initialForm,
     initialReport,
@@ -137,16 +139,8 @@ export default function Calculator({
                     profitHidden={profitHidden}
                     catalogs={catalogState.catalogs}
                     showEquipmentDetails={showEquipmentDetails}
-                    onBindingMarkupChange={(bindingMarkup) =>
-                      setForm({ ...form, bindingMarkup })
-                    }
-                    onChange={(binding) =>
-                      setForm({
-                        ...form,
-                        binding,
-                        ...(!binding.type ? { bindingMarkup: "80" } : {}),
-                      })
-                    }
+                    onBindingMarkupChange={changeBindingMarkup}
+                    onChange={changeBinding}
                   />
                 </div>
               </div>

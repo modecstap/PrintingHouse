@@ -5,6 +5,7 @@ import {
   isNonEmptyStringField,
   isPositiveIntegerField,
 } from "./form-coerce";
+import { collectBindingKindMissingLabels } from "./binding-kinds";
 import { isLaminationActive, isManualEdgesBlock } from "./form";
 
 const DEFAULT_READINESS_ROLE = "engineer";
@@ -180,84 +181,16 @@ function collectBindingMissingLabels(binding, missing, role) {
   if (!type) {
     return;
   }
-  const includeEquipment = showsEquipmentDetails(role);
   pushWhenInvalid(
     missing,
     isNonEmptyStringField(binding.side),
     "Переплёт: Сторона",
   );
-  if (type === "STAPLE") {
-    if (includeEquipment) {
-      pushWhenInvalid(
-        missing,
-        isCoercibleIdField(binding.stapleId),
-        "Переплёт: Скоба",
-      );
-      pushWhenInvalid(
-        missing,
-        isCoercibleIdField(binding.stapleBinderId),
-        "Переплёт: Станок",
-      );
-      pushWhenInvalid(
-        missing,
-        isCoercibleIdField(binding.stapleOperatorId),
-        "Переплёт: Оператор",
-      );
-    }
-    pushWhenInvalid(
-      missing,
-      isPositiveIntegerField(binding.stapleCount),
-      "Переплёт: Количество скоб",
-    );
-    return;
-  }
-  if (type === "GLUE") {
-    if (includeEquipment) {
-      pushWhenInvalid(
-        missing,
-        isCoercibleIdField(binding.glueId),
-        "Переплёт: Клей",
-      );
-      pushWhenInvalid(
-        missing,
-        isCoercibleIdField(binding.glueBinderId),
-        "Переплёт: Станок",
-      );
-      pushWhenInvalid(
-        missing,
-        isCoercibleIdField(binding.glueOperatorId),
-        "Переплёт: Оператор",
-      );
-    }
-    return;
-  }
-  if (type === "SPIRAL") {
-    if (includeEquipment) {
-      pushWhenInvalid(
-        missing,
-        isCoercibleIdField(binding.springId),
-        "Переплёт: Пружина",
-      );
-      pushWhenInvalid(
-        missing,
-        isCoercibleIdField(binding.spiralBinderId),
-        "Переплёт: Станок",
-      );
-      pushWhenInvalid(
-        missing,
-        isCoercibleIdField(binding.spiralOperatorId),
-        "Переплёт: Оператор",
-      );
-    }
-    return;
-  }
-  if (type === "HARDCOVER") {
-    pushWhenInvalid(
-      missing,
-      isCoercibleMoneyField(binding.salary),
-      "Переплёт: Зарплата",
-    );
-  }
+  collectBindingKindMissingLabels(
+    binding,
+    missing,
+    showsEquipmentDetails(role),
+  );
 }
 
 export function calculatorFormMissingFieldLabels(

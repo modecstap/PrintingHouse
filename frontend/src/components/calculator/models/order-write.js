@@ -1,5 +1,6 @@
 import { coerceJsonInt } from "../../../lib/coerce-json-int";
 import { coerceMoneyField, isCoercibleIdField } from "./form-coerce";
+import { mapBindingKindToWrite } from "./binding-kinds";
 import { isLaminationActive, pressSheetWriteFields } from "./form";
 
 function mapPressSheetToWrite(block, sheets) {
@@ -87,52 +88,8 @@ function mapBlockToWrite(block, sheets) {
   };
 }
 
-function mapBindingToWrite(binding) {
-  const type = String(binding?.type ?? "").trim();
-  if (!type) {
-    return null;
-  }
-  const side = String(binding.side ?? "");
-  if (type === "STAPLE") {
-    return {
-      type,
-      side,
-      staple_id: coerceJsonInt(binding.stapleId),
-      staple_operator_id: coerceJsonInt(binding.stapleOperatorId),
-      staple_binder_id: coerceJsonInt(binding.stapleBinderId),
-      staple_count: coerceJsonInt(binding.stapleCount),
-    };
-  }
-  if (type === "GLUE") {
-    return {
-      type,
-      side,
-      glue_id: coerceJsonInt(binding.glueId),
-      glue_operator_id: coerceJsonInt(binding.glueOperatorId),
-      glue_binder_id: coerceJsonInt(binding.glueBinderId),
-    };
-  }
-  if (type === "SPIRAL") {
-    return {
-      type,
-      side,
-      spring_id: coerceJsonInt(binding.springId),
-      spiral_operator_id: coerceJsonInt(binding.spiralOperatorId),
-      spiral_binder_id: coerceJsonInt(binding.spiralBinderId),
-    };
-  }
-  if (type === "HARDCOVER") {
-    return {
-      type,
-      side,
-      salary: coerceMoneyField(binding.salary),
-    };
-  }
-  return { type, side };
-}
-
 export function toOrderWrite(form, sheets) {
-  const binding = mapBindingToWrite(form.binding);
+  const binding = mapBindingKindToWrite(form.binding);
   const product = {
     parts_markup: coerceJsonInt(form.partsMarkup),
     binding_markup: binding

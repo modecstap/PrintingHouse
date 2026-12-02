@@ -1,6 +1,6 @@
 import { numberToFormString } from "./form-coerce";
+import { mapBindingFieldsFromDto } from "./binding-kinds";
 import {
-  emptyBinding,
   emptyCut,
   emptyDieCutOperation,
   emptyLaminate,
@@ -126,55 +126,6 @@ function mapBlockFromDto(block) {
   };
 }
 
-function mapBindingFromDto(bindingDto) {
-  if (!bindingDto) {
-    return emptyBinding();
-  }
-  return {
-    type: String(bindingDto.type ?? ""),
-    side: String(bindingDto.side ?? ""),
-    stapleId:
-      bindingDto.staple_id != null
-        ? numberToFormString(bindingDto.staple_id)
-        : "",
-    stapleOperatorId:
-      bindingDto.staple_operator_id != null
-        ? numberToFormString(bindingDto.staple_operator_id)
-        : "",
-    stapleBinderId:
-      bindingDto.staple_binder_id != null
-        ? numberToFormString(bindingDto.staple_binder_id)
-        : "",
-    stapleCount:
-      bindingDto.staple_count != null
-        ? numberToFormString(bindingDto.staple_count)
-        : "",
-    glueId:
-      bindingDto.glue_id != null ? numberToFormString(bindingDto.glue_id) : "",
-    glueOperatorId:
-      bindingDto.glue_operator_id != null
-        ? numberToFormString(bindingDto.glue_operator_id)
-        : "",
-    glueBinderId:
-      bindingDto.glue_binder_id != null
-        ? numberToFormString(bindingDto.glue_binder_id)
-        : "",
-    springId:
-      bindingDto.spring_id != null
-        ? numberToFormString(bindingDto.spring_id)
-        : "",
-    spiralOperatorId:
-      bindingDto.spiral_operator_id != null
-        ? numberToFormString(bindingDto.spiral_operator_id)
-        : "",
-    spiralBinderId:
-      bindingDto.spiral_binder_id != null
-        ? numberToFormString(bindingDto.spiral_binder_id)
-        : "",
-    salary: bindingDto.salary != null ? String(bindingDto.salary) : "",
-  };
-}
-
 export function toCalculatorForm(order) {
   const blocks = order.product?.blocks;
   if (!Array.isArray(blocks) || blocks.length === 0) {
@@ -185,7 +136,7 @@ export function toCalculatorForm(order) {
     description: order.description ?? "",
     partsMarkup: numberToFormString(order.product.parts_markup),
     bindingMarkup: numberToFormString(order.product.binding_markup ?? 0),
-    binding: mapBindingFromDto(order.product?.binding),
+    binding: mapBindingFieldsFromDto(order.product?.binding),
     blocks: blocks.map(mapBlockFromDto),
     additionalWorks: (order.product.operations ?? []).map((work) => ({
       clientKey: newClientKey(),

@@ -1,3 +1,11 @@
+import {
+  applyBindingTypeChange,
+  emptyBinding,
+  catalogFirstId,
+} from "./binding-kinds";
+
+export { applyBindingTypeChange, emptyBinding, catalogFirstId };
+
 export function newClientKey() {
   return crypto.randomUUID();
 }
@@ -69,90 +77,6 @@ export function emptyAdditionalWork() {
     price: "0",
     description: "",
     markup: "80",
-  };
-}
-
-export function emptyBinding() {
-  return {
-    type: "",
-    side: "",
-    stapleId: "",
-    stapleOperatorId: "",
-    stapleBinderId: "",
-    stapleCount: "",
-    glueId: "",
-    glueOperatorId: "",
-    glueBinderId: "",
-    springId: "",
-    spiralOperatorId: "",
-    spiralBinderId: "",
-    salary: "",
-  };
-}
-
-function clearedBindingFields() {
-  return {
-    stapleId: "",
-    stapleOperatorId: "",
-    stapleBinderId: "",
-    stapleCount: "",
-    glueId: "",
-    glueOperatorId: "",
-    glueBinderId: "",
-    springId: "",
-    spiralOperatorId: "",
-    spiralBinderId: "",
-    salary: "",
-  };
-}
-
-export function catalogFirstId(items) {
-  return items?.length > 0 ? String(items[0].id) : "";
-}
-
-function bindingDefaultsForType(type, catalogs) {
-  const cleared = clearedBindingFields();
-  if (type === "STAPLE") {
-    return {
-      ...cleared,
-      stapleId: catalogFirstId(catalogs?.staples),
-      stapleOperatorId: catalogFirstId(catalogs?.stapleOperators),
-      stapleBinderId: catalogFirstId(catalogs?.stapleBinders),
-    };
-  }
-  if (type === "GLUE") {
-    return {
-      ...cleared,
-      glueId: catalogFirstId(catalogs?.glues),
-      glueOperatorId: catalogFirstId(catalogs?.glueOperators),
-      glueBinderId: catalogFirstId(catalogs?.glueBinders),
-    };
-  }
-  if (type === "SPIRAL") {
-    return {
-      ...cleared,
-      springId: catalogFirstId(catalogs?.springs),
-      spiralOperatorId: catalogFirstId(catalogs?.spiralOperators),
-      spiralBinderId: catalogFirstId(catalogs?.spiralBinders),
-    };
-  }
-  if (type === "HARDCOVER") {
-    return cleared;
-  }
-  return cleared;
-}
-
-export function applyBindingTypeChange(binding, nextType, catalogs) {
-  if (!nextType || nextType === "") {
-    return emptyBinding();
-  }
-
-  const side = binding?.side ?? "";
-
-  return {
-    type: nextType,
-    side,
-    ...bindingDefaultsForType(nextType, catalogs),
   };
 }
 

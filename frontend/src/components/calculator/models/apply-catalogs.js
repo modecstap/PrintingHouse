@@ -3,11 +3,11 @@ import {
   applyEdgesCatalogOrManual,
   applyTargetCatalogOrManual,
 } from "./catalog-or-manual";
+import { applyBindingCatalogDefaults } from "./binding-kinds";
 import {
   assignPressSheet,
   catalogFirstId,
   catalogPressSheetRef,
-  emptyBinding,
   isLaminationActive,
 } from "./form";
 import { sheetId } from "./sheet-paper-filters";
@@ -98,41 +98,6 @@ export function applyBlockCatalogDefaults(block, catalogs) {
       next,
     ),
   };
-}
-
-function applyBindingCatalogDefaults(binding, catalogs) {
-  const base = binding ?? emptyBinding();
-  const type = base.type;
-  if (type === "STAPLE") {
-    return {
-      ...base,
-      stapleId: base.stapleId || catalogFirstId(catalogs?.staples),
-      stapleOperatorId:
-        base.stapleOperatorId || catalogFirstId(catalogs?.stapleOperators),
-      stapleBinderId:
-        base.stapleBinderId || catalogFirstId(catalogs?.stapleBinders),
-    };
-  }
-  if (type === "GLUE") {
-    return {
-      ...base,
-      glueId: base.glueId || catalogFirstId(catalogs?.glues),
-      glueOperatorId:
-        base.glueOperatorId || catalogFirstId(catalogs?.glueOperators),
-      glueBinderId: base.glueBinderId || catalogFirstId(catalogs?.glueBinders),
-    };
-  }
-  if (type === "SPIRAL") {
-    return {
-      ...base,
-      springId: base.springId || catalogFirstId(catalogs?.springs),
-      spiralOperatorId:
-        base.spiralOperatorId || catalogFirstId(catalogs?.spiralOperators),
-      spiralBinderId:
-        base.spiralBinderId || catalogFirstId(catalogs?.spiralBinders),
-    };
-  }
-  return base;
 }
 
 export function applyCatalogDefaultsToForm(form, catalogs) {
