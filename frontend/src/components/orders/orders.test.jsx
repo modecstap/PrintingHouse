@@ -92,6 +92,9 @@ function stubCatalogFetch() {
     if (options?.method && options.method !== "GET") {
       return jsonResponse({}, 404);
     }
+    if (url === "/auth/me") {
+      return jsonResponse({ role: "engineer" });
+    }
     if (url.startsWith("/api/equipment/") || url.startsWith("/api/staff/")) {
       return jsonResponse([]);
     }
@@ -226,8 +229,7 @@ describe("Orders", () => {
       expect(screen.getByLabelText("Тип:")).toHaveValue("Мелованная");
     });
     expect(screen.getByLabelText("Плотность:")).toHaveValue("150");
-    await userEvent.click(screen.getByRole("button", { name: "Оборудование" }));
-    expect(screen.getByLabelText("Печатный лист:")).toHaveValue("1");
+    expect(screen.getByLabelText("Лист:")).toHaveValue("1");
     await waitFor(() => {
       expect(screen.getByText("Цена изделия")).toBeInTheDocument();
     });
@@ -267,7 +269,7 @@ describe("Orders", () => {
     await userEvent.click(screen.getByRole("button", { name: /1.*10|10.*1/ }));
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Сохранить" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Сохранить" })).toBeEnabled();
     });
 
     await userEvent.click(screen.getByRole("button", { name: "Сохранить" }));

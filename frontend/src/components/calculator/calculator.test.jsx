@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Calculator from "./calculator";
+import { emptyBlock, emptyCalculatorForm } from "./models/form";
 import { toOrderReport } from "./models/order-report";
 import { jsonResponse } from "../../test-utils/json-response";
 import { renderWithToken } from "../../test-utils/render-with-token";
@@ -87,6 +88,8 @@ function blockSection(partNumber) {
 }
 
 function stubCatalogFetch(overrides = {}) {
+  const { authMe, ...catalogOverrides } = overrides;
+  const authMeResponse = authMe ?? { role: "engineer" };
   const catalogs = {
     printers: [PRINTER],
     laminators: [],
@@ -123,7 +126,7 @@ function stubCatalogFetch(overrides = {}) {
       },
     ],
     formats: [],
-    ...overrides,
+    ...catalogOverrides,
   };
 
   return jest.fn((url, options) => {
@@ -131,7 +134,16 @@ function stubCatalogFetch(overrides = {}) {
       return jsonResponse({}, 404);
     }
     if (url === "/auth/me") {
-      return jsonResponse({ role: "engineer" });
+      if (authMeResponse.status === 403) {
+        return jsonResponse(
+          {
+            detail:
+              authMeResponse.detail ?? "Неизвестная роль пользователя",
+          },
+          403,
+        );
+      }
+      return jsonResponse({ role: authMeResponse.role ?? "engineer" });
     }
     if (url === "/api/equipment/printers") {
       return jsonResponse(catalogs.printers);
@@ -248,21 +260,6 @@ const ORDER_DTO = {
   product: SAMPLE_PRODUCT,
 };
 
-async function openEquipment(container) {
-  const root = container ? within(container) : within(blockSection(1));
-  const toggle = root.getByRole("button", { name: "Оборудование" });
-  if (toggle.getAttribute("aria-expanded") !== "true") {
-    await userEvent.click(toggle);
-  }
-}
-
-async function openBindingDetails() {
-  const toggle = screen.getByRole("button", { name: "Подробности" });
-  if (toggle.getAttribute("aria-expanded") !== "true") {
-    await userEvent.click(toggle);
-  }
-}
-
 async function selectTypeAndDensity(section, type, density) {
   await userEvent.selectOptions(
     within(section).getByLabelText("Плотность:"),
@@ -272,10 +269,20 @@ async function selectTypeAndDensity(section, type, density) {
 }
 
 async function selectPressSheet(section, sheetId) {
-  await openEquipment(section);
   await userEvent.selectOptions(
-    within(section).getByLabelText("Печатный лист:"),
+    within(section).getByLabelText("Лист:"),
     sheetId,
+  );
+}
+
+async function fillMandatoryVisibleBlockFields() {
+  const section = blockSection(1);
+  await userEvent.clear(screen.getByLabelText("Листов:"));
+  await userEvent.type(screen.getByLabelText("Листов:"), "1");
+  await selectTypeAndDensity(section, "A", "150");
+  await userEvent.selectOptions(
+    screen.getByLabelText("Цветность:"),
+    "4+4\u241f200\u241f200\u241f200\u241f200",
   );
 }
 
@@ -304,7 +311,7 @@ async function fillMandatoryPrintAndCut() {
     "2",
   );
   await userEvent.selectOptions(
-    within(cutRegion).getByLabelText("Рез:"),
+    within(cutRegion).getByLabelText("Оператор:"),
     "6",
   );
 }
@@ -319,6 +326,12 @@ function quotePostBody(fetchMock) {
 function missingFieldLabels() {
   const section = screen.getByText("Пропущено:").closest("section");
   return within(section).getAllByRole("listitem").map((li) => li.textContent);
+}
+
+async function waitForCalculatorReady() {
+  await waitFor(() => {
+    expect(screen.getByLabelText("Тираж:")).toBeInTheDocument();
+  });
 }
 
 async function waitForCatalogs(fetchMock = global.fetch) {
@@ -369,9 +382,10 @@ describe("Calculator", () => {
 
     renderWithToken(<Calculator />);
     await waitForCatalogs();
+    await waitForCalculatorReady();
 
     expect(screen.getByText("Пропущено:")).toBeInTheDocument();
-    expect(screen.queryByLabelText("Печатный лист:")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Лист:")).toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByLabelText("Тип:")).toHaveValue("");
@@ -421,6 +435,7 @@ describe("Calculator", () => {
     const onSaved = jest.fn();
     renderWithToken(<Calculator onSaved={onSaved} />);
     await waitForCatalogs();
+    await waitForCalculatorReady();
 
     await userEvent.clear(screen.getByLabelText("Тираж:"));
     await userEvent.type(screen.getByLabelText("Тираж:"), "10");
@@ -446,7 +461,7 @@ describe("Calculator", () => {
     global.fetch = stubCatalogFetch();
     renderWithToken(<Calculator />);
     await waitForCatalogs();
-    await openEquipment();
+    await waitForCalculatorReady();
 
     await waitFor(() => {
       const printRegion = screen.getByRole("region", { name: /Печать/i });
@@ -467,17 +482,18 @@ describe("Calculator", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("should show film on the part card and keep equipment closed", async () => {
+  it("should show film on the part card and printer without a toggle", async () => {
     global.fetch = stubCatalogFetch();
     renderWithToken(<Calculator />);
     await waitForCatalogs();
+    await waitForCalculatorReady();
 
     await waitFor(() => {
       expect(screen.getByLabelText("Тип:")).toBeInTheDocument();
     });
-    expect(screen.queryByLabelText("Печатный лист:")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Лист:")).toBeInTheDocument();
     expect(screen.queryByLabelText("Плёнка:")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Принтер:")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Принтер:")).toBeInTheDocument();
 
     await userEvent.selectOptions(screen.getByLabelText("Ламинация:"), "ONE_ZERO");
 
@@ -489,10 +505,6 @@ describe("Calculator", () => {
     expect(
       density.compareDocumentPosition(film) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    expect(screen.queryByLabelText("Принтер:")).not.toBeInTheDocument();
-
-    await openEquipment();
-    expect(screen.getByLabelText("Печатный лист:")).toBeInTheDocument();
     expect(screen.getByLabelText("Принтер:")).toBeInTheDocument();
     expect(
       within(screen.getByRole("region", { name: "Ламинация" })).queryByLabelText(
@@ -521,6 +533,7 @@ describe("Calculator", () => {
 
     renderWithToken(<Calculator initialReport={initialReport} />);
     await waitForCatalogs();
+    await waitForCalculatorReady();
 
     await waitFor(() => {
       expect(screen.getByLabelText("Тип:")).toHaveValue("");
@@ -556,6 +569,7 @@ describe("Calculator", () => {
 
     renderWithToken(<Calculator />);
     await waitForCatalogs();
+    await waitForCalculatorReady();
 
     await waitFor(() => {
       expect(screen.getByLabelText("Пресет:")).toBeInTheDocument();
@@ -576,6 +590,7 @@ describe("Calculator", () => {
     global.fetch = stubCatalogFetch();
     renderWithToken(<Calculator />);
     await waitForCatalogs();
+    await waitForCalculatorReady();
 
     expect(
       screen.queryByRole("button", { name: "Рассчитать" }),
@@ -615,6 +630,9 @@ describe("Calculator", () => {
     };
 
     global.fetch = jest.fn((url, options) => {
+      if (url === "/auth/me") {
+        return jsonResponse({ role: "engineer" });
+      }
       if (url === "/api/references") {
         return jsonResponse([]);
       }
@@ -622,11 +640,12 @@ describe("Calculator", () => {
     });
 
     renderWithToken(<Calculator catalogLoadState={catalogLoadState} />);
+    await waitForCalculatorReady();
 
     await waitFor(() => {
       expect(screen.getByLabelText("Тип:")).toHaveValue("");
     });
-    expect(screen.queryByLabelText("Печатный лист:")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Лист:")).toBeInTheDocument();
 
     const catalogUrls = [
       "/api/equipment/printers",
@@ -661,6 +680,7 @@ describe("Calculator", () => {
 
       renderWithToken(<Calculator />);
       await waitForCatalogs();
+      await waitForCalculatorReady();
 
       await waitFor(() => {
         expect(screen.getByLabelText("Переплёт:")).toHaveValue("");
@@ -669,15 +689,14 @@ describe("Calculator", () => {
 
       await userEvent.selectOptions(screen.getByLabelText("Переплёт:"), "STAPLE");
       expect(screen.getByLabelText("Сторона:")).toBeInTheDocument();
-      expect(screen.getByLabelText("Количество скоб:")).toBeInTheDocument();
-      expect(screen.queryByLabelText("Скоба:")).not.toBeInTheDocument();
-      expect(screen.queryByLabelText("Станок:")).not.toBeInTheDocument();
-      expect(screen.queryByLabelText("Оператор:")).not.toBeInTheDocument();
-
-      await openBindingDetails();
+      expect(
+        document.getElementById("calculator-binding-staple-count"),
+      ).toBeInTheDocument();
       expect(screen.getByLabelText("Скоба:")).toBeInTheDocument();
       expect(screen.getByLabelText("Станок:")).toBeInTheDocument();
-      expect(screen.getByLabelText("Оператор:")).toBeInTheDocument();
+      expect(
+        document.getElementById("calculator-binding-staple-operator"),
+      ).toBeInTheDocument();
       expect(screen.queryByLabelText("Зарплата:")).not.toBeInTheDocument();
       expect(screen.queryByLabelText("Цена материала:")).not.toBeInTheDocument();
       expect(screen.queryByLabelText("Пружина:")).not.toBeInTheDocument();
@@ -727,6 +746,7 @@ describe("Calculator", () => {
 
       renderWithToken(<Calculator />);
       await waitForCatalogs();
+      await waitForCalculatorReady();
       await waitFor(() => {
         expect(
           within(screen.getByLabelText("Цветность:")).getByRole("option", {
@@ -736,7 +756,6 @@ describe("Calculator", () => {
       });
 
       await userEvent.selectOptions(screen.getByLabelText("Переплёт:"), "SPIRAL");
-      await openBindingDetails();
       await waitFor(() => {
         expect(screen.getByLabelText("Пружина:")).toHaveValue("7");
       });
@@ -744,7 +763,9 @@ describe("Calculator", () => {
         expect(screen.getByLabelText("Станок:")).toHaveValue("9");
       });
       await waitFor(() => {
-        expect(screen.getByLabelText("Оператор:")).toHaveValue("8");
+        expect(
+          document.getElementById("calculator-binding-spiral-operator"),
+        ).toHaveValue("8");
       });
       expect(screen.queryByLabelText("Цена материала:")).not.toBeInTheDocument();
       expect(screen.queryByLabelText("Зарплата:")).not.toBeInTheDocument();
@@ -784,30 +805,27 @@ describe("Calculator", () => {
   });
 
   describe("paper sheet filters", () => {
-    function renderWithFilterSheets() {
+    async function renderWithFilterSheets() {
       global.fetch = stubCatalogFetch({ sheets: FILTER_TEST_SHEETS });
       renderWithToken(<Calculator />);
-      return waitForCatalogs();
+      await waitForCatalogs();
+      await waitForCalculatorReady();
     }
 
-    it("should hide the press sheet until equipment is opened", async () => {
+    it("should show the press sheet for engineer without a toggle", async () => {
       await renderWithFilterSheets();
 
       await waitFor(() => {
         expect(screen.getByLabelText("Тип:")).toBeInTheDocument();
       });
-      expect(screen.queryByLabelText("Печатный лист:")).not.toBeInTheDocument();
-
-      await openEquipment();
-      expect(screen.getByLabelText("Печатный лист:")).toBeInTheDocument();
+      expect(screen.getByLabelText("Лист:")).toBeInTheDocument();
     });
 
     it("should leave the press sheet empty on a new order", async () => {
       await renderWithFilterSheets();
       const section = blockSection(1);
-      await openEquipment(section);
 
-      expect(within(section).getByLabelText("Печатный лист:")).toHaveValue("");
+      expect(within(section).getByLabelText("Лист:")).toHaveValue("");
     });
 
     it("should select the first matching press sheet when type and density are set", async () => {
@@ -815,9 +833,8 @@ describe("Calculator", () => {
 
       const section = blockSection(1);
       await selectTypeAndDensity(section, "офсет", "80");
-      await openEquipment(section);
 
-      expect(within(section).getByLabelText("Печатный лист:")).toHaveValue("1");
+      expect(within(section).getByLabelText("Лист:")).toHaveValue("1");
     });
 
     it("should list only sheets of the selected type and density", async () => {
@@ -825,9 +842,8 @@ describe("Calculator", () => {
 
       const section = blockSection(1);
       await selectTypeAndDensity(section, "офсет", "80");
-      await openEquipment(section);
 
-      const sheetSelect = within(section).getByLabelText("Печатный лист:");
+      const sheetSelect = within(section).getByLabelText("Лист:");
       const optionValues = within(sheetSelect)
         .getAllByRole("option")
         .map((o) => o.value);
@@ -840,14 +856,14 @@ describe("Calculator", () => {
       const section = blockSection(1);
       await selectTypeAndDensity(section, "офсет", "80");
       await selectPressSheet(section, "1");
-      expect(within(section).getByLabelText("Печатный лист:")).toHaveValue("1");
+      expect(within(section).getByLabelText("Лист:")).toHaveValue("1");
 
       await userEvent.selectOptions(
         within(section).getByLabelText("Тип:"),
         "мелованная",
       );
 
-      expect(within(section).getByLabelText("Печатный лист:")).toHaveValue("5");
+      expect(within(section).getByLabelText("Лист:")).toHaveValue("5");
     });
 
     it("should clear type when the new density does not have it", async () => {
@@ -882,6 +898,141 @@ describe("Calculator", () => {
 
       expect(within(section2).getByLabelText("Плотность:")).toHaveValue("");
       expect(within(section2).getByLabelText("Тип:")).toHaveValue("");
+    });
+  });
+
+  describe("by user role", () => {
+    it("should hide equipment fields for sales-manager and quote with catalog defaults", async () => {
+      global.fetch = jest.fn((url, options) => {
+        if (url === "/api/orders/quote" && options?.method === "POST") {
+          return jsonResponse(QUOTE_REPORT_RAW);
+        }
+        return stubCatalogFetch({ authMe: { role: "sales-manager" } })(
+          url,
+          options,
+        );
+      });
+
+      renderWithToken(<Calculator />);
+      await waitForCatalogs();
+      await waitForCalculatorReady();
+
+      expect(
+        screen.queryByRole("button", { name: "Оборудование" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Подробности" }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Лист:")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Принтер:")).not.toBeInTheDocument();
+
+      await userEvent.clear(screen.getByLabelText("Тираж:"));
+      await userEvent.type(screen.getByLabelText("Тираж:"), "10");
+      await userEvent.clear(screen.getByLabelText("Ширина:"));
+      await userEvent.type(screen.getByLabelText("Ширина:"), "90");
+      await userEvent.clear(screen.getByLabelText("Высота:"));
+      await userEvent.type(screen.getByLabelText("Высота:"), "50");
+      await userEvent.clear(screen.getByLabelText("Наценка:"));
+      await userEvent.type(screen.getByLabelText("Наценка:"), "30");
+      await fillMandatoryVisibleBlockFields();
+
+      await waitFor(() => {
+        expect(quotePostBody(global.fetch)).toBeDefined();
+      });
+      const quoteBody = quotePostBody(global.fetch);
+      expect(quoteBody.product.blocks[0].print).toEqual(
+        expect.objectContaining({ printer_id: 1, operator_id: 4 }),
+      );
+    });
+
+    it("should keep hidden equipment and binding ids on save for sales-manager", async () => {
+      const initialForm = emptyCalculatorForm();
+      initialForm.count = "10";
+      initialForm.partsMarkup = "30";
+      initialForm.blocks[0] = {
+        ...emptyBlock(),
+        count: "1",
+        paperType: "A",
+        paperDensity: "150",
+        paperSheetId: "1",
+        target: { name: "", width: "90", height: "50" },
+        print: { printerId: "1", operatorId: "4" },
+        cut: { cutterId: "2", operatorId: "6" },
+        cyan: "200",
+        magenta: "200",
+        yellow: "200",
+        black: "200",
+        chromaCatalogId: "4+4\u241f200\u241f200\u241f200\u241f200",
+        chromaName: "4+4",
+      };
+      initialForm.binding = {
+        ...initialForm.binding,
+        type: "SPIRAL",
+        side: "SHORT",
+        springId: "7",
+        spiralOperatorId: "8",
+        spiralBinderId: "9",
+        bindingMarkup: "80",
+      };
+      initialForm.bindingMarkup = "80";
+
+      let saveBody;
+      global.fetch = jest.fn((url, options) => {
+        if (url === "/api/orders" && options?.method === "POST") {
+          saveBody = JSON.parse(options.body);
+          return jsonResponse({ id: 20 });
+        }
+        if (url === "/api/orders/quote" && options?.method === "POST") {
+          return jsonResponse(QUOTE_REPORT_RAW);
+        }
+        return stubCatalogFetch({
+          authMe: { role: "sales-manager" },
+          springs: SAMPLE_SPRINGS,
+          spiralOperators: [SPIRAL_OPERATOR],
+          spiralBinders: [SPIRAL_BINDER],
+        })(url, options);
+      });
+
+      renderWithToken(<Calculator initialForm={initialForm} />);
+      await waitForCatalogs();
+      await waitForCalculatorReady();
+
+      await waitFor(() => {
+        expect(screen.getByRole("button", { name: "Сохранить" })).toBeEnabled();
+      });
+      await userEvent.click(screen.getByRole("button", { name: "Сохранить" }));
+
+      await waitFor(() => {
+        expect(saveBody).toBeDefined();
+      });
+      expect(saveBody.product.blocks[0].print).toEqual(
+        expect.objectContaining({ printer_id: 1, operator_id: 4 }),
+      );
+      expect(saveBody.product.binding).toEqual(
+        expect.objectContaining({
+          spiral_operator_id: 8,
+        }),
+      );
+    });
+
+    it("should show unknown role alert and hide calculator fields when /auth/me is 403", async () => {
+      global.fetch = stubCatalogFetch({
+        authMe: {
+          status: 403,
+          detail: "Неизвестная роль пользователя",
+        },
+      });
+
+      renderWithToken(<Calculator />);
+      await waitForCatalogs();
+
+      await waitFor(() => {
+        expect(screen.getByRole("alert")).toHaveTextContent(
+          "Неизвестная роль пользователя",
+        );
+      });
+      expect(screen.queryByLabelText("Тираж:")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Принтер:")).not.toBeInTheDocument();
     });
   });
 });
