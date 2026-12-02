@@ -6,6 +6,7 @@ __all__ = [
     "AdminSeedConfigError",
     "InvalidCredentials",
     "CredentialsError",
+    "UnknownRole",
 ]
 
 class MissingJwtSecret(Exception):
@@ -22,3 +23,11 @@ class InvalidCredentials(Exception):
 
 class CredentialsError(Exception):
     """Reports an invalid or expired bearer token."""
+
+
+class UnknownRole(Exception):
+    """Reports a user role that is not ``sales-manager`` or ``engineer``."""
+
+    def __init__(self, value: str | None) -> None:
+        self.value = value
+        super().__init__(f"unknown user role: {value!r}")
