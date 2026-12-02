@@ -9,7 +9,7 @@ import { isLaminationActive, isManualEdgesBlock } from "./form";
 
 const DEFAULT_READINESS_ROLE = "engineer";
 
-function readinessIncludesEquipmentDetails(role = DEFAULT_READINESS_ROLE) {
+export function showsEquipmentDetails(role = "engineer") {
   return role !== "sales-manager";
 }
 
@@ -86,7 +86,7 @@ function collectDieCutMissingLabels(dieCutOperation, block, blockPrefix, missing
 
 function collectBlockMissingLabels(block, blockCount, blockIndex, missing, role) {
   const prefix = blockLabelPrefix(blockCount, blockIndex);
-  const includeEquipment = readinessIncludesEquipmentDetails(role);
+  const includeEquipment = showsEquipmentDetails(role);
   pushWhenInvalid(
     missing,
     isPositiveIntegerField(block.count),
@@ -181,7 +181,7 @@ function collectBindingMissingLabels(binding, missing, role) {
   if (!type) {
     return;
   }
-  const includeEquipment = readinessIncludesEquipmentDetails(role);
+  const includeEquipment = showsEquipmentDetails(role);
   pushWhenInvalid(
     missing,
     isNonEmptyStringField(binding.side),
