@@ -130,6 +130,9 @@ function stubCatalogFetch(overrides = {}) {
     if (options?.method && options.method !== "GET") {
       return jsonResponse({}, 404);
     }
+    if (url === "/auth/me") {
+      return jsonResponse({ role: "engineer" });
+    }
     if (url === "/api/equipment/printers") {
       return jsonResponse(catalogs.printers);
     }

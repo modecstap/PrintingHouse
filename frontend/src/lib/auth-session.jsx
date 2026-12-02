@@ -39,12 +39,15 @@ export function AuthSessionProvider({ children }) {
   }, []);
 
   const refreshRole = useCallback(
-    async (signal) => {
+    async (signal, options = {}) => {
+      const { silent = false } = options;
       if (!token) {
         setRoleState(IDLE_ROLE_STATE);
         return IDLE_ROLE_STATE;
       }
-      setRoleState({ status: "loading" });
+      if (!silent) {
+        setRoleState({ status: "loading" });
+      }
       try {
         const role = await fetchCurrentUserRole(signal);
         const next = { status: "success", role };

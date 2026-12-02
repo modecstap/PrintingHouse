@@ -52,8 +52,7 @@ export function useCalculator({
   catalogLoadState,
 } = {}) {
   const catalogsFromApp = catalogLoadState !== undefined;
-  const { roleStatus, role } = useAuthSession();
-  const readinessRole = roleStatus === "success" ? role : "engineer";
+  const { roleStatus, role, refreshRole } = useAuthSession();
 
   const [form, setForm] = useState(initialForm);
   const [report, setReport] = useState(initialReport);
@@ -156,9 +155,10 @@ export function useCalculator({
 
   useEffect(() => {
     if (
+      roleStatus !== "success" ||
       catalogState.status !== "success" ||
       presetBusy ||
-      !isCalculatorFormReadyForQuote(form, readinessRole)
+      !isCalculatorFormReadyForQuote(form, role)
     ) {
       return undefined;
     }
@@ -166,44 +166,75 @@ export function useCalculator({
     const requestId = ++quoteRequestId.current;
     const controller = new AbortController();
     const timer = setTimeout(() => {
-      setQuoteState({ status: "loading" });
-      setSaveState((prev) =>
-        prev.status === "error" ? { status: "idle" } : prev,
-      );
-      quoteOrder(form, controller.signal)
-        .then((nextReport) => {
-          if (requestId !== quoteRequestId.current) {
-            return;
-          }
-          setReport(nextReport);
-          setQuoteState({ status: "success" });
-        })
-        .catch((error) => {
+      void (async () => {
+        let roleResult;
+        try {
+          roleResult = await refreshRole(controller.signal, { silent: true });
+        } catch (error) {
           if (error?.name === "AbortError") {
             return;
           }
-          if (requestId !== quoteRequestId.current) {
-            return;
-          }
+          return;
+        }
+        if (requestId !== quoteRequestId.current) {
+          return;
+        }
+        if (roleResult.status !== "success") {
+          quoteRequestId.current += 1;
           setReport(null);
-          setQuoteState({
-            status: "error",
-            message:
-              error instanceof Error
-                ? error.message
-                : "Произошла неизвестная ошибка",
+          setQuoteState({ status: "idle" });
+          return;
+        }
+        if (!isCalculatorFormReadyForQuote(form, roleResult.role)) {
+          return;
+        }
+
+        setQuoteState({ status: "loading" });
+        setSaveState((prev) =>
+          prev.status === "error" ? { status: "idle" } : prev,
+        );
+        quoteOrder(form, controller.signal)
+          .then((nextReport) => {
+            if (requestId !== quoteRequestId.current) {
+              return;
+            }
+            setReport(nextReport);
+            setQuoteState({ status: "success" });
+          })
+          .catch((error) => {
+            if (error?.name === "AbortError") {
+              return;
+            }
+            if (requestId !== quoteRequestId.current) {
+              return;
+            }
+            setReport(null);
+            setQuoteState({
+              status: "error",
+              message:
+                error instanceof Error
+                  ? error.message
+                  : "Произошла неизвестная ошибка",
+            });
           });
-        });
+      })();
     }, 300);
 
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [form, catalogState.status, presetBusy, readinessRole]);
+  }, [
+    form,
+    role,
+    roleStatus,
+    catalogState.status,
+    presetBusy,
+    refreshRole,
+  ]);
 
   const handleSave = async () => {
-    if (!isCalculatorFormReadyForQuote(form, readinessRole)) {
+    if (roleStatus !== "success" || !isCalculatorFormReadyForQuote(form, role)) {
       return;
     }
     setSaveState({ status: "loading" });
@@ -212,6 +243,15 @@ export function useCalculator({
     );
     setSavedId(null);
     try {
+      const roleResult = await refreshRole(undefined, { silent: true });
+      if (roleResult.status !== "success") {
+        setSaveState({ status: "idle" });
+        return;
+      }
+      if (!isCalculatorFormReadyForQuote(form, roleResult.role)) {
+        setSaveState({ status: "idle" });
+        return;
+      }
       const id =
         editingOrderId != null
           ? await replaceOrder(editingOrderId, form)
