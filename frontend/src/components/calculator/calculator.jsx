@@ -12,6 +12,7 @@ import { NumberField } from "../generic/number-field/number-field";
 import { TextField } from "../generic/text-field/text-field";
 import pageStyles from "../generic/page/page.module.css";
 import styles from "./calculator.module.css";
+import { useAuthSession } from "../../lib/auth-session";
 import { useCalculator } from "./handlers/use-calculator";
 
 export default function Calculator({
@@ -21,6 +22,9 @@ export default function Calculator({
   onSaved,
   catalogLoadState,
 }) {
+  const { roleStatus, role } = useAuthSession();
+  const readinessRole = roleStatus === "success" ? role : "engineer";
+
   const {
     form,
     setForm,
@@ -46,7 +50,7 @@ export default function Calculator({
     catalogLoadState,
   });
 
-  const missingFields = calculatorFormMissingFieldLabels(form);
+  const missingFields = calculatorFormMissingFieldLabels(form, readinessRole);
   const formReady = missingFields.length === 0;
   const [profitHidden, setProfitHidden] = useState(false);
 

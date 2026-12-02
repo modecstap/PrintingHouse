@@ -132,6 +132,47 @@ describe("calculatorFormMissingFieldLabels", () => {
     };
     expect(calculatorFormMissingFieldLabels(form)).toContain("Рез: Оператор");
   });
+
+  it("should omit hidden equipment and binding-detail labels for sales-manager", () => {
+    const form = {
+      ...emptyCalculatorForm(),
+      binding: {
+        ...emptyBinding(),
+        type: "STAPLE",
+      },
+    };
+    const missing = calculatorFormMissingFieldLabels(form, "sales-manager");
+    expect(missing).not.toContain("Печатный лист");
+    expect(missing).not.toContain("Переплёт: Скоба");
+    expect(missing).not.toContain("Переплёт: Станок");
+    expect(missing).not.toContain("Переплёт: Оператор");
+    expect(missing).toContain("Переплёт: Сторона");
+    expect(missing).toContain("Переплёт: Количество скоб");
+  });
+
+  it("should allow quote readiness for sales-manager when only visible fields are filled", () => {
+    const base = sampleForm();
+    const block = {
+      ...base.blocks[0],
+      paperSheetId: "",
+      print: { printerId: "", operatorId: "" },
+      laminate: { laminatorId: "", operatorId: "" },
+      cut: { cutterId: "", operatorId: "" },
+      dieCutOperation: { operatorId: "" },
+    };
+    const form = {
+      ...base,
+      binding: {
+        ...emptyBinding(),
+        type: "STAPLE",
+        side: "SHORT",
+        stapleCount: "2",
+      },
+      blocks: [block],
+    };
+    expect(isCalculatorFormReadyForQuote(form, "engineer")).toBe(false);
+    expect(isCalculatorFormReadyForQuote(form, "sales-manager")).toBe(true);
+  });
 });
 
 describe("isCalculatorFormReadyForQuote", () => {

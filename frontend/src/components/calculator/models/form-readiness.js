@@ -7,6 +7,12 @@ import {
 } from "./form-coerce";
 import { isLaminationActive, isManualEdgesBlock } from "./form";
 
+const DEFAULT_READINESS_ROLE = "engineer";
+
+function readinessIncludesEquipmentDetails(role = DEFAULT_READINESS_ROLE) {
+  return role !== "sales-manager";
+}
+
 function blockLabelPrefix(blockCount, index) {
   return blockCount > 1 ? `Блок ${index + 1}: ` : "";
 }
@@ -78,8 +84,9 @@ function collectDieCutMissingLabels(dieCutOperation, block, blockPrefix, missing
   );
 }
 
-function collectBlockMissingLabels(block, blockCount, blockIndex, missing) {
+function collectBlockMissingLabels(block, blockCount, blockIndex, missing, role) {
   const prefix = blockLabelPrefix(blockCount, blockIndex);
+  const includeEquipment = readinessIncludesEquipmentDetails(role);
   pushWhenInvalid(
     missing,
     isPositiveIntegerField(block.count),
@@ -105,11 +112,13 @@ function collectBlockMissingLabels(block, blockCount, blockIndex, missing) {
     isCoercibleIntegerField(block.paperDensity),
     `${prefix}Плотность`,
   );
-  pushWhenInvalid(
-    missing,
-    isCoercibleIdField(block.paperSheetId),
-    `${prefix}Печатный лист`,
-  );
+  if (includeEquipment) {
+    pushWhenInvalid(
+      missing,
+      isCoercibleIdField(block.paperSheetId),
+      `${prefix}Печатный лист`,
+    );
+  }
   const chromaCatalogSelected =
     !block.chromaManual &&
     typeof block.chromaCatalogId === "string" &&
@@ -140,10 +149,12 @@ function collectBlockMissingLabels(block, blockCount, blockIndex, missing) {
       `${prefix}Поля`,
     );
   }
-  collectPrintMissingLabels(block.print, prefix, missing);
-  collectLaminateMissingLabels(block.laminate, block, prefix, missing);
-  collectCutMissingLabels(block.cut, prefix, missing);
-  collectDieCutMissingLabels(block.dieCutOperation, block, prefix, missing);
+  if (includeEquipment) {
+    collectPrintMissingLabels(block.print, prefix, missing);
+    collectLaminateMissingLabels(block.laminate, block, prefix, missing);
+    collectCutMissingLabels(block.cut, prefix, missing);
+    collectDieCutMissingLabels(block.dieCutOperation, block, prefix, missing);
+  }
 }
 
 function collectAdditionalWorkMissingLabels(work, workCount, workIndex, missing) {
@@ -165,32 +176,35 @@ function collectAdditionalWorkMissingLabels(work, workCount, workIndex, missing)
   );
 }
 
-function collectBindingMissingLabels(binding, missing) {
+function collectBindingMissingLabels(binding, missing, role) {
   const type = String(binding?.type ?? "").trim();
   if (!type) {
     return;
   }
+  const includeEquipment = readinessIncludesEquipmentDetails(role);
   pushWhenInvalid(
     missing,
     isNonEmptyStringField(binding.side),
     "Переплёт: Сторона",
   );
   if (type === "STAPLE") {
-    pushWhenInvalid(
-      missing,
-      isCoercibleIdField(binding.stapleId),
-      "Переплёт: Скоба",
-    );
-    pushWhenInvalid(
-      missing,
-      isCoercibleIdField(binding.stapleBinderId),
-      "Переплёт: Станок",
-    );
-    pushWhenInvalid(
-      missing,
-      isCoercibleIdField(binding.stapleOperatorId),
-      "Переплёт: Оператор",
-    );
+    if (includeEquipment) {
+      pushWhenInvalid(
+        missing,
+        isCoercibleIdField(binding.stapleId),
+        "Переплёт: Скоба",
+      );
+      pushWhenInvalid(
+        missing,
+        isCoercibleIdField(binding.stapleBinderId),
+        "Переплёт: Станок",
+      );
+      pushWhenInvalid(
+        missing,
+        isCoercibleIdField(binding.stapleOperatorId),
+        "Переплёт: Оператор",
+      );
+    }
     pushWhenInvalid(
       missing,
       isPositiveIntegerField(binding.stapleCount),
@@ -199,39 +213,43 @@ function collectBindingMissingLabels(binding, missing) {
     return;
   }
   if (type === "GLUE") {
-    pushWhenInvalid(
-      missing,
-      isCoercibleIdField(binding.glueId),
-      "Переплёт: Клей",
-    );
-    pushWhenInvalid(
-      missing,
-      isCoercibleIdField(binding.glueBinderId),
-      "Переплёт: Станок",
-    );
-    pushWhenInvalid(
-      missing,
-      isCoercibleIdField(binding.glueOperatorId),
-      "Переплёт: Оператор",
-    );
+    if (includeEquipment) {
+      pushWhenInvalid(
+        missing,
+        isCoercibleIdField(binding.glueId),
+        "Переплёт: Клей",
+      );
+      pushWhenInvalid(
+        missing,
+        isCoercibleIdField(binding.glueBinderId),
+        "Переплёт: Станок",
+      );
+      pushWhenInvalid(
+        missing,
+        isCoercibleIdField(binding.glueOperatorId),
+        "Переплёт: Оператор",
+      );
+    }
     return;
   }
   if (type === "SPIRAL") {
-    pushWhenInvalid(
-      missing,
-      isCoercibleIdField(binding.springId),
-      "Переплёт: Пружина",
-    );
-    pushWhenInvalid(
-      missing,
-      isCoercibleIdField(binding.spiralBinderId),
-      "Переплёт: Станок",
-    );
-    pushWhenInvalid(
-      missing,
-      isCoercibleIdField(binding.spiralOperatorId),
-      "Переплёт: Оператор",
-    );
+    if (includeEquipment) {
+      pushWhenInvalid(
+        missing,
+        isCoercibleIdField(binding.springId),
+        "Переплёт: Пружина",
+      );
+      pushWhenInvalid(
+        missing,
+        isCoercibleIdField(binding.spiralBinderId),
+        "Переплёт: Станок",
+      );
+      pushWhenInvalid(
+        missing,
+        isCoercibleIdField(binding.spiralOperatorId),
+        "Переплёт: Оператор",
+      );
+    }
     return;
   }
   if (type === "HARDCOVER") {
@@ -243,14 +261,17 @@ function collectBindingMissingLabels(binding, missing) {
   }
 }
 
-export function calculatorFormMissingFieldLabels(form) {
+export function calculatorFormMissingFieldLabels(
+  form,
+  role = DEFAULT_READINESS_ROLE,
+) {
   const missing = [];
   if (!form?.blocks?.length) {
     missing.push("Блок");
     return missing;
   }
   pushWhenInvalid(missing, isPositiveIntegerField(form.count), "Тираж");
-  collectBindingMissingLabels(form.binding, missing);
+  collectBindingMissingLabels(form.binding, missing, role);
   if (String(form.binding?.type ?? "").trim()) {
     pushWhenInvalid(
       missing,
@@ -260,7 +281,7 @@ export function calculatorFormMissingFieldLabels(form) {
   }
   pushWhenInvalid(missing, isCoercibleIntegerField(form.partsMarkup), "Наценка");
   form.blocks.forEach((block, index) => {
-    collectBlockMissingLabels(block, form.blocks.length, index, missing);
+    collectBlockMissingLabels(block, form.blocks.length, index, missing, role);
   });
   const works = form.additionalWorks ?? [];
   works.forEach((work, index) => {
@@ -269,6 +290,9 @@ export function calculatorFormMissingFieldLabels(form) {
   return missing;
 }
 
-export function isCalculatorFormReadyForQuote(form) {
-  return calculatorFormMissingFieldLabels(form).length === 0;
+export function isCalculatorFormReadyForQuote(
+  form,
+  role = DEFAULT_READINESS_ROLE,
+) {
+  return calculatorFormMissingFieldLabels(form, role).length === 0;
 }

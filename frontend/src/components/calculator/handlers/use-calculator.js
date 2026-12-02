@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useAuthSession } from "../../../lib/auth-session";
 import { fetchReferences } from "../../references/api/references";
 import { fetchOrderForm } from "../../orders/api/orders";
 import { loadCatalogs } from "../api/catalog";
@@ -51,6 +52,8 @@ export function useCalculator({
   catalogLoadState,
 } = {}) {
   const catalogsFromApp = catalogLoadState !== undefined;
+  const { roleStatus, role } = useAuthSession();
+  const readinessRole = roleStatus === "success" ? role : "engineer";
 
   const [form, setForm] = useState(initialForm);
   const [report, setReport] = useState(initialReport);
@@ -155,7 +158,7 @@ export function useCalculator({
     if (
       catalogState.status !== "success" ||
       presetBusy ||
-      !isCalculatorFormReadyForQuote(form)
+      !isCalculatorFormReadyForQuote(form, readinessRole)
     ) {
       return undefined;
     }
@@ -197,10 +200,10 @@ export function useCalculator({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [form, catalogState.status, presetBusy]);
+  }, [form, catalogState.status, presetBusy, readinessRole]);
 
   const handleSave = async () => {
-    if (!isCalculatorFormReadyForQuote(form)) {
+    if (!isCalculatorFormReadyForQuote(form, readinessRole)) {
       return;
     }
     setSaveState({ status: "loading" });
