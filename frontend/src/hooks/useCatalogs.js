@@ -1,33 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { loadCatalogs } from "../lib/catalog-api";
+import { emptyCatalogs, loadCatalogs } from "../lib/catalog-api";
 import { errorText } from "../lib/error-text";
 
-export const EMPTY_CATALOGS = {
-  printers: [],
-  laminators: [],
-  cutters: [],
-  stapleBinders: [],
-  glueBinders: [],
-  spiralBinders: [],
-  pressOperators: [],
-  laminatorOperators: [],
-  cutterOperators: [],
-  dieCutOperators: [],
-  stapleOperators: [],
-  glueOperators: [],
-  spiralOperators: [],
-  sheets: [],
-  films: [],
-  staples: [],
-  glues: [],
-  springs: [],
-  edges: [],
-  chroma: [],
-  formats: [],
-};
-
 function toCatalogLoadState({ catalogs, error, errors }) {
-  const merged = { ...EMPTY_CATALOGS, ...catalogs };
+  const merged = { ...emptyCatalogs(), ...catalogs };
   return {
     status: error ? "error" : "success",
     catalogs: merged,
@@ -39,7 +15,7 @@ function toCatalogLoadState({ catalogs, error, errors }) {
 export function useCatalogs() {
   const [catalogLoadState, setCatalogLoadState] = useState({
     status: "loading",
-    catalogs: EMPTY_CATALOGS,
+    catalogs: emptyCatalogs(),
     errors: {},
     message: null,
   });
@@ -68,7 +44,7 @@ export function useCatalogs() {
         const message = errorText(reason, String(reason));
         setCatalogLoadState({
           status: "error",
-          catalogs: EMPTY_CATALOGS,
+          catalogs: emptyCatalogs(),
           errors: {},
           message,
         });

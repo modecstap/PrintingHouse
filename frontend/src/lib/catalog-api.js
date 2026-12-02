@@ -1,176 +1,93 @@
 import { requestJson } from "./api";
 import { errorText } from "./error-text";
 import {
-  toChroma,
-  toCutter,
-  toEdges,
-  toFormat,
-  toFilm,
-  toSpring,
-  toLaminator,
-  toNamedPrice,
-  toOperator,
-  toPrinter,
-  toSheet,
-  toStartupMachine,
+  toChromaList,
+  toCutterList,
+  toEdgesList,
+  toFormatList,
+  toFilmList,
+  toLaminatorList,
+  toNamedPriceList,
+  toOperatorList,
+  toPrinterList,
+  toSheetList,
+  toSpringList,
+  toStartupMachineList,
 } from "./catalog-parsers";
 
-export async function fetchPrinters(signal) {
-  const data = await requestJson("/api/equipment/printers", { signal });
-  return data.map(toPrinter);
-}
-
-export async function fetchLaminators(signal) {
-  const data = await requestJson("/api/equipment/laminators", { signal });
-  return data.map(toLaminator);
-}
-
-export async function fetchCutters(signal) {
-  const data = await requestJson("/api/equipment/cutters", { signal });
-  return data.map(toCutter);
-}
-
-export async function fetchStapleBinders(signal) {
-  const data = await requestJson("/api/equipment/staple-binders", { signal });
-  return data.map(toStartupMachine);
-}
-
-export async function fetchGlueBinders(signal) {
-  const data = await requestJson("/api/equipment/glue-binders", { signal });
-  return data.map(toStartupMachine);
-}
-
-export async function fetchSpiralBinders(signal) {
-  const data = await requestJson("/api/equipment/spiral-binders", { signal });
-  return data.map(toStartupMachine);
-}
-
-export async function fetchPressOperators(signal) {
-  const data = await requestJson("/api/staff/press-operators", { signal });
-  return data.map(toOperator);
-}
-
-export async function fetchLaminatorOperators(signal) {
-  const data = await requestJson("/api/staff/laminator-operators", { signal });
-  return data.map(toOperator);
-}
-
-export async function fetchCutterOperators(signal) {
-  const data = await requestJson("/api/staff/cutter-operators", { signal });
-  return data.map(toOperator);
-}
-
-export async function fetchDieCutOperators(signal) {
-  const data = await requestJson("/api/staff/die-cut-operators", { signal });
-  return data.map(toOperator);
-}
-
-export async function fetchStapleOperators(signal) {
-  const data = await requestJson("/api/staff/staple-operators", { signal });
-  return data.map(toOperator);
-}
-
-export async function fetchGlueOperators(signal) {
-  const data = await requestJson("/api/staff/glue-operators", { signal });
-  return data.map(toOperator);
-}
-
-export async function fetchSpiralOperators(signal) {
-  const data = await requestJson("/api/staff/spiral-operators", { signal });
-  return data.map(toOperator);
-}
-
-export async function fetchSheets(signal) {
-  const data = await requestJson("/api/materials/sheets", { signal });
-  return data.map(toSheet);
-}
-
-export async function fetchFilms(signal) {
-  const data = await requestJson("/api/materials/films", { signal });
-  return data.map(toFilm);
-}
-
-export async function fetchStaples(signal) {
-  const data = await requestJson("/api/materials/staples", { signal });
-  return data.map(toNamedPrice);
-}
-
-export async function fetchGlues(signal) {
-  const data = await requestJson("/api/materials/glues", { signal });
-  return data.map(toNamedPrice);
-}
-
-export async function fetchSprings(signal) {
-  const data = await requestJson("/api/materials/springs", { signal });
-  return data.map(toSpring);
-}
-
-export async function fetchEdges(signal) {
-  const data = await requestJson("/api/edges", { signal });
-  return data.map(toEdges);
-}
-
-export async function fetchChroma(signal) {
-  const data = await requestJson("/api/chroma", { signal });
-  return data.map(toChroma);
-}
-
-export async function fetchFormats(signal) {
-  const data = await requestJson("/api/formats", { signal });
-  return data.map(toFormat).filter((row) => row.name.trim() !== "");
-}
-
-const CATALOG_LOADERS = [
-  ["printers", fetchPrinters],
-  ["laminators", fetchLaminators],
-  ["cutters", fetchCutters],
-  ["stapleBinders", fetchStapleBinders],
-  ["glueBinders", fetchGlueBinders],
-  ["spiralBinders", fetchSpiralBinders],
-  ["pressOperators", fetchPressOperators],
-  ["laminatorOperators", fetchLaminatorOperators],
-  ["cutterOperators", fetchCutterOperators],
-  ["dieCutOperators", fetchDieCutOperators],
-  ["stapleOperators", fetchStapleOperators],
-  ["glueOperators", fetchGlueOperators],
-  ["spiralOperators", fetchSpiralOperators],
-  ["sheets", fetchSheets],
-  ["films", fetchFilms],
-  ["staples", fetchStaples],
-  ["glues", fetchGlues],
-  ["springs", fetchSprings],
-  ["edges", fetchEdges],
-  ["chroma", fetchChroma],
-  ["formats", fetchFormats],
+export const CATALOGS = [
+  { key: "printers", path: "/api/equipment/printers", parseList: toPrinterList },
+  { key: "laminators", path: "/api/equipment/laminators", parseList: toLaminatorList },
+  { key: "cutters", path: "/api/equipment/cutters", parseList: toCutterList },
+  {
+    key: "stapleBinders",
+    path: "/api/equipment/staple-binders",
+    parseList: toStartupMachineList,
+  },
+  {
+    key: "glueBinders",
+    path: "/api/equipment/glue-binders",
+    parseList: toStartupMachineList,
+  },
+  {
+    key: "spiralBinders",
+    path: "/api/equipment/spiral-binders",
+    parseList: toStartupMachineList,
+  },
+  {
+    key: "pressOperators",
+    path: "/api/staff/press-operators",
+    parseList: toOperatorList,
+  },
+  {
+    key: "laminatorOperators",
+    path: "/api/staff/laminator-operators",
+    parseList: toOperatorList,
+  },
+  {
+    key: "cutterOperators",
+    path: "/api/staff/cutter-operators",
+    parseList: toOperatorList,
+  },
+  {
+    key: "dieCutOperators",
+    path: "/api/staff/die-cut-operators",
+    parseList: toOperatorList,
+  },
+  {
+    key: "stapleOperators",
+    path: "/api/staff/staple-operators",
+    parseList: toOperatorList,
+  },
+  {
+    key: "glueOperators",
+    path: "/api/staff/glue-operators",
+    parseList: toOperatorList,
+  },
+  {
+    key: "spiralOperators",
+    path: "/api/staff/spiral-operators",
+    parseList: toOperatorList,
+  },
+  { key: "sheets", path: "/api/materials/sheets", parseList: toSheetList },
+  { key: "films", path: "/api/materials/films", parseList: toFilmList },
+  { key: "staples", path: "/api/materials/staples", parseList: toNamedPriceList },
+  { key: "glues", path: "/api/materials/glues", parseList: toNamedPriceList },
+  { key: "springs", path: "/api/materials/springs", parseList: toSpringList },
+  { key: "edges", path: "/api/edges", parseList: toEdgesList },
+  { key: "chroma", path: "/api/chroma", parseList: toChromaList },
+  { key: "formats", path: "/api/formats", parseList: toFormatList },
 ];
 
-/** @type {Record<string, (signal?: AbortSignal) => Promise<unknown[]>>} */
-export const CATALOG_LIST_LOADERS = {
-  "/api/equipment/printers": fetchPrinters,
-  "/api/equipment/laminators": fetchLaminators,
-  "/api/equipment/cutters": fetchCutters,
-  "/api/equipment/staple-binders": fetchStapleBinders,
-  "/api/equipment/glue-binders": fetchGlueBinders,
-  "/api/equipment/spiral-binders": fetchSpiralBinders,
-  "/api/staff/press-operators": fetchPressOperators,
-  "/api/staff/laminator-operators": fetchLaminatorOperators,
-  "/api/staff/cutter-operators": fetchCutterOperators,
-  "/api/staff/die-cut-operators": fetchDieCutOperators,
-  "/api/staff/staple-operators": fetchStapleOperators,
-  "/api/staff/glue-operators": fetchGlueOperators,
-  "/api/staff/spiral-operators": fetchSpiralOperators,
-  "/api/materials/sheets": fetchSheets,
-  "/api/materials/films": fetchFilms,
-  "/api/materials/staples": fetchStaples,
-  "/api/materials/glues": fetchGlues,
-  "/api/materials/springs": fetchSprings,
-  "/api/edges": fetchEdges,
-  "/api/chroma": fetchChroma,
-};
+export function emptyCatalogs() {
+  return Object.fromEntries(CATALOGS.map(({ key }) => [key, []]));
+}
 
 export async function loadCatalogs(signal) {
   const settled = await Promise.allSettled(
-    CATALOG_LOADERS.map(([, loader]) => loader(signal)),
+    CATALOGS.map(({ path, parseList }) =>
+      requestJson(path, { signal }).then(parseList),
+    ),
   );
 
   const catalogs = {};
@@ -178,7 +95,7 @@ export async function loadCatalogs(signal) {
   let firstError = null;
 
   settled.forEach((result, index) => {
-    const [key] = CATALOG_LOADERS[index];
+    const { key } = CATALOGS[index];
     if (result.status === "fulfilled") {
       catalogs[key] = result.value;
     } else {
@@ -195,9 +112,10 @@ export async function loadCatalogs(signal) {
 }
 
 export async function fetchCatalogList(path, signal) {
-  const loader = CATALOG_LIST_LOADERS[path];
-  if (!loader) {
+  const entry = CATALOGS.find((catalog) => catalog.path === path);
+  if (!entry) {
     throw new Error(`Нет загрузчика каталога для пути: ${path}`);
   }
-  return loader(signal);
+  const data = await requestJson(path, { signal });
+  return entry.parseList(data);
 }

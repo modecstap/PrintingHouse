@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuthSession } from "../../../lib/auth-session";
 import { fetchReferences } from "../../references/api/references";
 import { fetchOrderForm } from "../../orders/api/orders";
-import { loadCatalogs } from "../api/catalog";
+import { loadCatalogs } from "../../../lib/catalog-api";
 import { quoteOrder, replaceOrder, saveOrder } from "../api/order";
 import {
   applyCatalogsToForm,

@@ -1,8 +1,9 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { loadCatalogs } from "../lib/catalog-api";
-import { EMPTY_CATALOGS, useCatalogs } from "./useCatalogs";
+import { emptyCatalogs, loadCatalogs } from "../lib/catalog-api";
+import { useCatalogs } from "./useCatalogs";
 
 jest.mock("../lib/catalog-api", () => ({
+  ...jest.requireActual("../lib/catalog-api"),
   loadCatalogs: jest.fn(),
 }));
 
@@ -31,7 +32,7 @@ describe("useCatalogs", () => {
       { id: 1, name: "Принтер 1", startup: "0", cyan: "0", magenta: "0", yellow: "0", black: "0" },
     ]);
     expect(result.current.catalogLoadState.catalogs.laminators).toEqual(
-      EMPTY_CATALOGS.laminators,
+      emptyCatalogs().laminators,
     );
   });
 
