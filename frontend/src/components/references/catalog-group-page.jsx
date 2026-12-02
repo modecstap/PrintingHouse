@@ -5,12 +5,14 @@ export default function CatalogGroupPage({
   title,
   catalogs,
   onCatalogsInvalidated,
+  children,
 }) {
   return (
     <div className={pageStyles.page}>
       <div className={pageStyles.pageTitle}>
         <h1>{title}</h1>
       </div>
+      {children}
       {catalogs.map((def) => (
         <CatalogPanel
           key={def.key}

@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { VALUE_CATALOGS } from "./catalog-defs";
-import CatalogPanel from "./catalog-panel";
+import CatalogGroupPage from "./catalog-group-page";
 import { fetchReferences, saveReference } from "./api/references";
-import Button from "../generic/button/button";
 import { NumberField } from "../generic/number-field/number-field";
-import pageStyles from "../generic/page/page.module.css";
 import Table from "../generic/table/table";
 import { TextField } from "../generic/text-field/text-field";
 import { useAbortableLoad } from "../../hooks/useAbortableLoad";
+import SaveActions from "./save-actions";
 import styles from "./references.module.css";
 
 const EMPTY_FORM = { name: "", description: "", orderId: "" };
@@ -43,11 +42,11 @@ export default function ReferenceValues({ onCatalogsInvalidated }) {
     saveState.status === "error" ? saveState.message : null;
 
   return (
-    <div className={pageStyles.page}>
-      <div className={pageStyles.pageTitle}>
-        <h1>Значения</h1>
-      </div>
-
+    <CatalogGroupPage
+      title="Значения"
+      catalogs={VALUE_CATALOGS}
+      onCatalogsInvalidated={onCatalogsInvalidated}
+    >
       {listStatus === "loading" && <div>Загрузка...</div>}
 
       {listStatus === "error" && <div role="alert">{listError}</div>}
@@ -106,25 +105,12 @@ export default function ReferenceValues({ onCatalogsInvalidated }) {
             />
           </div>
         </div>
-        <div className={styles.buttonRow}>
-          <Button
-            type="button"
-            disabled={saveState.status === "loading"}
-            onClick={handleSave}
-          >
-            Сохранить
-          </Button>
-        </div>
-        {saveError && <div role="alert">{saveError}</div>}
-      </div>
-
-      {VALUE_CATALOGS.map((def) => (
-        <CatalogPanel
-          key={def.key}
-          def={def}
-          onCatalogsInvalidated={onCatalogsInvalidated}
+        <SaveActions
+          loading={saveState.status === "loading"}
+          onSave={handleSave}
+          saveError={saveError}
         />
-      ))}
-    </div>
+      </div>
+    </CatalogGroupPage>
   );
 }

@@ -6,6 +6,7 @@ import {
   replaceCatalog,
 } from "./api/catalog";
 import Button from "../generic/button/button";
+import SaveActions from "./save-actions";
 import { NumberField } from "../generic/number-field/number-field";
 import Table from "../generic/table/table";
 import { Dropdown } from "../generic/dropdown/dropdown";
@@ -223,21 +224,17 @@ export default function CatalogPanel({ def, onCatalogsInvalidated }) {
             );
           })}
         </div>
-        <div className={styles.buttonRow}>
-          <Button
-            type="button"
-            disabled={saveState.status === "loading"}
-            onClick={handleSave}
-          >
-            Сохранить
-          </Button>
+        <SaveActions
+          loading={saveState.status === "loading"}
+          onSave={handleSave}
+          saveError={saveError}
+        >
           {editingId != null && (
             <Button type="button" onClick={handleCancel}>
               Отмена
             </Button>
           )}
-        </div>
-        {saveError && <div role="alert">{saveError}</div>}
+        </SaveActions>
         {deleteError && <div role="alert">{deleteError}</div>}
       </div>
     </section>
