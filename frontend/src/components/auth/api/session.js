@@ -1,3 +1,4 @@
+import { tokenFromAuthResponse } from "../../../lib/access-token";
 import { requestJson } from "../../../lib/api";
 
 /**
@@ -9,5 +10,5 @@ export async function requestAccessToken({ username, password }) {
     method: "POST",
     body: { username, password },
   });
-  return raw?.access_token;
+  return tokenFromAuthResponse(raw);
 }

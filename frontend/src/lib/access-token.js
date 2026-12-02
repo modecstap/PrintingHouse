@@ -11,3 +11,12 @@ export function writeAccessToken(accessToken) {
 export function clearAccessToken() {
   localStorage.removeItem(TOKEN_KEY);
 }
+
+/**
+ * @param {Record<string, unknown> | null | undefined} body
+ * @returns {string | undefined}
+ */
+export function tokenFromAuthResponse(body) {
+  const token = body?.[TOKEN_KEY];
+  return typeof token === "string" ? token : undefined;
+}
