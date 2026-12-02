@@ -1,6 +1,9 @@
 import { useState } from "react";
-import { emptyAdditionalWork, emptyCalculatorForm } from "./models/form";
-import { calculatorFormMissingFieldLabels } from "./models/form-readiness";
+import { emptyCalculatorForm } from "./models/form";
+import {
+  calculatorFormMissingFieldLabels,
+  showsEquipmentDetails,
+} from "./models/form-readiness";
 import AdditionalWorkSection from "./components/additional-work-section";
 import BindingSection from "./components/binding-section";
 import BlockSection from "./components/block-section";
@@ -25,13 +28,12 @@ export default function Calculator({
 }) {
   const { roleStatus, role, roleError } = useAuthSession();
   const roleReady = roleStatus === "success";
-  const showEquipmentDetails = roleReady && role === "engineer";
+  const showEquipmentDetails = roleReady && showsEquipmentDetails(role);
   const readinessRole = roleReady ? role : "engineer";
 
   const presetsState = usePresets();
   const {
     form,
-    setForm,
     report,
     catalogState,
     quoteState,
@@ -44,9 +46,14 @@ export default function Calculator({
     updateBlock,
     removeBlock,
     addBlock,
-    handlePresetChange,
+    selectPreset,
     changeBinding,
     changeBindingMarkup,
+    changeCount,
+    changeDescription,
+    changePartsMarkup,
+    addAdditionalWork,
+    changeAdditionalWorks,
   } = useCalculator({
     initialForm,
     initialReport,
@@ -74,7 +81,7 @@ export default function Calculator({
                 id="calculator-preset"
                 label="Пресет"
                 value={selectedPresetId}
-                onChange={handlePresetChange}
+                onChange={selectPreset}
                 disabled={actionBusy || presetBusy}
                 emptyOptionLabel="Нет"
                 options={presetsState.references.map((row) => ({
@@ -112,13 +119,13 @@ export default function Calculator({
                     id="order-count"
                     label="Тираж"
                     value={form.count}
-                    onChange={(v) => setForm({ ...form, count: v })}
+                    onChange={changeCount}
                   />
                   <TextField
                     id="order-description"
                     label="Описание"
                     value={form.description}
-                    onChange={(v) => setForm({ ...form, description: v })}
+                    onChange={changeDescription}
                   />
                   <div
                     className={profitHidden ? styles.sensitiveBlur : undefined}
@@ -128,7 +135,7 @@ export default function Calculator({
                       label="Наценка"
                       type="number"
                       value={form.partsMarkup}
-                      onChange={(v) => setForm({ ...form, partsMarkup: v })}
+                      onChange={changePartsMarkup}
                     />
                   </div>
                 </div>
@@ -148,18 +155,7 @@ export default function Calculator({
                 <Button type="button" onClick={addBlock}>
                   + Блок
                 </Button>
-                <Button
-                  type="button"
-                  onClick={() =>
-                    setForm({
-                      ...form,
-                      additionalWorks: [
-                        ...form.additionalWorks,
-                        emptyAdditionalWork(),
-                      ],
-                    })
-                  }
-                >
+                <Button type="button" onClick={addAdditionalWork}>
                   + Работа
                 </Button>
               </div>
@@ -180,9 +176,7 @@ export default function Calculator({
               <AdditionalWorkSection
                 works={form.additionalWorks}
                 profitHidden={profitHidden}
-                onChange={(additionalWorks) =>
-                  setForm({ ...form, additionalWorks })
-                }
+                onChange={changeAdditionalWorks}
               />
             </>
           )}

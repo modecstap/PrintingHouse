@@ -6,9 +6,32 @@ import {
   applyCatalogsToForm,
   applyBlockCatalogDefaults,
 } from "../models/apply-catalogs";
-import { emptyBlock, emptyCalculatorForm } from "../models/form";
+import {
+  emptyAdditionalWork,
+  emptyBlock,
+  emptyCalculatorForm,
+} from "../models/form";
 import { isCalculatorFormReadyForQuote } from "../models/form-readiness";
 import { errorText } from "../../../lib/error-text";
+
+async function withFreshRole(refreshRole, form, signal) {
+  let roleResult;
+  try {
+    roleResult = await refreshRole(signal, { silent: true });
+  } catch (error) {
+    if (error?.name === "AbortError") {
+      throw error;
+    }
+    return { kind: "role-failed" };
+  }
+  if (roleResult.status !== "success") {
+    return { kind: "role-failed" };
+  }
+  if (!isCalculatorFormReadyForQuote(form, roleResult.role)) {
+    return { kind: "form-not-ready" };
+  }
+  return { kind: "ok", role: roleResult.role };
+}
 
 function catalogStateFromLoadState(catalogLoadState) {
   const merged = { ...emptyCatalogs(), ...catalogLoadState.catalogs };
@@ -113,9 +136,9 @@ export function useCalculator({
     const controller = new AbortController();
     const timer = setTimeout(() => {
       void (async () => {
-        let roleResult;
+        let fresh;
         try {
-          roleResult = await refreshRole(controller.signal, { silent: true });
+          fresh = await withFreshRole(refreshRole, form, controller.signal);
         } catch (error) {
           if (error?.name === "AbortError") {
             return;
@@ -125,13 +148,13 @@ export function useCalculator({
         if (requestId !== quoteRequestId.current) {
           return;
         }
-        if (roleResult.status !== "success") {
+        if (fresh.kind === "role-failed") {
           quoteRequestId.current += 1;
           setReport(null);
           setQuoteState({ status: "idle" });
           return;
         }
-        if (!isCalculatorFormReadyForQuote(form, roleResult.role)) {
+        if (fresh.kind === "form-not-ready") {
           return;
         }
 
@@ -186,12 +209,8 @@ export function useCalculator({
     );
     setSavedId(null);
     try {
-      const roleResult = await refreshRole(undefined, { silent: true });
-      if (roleResult.status !== "success") {
-        setSaveState({ status: "idle" });
-        return;
-      }
-      if (!isCalculatorFormReadyForQuote(form, roleResult.role)) {
+      const fresh = await withFreshRole(refreshRole, form, undefined);
+      if (fresh.kind !== "ok") {
         setSaveState({ status: "idle" });
         return;
       }
@@ -254,7 +273,30 @@ export function useCalculator({
     setForm({ ...form, bindingMarkup });
   };
 
-  const handlePresetChange = async (orderId) => {
+  const changeCount = (count) => {
+    setForm({ ...form, count });
+  };
+
+  const changeDescription = (description) => {
+    setForm({ ...form, description });
+  };
+
+  const changePartsMarkup = (partsMarkup) => {
+    setForm({ ...form, partsMarkup });
+  };
+
+  const addAdditionalWork = () => {
+    setForm({
+      ...form,
+      additionalWorks: [...form.additionalWorks, emptyAdditionalWork()],
+    });
+  };
+
+  const changeAdditionalWorks = (additionalWorks) => {
+    setForm({ ...form, additionalWorks });
+  };
+
+  const selectPreset = async (orderId) => {
     setSelectedPresetId(orderId);
     setPresetLoadState({ status: "idle" });
     setQuoteState((prev) =>
@@ -284,7 +326,6 @@ export function useCalculator({
 
   return {
     form,
-    setForm,
     report,
     catalogState,
     quoteState,
@@ -297,8 +338,13 @@ export function useCalculator({
     updateBlock,
     removeBlock,
     addBlock,
-    handlePresetChange,
+    selectPreset,
     changeBinding,
     changeBindingMarkup,
+    changeCount,
+    changeDescription,
+    changePartsMarkup,
+    addAdditionalWork,
+    changeAdditionalWorks,
   };
 }
