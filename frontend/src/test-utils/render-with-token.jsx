@@ -1,5 +1,5 @@
 import { render } from "@testing-library/react";
-import { AuthSessionProvider } from "../lib/auth-session";
+import { AuthSessionProvider } from "../components/auth/auth-session";
 
 const DEFAULT_TOKEN = "test-token";
 

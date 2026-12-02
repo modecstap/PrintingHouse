@@ -7,14 +7,14 @@ import {
   useRef,
   useState,
 } from "react";
-import { fetchCurrentUserRole } from "../components/auth/api/current-user";
+import { fetchCurrentUserRole } from "./api/current-user";
 import {
   clearAccessToken,
   readAccessToken,
   writeAccessToken,
-} from "./access-token";
-import { setUnauthorizedHandler } from "./api";
-import { errorText } from "./error-text";
+} from "../../lib/access-token";
+import { setUnauthorizedHandler } from "../../lib/api";
+import { errorText } from "../../lib/error-text";
 
 const AuthSessionContext = createContext(null);
 

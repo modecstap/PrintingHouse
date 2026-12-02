@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { requestJson } from "../../lib/api";
 import { errorText } from "../../lib/error-text";
-import { useAuthSession } from "../../lib/auth-session";
+import { requestAccessToken } from "./api/session";
+import { useAuthSession } from "./auth-session";
 import Button from "../generic/button/button";
 import { TextField } from "../generic/text-field/text-field";
 
@@ -26,16 +26,10 @@ const Auth = () => {
     setSuccessMsg(null);
 
     try {
-      const res = await requestJson("/auth/token", {
-        method: "POST",
-        body: {
-          username: formData.username,
-          password: formData.password,
-        },
-      });
+      const accessToken = await requestAccessToken(formData);
 
-      if (res?.access_token) {
-        login(res.access_token);
+      if (accessToken) {
+        login(accessToken);
         setSuccessMsg("Вход выполнен: токен сохранён");
       }
     } catch (err) {

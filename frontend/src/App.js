@@ -7,7 +7,7 @@ import ReferencesMaterials from "./components/references/references-materials";
 import ReferencesStaff from "./components/references/references-staff";
 import Auth from "./components/auth/auth";
 import { CatalogProvider, useCatalogLoad } from "./hooks/useCatalogs";
-import { AuthSessionProvider, useAuthSession } from "./lib/auth-session";
+import { AuthSessionProvider, useAuthSession } from "./components/auth/auth-session";
 
 function CalculatorPanel() {
   const { catalogLoadState } = useCatalogLoad();

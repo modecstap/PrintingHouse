@@ -1,8 +1,8 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AuthSessionProvider, useAuthSession } from "./auth-session";
-import { requestJson, setUnauthorizedHandler } from "./api";
-import { jsonResponse } from "../test-utils/json-response";
+import { requestJson, setUnauthorizedHandler } from "../../lib/api";
+import { jsonResponse } from "../../test-utils/json-response";
 
 function SessionProbe() {
   const { isAuthenticated, login, logout, roleStatus, role, roleError } =

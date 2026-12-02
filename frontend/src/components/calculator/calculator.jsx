@@ -12,7 +12,7 @@ import { NumberField } from "../generic/number-field/number-field";
 import { TextField } from "../generic/text-field/text-field";
 import pageStyles from "../generic/page/page.module.css";
 import styles from "./calculator.module.css";
-import { useAuthSession } from "../../lib/auth-session";
+import { useAuthSession } from "../auth/auth-session";
 import { useCalculator } from "./handlers/use-calculator";
 import { usePresets } from "./handlers/use-presets";
 

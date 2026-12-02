@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useAuthSession } from "../../../lib/auth-session";
+import { useAuthSession } from "../../auth/auth-session";
 import { emptyCatalogs, loadCatalogs } from "../../../lib/catalog-api";
 import { fetchOrderForm, quoteOrder, replaceOrder, saveOrder } from "../api/order";
 import {
