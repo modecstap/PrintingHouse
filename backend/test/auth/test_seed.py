@@ -4,6 +4,7 @@
 import pytest
 
 from backend.auth.errors import AdminSeedConfigError
+from backend.auth.roles import ENGINEER
 from backend.auth.seed import seed_admin_if_empty
 
 
@@ -19,7 +20,7 @@ class _MemStore:
     def __init__(self) -> None:
         """Initializes this instance.
         """
-        self.rows: list[tuple[str, str]] = []
+        self.rows: list[tuple[str, str, str]] = []
 
     def count(self) -> int:
         """Handles count.
@@ -37,13 +38,14 @@ class _MemStore:
         """
         return None
 
-    def add(self, username: str, password_hash: str) -> None:
+    def add(self, username: str, password_hash: str, role: str) -> None:
         """Adds a add.
 
         :param username: the username.
         :param password_hash: the password hash.
+        :param role: stored role string.
         """
-        self.rows.append((username, password_hash))
+        self.rows.append((username, password_hash, role))
 
 
 def test_seed_inserts_once():
@@ -53,15 +55,16 @@ def test_seed_inserts_once():
     seed_admin_if_empty(store, "admin", "pass")
     assert len(store.rows) == 1
     assert store.rows[0][0] == "admin"
+    assert store.rows[0][2] == ENGINEER
 
 
 def test_seed_noop_when_rows_exist():
     """Handles test seed noop when rows exist.
     """
     store = _MemStore()
-    store.rows.append(("x", "h"))
+    store.rows.append(("x", "h", ENGINEER))
     seed_admin_if_empty(store, "admin", "pass")
-    assert store.rows == [("x", "h")]
+    assert store.rows == [("x", "h", ENGINEER)]
 
 
 def test_seed_raises_when_empty_and_env_missing():

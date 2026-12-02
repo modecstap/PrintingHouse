@@ -5,6 +5,7 @@ import pytest
 
 from backend.auth.config import AuthConfig
 from backend.auth.errors import InvalidCredentials
+from backend.auth.roles import ENGINEER
 from backend.auth.login import PasswordLogin, login
 from backend.auth.passwords import hash_password
 
@@ -41,10 +42,14 @@ class _FakeStore:
         from backend.auth.users import StoredUser
 
         if self._user and self._user[0] == username:
-            return StoredUser(username=username, password_hash=self._user[1])
+            return StoredUser(
+                username=username,
+                password_hash=self._user[1],
+                role=ENGINEER,
+            )
         return None
 
-    def add(self, username: str, password_hash: str) -> None:
+    def add(self, username: str, password_hash: str, role: str) -> None:
         """Adds a add.
 
         :param username: the username.

@@ -17,6 +17,7 @@ class StoredUser:
 
     username: str
     password_hash: str
+    role: str
 
 
 class UserStore(Protocol):
@@ -36,9 +37,10 @@ class UserStore(Protocol):
         :return: the StoredUser | None result.
         """
 
-    def add(self, username: str, password_hash: str) -> None:
+    def add(self, username: str, password_hash: str, role: str) -> None:
         """Persists a new user.
 
         :param username: the username.
         :param password_hash: the password hash.
+        :param role: stored role string (not validated here).
         """

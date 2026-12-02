@@ -43,15 +43,20 @@ class SqlUserRepository(UserStore):
             return None
         return StoredUser(
             username=row.username,
-            password_hash=row.password_hash)
+            password_hash=row.password_hash,
+            role=row.role,
+        )
 
-    def add(self, username: str, password_hash: str) -> None:
+    def add(self, username: str, password_hash: str, role: str) -> None:
         """Inserts a user row.
 
         :param username: the username.
         :param password_hash: the password hash.
+        :param role: stored role string.
         """
         self._session.add(
             UserRow(
                 username=username,
-                password_hash=password_hash))
+                password_hash=password_hash,
+                role=role,
+            ))

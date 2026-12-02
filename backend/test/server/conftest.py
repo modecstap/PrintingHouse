@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from backend.auth.config import AuthConfig
 from backend.auth.passwords import hash_password
+from backend.auth.roles import ENGINEER
 from backend.auth.tokens import create_access_token
 from backend.auth.users import StoredUser
 from backend.server.app import create_app
@@ -53,6 +54,7 @@ class InMemoryUserStore:
         :param users: the users.
         """
         self._users = users or {}
+        self._roles: dict[str, str] = {}
 
     def count(self) -> int:
         """Handles count.
@@ -71,15 +73,26 @@ class InMemoryUserStore:
         stored = self._users.get(username)
         if stored is None:
             return None
-        return StoredUser(username=username, password_hash=stored)
+        return StoredUser(
+            username=username,
+            password_hash=stored,
+            role=self._roles.get(username, ENGINEER),
+        )
 
-    def add(self, username: str, password_hash: str) -> None:
+    def add(
+        self,
+        username: str,
+        password_hash: str,
+        role: str = ENGINEER,
+    ) -> None:
         """Adds a add.
 
         :param username: the username.
         :param password_hash: the password hash.
+        :param role: stored role; defaults to engineer for two-arg callers.
         """
         self._users[username] = password_hash
+        self._roles[username] = role
 
 
 @pytest.fixture
