@@ -5,32 +5,23 @@
 ## Быстрый старт (Docker)
 Требуется: Docker и Docker Compose.
 
-1. Создайте файл `.env` в корне проекта (см. раздел "Переменные окружения").
+1. Скопируйте `.env.example` в `.env` в корне проекта и задайте секреты (см. раздел «Переменные окружения»).
 2. Собрать и запустить контейнеры:
 
-   docker-compose up --build
+   docker compose up --build
 
-3. Frontend будет доступен на порту 80. Он обращается к backend через nginx внутри контейнера `ph_ui`: запросы на `/api/` и `/auth/` проксируются на `ph_backend:8080`. Порт 8080 остаётся открытым для прямого доступа к backend и Swagger (`http://<host>:8080/docs`). PostgreSQL — на хост-порту 9742.
+3. Frontend — порт 80. Nginx в сервисе `frontend` проксирует `/api/` и `/auth/` на `backend:8080`. Прямой доступ к API и Swagger: `http://<host>:8080/docs`. PostgreSQL с хоста: порт из `DB_PORT` (по умолчанию 9742).
 
-> Docker-compose уже выполняет миграции Alembic перед запуском backend.
+Compose перед стартом backend применяет миграции Alembic. Внутри контейнеров он сам ставит `DB_HOST=db`, `DB_PORT=5432` и `SERVER_HOST=0.0.0.0`, поэтому один `.env` подходит и для Docker, и для запуска на хосте.
+
+Если раньше база поднималась с `user: root`, существующий volume `pgdata` может не открыться от пользователя postgres: `docker compose down -v` и повторный `up` (данные в volume пропадут).
 
 ## Переменные окружения
-Пример значений в файле `.env`:
+Пример значений: `.env.example`. Обязательные для Docker: `JWT_SECRET_KEY`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`. Остальные имеют значения по умолчанию в compose и в коде.
 
-SERVER_PORT=8080
-SERVER_HOST=0.0.0.0
-DB_USER=ph_user
-DB_PASSWORD=ph_password
-DB_HOST=ph_db
-DB_PORT=5432
-DB_NAME=ph_db
-JWT_SECRET_KEY=change-this-in-real-env
-JWT_ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=1440
-ADMIN_USERNAME=admin
-ADMIN_PASSWORD=change-this-in-real-env
+`JWT_SECRET_KEY`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` нужны, когда таблица `users` пуста: при старте создаётся один пользователь с ролью `engineer`; сменить роль можно только напрямую в базе данных. Пустой или отсутствующий `JWT_SECRET_KEY`, а также пустые `ADMIN_USERNAME` / `ADMIN_PASSWORD` при пустой таблице `users` не дают процессу поднять HTTP-сервер.
 
-Обязательные `JWT_SECRET_KEY`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` нужны, когда таблица `users` пуста: при старте создаётся один пользователь с ролью `engineer`; сменить роль можно только напрямую в базе данных. Пустой или отсутствующий `JWT_SECRET_KEY`, а также пустые `ADMIN_USERNAME` / `ADMIN_PASSWORD` при пустой таблице `users` не дают процессу поднять HTTP-сервер.
+Значения `DB_HOST`, `DB_PORT`, `SERVER_HOST` в `.env` используются при локальном запуске (`localhost` и опубликованный порт Postgres). В контейнерах их подменяет compose.
 
 Примечание: для локального запуска фронтенда запустите backend на `localhost:8080` и выполните `npm start` в `frontend/`. Dev-сервер CRA проксирует запросы к API на `http://localhost:8080` (поле `proxy` в `frontend/package.json`). Переменные окружения не нужны.
 

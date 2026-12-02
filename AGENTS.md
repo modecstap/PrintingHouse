@@ -4,7 +4,7 @@ Web app for calculating and managing print orders: FastAPI backend (`backend/`),
 
 ## Commands
 
-- Full stack: `docker-compose up --build` (needs `.env` in repo root, see README); applies Alembic migrations before backend start.
+- Full stack: `docker compose up --build` (needs `.env` in repo root, see README); applies Alembic migrations before backend start. Docker network vars (`DB_HOST`, `DB_PORT`, `SERVER_HOST`) are set in compose, not taken from `.env`.
 - Backend tests, from repo root: `python -m pytest backend/test`
 - Migrations: `alembic -c backend/storage/alembic.ini upgrade head`
 - Backend local run: cwd `backend/`, repo root on `PYTHONPATH`, then `python main.py` (needs DB env vars from README).
