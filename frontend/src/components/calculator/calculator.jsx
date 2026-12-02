@@ -22,8 +22,10 @@ export default function Calculator({
   onSaved,
   catalogLoadState,
 }) {
-  const { roleStatus, role } = useAuthSession();
-  const readinessRole = roleStatus === "success" ? role : "engineer";
+  const { roleStatus, role, roleError } = useAuthSession();
+  const roleReady = roleStatus === "success";
+  const showEquipmentDetails = roleReady && role === "engineer";
+  const readinessRole = roleReady ? role : "engineer";
 
   const {
     form,
@@ -50,8 +52,10 @@ export default function Calculator({
     catalogLoadState,
   });
 
-  const missingFields = calculatorFormMissingFieldLabels(form, readinessRole);
-  const formReady = missingFields.length === 0;
+  const missingFields = roleReady
+    ? calculatorFormMissingFieldLabels(form, readinessRole)
+    : [];
+  const formReady = roleReady && missingFields.length === 0;
   const [profitHidden, setProfitHidden] = useState(false);
 
   return (
@@ -88,83 +92,106 @@ export default function Calculator({
             </Button>
           </div>
 
-          <div className={styles.orderMeta}>
-            <div className={styles.orderMetaPrimary}>
-              <NumberField
-                id="order-count"
-                label="Тираж"
-                value={form.count}
-                onChange={(v) => setForm({ ...form, count: v })}
-              />
-              <TextField
-                id="order-description"
-                label="Описание"
-                value={form.description}
-                onChange={(v) => setForm({ ...form, description: v })}
-              />
-              <div className={profitHidden ? styles.sensitiveBlur : undefined}>
-                <TextField
-                  id="order-parts-markup"
-                  label="Наценка"
-                  type="number"
-                  value={form.partsMarkup}
-                  onChange={(v) => setForm({ ...form, partsMarkup: v })}
-                />
+          {!roleReady ? (
+            roleStatus === "error" ? (
+              <div className={styles.errorMessage} role="alert">
+                {roleError}
               </div>
-            </div>
-            <div className={styles.orderMetaBinding}>
-              <BindingSection
-                binding={form.binding}
-                bindingMarkup={form.bindingMarkup}
+            ) : (
+              <div className={styles.statusMessage} role="status">
+                Загрузка...
+              </div>
+            )
+          ) : (
+            <>
+              <div className={styles.orderMeta}>
+                <div className={styles.orderMetaPrimary}>
+                  <NumberField
+                    id="order-count"
+                    label="Тираж"
+                    value={form.count}
+                    onChange={(v) => setForm({ ...form, count: v })}
+                  />
+                  <TextField
+                    id="order-description"
+                    label="Описание"
+                    value={form.description}
+                    onChange={(v) => setForm({ ...form, description: v })}
+                  />
+                  <div
+                    className={profitHidden ? styles.sensitiveBlur : undefined}
+                  >
+                    <TextField
+                      id="order-parts-markup"
+                      label="Наценка"
+                      type="number"
+                      value={form.partsMarkup}
+                      onChange={(v) => setForm({ ...form, partsMarkup: v })}
+                    />
+                  </div>
+                </div>
+                <div className={styles.orderMetaBinding}>
+                  <BindingSection
+                    binding={form.binding}
+                    bindingMarkup={form.bindingMarkup}
+                    profitHidden={profitHidden}
+                    catalogs={catalogState.catalogs}
+                    showEquipmentDetails={showEquipmentDetails}
+                    onBindingMarkupChange={(bindingMarkup) =>
+                      setForm({ ...form, bindingMarkup })
+                    }
+                    onChange={(binding) =>
+                      setForm({
+                        ...form,
+                        binding,
+                        ...(!binding.type ? { bindingMarkup: "80" } : {}),
+                      })
+                    }
+                  />
+                </div>
+              </div>
+              <div className={styles.addActions}>
+                <Button type="button" onClick={addBlock}>
+                  + Блок
+                </Button>
+                <Button
+                  type="button"
+                  onClick={() =>
+                    setForm({
+                      ...form,
+                      additionalWorks: [
+                        ...form.additionalWorks,
+                        emptyAdditionalWork(),
+                      ],
+                    })
+                  }
+                >
+                  + Работа
+                </Button>
+              </div>
+
+              {form.blocks.map((block, index) => (
+                <BlockSection
+                  key={block.clientKey}
+                  block={block}
+                  index={index}
+                  soleBlock={form.blocks.length === 1}
+                  catalogs={catalogState.catalogs}
+                  showEquipmentDetails={showEquipmentDetails}
+                  onChange={(next) => updateBlock(block.clientKey, next)}
+                  onRemove={() => removeBlock(block.clientKey)}
+                />
+              ))}
+
+              <AdditionalWorkSection
+                works={form.additionalWorks}
                 profitHidden={profitHidden}
-                catalogs={catalogState.catalogs}
-                onBindingMarkupChange={(bindingMarkup) =>
-                  setForm({ ...form, bindingMarkup })
-                }
-                onChange={(binding) =>
-                  setForm({
-                    ...form,
-                    binding,
-                    ...(!binding.type ? { bindingMarkup: "80" } : {}),
-                  })
+                onChange={(additionalWorks) =>
+                  setForm({ ...form, additionalWorks })
                 }
               />
-            </div>
-          </div>
-          <div className={styles.addActions}>
-            <Button type="button" onClick={addBlock}>
-              + Блок
-            </Button>
-            <Button
-              type="button"
-              onClick={() =>
-                setForm({
-                  ...form,
-                  additionalWorks: [...form.additionalWorks, emptyAdditionalWork()],
-                })
-              }
-            >
-              + Работа
-            </Button>
-          </div>
-
-          {form.blocks.map((block, index) => (
-            <BlockSection
-              key={block.clientKey}
-              block={block}
-              index={index}
-              soleBlock={form.blocks.length === 1}
-              catalogs={catalogState.catalogs}
-              onChange={(next) => updateBlock(block.clientKey, next)}
-              onRemove={() => removeBlock(block.clientKey)}
-            />
-          ))}
-
-          <AdditionalWorkSection
-            works={form.additionalWorks}
-            profitHidden={profitHidden}
-            onChange={(additionalWorks) => setForm({ ...form, additionalWorks })}
-          />
+            </>
+          )}
         </div>
 
         <aside className={styles.outputColumn} aria-label="Результат расчёта">
@@ -194,15 +221,17 @@ export default function Calculator({
         </aside>
       </div>
 
-      <div className={styles.privacyToggle}>
-        <Button
-          type="button"
-          aria-pressed={profitHidden}
-          onClick={() => setProfitHidden((v) => !v)}
-        >
-          {profitHidden ? "Показать" : "Скрыть"}
-        </Button>
-      </div>
+      {roleReady ? (
+        <div className={styles.privacyToggle}>
+          <Button
+            type="button"
+            aria-pressed={profitHidden}
+            onClick={() => setProfitHidden((v) => !v)}
+          >
+            {profitHidden ? "Показать" : "Скрыть"}
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -1,5 +1,4 @@
 import { Dropdown } from "../../generic/dropdown/dropdown";
-import ExpandToggle from "../../generic/expand-toggle/expand-toggle";
 import { NumberField } from "../../generic/number-field/number-field";
 import { TextField } from "../../generic/text-field/text-field";
 import styles from "../calculator.module.css";
@@ -26,6 +25,7 @@ export default function BindingSection({
   bindingMarkup = "80",
   profitHidden = false,
   catalogs,
+  showEquipmentDetails = false,
   onBindingMarkupChange = () => {},
   onChange,
 }) {
@@ -87,11 +87,8 @@ export default function BindingSection({
               onChange={(salary) => onChange({ ...binding, salary })}
             />
           ) : null}
-          {binding.type !== "HARDCOVER" ? (
-            <ExpandToggle
-              id="calculator-binding-equipment"
-              aria-label="Подробности"
-            >
+          {binding.type !== "HARDCOVER" && showEquipmentDetails ? (
+            <>
               {binding.type === "STAPLE" ? (
                 <>
                   <Dropdown
@@ -233,7 +230,7 @@ export default function BindingSection({
                   />
                 </>
               ) : null}
-            </ExpandToggle>
+            </>
           ) : null}
         </>
       ) : null}

@@ -32,7 +32,6 @@ import {
 import OperationFields from "./operation-fields";
 import { Dropdown } from "../../generic/dropdown/dropdown";
 import Button from "../../generic/button/button";
-import ExpandToggle from "../../generic/expand-toggle/expand-toggle";
 import { TextField } from "../../generic/text-field/text-field";
 import styles from "../calculator.module.css";
 
@@ -41,6 +40,7 @@ export default function BlockSection({
   index,
   catalogs,
   soleBlock,
+  showEquipmentDetails = false,
   onChange,
   onRemove,
 }) {
@@ -317,55 +317,54 @@ export default function BlockSection({
         </div>
       </div>
 
-      <ExpandToggle
-        id={`${idPrefix}-equipment`}
-        aria-label="Оборудование"
-      >
-        <Dropdown
-          id={`${idPrefix}-paper-sheet`}
-          label="Лист"
-          value={paperSheetValue}
-          onChange={selectPaperSheet}
-          emptyOptionLabel="—"
-          options={filteredSheets.map((sheet) => ({
-            value: String(sheet.id),
-            label: sheetLabel(sheet),
-          }))}
-          disabled={pressSheetDisabled}
-        />
-        <OperationFields
-          kind="print"
-          idPrefix={`${idPrefix}-print`}
-          operation={block.print}
-          catalogs={catalogs}
-          onChange={(next) => update({ print: next })}
-        />
-        {laminationActive && (
-          <OperationFields
-            kind="laminate"
-            idPrefix={`${idPrefix}-laminate`}
-            operation={block.laminate}
-            catalogs={catalogs}
-            onChange={(next) => update({ laminate: next })}
+      {showEquipmentDetails ? (
+        <>
+          <Dropdown
+            id={`${idPrefix}-paper-sheet`}
+            label="Лист"
+            value={paperSheetValue}
+            onChange={selectPaperSheet}
+            emptyOptionLabel="—"
+            options={filteredSheets.map((sheet) => ({
+              value: String(sheet.id),
+              label: sheetLabel(sheet),
+            }))}
+            disabled={pressSheetDisabled}
           />
-        )}
-        <OperationFields
-          kind="cut"
-          idPrefix={`${idPrefix}-cut`}
-          operation={block.cut}
-          catalogs={catalogs}
-          onChange={(next) => update({ cut: next })}
-        />
-        {block.dieCut && (
           <OperationFields
-            kind="die_cut"
-            idPrefix={`${idPrefix}-die-cut`}
-            operation={block.dieCutOperation}
+            kind="print"
+            idPrefix={`${idPrefix}-print`}
+            operation={block.print}
             catalogs={catalogs}
-            onChange={(next) => update({ dieCutOperation: next })}
+            onChange={(next) => update({ print: next })}
           />
-        )}
-      </ExpandToggle>
+          {laminationActive && (
+            <OperationFields
+              kind="laminate"
+              idPrefix={`${idPrefix}-laminate`}
+              operation={block.laminate}
+              catalogs={catalogs}
+              onChange={(next) => update({ laminate: next })}
+            />
+          )}
+          <OperationFields
+            kind="cut"
+            idPrefix={`${idPrefix}-cut`}
+            operation={block.cut}
+            catalogs={catalogs}
+            onChange={(next) => update({ cut: next })}
+          />
+          {block.dieCut && (
+            <OperationFields
+              kind="die_cut"
+              idPrefix={`${idPrefix}-die-cut`}
+              operation={block.dieCutOperation}
+              catalogs={catalogs}
+              onChange={(next) => update({ dieCutOperation: next })}
+            />
+          )}
+        </>
+      ) : null}
     </section>
   );
 }
