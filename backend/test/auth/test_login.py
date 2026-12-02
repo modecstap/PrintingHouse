@@ -4,7 +4,7 @@
 import pytest
 
 from backend.auth.config import AuthConfig
-from backend.auth.errors import InvalidCredentials
+from backend.auth.errors import InvalidCredentials, UnknownRole
 from backend.auth.roles import ENGINEER
 from backend.auth.login import PasswordLogin, login
 from backend.auth.passwords import hash_password
@@ -13,6 +13,7 @@ from backend.auth.passwords import hash_password
 __all__ = [
     "test_login_ok",
     "test_login_bad_password",
+    "test_login_unknown_role_after_valid_password",
 ]
 
 class _FakeStore:
@@ -76,3 +77,25 @@ def test_login_bad_password():
     store = _FakeStore(("u", hash_password("p")))
     with pytest.raises(InvalidCredentials):
         login(PasswordLogin("u", "wrong"), store, cfg)
+
+
+class _FakeStoreUnknownRole(_FakeStore):
+    """User with a valid password but an unknown stored role."""
+
+    def get_by_username(self, username: str):
+        from backend.auth.users import StoredUser
+
+        if self._user and self._user[0] == username:
+            return StoredUser(
+                username=username,
+                password_hash=self._user[1],
+                role="not-a-known-role",
+            )
+        return None
+
+
+def test_login_unknown_role_after_valid_password():
+    cfg = AuthConfig("k", "HS256", 10)
+    store = _FakeStoreUnknownRole(("u", hash_password("p")))
+    with pytest.raises(UnknownRole):
+        login(PasswordLogin("u", "p"), store, cfg)

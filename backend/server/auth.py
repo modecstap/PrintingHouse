@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from backend.auth import AuthConfig, InvalidCredentials, login
+from backend.auth import AuthConfig, InvalidCredentials, UnknownRole, login
 from backend.auth.login import PasswordLogin
 from backend.server.dependencies import get_auth_config, get_user_store
 from backend.server.schemas import LoginRequest, TokenResponse
@@ -27,7 +27,8 @@ def issue_token(
     :param store: user persistence store.
     :param auth_config: the auth config.
 
-    :raises HTTPException: 401 on invalid credentials without WWW-Authenticate.
+    :raises HTTPException: 401 on invalid credentials without WWW-Authenticate;
+        403 when the stored role is unknown (no WWW-Authenticate).
 
     :return: the TokenResponse result.
     """
@@ -41,5 +42,10 @@ def issue_token(
         raise HTTPException(
             status_code=401,
             detail="Incorrect username or password",
+        ) from None
+    except UnknownRole:
+        raise HTTPException(
+            status_code=403,
+            detail="Неизвестная роль пользователя",
         ) from None
     return TokenResponse(access_token=token)
