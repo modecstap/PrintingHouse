@@ -1,3 +1,4 @@
+import { springKindLabel } from "../../../lib/catalog-parsers";
 import { formatMoney } from "../../../lib/format-money";
 
 export function catalogSelectOptionLabel({
@@ -64,17 +65,12 @@ export function filmLabel(film) {
   return `${film.name}, ${formatMoney(film.price)}, плотность ${film.density}`;
 }
 
-const SPRING_KIND_LABELS = {
-  BOBBIN: "Бабина",
-  STRIP: "Полоска",
-};
-
 export function springShortLabel(spring) {
   return spring.name;
 }
 
 export function springLabel(spring) {
-  const kindRu = SPRING_KIND_LABELS[spring.kind];
+  const kindRu = springKindLabel(spring.kind);
   return `${spring.name}, ${formatMoney(spring.price)}, ${kindRu}`;
 }
 

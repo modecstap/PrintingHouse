@@ -1,3 +1,4 @@
+import { springKindLabel } from "../../lib/catalog-parsers";
 import { coerceJsonInt } from "../../lib/coerce-json-int";
 import { formatMoney } from "../../lib/format-money";
 import { formatThicknessMm } from "../../lib/format-thickness-mm";
@@ -376,11 +377,6 @@ const GLUES = {
   },
 };
 
-const SPRING_KIND_LABELS = {
-  BOBBIN: "Бабина",
-  STRIP: "Полоска",
-};
-
 const SPRINGS = {
   key: "springs",
   title: "Пружины",
@@ -396,7 +392,7 @@ const SPRINGS = {
     { header: "Название", render: (row) => row.name },
     {
       header: "Вид",
-      render: (row) => SPRING_KIND_LABELS[row.kind] ?? row.kind,
+      render: (row) => springKindLabel(row.kind),
     },
     { header: "Цена", render: (row) => formatMoney(row.price) },
     {
@@ -411,8 +407,8 @@ const SPRINGS = {
       label: "Вид",
       inputType: "select",
       options: [
-        { value: "BOBBIN", label: "Бабина" },
-        { value: "STRIP", label: "Полоска" },
+        { value: "BOBBIN", label: springKindLabel("BOBBIN") },
+        { value: "STRIP", label: springKindLabel("STRIP") },
       ],
     },
     { name: "price", label: "Цена", ...MONEY },

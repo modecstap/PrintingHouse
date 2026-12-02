@@ -292,6 +292,15 @@ export function toSpringList(raw) {
   return toList(raw, toSpring, "spring");
 }
 
+const SPRING_KIND_LABELS = {
+  BOBBIN: "Бабина",
+  STRIP: "Полоска",
+};
+
+export function springKindLabel(kind) {
+  return SPRING_KIND_LABELS[kind] ?? kind;
+}
+
 export function toEdgesList(raw) {
   return toList(raw, toEdges, "edges");
 }
