@@ -29,6 +29,9 @@ describe("Auth", () => {
         });
         return jsonResponse({ access_token: "jwt-abc" });
       }
+      if (url === "/auth/me") {
+        return jsonResponse({ role: "engineer" });
+      }
       return jsonResponse({}, 404);
     });
 
@@ -47,10 +50,43 @@ describe("Auth", () => {
   });
 
   it("should remove the access token when the user logs out", async () => {
+    global.fetch = jest.fn((url) => {
+      if (url === "/auth/me") {
+        return jsonResponse({ role: "engineer" });
+      }
+      return jsonResponse({}, 404);
+    });
+
     renderWithToken(<Auth />, { token: "jwt-abc" });
     await userEvent.click(screen.getByRole("button", { name: "Выйти" }));
 
     expect(localStorage.getItem("access_token")).toBeNull();
     expect(screen.getByText("Выход выполнен")).toBeInTheDocument();
+  });
+
+  it("should show unknown role error and not store token when login returns 403", async () => {
+    global.fetch = jest.fn((url, options) => {
+      if (url === "/auth/token" && options?.method === "POST") {
+        return jsonResponse(
+          { detail: "Неизвестная роль пользователя" },
+          403,
+        );
+      }
+      return jsonResponse({}, 404);
+    });
+
+    const { container } = renderWithToken(<Auth />, { token: null });
+    const [usernameInput, passwordInput] = container.querySelectorAll("input");
+
+    await userEvent.type(usernameInput, "alice");
+    await userEvent.type(passwordInput, "secret");
+    await userEvent.click(screen.getByRole("button", { name: "Войти" }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Неизвестная роль пользователя"),
+      ).toBeInTheDocument();
+    });
+    expect(localStorage.getItem("access_token")).toBeNull();
   });
 });
