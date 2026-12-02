@@ -1,7 +1,7 @@
 import { requestJson } from "../../../lib/api";
 import { toCalculatorForm } from "../../calculator/models/order-form";
 import { toOrderReport } from "../../calculator/models/order-report";
-import { toOrderSummary } from "../../calculator/models/order-summary";
+import { toOrderSummary } from "../models/order-summary";
 
 export async function fetchOrderSummaries(signal) {
   const data = await requestJson("/api/orders", { signal });

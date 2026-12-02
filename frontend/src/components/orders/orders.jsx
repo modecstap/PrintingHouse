@@ -11,7 +11,7 @@ import pageStyles from "../generic/page/page.module.css";
 import Table from "../generic/table/table";
 import { useAbortableLoad } from "../../hooks/useAbortableLoad";
 import { errorText } from "../../lib/error-text";
-import { formatOrderCreatedDate } from "../calculator/models/order-summary";
+import { formatOrderCreatedDate } from "./models/order-summary";
 import styles from "./orders.module.css";
 
 export default function Orders({ catalogLoadState }) {
