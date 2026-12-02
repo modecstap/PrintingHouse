@@ -68,6 +68,7 @@ class PartOperationRow(Base):  # pylint: disable=too-few-public-methods
             "kind",
             name="uq_part_operations_part_id_kind",
         ),
+        CheckConstraint("times >= 1", name="ck_part_operations_times"),
     )
 
     id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
@@ -76,6 +77,7 @@ class PartOperationRow(Base):  # pylint: disable=too-few-public-methods
     )
     position: Mapped[int] = mapped_column(Integer)
     kind: Mapped[str] = mapped_column(String(16))
+    times: Mapped[int] = mapped_column(Integer)
 
 
 class PartPrintRow(Base):  # pylint: disable=too-few-public-methods
