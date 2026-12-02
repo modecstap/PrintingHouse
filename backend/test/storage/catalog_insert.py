@@ -240,7 +240,7 @@ def insert_sheet(session: Session, sheet: Sheet) -> None:
             id=sheet.id.value,
             paper_density=sheet.paper.density.value,
             paper_thickness=sheet.paper.thickness,
-            paper_name=sheet.paper.type.value,
+            paper_type=sheet.paper.type.value,
             paper_price_per_kilo=sheet.paper.price_per_kilo.amount,
             format_id=format_id,
         ),

@@ -81,6 +81,6 @@ class SheetRow(Base):  # pylint: disable=too-few-public-methods
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     paper_density: Mapped[int] = mapped_column(Integer)
     paper_thickness: Mapped[Decimal] = mapped_column(_THICKNESS_MM)
-    paper_name: Mapped[str] = mapped_column(Text)
+    paper_type: Mapped[str] = mapped_column(Text)
     paper_price_per_kilo: Mapped[Decimal] = mapped_column(_MONEY)
     format_id: Mapped[int] = mapped_column(ForeignKey("formats.id"))

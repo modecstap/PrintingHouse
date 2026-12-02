@@ -79,7 +79,7 @@ class SqlSheetRepository:
                 id=sheet.id.value,
                 paper_density=paper.density.value,
                 paper_thickness=paper.thickness,
-                paper_name=paper.type.value,
+                paper_type=paper.type.value,
                 paper_price_per_kilo=paper.price_per_kilo.amount,
                 format_id=format_id,
             )
@@ -100,7 +100,7 @@ class SqlSheetRepository:
             raise SheetNotFound("replace", sheet.id)
         row.paper_density = sheet.paper.density.value
         row.paper_thickness = sheet.paper.thickness
-        row.paper_name = sheet.paper.type.value
+        row.paper_type = sheet.paper.type.value
         row.paper_price_per_kilo = sheet.paper.price_per_kilo.amount
         row.format_id = SqlFormatRepository(self._session).find_or_add(
             sheet.format,
@@ -125,9 +125,9 @@ class SqlSheetRepository:
         :return: the tuple[str, ...] result.
         """
         stmt = (
-            select(SheetRow.paper_name)
+            select(SheetRow.paper_type)
             .distinct()
-            .order_by(SheetRow.paper_name)
+            .order_by(SheetRow.paper_type)
         )
         raw_names = self._session.execute(stmt).scalars().all()
         seen: set[str] = set()
@@ -168,7 +168,7 @@ class SqlSheetRepository:
             paper=Paper(
                 density=PaperDensity(row.paper_density),
                 thickness=row.paper_thickness,
-                type=PaperType(row.paper_name),
+                type=PaperType(row.paper_type),
                 price_per_kilo=Money(row.paper_price_per_kilo),
             ),
             format=sheet_format,

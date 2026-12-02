@@ -1,78 +1,36 @@
-"""Orders, blocks, and product additional work."""
+"""Orders, product pages, binding subtypes, and additional work."""
 
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, Numeric, Text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Numeric,
+    Text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.storage.base import Base
 
 __all__ = [
     "OrderRow",
-    "OrderBlockRow",
+    "OrderPageRow",
     "OrderAdditionalWorkRow",
+    "OrderStapleBindingRow",
+    "OrderGlueBindingRow",
+    "OrderSpiralBindingRow",
+    "OrderHardcoverBindingRow",
 ]
 
 _MONEY = Numeric(18, 4)
 
-_BINDING_NULL = (
-    "binding_type IS NULL AND binding_side IS NULL "
-    "AND binding_salary IS NULL AND binding_spring_id IS NULL "
-    "AND binding_staple_id IS NULL AND binding_staple_operator_id IS NULL "
-    "AND binding_staple_binder_id IS NULL AND binding_staple_count IS NULL "
-    "AND binding_glue_id IS NULL AND binding_glue_operator_id IS NULL "
-    "AND binding_glue_binder_id IS NULL "
-    "AND binding_spiral_operator_id IS NULL AND binding_spiral_binder_id IS NULL"
-)
-
-_BINDING_STAPLE = (
-    "binding_type = 'STAPLE' AND binding_side IN ('SHORT', 'LONG') "
-    "AND binding_staple_id IS NOT NULL AND binding_staple_operator_id IS NOT NULL "
-    "AND binding_staple_binder_id IS NOT NULL "
-    "AND binding_staple_count IS NOT NULL AND binding_staple_count >= 1 "
-    "AND binding_salary IS NULL AND binding_spring_id IS NULL "
-    "AND binding_glue_id IS NULL AND binding_glue_operator_id IS NULL "
-    "AND binding_glue_binder_id IS NULL "
-    "AND binding_spiral_operator_id IS NULL AND binding_spiral_binder_id IS NULL"
-)
-
-_BINDING_GLUE = (
-    "binding_type = 'GLUE' AND binding_side IN ('SHORT', 'LONG') "
-    "AND binding_glue_id IS NOT NULL AND binding_glue_operator_id IS NOT NULL "
-    "AND binding_glue_binder_id IS NOT NULL "
-    "AND binding_salary IS NULL AND binding_spring_id IS NULL "
-    "AND binding_staple_id IS NULL AND binding_staple_operator_id IS NULL "
-    "AND binding_staple_binder_id IS NULL AND binding_staple_count IS NULL "
-    "AND binding_spiral_operator_id IS NULL AND binding_spiral_binder_id IS NULL"
-)
-
-_BINDING_SPIRAL = (
-    "binding_type = 'SPIRAL' AND binding_side IN ('SHORT', 'LONG') "
-    "AND binding_spring_id IS NOT NULL "
-    "AND binding_spiral_operator_id IS NOT NULL "
-    "AND binding_spiral_binder_id IS NOT NULL "
-    "AND binding_salary IS NULL "
-    "AND binding_staple_id IS NULL AND binding_staple_operator_id IS NULL "
-    "AND binding_staple_binder_id IS NULL AND binding_staple_count IS NULL "
-    "AND binding_glue_id IS NULL AND binding_glue_operator_id IS NULL "
-    "AND binding_glue_binder_id IS NULL"
-)
-
-_BINDING_HARDCOVER = (
-    "binding_type = 'HARDCOVER' AND binding_side IN ('SHORT', 'LONG') "
-    "AND binding_salary IS NOT NULL "
-    "AND binding_spring_id IS NULL "
-    "AND binding_staple_id IS NULL AND binding_staple_operator_id IS NULL "
-    "AND binding_staple_binder_id IS NULL AND binding_staple_count IS NULL "
-    "AND binding_glue_id IS NULL AND binding_glue_operator_id IS NULL "
-    "AND binding_glue_binder_id IS NULL "
-    "AND binding_spiral_operator_id IS NULL AND binding_spiral_binder_id IS NULL"
-)
-
-_CK_ORDERS_BINDING = (
-    f"({_BINDING_NULL}) OR ({_BINDING_STAPLE}) OR ({_BINDING_GLUE}) OR "
-    f"({_BINDING_SPIRAL}) OR ({_BINDING_HARDCOVER})"
+_BINDING_SIDE_CHECK = CheckConstraint(
+    "side IN ('SHORT', 'LONG')",
+    name="ck_order_bindings_side",
 )
 
 
@@ -80,9 +38,6 @@ class OrderRow(Base):  # pylint: disable=too-few-public-methods
     """Order Row.
     """
     __tablename__ = "orders"
-    __table_args__ = (
-        CheckConstraint(_CK_ORDERS_BINDING, name="ck_orders_binding"),
-    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     count: Mapped[int] = mapped_column(Integer)
@@ -95,59 +50,42 @@ class OrderRow(Base):  # pylint: disable=too-few-public-methods
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )
-    binding_type: Mapped[str | None] = mapped_column(Text, nullable=True)
-    binding_side: Mapped[str | None] = mapped_column(Text, nullable=True)
-    binding_salary: Mapped[Decimal | None] = mapped_column(_MONEY, nullable=True)
-    binding_spring_id: Mapped[int | None] = mapped_column(
-        ForeignKey("springs.id"),
-        nullable=True,
-    )
-    binding_staple_id: Mapped[int | None] = mapped_column(
-        ForeignKey("staples.id"),
-        nullable=True,
-    )
-    binding_staple_operator_id: Mapped[int | None] = mapped_column(
-        ForeignKey("staple_operators.id"),
-        nullable=True,
-    )
-    binding_staple_binder_id: Mapped[int | None] = mapped_column(
-        ForeignKey("staple_binders.id"),
-        nullable=True,
-    )
-    binding_staple_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    binding_glue_id: Mapped[int | None] = mapped_column(
-        ForeignKey("glues.id"),
-        nullable=True,
-    )
-    binding_glue_operator_id: Mapped[int | None] = mapped_column(
-        ForeignKey("glue_operators.id"),
-        nullable=True,
-    )
-    binding_glue_binder_id: Mapped[int | None] = mapped_column(
-        ForeignKey("glue_binders.id"),
-        nullable=True,
-    )
-    binding_spiral_operator_id: Mapped[int | None] = mapped_column(
-        ForeignKey("spiral_operators.id"),
-        nullable=True,
-    )
-    binding_spiral_binder_id: Mapped[int | None] = mapped_column(
-        ForeignKey("spiral_binders.id"),
-        nullable=True,
-    )
+    next_print_run_id: Mapped[int] = mapped_column(Integer, nullable=False)
 
 
-class OrderBlockRow(Base):  # pylint: disable=too-few-public-methods
-    """Order Block Row.
-    """
-    __tablename__ = "order_blocks"
+class OrderPageRow(Base):  # pylint: disable=too-few-public-methods
+    """One product page specification on an order."""
+
+    __tablename__ = "order_pages"
+    __table_args__ = (
+        CheckConstraint(
+            "lamination IN ('DONT', 'ONE_ZERO', 'ONE_ONE')",
+            name="ck_order_pages_lamination",
+        ),
+        CheckConstraint(
+            "(lamination = 'DONT' AND film_id IS NULL) OR "
+            "(lamination IN ('ONE_ZERO', 'ONE_ONE') AND film_id IS NOT NULL)",
+            name="ck_order_pages_film_for_lamination",
+        ),
+    )
 
     order_id: Mapped[int] = mapped_column(
         ForeignKey("orders.id", ondelete="CASCADE"),
         primary_key=True,
     )
     position: Mapped[int] = mapped_column(Integer, primary_key=True)
-    part_id: Mapped[int] = mapped_column(ForeignKey("parts.id"), unique=True)
+    count: Mapped[int] = mapped_column(Integer)
+    format_id: Mapped[int] = mapped_column(ForeignKey("formats.id"))
+    paper_type: Mapped[str] = mapped_column(Text)
+    paper_density: Mapped[int] = mapped_column(Integer)
+    chroma_id: Mapped[int] = mapped_column(ForeignKey("chroma.id"))
+    lamination: Mapped[str] = mapped_column(Text)
+    film_id: Mapped[int | None] = mapped_column(
+        ForeignKey("films.id"),
+        nullable=True,
+    )
+    die_cut: Mapped[bool] = mapped_column(Boolean)
+    edges_id: Mapped[int] = mapped_column(ForeignKey("edges.id"))
 
 
 class OrderAdditionalWorkRow(Base):  # pylint: disable=too-few-public-methods
@@ -164,3 +102,69 @@ class OrderAdditionalWorkRow(Base):  # pylint: disable=too-few-public-methods
     price: Mapped[Decimal] = mapped_column(_MONEY)
     description: Mapped[str] = mapped_column(Text)
     markup: Mapped[int] = mapped_column(Integer)
+
+
+class OrderStapleBindingRow(Base):  # pylint: disable=too-few-public-methods
+    """Staple binding persisted for one order."""
+
+    __tablename__ = "order_staple_bindings"
+    __table_args__ = (
+        _BINDING_SIDE_CHECK,
+        CheckConstraint("staple_count >= 1", name="ck_order_staple_count"),
+    )
+
+    order_id: Mapped[int] = mapped_column(
+        ForeignKey("orders.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    side: Mapped[str] = mapped_column(Text, nullable=False)
+    staple_id: Mapped[int] = mapped_column(ForeignKey("staples.id"))
+    operator_id: Mapped[int] = mapped_column(ForeignKey("staple_operators.id"))
+    binder_id: Mapped[int] = mapped_column(ForeignKey("staple_binders.id"))
+    staple_count: Mapped[int] = mapped_column(Integer)
+
+
+class OrderGlueBindingRow(Base):  # pylint: disable=too-few-public-methods
+    """Glue binding persisted for one order."""
+
+    __tablename__ = "order_glue_bindings"
+    __table_args__ = (_BINDING_SIDE_CHECK,)
+
+    order_id: Mapped[int] = mapped_column(
+        ForeignKey("orders.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    side: Mapped[str] = mapped_column(Text, nullable=False)
+    glue_id: Mapped[int] = mapped_column(ForeignKey("glues.id"))
+    operator_id: Mapped[int] = mapped_column(ForeignKey("glue_operators.id"))
+    binder_id: Mapped[int] = mapped_column(ForeignKey("glue_binders.id"))
+
+
+class OrderSpiralBindingRow(Base):  # pylint: disable=too-few-public-methods
+    """Spiral binding persisted for one order."""
+
+    __tablename__ = "order_spiral_bindings"
+    __table_args__ = (_BINDING_SIDE_CHECK,)
+
+    order_id: Mapped[int] = mapped_column(
+        ForeignKey("orders.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    side: Mapped[str] = mapped_column(Text, nullable=False)
+    spring_id: Mapped[int] = mapped_column(ForeignKey("springs.id"))
+    operator_id: Mapped[int] = mapped_column(ForeignKey("spiral_operators.id"))
+    binder_id: Mapped[int] = mapped_column(ForeignKey("spiral_binders.id"))
+
+
+class OrderHardcoverBindingRow(Base):  # pylint: disable=too-few-public-methods
+    """Hardcover binding persisted for one order."""
+
+    __tablename__ = "order_hardcover_bindings"
+    __table_args__ = (_BINDING_SIDE_CHECK,)
+
+    order_id: Mapped[int] = mapped_column(
+        ForeignKey("orders.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    side: Mapped[str] = mapped_column(Text, nullable=False)
+    salary: Mapped[Decimal] = mapped_column(_MONEY)

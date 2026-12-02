@@ -1,1 +1,0 @@
-"""Stored page graph tables."""
