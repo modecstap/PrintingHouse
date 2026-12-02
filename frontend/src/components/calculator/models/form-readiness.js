@@ -6,7 +6,11 @@ import {
   isPositiveIntegerField,
 } from "./form-coerce";
 import { collectBindingKindMissingLabels } from "./binding-kinds";
-import { isLaminationActive, isManualEdgesBlock } from "./form";
+import { isManualEdgesBlock } from "./form";
+import {
+  collectBlockOperationMissingLabels,
+  isLaminationActive,
+} from "./operation-kinds";
 
 const DEFAULT_READINESS_ROLE = "engineer";
 
@@ -26,63 +30,6 @@ function pushWhenInvalid(missing, isValid, label) {
   if (!isValid) {
     missing.push(label);
   }
-}
-
-function collectPrintMissingLabels(print, blockPrefix, missing) {
-  const labelPrefix = blockPrefix ? `${blockPrefix}Печать: ` : "Печать: ";
-  pushWhenInvalid(
-    missing,
-    isCoercibleIdField(print.printerId),
-    `${labelPrefix}Принтер`,
-  );
-  pushWhenInvalid(
-    missing,
-    isCoercibleIdField(print.operatorId),
-    `${labelPrefix}Печатник`,
-  );
-}
-
-function collectLaminateMissingLabels(laminate, block, blockPrefix, missing) {
-  if (!isLaminationActive(block.lamination)) {
-    return;
-  }
-  const labelPrefix = blockPrefix ? `${blockPrefix}Ламинация: ` : "Ламинация: ";
-  pushWhenInvalid(
-    missing,
-    isCoercibleIdField(laminate.laminatorId),
-    `${labelPrefix}Ламинатор`,
-  );
-  pushWhenInvalid(
-    missing,
-    isCoercibleIdField(laminate.operatorId),
-    `${labelPrefix}Оператор`,
-  );
-}
-
-function collectCutMissingLabels(cut, blockPrefix, missing) {
-  const cutterOk = isCoercibleIdField(cut.cutterId);
-  const operatorOk = isCoercibleIdField(cut.operatorId);
-  if (cutterOk && operatorOk) {
-    return;
-  }
-  if (!cutterOk && !operatorOk) {
-    return;
-  }
-  const labelPrefix = blockPrefix ? `${blockPrefix}Рез: ` : "Рез: ";
-  pushWhenInvalid(missing, cutterOk, `${labelPrefix}Резак`);
-  pushWhenInvalid(missing, operatorOk, `${labelPrefix}Оператор`);
-}
-
-function collectDieCutMissingLabels(dieCutOperation, block, blockPrefix, missing) {
-  if (!block.dieCut) {
-    return;
-  }
-  const labelPrefix = blockPrefix ? `${blockPrefix}Высечка: ` : "Высечка: ";
-  pushWhenInvalid(
-    missing,
-    isCoercibleIdField(dieCutOperation.operatorId),
-    `${labelPrefix}Оператор`,
-  );
 }
 
 function collectBlockMissingLabels(block, blockCount, blockIndex, missing, role) {
@@ -150,10 +97,7 @@ function collectBlockMissingLabels(block, blockCount, blockIndex, missing, role)
     );
   }
   if (includeEquipment) {
-    collectPrintMissingLabels(block.print, prefix, missing);
-    collectLaminateMissingLabels(block.laminate, block, prefix, missing);
-    collectCutMissingLabels(block.cut, prefix, missing);
-    collectDieCutMissingLabels(block.dieCutOperation, block, prefix, missing);
+    collectBlockOperationMissingLabels(block, prefix, missing);
   }
 }
 

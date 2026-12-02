@@ -4,13 +4,15 @@ import {
   applyTargetCatalogOrManual,
 } from "./catalog-or-manual";
 import { applyBindingCatalogDefaults } from "./binding-kinds";
+import { assignPressSheet, catalogFirstId, catalogPressSheetRef } from "./form";
 import {
-  assignPressSheet,
-  catalogFirstId,
-  catalogPressSheetRef,
+  applyBlockOperationCatalogDefaults,
+  applyOperationCatalogDefaults,
   isLaminationActive,
-} from "./form";
+} from "./operation-kinds";
 import { sheetId } from "./sheet-paper-filters";
+
+export { applyOperationCatalogDefaults };
 
 export function applySheetsCatalogToForm(form, sheets) {
   return {
@@ -29,48 +31,6 @@ export function applySheetsCatalogToForm(form, sheets) {
   };
 }
 
-export function applyOperationCatalogDefaults(step, operation, catalogs, block) {
-  if (step === "print") {
-    return {
-      ...operation,
-      printerId: operation.printerId || catalogFirstId(catalogs.printers),
-      operatorId:
-        operation.operatorId || catalogFirstId(catalogs.pressOperators),
-    };
-  }
-  if (step === "laminate") {
-    if (!isLaminationActive(block?.lamination)) {
-      return operation;
-    }
-    return {
-      ...operation,
-      laminatorId:
-        operation.laminatorId || catalogFirstId(catalogs.laminators),
-      operatorId:
-        operation.operatorId || catalogFirstId(catalogs.laminatorOperators),
-    };
-  }
-  if (step === "cut") {
-    return {
-      ...operation,
-      cutterId: operation.cutterId || catalogFirstId(catalogs.cutters),
-      operatorId:
-        operation.operatorId || catalogFirstId(catalogs.cutterOperators),
-    };
-  }
-  if (step === "die_cut") {
-    if (!block?.dieCut) {
-      return operation;
-    }
-    return {
-      ...operation,
-      operatorId:
-        operation.operatorId || catalogFirstId(catalogs.dieCutOperators),
-    };
-  }
-  return operation;
-}
-
 export function applyBlockCatalogDefaults(block, catalogs) {
   let next = applyTargetCatalogOrManual({ ...block }, catalogs.formats ?? []);
   next = applyEdgesCatalogOrManual(next, catalogs.edges ?? []);
@@ -81,23 +41,7 @@ export function applyBlockCatalogDefaults(block, catalogs) {
       filmId: next.filmId || catalogFirstId(catalogs.films),
     };
   }
-  return {
-    ...next,
-    print: applyOperationCatalogDefaults("print", next.print, catalogs, next),
-    cut: applyOperationCatalogDefaults("cut", next.cut, catalogs, next),
-    laminate: applyOperationCatalogDefaults(
-      "laminate",
-      next.laminate,
-      catalogs,
-      next,
-    ),
-    dieCutOperation: applyOperationCatalogDefaults(
-      "die_cut",
-      next.dieCutOperation,
-      catalogs,
-      next,
-    ),
-  };
+  return applyBlockOperationCatalogDefaults(next, catalogs);
 }
 
 export function applyCatalogDefaultsToForm(form, catalogs) {

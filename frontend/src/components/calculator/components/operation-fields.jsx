@@ -1,23 +1,7 @@
-import {
-  cutterDetailLabel,
-  cutterLabel,
-  laminatorDetailLabel,
-  laminatorLabel,
-  operatorDetailLabel,
-  operatorLabel,
-  printerDetailLabel,
-  printerLabel,
-} from "../models/catalog-label";
-import { catalogDropdownOptions } from "../models/catalog-options";
 import { Dropdown } from "../../generic/dropdown/dropdown";
 import styles from "../calculator.module.css";
-
-const KIND_HEADING = {
-  print: "Печать",
-  laminate: "Ламинация",
-  cut: "Рез",
-  die_cut: "Высечка",
-};
+import { catalogDropdownOptions } from "../models/catalog-options";
+import { getOperationKind } from "../models/operation-kinds";
 
 export default function OperationFields({
   kind,
@@ -26,150 +10,35 @@ export default function OperationFields({
   catalogs,
   onChange,
 }) {
-  const heading = KIND_HEADING[kind] ?? kind;
-
-  if (kind === "print") {
-    return (
-      <article
-        className={styles.operationCard}
-        role="region"
-        aria-label={heading}
-      >
-        <div className={styles.fieldRow}>
-          <Dropdown
-            id={`${idPrefix}-printer`}
-            label="Принтер"
-            value={operation.printerId}
-            onChange={(v) => onChange({ ...operation, printerId: v })}
-            emptyOptionLabel="—"
-            options={catalogDropdownOptions(
-              catalogs.printers,
-              operation.printerId,
-              printerLabel,
-              printerDetailLabel,
-            )}
-          />
-          <Dropdown
-            id={`${idPrefix}-press-operator`}
-            label="печатник"
-            value={operation.operatorId}
-            onChange={(v) => onChange({ ...operation, operatorId: v })}
-            emptyOptionLabel="—"
-            options={catalogDropdownOptions(
-              catalogs.pressOperators,
-              operation.operatorId,
-              operatorLabel,
-              operatorDetailLabel,
-            )}
-          />
-        </div>
-      </article>
-    );
+  const opKind = getOperationKind(kind);
+  if (!opKind) {
+    return null;
   }
 
-  if (kind === "laminate") {
-    return (
-      <article
-        className={styles.operationCard}
-        aria-label={heading}
-        role="region"
-      >
-        <div className={styles.fieldRow}>
+  return (
+    <article
+      className={styles.operationCard}
+      role="region"
+      aria-label={opKind.heading}
+    >
+      <div className={styles.fieldRow}>
+        {opKind.fields.map((field) => (
           <Dropdown
-            id={`${idPrefix}-laminator`}
-            label="Ламинатор"
-            value={operation.laminatorId}
-            onChange={(v) => onChange({ ...operation, laminatorId: v })}
+            key={field.formKey}
+            id={`${idPrefix}-${field.dropdownSuffix}`}
+            label={field.uiLabel}
+            value={operation[field.formKey]}
+            onChange={(v) => onChange({ ...operation, [field.formKey]: v })}
             emptyOptionLabel="—"
             options={catalogDropdownOptions(
-              catalogs.laminators,
-              operation.laminatorId,
-              laminatorLabel,
-              laminatorDetailLabel,
+              catalogs[field.catalogKey] ?? [],
+              operation[field.formKey],
+              field.rowLabel,
+              field.rowDetailLabel,
             )}
           />
-          <Dropdown
-            id={`${idPrefix}-laminate-operator`}
-            label="Оператор"
-            value={operation.operatorId}
-            onChange={(v) => onChange({ ...operation, operatorId: v })}
-            emptyOptionLabel="—"
-            options={catalogDropdownOptions(
-              catalogs.laminatorOperators,
-              operation.operatorId,
-              operatorLabel,
-              operatorDetailLabel,
-            )}
-          />
-        </div>
-      </article>
-    );
-  }
-
-  if (kind === "cut") {
-    return (
-      <article
-        className={styles.operationCard}
-        aria-label={heading}
-        role="region"
-      >
-        <div className={styles.fieldRow}>
-          <Dropdown
-            id={`${idPrefix}-cutter`}
-            label="Резак"
-            value={operation.cutterId}
-            onChange={(v) => onChange({ ...operation, cutterId: v })}
-            emptyOptionLabel="—"
-            options={catalogDropdownOptions(
-              catalogs.cutters,
-              operation.cutterId,
-              cutterLabel,
-              cutterDetailLabel,
-            )}
-          />
-          <Dropdown
-            id={`${idPrefix}-cut-operator`}
-            label="Оператор"
-            value={operation.operatorId}
-            onChange={(v) => onChange({ ...operation, operatorId: v })}
-            emptyOptionLabel="—"
-            options={catalogDropdownOptions(
-              catalogs.cutterOperators,
-              operation.operatorId,
-              operatorLabel,
-              operatorDetailLabel,
-            )}
-          />
-        </div>
-      </article>
-    );
-  }
-
-  if (kind === "die_cut") {
-    return (
-      <article
-        className={styles.operationCard}
-        aria-label={heading}
-        role="region"
-      >
-        <div className={styles.fieldRow}>
-          <Dropdown
-            id={`${idPrefix}-die-cut-operator`}
-            label="Оператор"
-            value={operation.operatorId}
-            onChange={(v) => onChange({ ...operation, operatorId: v })}
-            emptyOptionLabel="—"
-            options={catalogDropdownOptions(
-              catalogs.dieCutOperators ?? [],
-              operation.operatorId,
-              operatorLabel,
-              operatorDetailLabel,
-            )}
-          />
-        </div>
-      </article>
-    );
-  }
-
-  return null;
+        ))}
+      </div>
+    </article>
+  );
 }

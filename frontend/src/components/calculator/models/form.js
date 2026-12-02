@@ -3,42 +3,25 @@ import {
   emptyBinding,
   catalogFirstId,
 } from "./binding-kinds";
+import {
+  emptyCut,
+  emptyDieCutOperation,
+  emptyLaminate,
+  emptyPrint,
+  isLaminationActive,
+} from "./operation-kinds";
 
 export { applyBindingTypeChange, emptyBinding, catalogFirstId };
+export {
+  emptyCut,
+  emptyDieCutOperation,
+  emptyLaminate,
+  emptyPrint,
+  isLaminationActive,
+};
 
 export function newClientKey() {
   return crypto.randomUUID();
-}
-
-export function emptyPrint() {
-  return {
-    printerId: "",
-    operatorId: "",
-  };
-}
-
-export function emptyLaminate() {
-  return {
-    laminatorId: "",
-    operatorId: "",
-  };
-}
-
-export function emptyCut() {
-  return {
-    cutterId: "",
-    operatorId: "",
-  };
-}
-
-export function emptyDieCutOperation() {
-  return {
-    operatorId: "",
-  };
-}
-
-export function isLaminationActive(lamination) {
-  return lamination === "ONE_ZERO" || lamination === "ONE_ONE";
 }
 
 export function emptyBlock() {

@@ -1,56 +1,14 @@
 import { numberToFormString } from "./form-coerce";
 import { mapBindingFieldsFromDto } from "./binding-kinds";
 import {
-  emptyCut,
-  emptyDieCutOperation,
-  emptyLaminate,
   emptyPaperFields,
-  emptyPrint,
   emptyPressSheet,
   emptySheetFormat,
   newClientKey,
   paperFromSheet,
   sheetFormatFromSheet,
 } from "./form";
-
-function mapPrintFromDto(printDto) {
-  if (!printDto) {
-    return emptyPrint();
-  }
-  return {
-    printerId: numberToFormString(printDto.printer_id),
-    operatorId: numberToFormString(printDto.operator_id),
-  };
-}
-
-function mapLaminateFromDto(laminateDto) {
-  if (!laminateDto) {
-    return emptyLaminate();
-  }
-  return {
-    laminatorId: numberToFormString(laminateDto.laminator_id),
-    operatorId: numberToFormString(laminateDto.operator_id),
-  };
-}
-
-function mapCutFromDto(cutDto) {
-  if (!cutDto) {
-    return emptyCut();
-  }
-  return {
-    cutterId: numberToFormString(cutDto.cutter_id),
-    operatorId: numberToFormString(cutDto.operator_id),
-  };
-}
-
-function mapDieCutFromDto(dieCutDto) {
-  if (!dieCutDto) {
-    return emptyDieCutOperation();
-  }
-  return {
-    operatorId: numberToFormString(dieCutDto.operator_id),
-  };
-}
+import { mapOperationFieldsFromDto } from "./operation-kinds";
 
 function mapChromaFromDto(chroma) {
   const name = chroma?.name ?? "";
@@ -119,10 +77,10 @@ function mapBlockFromDto(block) {
     edgesName: edges?.name ?? "",
     bleeds: numberToFormString(edges?.bleeds ?? 0),
     spacing: numberToFormString(edges?.spacing ?? 0),
-    print: mapPrintFromDto(block.print),
-    laminate: mapLaminateFromDto(block.laminate),
-    dieCutOperation: mapDieCutFromDto(block.die_cut),
-    cut: mapCutFromDto(block.cut),
+    print: mapOperationFieldsFromDto("print", block.print),
+    laminate: mapOperationFieldsFromDto("laminate", block.laminate),
+    dieCutOperation: mapOperationFieldsFromDto("die_cut", block.die_cut),
+    cut: mapOperationFieldsFromDto("cut", block.cut),
   };
 }
 
