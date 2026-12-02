@@ -18,7 +18,7 @@ from backend.new_core.order.order import (
 )
 from backend.new_core.equipment.cutter.repository import CutterRepository
 from backend.new_core.operations.page_operations import PageOperations
-from backend.new_core.order.assemble import assemble_print_runs
+from backend.new_core.order.print_run import PrintRunFactory
 from backend.new_core.product import PageSpecification, Product
 from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
 from backend.new_core.reference.repository import ReferenceRepository
@@ -88,6 +88,7 @@ class OrderService:
         self._binding_factory = binding_factory
         self._references = references
         self._cutters = cutters
+        self._print_run_factory = PrintRunFactory(cutters)
 
     def get_orders(self, limit: int) -> tuple[Order, ...]:
         """Returns the latest orders by id.
@@ -271,7 +272,7 @@ class OrderService:
         :param order: the order.
         :param productions: page operations per specification.
         """
-        runs = assemble_print_runs(order, productions, self._cutters)
+        runs = self._print_run_factory.assemble_print_runs(order, productions)
         order.adopt_print_runs(runs)
 
     def _run_estimate(

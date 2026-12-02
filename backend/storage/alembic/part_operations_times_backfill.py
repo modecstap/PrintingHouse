@@ -15,6 +15,7 @@ from backend.new_core.operations.laminate.laminate import Laminate
 from backend.new_core.operations.page_operations import PageOperations
 from backend.new_core.operations.print.print import Print
 from backend.new_core.operations.run_operation import RunOperation
+from backend.new_core.order.print_run import PrintRunFactory
 from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
 from backend.new_core.product import PageSpecification, Product
 from backend.new_core.values.percent import Percent
@@ -165,14 +166,17 @@ def _times_for_part(
             press_sheet=operations.press_sheet,
             edges=specification.edges,
         )
-        run = PrintRun(PrintRunID(0), imposition, page_needed)
-        _fill_run_from_page_operations(
-            session,
-            run,
-            operations,
-            specification,
-            part_id,
-        )
+        factory = PrintRunFactory(SqlCutterRepository(session))
+        try:
+            run = factory.create_from_page_operations(
+                PrintRunID(0),
+                imposition,
+                page_needed,
+                specification,
+                operations,
+            )
+        except CutterNotFound as exc:
+            raise RuntimeError(f"part id={part_id}: {exc}") from exc
     except InvalidInput as exc:
         raise RuntimeError(f"part id={part_id}: {exc}") from exc
 
@@ -321,33 +325,3 @@ def _page_operations_from_dict(
         die_cut=die_cut,
         cut=cut,
     )
-
-
-def _fill_run_from_page_operations(
-    session: Session,
-    run: PrintRun,
-    operations: PageOperations,
-    specification: PageSpecification,
-    part_id: int,
-) -> None:
-    """Applies the same methods as ``assemble_print_runs`` for one run.
-
-    :param session: the session.
-    :param run: run under construction.
-    :param operations: equipment for the page.
-    :param specification: page specification.
-    """
-    if operations.print is not None:
-        run.print(operations.print, specification.chroma)
-    if operations.laminate is not None:
-        run.laminate(operations.laminate, specification.lamination)
-    if operations.die_cut is not None:
-        run.die_cut(operations.die_cut)
-    if operations.cut is not None:
-        try:
-            cutter = SqlCutterRepository(session).take(
-                operations.cut.cutter_id,
-            )
-        except CutterNotFound as exc:
-            raise RuntimeError(f"part id={part_id}: {exc}") from exc
-        run.cut(operations.cut, cutter.max_stack)

@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import NamedTuple
 
 from backend.new_core.equipment.cutter import Cutter, CutterID
-from backend.new_core.order.assemble import assemble_print_runs
+from backend.new_core.order.print_run import PrintRunFactory
 from backend.new_core.order.order import Order
 from backend.new_core.product import AdditionalWork, Product
 from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
@@ -113,7 +113,9 @@ def make_order(
         created_at=created_at,
     )
     cutters = _cutters_for_productions(content.productions)
-    runs = assemble_print_runs(order, content.productions, cutters)
+    runs = PrintRunFactory(cutters).assemble_print_runs(
+        order, content.productions,
+    )
     order.adopt_print_runs(runs)
     return order
 

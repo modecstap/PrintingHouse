@@ -16,7 +16,7 @@ from backend.new_core.personal.staple_operator import StapleOperatorID
 from backend.new_core.product import BindingSide, Product, SpiralBinding, StapleBinding
 from backend.new_core.values.money import Money
 from backend.new_core.operations.die_cut.die_cut import DieCut
-from backend.new_core.order.assemble import assemble_print_runs
+from backend.new_core.order.print_run import PrintRunFactory
 from backend.new_core.equipment.cutter import Cutter, CutterID
 from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.new_core.values.percent import Percent
@@ -372,7 +372,7 @@ def test_product_from_dto_rejects_laminate_mismatch():
         items={CutterID(1): Cutter(CutterID(1), "test", max_stack=50)},
     )
     with pytest.raises(InvalidInput, match="print_run: нет ламинации"):
-        assemble_print_runs(order, productions, cutters)
+        PrintRunFactory(cutters).assemble_print_runs(order, productions)
 
 
 def test_dump_print_chroma_as_read_object():

@@ -17,7 +17,7 @@ from backend.new_core.materials.film import FilmNotFound
 from backend.new_core.order.print_run.errors import UnsupportedRunOperation
 from backend.new_core.materials.sheet import SheetID
 from backend.new_core.operations import PageOperations
-from backend.new_core.order.assemble import assemble_print_runs
+from backend.new_core.order.print_run import PrintRunFactory
 from backend.test.new_core.in_memory_repositories import InMemoryCutterRepository
 from backend.new_core.order.factory import OrderFactory
 from backend.new_core.order.order import Order, OrderContent, OrderID
@@ -120,11 +120,9 @@ def test_save_persists_imposition_spacing_from_product():
     productions = {spec: setup}
 
     order = OrderFactory(uow.orders).create(product, count=1)
-    runs = assemble_print_runs(
-        order,
-        productions,
+    runs = PrintRunFactory(
         InMemoryCutterRepository(items=dict(ctx.cutters)),
-    )
+    ).assemble_print_runs(order, productions)
     order.adopt_print_runs(runs)
     assert order.print_runs[0].imposition.spacing == 5
 
@@ -244,11 +242,9 @@ def test_quote_applies_product_parts_markup_to_each_block():
             operations=(),
         )
         order = OrderFactory(uow.orders).create(product, count=4)
-        assembled = assemble_print_runs(
-            order,
-            productions,
+        assembled = PrintRunFactory(
             InMemoryCutterRepository(items=dict(ctx.cutters)),
-        )
+        ).assemble_print_runs(order, productions)
         order.adopt_print_runs(assembled)
         return tuple(
             service._run_estimate(

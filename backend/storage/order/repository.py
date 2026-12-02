@@ -20,8 +20,7 @@ from backend.new_core.personal.spiral_operator import SpiralOperatorID
 from backend.new_core.personal.staple_operator import StapleOperatorID
 from backend.new_core.order.order import Order, OrderID
 from backend.new_core.imposition import Imposition
-from backend.new_core.operations.laminate.laminate import Laminate
-from backend.new_core.operations.print.print import Print
+from backend.new_core.order.print_run import PrintRunFactory
 from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
 from backend.new_core.product import (
     AdditionalWork,
@@ -38,6 +37,7 @@ from backend.new_core.product import (
 from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
+from backend.storage.equipment.cutter_repository import SqlCutterRepository
 from backend.storage.print_run.repository import SqlPrintRunRepository
 from backend.storage.print_run.tables import PrintRunIdCounterRow
 from backend.storage.order.tables import (
@@ -350,28 +350,14 @@ class SqlOrderRepository:
                 page_needed = order.count * order.product.printed_pieces(
                     specification,
                 )
-                run = PrintRun(
+                factory = PrintRunFactory(SqlCutterRepository(self._session))
+                run = factory.restore_from_stored_operations(
                     PrintRunID(position),
                     imposition,
                     page_needed,
+                    specification,
+                    operations,
                 )
-                for operation, times in operations.items():
-                    chroma = (
-                        specification.chroma
-                        if isinstance(operation, Print)
-                        else None
-                    )
-                    lamination = (
-                        specification.lamination
-                        if isinstance(operation, Laminate)
-                        else None
-                    )
-                    run.restore(
-                        operation,
-                        times,
-                        chroma=chroma,
-                        lamination=lamination,
-                    )
                 runs.append(run)
             order.adopt_print_runs(runs)
         self._restore_print_run_id_counter(order)

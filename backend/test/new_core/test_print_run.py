@@ -6,6 +6,7 @@ import pytest
 from decimal import Decimal
 
 from backend.new_core.order import OrderService
+from backend.new_core.order.print_run import PrintRunFactory
 from backend.new_core.pricing import (
     BindingEstimateFactory,
     PricingStrategyFactory,
@@ -541,12 +542,23 @@ def build_worked_run(  # pylint: disable=too-many-arguments
         press_sheet=catalog.press_sheet,
         edges=edges,
     )
-    run = PrintRun(PrintRunID(1), imposition, page_needed)
-    run.print(printing, chroma)
-    if laminate is not None:
-        run.laminate(laminate, specification.lamination)
-    if cut is not None:
-        run.cut(cut, catalog.cutter.max_stack)
+    page_ops = PageOperations(
+        press_sheet=catalog.press_sheet,
+        print=printing,
+        laminate=laminate,
+        die_cut=None,
+        cut=cut,
+    )
+    factory = PrintRunFactory(
+        InMemoryCutterRepository(items={catalog.cutter.id: catalog.cutter}),
+    )
+    run = factory.create_from_page_operations(
+        PrintRunID(1),
+        imposition,
+        page_needed,
+        specification,
+        page_ops,
+    )
     sheet = catalog.press_sheet
     ctx = _RunPricingFixtures(
         printers={catalog.printer.id: catalog.printer},

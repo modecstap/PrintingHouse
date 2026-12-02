@@ -3,7 +3,7 @@
 import pytest
 from sqlalchemy.orm import Session
 
-from backend.new_core.order.assemble import assemble_print_runs
+from backend.new_core.order.print_run import PrintRunFactory
 from backend.new_core.order.order import OrderID
 from backend.new_core.order.print_run.print_run import PrintRunID
 from backend.storage.order.repository import SqlOrderRepository
@@ -82,10 +82,11 @@ def test_adopt_after_reload_uses_next_print_run_id(db_session: Session):
 
     with db_session.begin():
         loaded = repo.take(OrderID(1))
-        extra_runs = assemble_print_runs(
+        extra_runs = PrintRunFactory(
+            InMemoryCutterRepository(items=dict(ctx.cutters)),
+        ).assemble_print_runs(
             loaded,
             content.productions,
-            InMemoryCutterRepository(items=dict(ctx.cutters)),
             allocate_print_run_id=loaded.allocate_print_run_id,
         )
         loaded.adopt_print_runs(extra_runs)
@@ -122,10 +123,11 @@ def test_rollback_does_not_consume_print_run_id(db_session: Session):
         :raises RuntimeError: when the operation fails.
         """
         existing = uow.orders.take(order.id)
-        extra_runs = assemble_print_runs(
+        extra_runs = PrintRunFactory(
+            InMemoryCutterRepository(items=dict(ctx.cutters)),
+        ).assemble_print_runs(
             existing,
             content.productions,
-            InMemoryCutterRepository(items=dict(ctx.cutters)),
             allocate_print_run_id=existing.allocate_print_run_id,
         )
         existing.adopt_print_runs(extra_runs)
@@ -136,10 +138,11 @@ def test_rollback_does_not_consume_print_run_id(db_session: Session):
         uow.transaction(fail_work)
 
     reloaded = uow.orders.take(order.id)
-    extra_runs = assemble_print_runs(
+    extra_runs = PrintRunFactory(
+        InMemoryCutterRepository(items=dict(ctx.cutters)),
+    ).assemble_print_runs(
         reloaded,
         content.productions,
-        InMemoryCutterRepository(items=dict(ctx.cutters)),
         allocate_print_run_id=reloaded.allocate_print_run_id,
     )
     reloaded.adopt_print_runs(extra_runs)

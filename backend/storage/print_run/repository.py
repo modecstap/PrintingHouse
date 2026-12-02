@@ -9,11 +9,11 @@ from sqlalchemy.orm import Session
 
 from backend.new_core.imposition import Imposition
 from backend.new_core.imposition.spread import Spread
-from backend.new_core.operations.print.print import Print
-from backend.new_core.operations.laminate.laminate import Laminate
 from backend.new_core.order.order import OrderID
 from backend.new_core.product import PageSpecification
+from backend.new_core.order.print_run import PrintRunFactory
 from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
+from backend.storage.equipment.cutter_repository import SqlCutterRepository
 from backend.storage.part.mapping import load_page, persist_page
 from backend.storage.part.tables import PartRow
 from backend.storage.print_run.tables import PrintRunRow
@@ -68,28 +68,14 @@ class SqlPrintRunRepository:
                 press_sheet=sheet,
                 edges=specification.edges,
             )
-            run = PrintRun(
+            factory = PrintRunFactory(SqlCutterRepository(self._session))
+            run = factory.restore_from_stored_operations(
                 PrintRunID(row.id),
                 imposition,
                 row.required_count,
+                specification,
+                operations,
             )
-            for operation, times in operations.items():
-                chroma = (
-                    specification.chroma
-                    if isinstance(operation, Print)
-                    else None
-                )
-                lamination = (
-                    specification.lamination
-                    if isinstance(operation, Laminate)
-                    else None
-                )
-                run.restore(
-                    operation,
-                    times,
-                    chroma=chroma,
-                    lamination=lamination,
-                )
             runs.append(run)
         return tuple(runs)
 
