@@ -37,9 +37,9 @@ __all__ = [
 ]
 
 def test_cost_report_prices_the_worked_run():
-    """Print, laminate, and cut price the press sheet at 10.83, 16, 44, and 21.25.
+    """Print, laminate, and cut price the press sheet at 10.83, 16, 44, and 0 markup.
 
-    Two press sheets add 30 percent of 70.83, so the sheet total is 92.08.
+    Without parts markup the sheet total is 70.83.
     Ink is the 4+0 share scaled to the 200 by 300 sheet against A4.
     Each target field is the press amount divided by 6. The block has 3
     sheets, so the block report is the target report times 3.
@@ -56,13 +56,13 @@ def test_cost_report_prices_the_worked_run():
     assert sheet.material == Money(Decimal("10.83"))
     assert sheet.startup == Money(Decimal(16))
     assert sheet.work == Money(Decimal(44))
-    assert sheet.markup == Money(Decimal("21.25"))
-    assert sheet.total() == Money(Decimal("92.08"))
+    assert sheet.markup == Money.zero()
+    assert sheet.total() == Money(Decimal("70.83"))
     assert per_item.material == Money(Decimal("10.83") / Decimal(6))
     assert per_item.startup == Money(Decimal(16) / Decimal(6))
     assert per_item.work == Money(Decimal(44) / Decimal(6))
-    assert per_item.markup == Money(Decimal("21.25") / Decimal(6))
-    assert per_item.total() == Money(Decimal("92.08") / Decimal(6))
+    assert per_item.markup == Money.zero()
+    assert per_item.total() == Money(Decimal("70.83") / Decimal(6))
     assert (
         per_item.material + per_item.startup + per_item.work + per_item.markup
         == per_item.total()
@@ -81,7 +81,7 @@ def test_cost_report_drops_ink_and_printer_salary_for_zero_chroma():
 
     It drops ink and press salary.
 
-    The press sheet is 6.99, 16, 39, and 18.60. The total is 80.59.
+    The press sheet is 6.99, 16, 39, and 0 markup. The total is 61.99.
     """
     run, _, _, _, ctx, _ = build_worked_run(chroma=chroma_zero_zero())
 
@@ -90,8 +90,8 @@ def test_cost_report_drops_ink_and_printer_salary_for_zero_chroma():
     assert sheet.material == Money(Decimal("6.99"))
     assert sheet.startup == Money(Decimal(16))
     assert sheet.work == Money(Decimal(39))
-    assert sheet.markup == Money(Decimal("18.60"))
-    assert sheet.total() == Money(Decimal("80.59"))
+    assert sheet.markup == Money.zero()
+    assert sheet.total() == Money(Decimal("61.99"))
 
 
 def test_cost_report_omits_lamination_when_it_is_not_passed():
@@ -99,7 +99,7 @@ def test_cost_report_omits_lamination_when_it_is_not_passed():
 
     They price the press sheet.
 
-    The press sheet is 9.84, 11, 40, and 18.25.
+    The press sheet is 9.84, 11, 40, and 0 markup.
     """
     run, _, _, _, ctx, _ = build_worked_run(with_laminate=False)
 
@@ -108,8 +108,8 @@ def test_cost_report_omits_lamination_when_it_is_not_passed():
     assert sheet.material == Money(Decimal("9.84"))
     assert sheet.startup == Money(Decimal(11))
     assert sheet.work == Money(Decimal(40))
-    assert sheet.markup == Money(Decimal("18.25"))
-    assert sheet.total() == Money(Decimal("79.09"))
+    assert sheet.markup == Money.zero()
+    assert sheet.total() == Money(Decimal("60.84"))
 
 
 @pytest.mark.parametrize(
@@ -182,7 +182,7 @@ def test_list_report_divides_by_the_imposition_count():
     With page_needed 3 on a 6-up sheet that is 3, not 6. Then times 3 pages
     in the product.
 
-    The press sheet is 9.84, 10, 5, and 7.45. The sheet total is 32.29.
+    The press sheet is 9.84, 10, 5, and 0 markup. The sheet total is 24.84.
     """
     run, _, _, _, ctx, _ = build_worked_run(
         page_needed=3,
@@ -201,13 +201,13 @@ def test_list_report_divides_by_the_imposition_count():
     assert sheet.material == Money(Decimal("9.84"))
     assert sheet.startup == Money(Decimal(10))
     assert sheet.work == Money(Decimal(5))
-    assert sheet.markup == Money(Decimal("7.45"))
-    assert sheet.total() == Money(Decimal("32.29"))
+    assert sheet.markup == Money.zero()
+    assert sheet.total() == Money(Decimal("24.84"))
     assert per_item.material == Money(Decimal("9.84") / Decimal(3))
     assert per_item.startup == Money(Decimal(10) / Decimal(3))
     assert per_item.work == Money(Decimal(5) / Decimal(3))
-    assert per_item.markup == Money(Decimal("7.45") / Decimal(3))
-    assert per_item.total() == Money(Decimal("32.29") / Decimal(3))
+    assert per_item.markup == Money.zero()
+    assert per_item.total() == Money(Decimal("24.84") / Decimal(3))
     assert report.material == per_item.material * 3
     assert report.startup == per_item.startup * 3
     assert report.work == per_item.work * 3
@@ -251,8 +251,8 @@ def test_cost_report_prices_two_film_sides_once_for_salary():
     assert sheet.material == Money(Decimal("1.98"))
     assert sheet.startup == Money(Decimal(5))
     assert sheet.work == Money(Decimal(4))
-    assert sheet.markup == Money(Decimal("3.29"))
-    assert sheet.total() == Money(Decimal("14.27"))
+    assert sheet.markup == Money.zero()
+    assert sheet.total() == Money(Decimal("10.98"))
 
 
 def test_cost_report_uses_the_longer_press_sheet_side_for_film_length():
@@ -291,6 +291,6 @@ def test_cost_report_adds_the_die_cutter_salary_once():
     assert sheet.material == Money(Decimal(0))
     assert sheet.startup == Money(Decimal(0))
     assert sheet.work == Money(Decimal(8))
-    assert sheet.markup == Money(Decimal("2.4"))
-    assert sheet.total() == Money(Decimal("10.4"))
+    assert sheet.markup == Money.zero()
+    assert sheet.total() == Money(Decimal(8))
     assert per_item.work == Money(Decimal(8) / Decimal(6))
