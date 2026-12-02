@@ -69,18 +69,26 @@ def _truncate_all(session: Session) -> None:
         f'"{table.name}"' for table in reversed(Base.metadata.sorted_tables)
     )
     session.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
-    session.execute(text("ALTER SEQUENCE order_id_seq RESTART WITH 0"))
     for seq in (
+        "order_id_seq",
         "printer_id_seq",
         "laminator_id_seq",
         "cutter_id_seq",
+        "staple_binder_id_seq",
+        "glue_binder_id_seq",
+        "spiral_binder_id_seq",
         "press_operator_id_seq",
         "laminator_operator_id_seq",
         "cutter_operator_id_seq",
         "die_cutter_operator_id_seq",
+        "staple_operator_id_seq",
+        "glue_operator_id_seq",
+        "spiral_operator_id_seq",
         "film_id_seq",
         "sheet_id_seq",
         "spring_id_seq",
+        "staple_id_seq",
+        "glue_id_seq",
     ):
         session.execute(text(f"ALTER SEQUENCE {seq} RESTART WITH 0"))
     session.commit()
