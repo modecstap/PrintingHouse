@@ -1,30 +1,5 @@
-export function coerceIntegerField(value) {
-  const raw = typeof value === "string" ? value.trim() : String(value ?? "");
-  if (raw === "") {
-    return "";
-  }
-  if (/^-?\d+$/.test(raw)) {
-    return Number(raw);
-  }
-  return raw;
-}
-
 export function coerceMoneyField(value) {
   return String(value ?? "").trim();
-}
-
-export function coerceIdField(value) {
-  if (value === "" || value === undefined || value === null) {
-    return "";
-  }
-  const raw = String(value).trim();
-  if (raw === "") {
-    return "";
-  }
-  if (/^-?\d+$/.test(raw)) {
-    return Number(raw);
-  }
-  return raw;
 }
 
 export function numberToFormString(value) {

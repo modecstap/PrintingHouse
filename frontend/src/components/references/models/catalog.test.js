@@ -1,4 +1,5 @@
-import { toJsonDecimal, toJsonInt } from "./catalog";
+import { coerceJsonInt } from "../../../lib/coerce-json-int";
+import { toJsonDecimal } from "./catalog";
 import { toPrinter, toPrinterList, toSheet, toFilm } from "../../../lib/catalog-parsers";
 
 describe("toPrinter", () => {
@@ -88,12 +89,12 @@ describe("toJsonDecimal", () => {
   });
 });
 
-describe("toJsonInt", () => {
+describe("coerceJsonInt", () => {
   it("should coerce a decimal integer string to a number", () => {
-    expect(toJsonInt(" 42 ")).toBe(42);
+    expect(coerceJsonInt(" 42 ")).toBe(42);
   });
 
   it("should return trimmed string when not an integer pattern", () => {
-    expect(toJsonInt("12.5")).toBe("12.5");
+    expect(coerceJsonInt("12.5")).toBe("12.5");
   });
 });

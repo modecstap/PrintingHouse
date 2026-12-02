@@ -1,24 +1,20 @@
-import {
-  coerceIdField,
-  coerceIntegerField,
-  coerceMoneyField,
-  isCoercibleIdField,
-} from "./form-coerce";
+import { coerceJsonInt } from "../../../lib/coerce-json-int";
+import { coerceMoneyField, isCoercibleIdField } from "./form-coerce";
 import { isLaminationActive } from "./form";
 
 function mapPressSheetToWrite(block) {
   return {
-    id: coerceIdField(block.paperSheetId),
+    id: coerceJsonInt(block.paperSheetId),
     paper: {
       name: String(block.paper?.name ?? ""),
-      density: coerceIntegerField(block.paper?.density),
+      density: coerceJsonInt(block.paper?.density),
       thickness: coerceMoneyField(block.paper?.thickness),
       price_per_kilo: coerceMoneyField(block.paper?.price_per_kilo),
     },
     format: {
       name: String(block.sheetFormat?.name ?? ""),
-      width: coerceIntegerField(block.sheetFormat?.width),
-      height: coerceIntegerField(block.sheetFormat?.height),
+      width: coerceJsonInt(block.sheetFormat?.width),
+      height: coerceJsonInt(block.sheetFormat?.height),
     },
   };
 }
@@ -26,10 +22,10 @@ function mapPressSheetToWrite(block) {
 function mapChromaToWrite(block) {
   return {
     name: String(block.chromaName ?? ""),
-    cyan: coerceIntegerField(block.cyan),
-    magenta: coerceIntegerField(block.magenta),
-    yellow: coerceIntegerField(block.yellow),
-    black: coerceIntegerField(block.black),
+    cyan: coerceJsonInt(block.cyan),
+    magenta: coerceJsonInt(block.magenta),
+    yellow: coerceJsonInt(block.yellow),
+    black: coerceJsonInt(block.black),
   };
 }
 
@@ -39,8 +35,8 @@ function mapCutToWrite(cut) {
     isCoercibleIdField(cut.operatorId)
   ) {
     return {
-      cutter_id: coerceIdField(cut.cutterId),
-      operator_id: coerceIdField(cut.operatorId),
+      cutter_id: coerceJsonInt(cut.cutterId),
+      operator_id: coerceJsonInt(cut.operatorId),
     };
   }
   return null;
@@ -52,38 +48,38 @@ function mapBlockToWrite(block) {
     specification: {
       target: {
         name: block.targetManual ? "" : String(block.target.name ?? ""),
-        width: coerceIntegerField(block.target.width),
-        height: coerceIntegerField(block.target.height),
+        width: coerceJsonInt(block.target.width),
+        height: coerceJsonInt(block.target.height),
       },
       paper_type: String(block.paperType ?? ""),
-      paper_density: coerceIntegerField(block.paperDensity),
+      paper_density: coerceJsonInt(block.paperDensity),
       chroma: mapChromaToWrite(block),
       lamination,
       film_id: isLaminationActive(lamination)
-        ? coerceIdField(block.filmId)
+        ? coerceJsonInt(block.filmId)
         : null,
       die_cut: Boolean(block.dieCut),
       edges: {
         name: String(block.edgesName ?? ""),
-        bleeds: coerceIntegerField(block.bleeds),
-        spacing: coerceIntegerField(block.spacing),
+        bleeds: coerceJsonInt(block.bleeds),
+        spacing: coerceJsonInt(block.spacing),
       },
     },
-    count: coerceIntegerField(block.count),
+    count: coerceJsonInt(block.count),
     press_sheet: mapPressSheetToWrite(block),
     print: {
-      printer_id: coerceIdField(block.print.printerId),
-      operator_id: coerceIdField(block.print.operatorId),
+      printer_id: coerceJsonInt(block.print.printerId),
+      operator_id: coerceJsonInt(block.print.operatorId),
     },
     laminate: isLaminationActive(lamination)
       ? {
-          laminator_id: coerceIdField(block.laminate.laminatorId),
-          operator_id: coerceIdField(block.laminate.operatorId),
+          laminator_id: coerceJsonInt(block.laminate.laminatorId),
+          operator_id: coerceJsonInt(block.laminate.operatorId),
         }
       : null,
     die_cut: block.dieCut
       ? {
-          operator_id: coerceIdField(block.dieCutOperation.operatorId),
+          operator_id: coerceJsonInt(block.dieCutOperation.operatorId),
         }
       : null,
     cut: mapCutToWrite(block.cut),
@@ -100,28 +96,28 @@ function mapBindingToWrite(binding) {
     return {
       type,
       side,
-      staple_id: coerceIdField(binding.stapleId),
-      staple_operator_id: coerceIdField(binding.stapleOperatorId),
-      staple_binder_id: coerceIdField(binding.stapleBinderId),
-      staple_count: coerceIntegerField(binding.stapleCount),
+      staple_id: coerceJsonInt(binding.stapleId),
+      staple_operator_id: coerceJsonInt(binding.stapleOperatorId),
+      staple_binder_id: coerceJsonInt(binding.stapleBinderId),
+      staple_count: coerceJsonInt(binding.stapleCount),
     };
   }
   if (type === "GLUE") {
     return {
       type,
       side,
-      glue_id: coerceIdField(binding.glueId),
-      glue_operator_id: coerceIdField(binding.glueOperatorId),
-      glue_binder_id: coerceIdField(binding.glueBinderId),
+      glue_id: coerceJsonInt(binding.glueId),
+      glue_operator_id: coerceJsonInt(binding.glueOperatorId),
+      glue_binder_id: coerceJsonInt(binding.glueBinderId),
     };
   }
   if (type === "SPIRAL") {
     return {
       type,
       side,
-      spring_id: coerceIdField(binding.springId),
-      spiral_operator_id: coerceIdField(binding.spiralOperatorId),
-      spiral_binder_id: coerceIdField(binding.spiralBinderId),
+      spring_id: coerceJsonInt(binding.springId),
+      spiral_operator_id: coerceJsonInt(binding.spiralOperatorId),
+      spiral_binder_id: coerceJsonInt(binding.spiralBinderId),
     };
   }
   if (type === "HARDCOVER") {
@@ -137,23 +133,23 @@ function mapBindingToWrite(binding) {
 export function toOrderWrite(form) {
   const binding = mapBindingToWrite(form.binding);
   const product = {
-    parts_markup: coerceIntegerField(form.partsMarkup),
+    parts_markup: coerceJsonInt(form.partsMarkup),
     binding_markup: binding
-      ? coerceIntegerField(form.bindingMarkup)
+      ? coerceJsonInt(form.bindingMarkup)
       : 0,
     blocks: form.blocks.map(mapBlockToWrite),
     operations: form.additionalWorks.map((work) => ({
       name: work.name,
       price: coerceMoneyField(work.price),
       description: work.description,
-      markup: coerceIntegerField(work.markup),
+      markup: coerceJsonInt(work.markup),
     })),
   };
   if (binding) {
     product.binding = binding;
   }
   return {
-    count: coerceIntegerField(form.count),
+    count: coerceJsonInt(form.count),
     description: String(form.description ?? ""),
     product,
   };

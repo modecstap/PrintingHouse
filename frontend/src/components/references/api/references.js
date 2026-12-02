@@ -1,4 +1,5 @@
 import { requestJson } from "../../../lib/api";
+import { coerceJsonInt } from "../../../lib/coerce-json-int";
 import { toReferenceList } from "../models/reference";
 
 export async function fetchReferences(signal) {
@@ -7,14 +8,12 @@ export async function fetchReferences(signal) {
 }
 
 export async function saveReference({ name, description, order_id }) {
-  const trimmedId = typeof order_id === "string" ? order_id.trim() : order_id;
-  const payloadId =
-    typeof trimmedId === "string" && /^-?\d+$/.test(trimmedId)
-      ? Number(trimmedId)
-      : trimmedId;
-
   await requestJson("/api/references", {
     method: "POST",
-    body: { name, description, order_id: payloadId },
+    body: {
+      name,
+      description,
+      order_id: coerceJsonInt(order_id),
+    },
   });
 }

@@ -1,3 +1,4 @@
+import { coerceJsonInt } from "../../lib/coerce-json-int";
 import { formatMoney } from "../../lib/format-money";
 import { formatThicknessMm } from "../../lib/format-thickness-mm";
 import {
@@ -7,7 +8,6 @@ import {
   toFormatList,
   toFilmList,
   toJsonDecimal,
-  toJsonInt,
   toLaminatorList,
   toNamedPriceList,
   toOperatorList,
@@ -183,7 +183,7 @@ const CUTTERS = {
   toPayload(form) {
     return {
       name: form.name.trim(),
-      max_stack: toJsonInt(form.max_stack),
+      max_stack: coerceJsonInt(form.max_stack),
     };
   },
 };
@@ -254,14 +254,14 @@ const SHEETS = {
     return {
       paper: {
         name: form.paper_name.trim(),
-        density: toJsonInt(form.paper_density),
+        density: coerceJsonInt(form.paper_density),
         thickness: toJsonDecimal(form.paper_thickness),
         price_per_kilo: form.paper_price_per_kilo.trim(),
       },
       format: {
         name: form.format_name.trim(),
-        height: toJsonInt(form.format_height),
-        width: toJsonInt(form.format_width),
+        height: coerceJsonInt(form.format_height),
+        width: coerceJsonInt(form.format_width),
       },
     };
   },
@@ -300,7 +300,7 @@ const FILMS = {
     return {
       name: form.name.trim(),
       price: form.price.trim(),
-      density: toJsonInt(form.density),
+      density: coerceJsonInt(form.density),
     };
   },
 };
@@ -439,7 +439,7 @@ const SPRINGS = {
       price: form.price.trim(),
     };
     if (form.kind === "STRIP") {
-      return { ...base, length: toJsonInt(form.length) };
+      return { ...base, length: coerceJsonInt(form.length) };
     }
     return base;
   },
@@ -638,10 +638,10 @@ const CHROMA = {
   toPayload(form) {
     return {
       name: form.name.trim(),
-      cyan: toJsonInt(form.cyan),
-      magenta: toJsonInt(form.magenta),
-      yellow: toJsonInt(form.yellow),
-      black: toJsonInt(form.black),
+      cyan: coerceJsonInt(form.cyan),
+      magenta: coerceJsonInt(form.magenta),
+      yellow: coerceJsonInt(form.yellow),
+      black: coerceJsonInt(form.black),
     };
   },
   toDeleteBody(row) {
@@ -684,8 +684,8 @@ const FORMATS = {
   toPayload(form) {
     return {
       name: form.name.trim(),
-      height: toJsonInt(form.height),
-      width: toJsonInt(form.width),
+      height: coerceJsonInt(form.height),
+      width: coerceJsonInt(form.width),
     };
   },
   toDeleteBody(row) {
@@ -726,8 +726,8 @@ const EDGES = {
   toPayload(form) {
     return {
       name: form.name.trim(),
-      bleeds: toJsonInt(form.bleeds),
-      spacing: toJsonInt(form.spacing),
+      bleeds: coerceJsonInt(form.bleeds),
+      spacing: coerceJsonInt(form.spacing),
     };
   },
   toDeleteBody(row) {
