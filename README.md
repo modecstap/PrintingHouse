@@ -10,7 +10,25 @@
 
    docker compose up --build
 
-3. Frontend — порт 80. Nginx в сервисе `frontend` проксирует `/api/` и `/auth/` на `backend:8080`. Прямой доступ к API и Swagger: `http://<host>:8080/docs`. PostgreSQL с хоста: порт из `DB_PORT` (по умолчанию 9742).
+3. Frontend — порт 80 (HTTP) или 443 (HTTPS). Nginx в сервисе `frontend` проксирует `/api/` и `/auth/` на `backend:8080`. Прямой доступ к API и Swagger: `http://<host>:8080/docs`. PostgreSQL с хоста: порт из `DB_PORT` (по умолчанию 9742).
+
+### HTTPS для UI
+
+По умолчанию UI доступен только по HTTP. Чтобы включить TLS в контейнере `frontend`:
+
+1. Положите сертификат и ключ в каталог `certs/` (по умолчанию монтируется в `/etc/nginx/ssl`), имена файлов: `fullchain.pem` и `privkey.pem`. Для локальной проверки можно выпустить самоподписанный сертификат:
+
+   ```sh
+   openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+     -keyout certs/privkey.pem -out certs/fullchain.pem \
+     -subj "/CN=localhost"
+   ```
+
+2. В `.env` задайте `HTTPS_ENABLED=true` (при необходимости `OUTER_HTTPS_PORT`).
+
+3. Пересоберите и запустите: `docker compose up --build`.
+
+HTTP (порт 80) будет перенаправлять на HTTPS. API для браузера по-прежнему идёт через тот же origin (`/api`, `/auth`); отдельно настраивать URL фронтенда не нужно.
 
 Compose перед стартом backend применяет миграции Alembic. Внутри контейнеров он сам ставит `DB_HOST=db`, `DB_PORT=5432` и `SERVER_HOST=0.0.0.0`, поэтому один `.env` подходит и для Docker, и для запуска на хосте.
 
