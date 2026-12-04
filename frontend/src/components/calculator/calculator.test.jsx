@@ -39,7 +39,14 @@ const QUOTE_REPORT_RAW = {
 const SHEET_FORMAT = { name: "SRA3", width: 320, height: 450 };
 
 const SAMPLE_SPRINGS = [
-  { id: 7, name: "Пружина 6", kind: "BOBBIN", price: "12.5", length: null },
+  {
+    id: 7,
+    name: "Пружина 6",
+    kind: "BOBBIN",
+    price: "12.5",
+    length: null,
+    diameter: 9,
+  },
 ];
 
 const SPIRAL_OPERATOR = { id: 8, name: "Спир Оп", salary_by_operation: "5" };

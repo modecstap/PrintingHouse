@@ -514,6 +514,7 @@ describe("Reference pages", () => {
             kind: "BOBBIN",
             price: "100",
             length: null,
+            diameter: 9,
           },
           {
             id: 2,
@@ -521,6 +522,7 @@ describe("Reference pages", () => {
             kind: "STRIP",
             price: "40",
             length: 500,
+            diameter: 9,
           },
         ]);
       }
@@ -539,6 +541,7 @@ describe("Reference pages", () => {
 
     await userEvent.type(within(springs).getByLabelText("Название:"), "Бобина 1");
     await userEvent.type(within(springs).getByLabelText("Цена:"), "100");
+    await userEvent.type(within(springs).getByLabelText("Диаметр:"), "9");
     await userEvent.click(
       within(springs).getByRole("button", { name: "Сохранить" }),
     );
@@ -549,7 +552,12 @@ describe("Reference pages", () => {
       );
       expect(postCall).toBeDefined();
       const body = JSON.parse(postCall[1].body);
-      expect(body).toEqual({ name: "Бобина 1", kind: "BOBBIN", price: "100" });
+      expect(body).toEqual({
+        name: "Бобина 1",
+        kind: "BOBBIN",
+        price: "100",
+        diameter: 9,
+      });
       expect(body).not.toHaveProperty("length");
     });
 
@@ -558,6 +566,7 @@ describe("Reference pages", () => {
 
     await userEvent.type(within(springs).getByLabelText("Название:"), "Полоска 1");
     await userEvent.type(within(springs).getByLabelText("Цена:"), "40");
+    await userEvent.type(within(springs).getByLabelText("Диаметр:"), "9");
     await userEvent.type(within(springs).getByLabelText("Длина:"), "500");
     await userEvent.click(
       within(springs).getByRole("button", { name: "Сохранить" }),
@@ -572,6 +581,7 @@ describe("Reference pages", () => {
         name: "Полоска 1",
         kind: "STRIP",
         price: "40",
+        diameter: 9,
         length: 500,
       });
     });
