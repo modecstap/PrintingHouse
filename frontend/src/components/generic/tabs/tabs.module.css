@@ -1,6 +1,7 @@
 .layout {
   display: flex;
   min-height: 100vh;
+  height: 100%;
   background: var(--bg-color);
   color: var(--text-color);
   font-family: var(--text-font);

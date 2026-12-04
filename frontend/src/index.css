@@ -2,13 +2,15 @@ body {
   margin: 0;
 }
 
-@font-face {
-  font-family: "Lonetrail Bold";
-  src: url("../public/fonts/Lonetrail.woff2") format("woff2");
+html,
+body,
+#root {
+  height: 100%;
+  background: var(--bg-color);
 }
 
 @font-face {
-  font-family: "Lonetrail Regular";
+  font-family: "Lonetrail";
   src: url("../public/fonts/Lonetrail.woff2") format("woff2");
 }
 
@@ -48,8 +50,8 @@ body {
   --button-color: var(--lonetrail-orange);
   --button-contrast: var(--lonetrail-white);
 
-  --header-font: "Lonetrail Bold";
-  --text-font: "Lonetrail Regular";
+  --header-font: "Lonetrail";
+  --text-font: "Lonetrail";
 
   --lonetrail-tricolor-vert: linear-gradient(to left,
       var(--lonetrail-red) 33%,
