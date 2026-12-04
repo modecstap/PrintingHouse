@@ -11,8 +11,8 @@ export function Dropdown({
   emptyOptionLabel,
 }) {
   return (
-    <div className={styles.field}>
-      <label className={styles.label} htmlFor={id}>{label}:</label>
+    <div className={fieldStyles.field}>
+      <label className={fieldStyles.label} htmlFor={id}>{label}:</label>
       <select
         id={id}
         className={`${fieldStyles.control} ${fieldStyles.selectInput}${

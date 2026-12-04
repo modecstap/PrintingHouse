@@ -1,5 +1,4 @@
 import fieldStyles from "../field/field.module.css";
-import styles from "./text-field.module.css";
 
 export function TextField({
   id,
@@ -15,8 +14,8 @@ export function TextField({
   max,
 }) {
   return (
-    <div className={styles.field}>
-      <label className={styles.label} htmlFor={id}>{label}:</label>
+    <div className={fieldStyles.field}>
+      <label className={fieldStyles.label} htmlFor={id}>{label}:</label>
       <input
         id={id}
         className={`${fieldStyles.control} ${fieldStyles.textInput}`}

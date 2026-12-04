@@ -1,13 +1,3 @@
-.field {
-  display: flex;
-  gap: var(--spacing-1);
-}
-
-.label {
-  display: flex;
-  align-items: center;
-}
-
 .unset {
   color: var(--text-muted);
 }
