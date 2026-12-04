@@ -82,6 +82,7 @@ from backend.server.schemas import (
     SpiralBinderDto,
     SpiralBinderWriteDto,
 )
+from backend.server.decimal_input import decimal_from_amount_str
 
 
 __all__ = [
@@ -156,7 +157,7 @@ def _money(amount: str) -> Money:
 
     :return: the Money result.
     """
-    return Money(Decimal(amount))
+    return Money(decimal_from_amount_str(amount))
 
 
 def printer_to_dto(printer: Printer) -> PrinterDto:

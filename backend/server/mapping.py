@@ -71,6 +71,7 @@ from backend.server.schemas import (
     ProductDto,
     ReferenceDto,
 )
+from backend.server.decimal_input import decimal_from_amount_str
 
 
 __all__ = [
@@ -89,7 +90,7 @@ def _money_from_str(value: str) -> Money:
 
     :return: the Money result.
     """
-    return Money(Decimal(value))
+    return Money(decimal_from_amount_str(value))
 
 
 def _money_to_str(value: Money) -> str:

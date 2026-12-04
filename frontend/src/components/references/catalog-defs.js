@@ -1,5 +1,6 @@
 import { springKindLabel } from "../../lib/catalog-parsers";
 import { coerceJsonInt } from "../../lib/coerce-json-int";
+import { normalizeDecimalInputForApi } from "../../lib/parse-decimal-input";
 import { formatMoney } from "../../lib/format-money";
 import { formatThicknessMm } from "../../lib/format-thickness-mm";
 import { CATALOGS } from "../../lib/catalog-api";
@@ -8,6 +9,10 @@ import { toJsonDecimal } from "./models/catalog";
 const MONEY = { inputMode: "decimal" };
 const INT = { inputType: "number" };
 const THICKNESS_MM = { inputType: "number", step: "0.01" };
+
+function moneyPayload(value) {
+  return normalizeDecimalInputForApi(value);
+}
 
 function registryForKey(key) {
   const entry = CATALOGS.find((catalog) => catalog.key === key);
@@ -55,7 +60,7 @@ function startupCatalog({ key, title }) {
     toPayload(form) {
       return {
         name: form.name.trim(),
-        startup: form.startup.trim(),
+        startup: moneyPayload(form.startup),
       };
     },
   };
@@ -86,7 +91,7 @@ function namedPriceCatalog({ key, title }) {
     toPayload(form) {
       return {
         name: form.name.trim(),
-        price: form.price.trim(),
+        price: moneyPayload(form.price),
       };
     },
   };
@@ -121,7 +126,7 @@ function staffCatalog({ key, title }) {
     toPayload(form) {
       return {
         name: form.name.trim(),
-        salary_by_operation: form.salary_by_operation.trim(),
+        salary_by_operation: moneyPayload(form.salary_by_operation),
       };
     },
   };
@@ -171,11 +176,11 @@ const PRINTERS = {
   toPayload(form) {
     return {
       name: form.name.trim(),
-      startup: form.startup.trim(),
-      cyan: form.cyan.trim(),
-      magenta: form.magenta.trim(),
-      yellow: form.yellow.trim(),
-      black: form.black.trim(),
+      startup: moneyPayload(form.startup),
+      cyan: moneyPayload(form.cyan),
+      magenta: moneyPayload(form.magenta),
+      yellow: moneyPayload(form.yellow),
+      black: moneyPayload(form.black),
     };
   },
 };
@@ -278,7 +283,7 @@ const SHEETS = {
         name: form.paper_name.trim(),
         density: coerceJsonInt(form.paper_density),
         thickness: toJsonDecimal(form.paper_thickness),
-        price_per_kilo: form.paper_price_per_kilo.trim(),
+        price_per_kilo: moneyPayload(form.paper_price_per_kilo),
       },
       format: {
         name: form.format_name.trim(),
@@ -316,7 +321,7 @@ const FILMS = {
   toPayload(form) {
     return {
       name: form.name.trim(),
-      price: form.price.trim(),
+      price: moneyPayload(form.price),
       density: coerceJsonInt(form.density),
     };
   },
@@ -375,7 +380,7 @@ const SPRINGS = {
     const base = {
       name: form.name.trim(),
       kind: form.kind,
-      price: form.price.trim(),
+      price: moneyPayload(form.price),
     };
     if (form.kind === "STRIP") {
       return { ...base, length: coerceJsonInt(form.length) };

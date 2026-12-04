@@ -1,3 +1,8 @@
+import {
+  isValidDecimalInputMax2Frac,
+  normalizeDecimalInputForApi,
+} from "../../../lib/parse-decimal-input";
+
 export {
   toPrinter,
   toLaminator,
@@ -26,8 +31,8 @@ export {
 export function toJsonDecimal(value) {
   if (typeof value === "string") {
     const trimmed = value.trim();
-    if (/^-?\d+(\.\d{1,2})?$/.test(trimmed)) {
-      return Number(trimmed);
+    if (isValidDecimalInputMax2Frac(trimmed)) {
+      return Number(normalizeDecimalInputForApi(trimmed));
     }
     return trimmed;
   }

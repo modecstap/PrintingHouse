@@ -101,6 +101,24 @@ describe("calculatorFormMissingFieldLabels", () => {
     expect(calculatorFormMissingFieldLabels(form)).not.toContain("Переплёт: Зарплата");
   });
 
+  it("should accept comma decimals in additional work price", () => {
+    const form = {
+      ...sampleForm(),
+      additionalWorks: [
+        {
+          ...sampleForm().additionalWorks[0],
+          price: "10,50",
+        },
+      ],
+    };
+    expect(
+      calculatorFormMissingFieldLabels(form).some((label) =>
+        label.includes("Стоимость"),
+      ),
+    ).toBe(false);
+    expect(isCalculatorFormReadyForQuote(form)).toBe(true);
+  });
+
   it("should produce no binding missing labels for a filled staple binding", () => {
     const form = {
       ...sampleForm(),

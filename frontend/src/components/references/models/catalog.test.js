@@ -80,12 +80,14 @@ describe("toPrinterList", () => {
 describe("toJsonDecimal", () => {
   it("should coerce a decimal string with one or two fractional digits", () => {
     expect(toJsonDecimal("0.15")).toBe(0.15);
+    expect(toJsonDecimal("0,15")).toBe(0.15);
     expect(toJsonDecimal(" 1.5 ")).toBe(1.5);
     expect(toJsonDecimal("2")).toBe(2);
   });
 
   it("should return trimmed string when pattern does not match", () => {
     expect(toJsonDecimal("0.151")).toBe("0.151");
+    expect(toJsonDecimal("0,151")).toBe("0,151");
   });
 });
 
@@ -96,5 +98,6 @@ describe("coerceJsonInt", () => {
 
   it("should return trimmed string when not an integer pattern", () => {
     expect(coerceJsonInt("12.5")).toBe("12.5");
+    expect(coerceJsonInt("12,5")).toBe("12,5");
   });
 });

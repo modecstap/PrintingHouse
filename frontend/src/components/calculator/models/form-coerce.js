@@ -1,12 +1,14 @@
+import { isValidDecimalInput, normalizeDecimalInputForApi } from "../../../lib/parse-decimal-input";
+
 export function coerceMoneyField(value) {
-  return String(value ?? "").trim();
+  return normalizeDecimalInputForApi(value);
 }
 
 export function numberToFormString(value) {
   return String(value);
 }
 
-export const DECIMAL_STRING = /^-?\d+(\.\d+)?$/;
+export { DECIMAL_INPUT_STRING as DECIMAL_STRING } from "../../../lib/parse-decimal-input";
 export const SIGNED_INT_STRING = /^-?\d+$/;
 
 export function isCoercibleIntegerField(value) {
@@ -28,8 +30,7 @@ export function isNonEmptyStringField(value) {
 }
 
 export function isCoercibleMoneyField(value) {
-  const raw = String(value ?? "").trim();
-  return raw !== "" && DECIMAL_STRING.test(raw);
+  return isValidDecimalInput(value);
 }
 
 export function isPositiveIntegerField(value) {
