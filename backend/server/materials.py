@@ -234,8 +234,8 @@ def create_spring(
 
     :return: the CreatedIdDto result.
     """
-    name, price, kind, length = spring_from_write_dto(body)
-    new_id = service.create_spring(name, price, kind, length)
+    name, price, kind, length, diameter = spring_from_write_dto(body)
+    new_id = service.create_spring(name, price, kind, length, diameter)
     session.commit()
     return CreatedIdDto(id=new_id.value)
 

@@ -264,6 +264,7 @@ class SpringBobbinDto(BaseModel):
     kind: Literal["BOBBIN"]
     name: str
     price: str
+    diameter: int
 
 
 class SpringStripDto(BaseModel):
@@ -274,6 +275,7 @@ class SpringStripDto(BaseModel):
     name: str
     price: str
     length: int
+    diameter: int
 
 
 SpringDto = Annotated[
@@ -291,6 +293,7 @@ class SpringReadDto(BaseModel):
     name: str
     kind: Literal["BOBBIN", "STRIP"]
     price: str
+    diameter: int
     length: int | None = None
 
 

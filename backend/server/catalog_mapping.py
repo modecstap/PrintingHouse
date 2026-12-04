@@ -522,6 +522,7 @@ def spring_to_read_dto(spring: Spring) -> SpringReadDto:
             name=spring.name,
             kind="BOBBIN",
             price=str(spring.price.amount),
+            diameter=spring.diameter,
             length=None,
         )
     assert isinstance(spring, StripSpring)
@@ -530,22 +531,23 @@ def spring_to_read_dto(spring: Spring) -> SpringReadDto:
         name=spring.name,
         kind="STRIP",
         price=str(spring.price.amount),
+        diameter=spring.diameter,
         length=spring.length,
     )
 
 
 def spring_from_write_dto(
     dto: SpringBobbinDto | SpringStripDto,
-) -> tuple[str, Money, SpringKind, int | None]:
+) -> tuple[str, Money, SpringKind, int | None, int]:
     """Maps a write DTO to repository arguments.
 
     :param dto: the dto.
 
-    :return: name, price, kind, and optional strip length.
+    :return: name, price, kind, optional strip length, and diameter.
     """
     if isinstance(dto, SpringBobbinDto):
-        return dto.name, _money(dto.price), SpringKind.BOBBIN, None
-    return dto.name, _money(dto.price), SpringKind.STRIP, dto.length
+        return dto.name, _money(dto.price), SpringKind.BOBBIN, None, dto.diameter
+    return dto.name, _money(dto.price), SpringKind.STRIP, dto.length, dto.diameter
 
 
 def spring_replace_from_dto(
@@ -559,12 +561,12 @@ def spring_replace_from_dto(
 
     :return: ``BobbinSpring`` or ``StripSpring``.
     """
-    name, price, kind, length = spring_from_write_dto(dto)
+    name, price, kind, length, diameter = spring_from_write_dto(dto)
     sid = SpringID(spring_id)
     if kind is SpringKind.BOBBIN:
-        return BobbinSpring(sid, name, price)
+        return BobbinSpring(sid, name, price, diameter)
     assert length is not None
-    return StripSpring(sid, name, price, length=length)
+    return StripSpring(sid, name, price, length=length, diameter=diameter)
 
 
 def format_from_dto(dto: FormatDto) -> Format:

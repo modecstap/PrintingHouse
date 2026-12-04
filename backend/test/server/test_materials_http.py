@@ -59,6 +59,10 @@ __all__ = [
     "test_create_strip_without_length_422",
     "test_create_unknown_spring_kind_422",
     "test_create_spring_empty_name_422",
+    "test_list_springs_includes_diameter",
+    "test_get_spring_includes_diameter",
+    "test_create_spring_without_diameter_422",
+    "test_create_spring_non_positive_diameter_422",
 ]
 
 @dataclass
@@ -209,7 +213,7 @@ class _FakeSpringCatalog:
     calls: list[str] = field(default_factory=list)
     missing_spring_ids: set[int] = field(default_factory=set)
     created_spring_id: int = 3
-    last_create_spring: tuple[str, Money, SpringKind, int | None] | None = None
+    last_create_spring: tuple[str, Money, SpringKind, int | None, int] | None = None
     last_replace_spring: BobbinSpring | StripSpring | None = None
 
     def springs(self) -> tuple[Spring, ...]:
@@ -230,10 +234,11 @@ class _FakeSpringCatalog:
         price: Money,
         kind: SpringKind,
         length: int | None,
+        diameter: int,
     ) -> SpringID:
         """Records create."""
         self.calls.append("create_spring")
-        self.last_create_spring = (name, price, kind, length)
+        self.last_create_spring = (name, price, kind, length, diameter)
         return SpringID(self.created_spring_id)
 
     def replace_spring(self, spring: BobbinSpring | StripSpring) -> None:
@@ -455,7 +460,7 @@ def test_create_bobbin_spring_200_returns_assigned_id():
     """Creating a bobbin returns the store-assigned id."""
     fake = _FakeSpringCatalog(created_spring_id=11)
     client, headers = _client_with_fakes(spring_fake=fake)
-    body = {"kind": "BOBBIN", "name": "wire", "price": "100"}
+    body = {"kind": "BOBBIN", "name": "wire", "price": "100", "diameter": 9}
     response = client.post("/api/materials/springs", headers=headers, json=body)
     assert response.status_code == 200
     assert response.json() == {"id": 11}
@@ -465,6 +470,7 @@ def test_create_bobbin_spring_200_returns_assigned_id():
         Money(Decimal("100")),
         SpringKind.BOBBIN,
         None,
+        9,
     )
 
 
@@ -472,7 +478,13 @@ def test_create_strip_spring_200_returns_assigned_id():
     """Creating a strip includes length in the service call."""
     fake = _FakeSpringCatalog(created_spring_id=12)
     client, headers = _client_with_fakes(spring_fake=fake)
-    body = {"kind": "STRIP", "name": "cut", "price": "40", "length": 500}
+    body = {
+        "kind": "STRIP",
+        "name": "cut",
+        "price": "40",
+        "length": 500,
+        "diameter": 12,
+    }
     response = client.post("/api/materials/springs", headers=headers, json=body)
     assert response.status_code == 200
     assert response.json() == {"id": 12}
@@ -481,6 +493,7 @@ def test_create_strip_spring_200_returns_assigned_id():
         Money(Decimal("40")),
         SpringKind.STRIP,
         500,
+        12,
     )
 
 
@@ -491,7 +504,13 @@ def test_replace_spring_204():
     response = client.put(
         "/api/materials/springs/5",
         headers=headers,
-        json={"kind": "STRIP", "name": "s2", "price": "2", "length": 300},
+        json={
+            "kind": "STRIP",
+            "name": "s2",
+            "price": "2",
+            "length": 300,
+            "diameter": 9,
+        },
     )
     assert response.status_code == 204
     assert fake.calls == ["replace:5"]
@@ -500,6 +519,7 @@ def test_replace_spring_204():
         "s2",
         Money(Decimal("2")),
         length=300,
+        diameter=9,
     )
 
 
@@ -507,7 +527,7 @@ def test_get_spring_404_when_missing():
     """Missing spring id maps to HTTP 404."""
     fake = _FakeSpringCatalog(
         springs_rows=(
-            BobbinSpring(SpringID(1), "x", Money(Decimal("1"))),
+            BobbinSpring(SpringID(1), "x", Money(Decimal("1")), diameter=9),
         ),
         missing_spring_ids={9},
     )
@@ -533,7 +553,7 @@ def test_create_bobbin_with_length_422():
     response = client.post(
         "/api/materials/springs",
         headers=headers,
-        json={"kind": "BOBBIN", "name": "b", "price": "1", "length": 100},
+        json={"kind": "BOBBIN", "name": "b", "price": "1", "diameter": 9, "length": 100},
     )
     assert response.status_code == 422
 
@@ -544,7 +564,7 @@ def test_create_strip_without_length_422():
     response = client.post(
         "/api/materials/springs",
         headers=headers,
-        json={"kind": "STRIP", "name": "s", "price": "1"},
+        json={"kind": "STRIP", "name": "s", "price": "1", "diameter": 9},
     )
     assert response.status_code == 422
 
@@ -568,7 +588,97 @@ def test_create_spring_empty_name_422():
     response = client.post(
         "/api/materials/springs",
         headers=headers,
-        json={"kind": "BOBBIN", "name": "   ", "price": "1"},
+        json={"kind": "BOBBIN", "name": "   ", "price": "1", "diameter": 9},
+    )
+    assert response.status_code == 422
+    assert catalog.springs() == ()
+
+
+def test_list_springs_includes_diameter():
+    """List response includes diameter for bobbin and strip."""
+    fake = _FakeSpringCatalog(
+        springs_rows=(
+            BobbinSpring(SpringID(1), "bob", Money(Decimal("10")), diameter=9),
+            StripSpring(
+                SpringID(2),
+                "strip",
+                Money(Decimal("20")),
+                length=400,
+                diameter=12,
+            ),
+        ),
+    )
+    client, headers = _client_with_fakes(spring_fake=fake)
+    response = client.get("/api/materials/springs", headers=headers)
+    assert response.status_code == 200
+    assert response.json() == [
+        {
+            "id": 1,
+            "name": "bob",
+            "kind": "BOBBIN",
+            "price": "10.00",
+            "diameter": 9,
+            "length": None,
+        },
+        {
+            "id": 2,
+            "name": "strip",
+            "kind": "STRIP",
+            "price": "20.00",
+            "diameter": 12,
+            "length": 400,
+        },
+    ]
+    assert fake.calls == ["list_springs"]
+
+
+def test_get_spring_includes_diameter():
+    """Get by id includes diameter."""
+    fake = _FakeSpringCatalog(
+        springs_rows=(
+            StripSpring(
+                SpringID(7),
+                "s",
+                Money(Decimal("3")),
+                length=100,
+                diameter=9,
+            ),
+        ),
+    )
+    client, headers = _client_with_fakes(spring_fake=fake)
+    response = client.get("/api/materials/springs/7", headers=headers)
+    assert response.status_code == 200
+    assert response.json() == {
+        "id": 7,
+        "name": "s",
+        "kind": "STRIP",
+        "price": "3.00",
+        "diameter": 9,
+        "length": 100,
+    }
+    assert fake.calls == ["get_spring:7"]
+
+
+def test_create_spring_without_diameter_422():
+    """Create without diameter is rejected by Pydantic."""
+    client, headers = _client_with_fakes()
+    response = client.post(
+        "/api/materials/springs",
+        headers=headers,
+        json={"kind": "BOBBIN", "name": "b", "price": "1"},
+    )
+    assert response.status_code == 422
+
+
+def test_create_spring_non_positive_diameter_422():
+    """Non-positive diameter is rejected and nothing is stored."""
+    springs = InMemorySpringRepository()
+    catalog = SpringCatalog(springs, SpringFactory(springs))
+    client, headers = _client_with_fakes(spring_catalog=catalog)
+    response = client.post(
+        "/api/materials/springs",
+        headers=headers,
+        json={"kind": "BOBBIN", "name": "b", "price": "1", "diameter": 0},
     )
     assert response.status_code == 422
     assert catalog.springs() == ()
