@@ -31,7 +31,7 @@ __all__ = [
     "test_press_sheet_material_scales_ink_with_the_sheet_area",
     "test_list_report_divides_by_the_imposition_count",
     "test_cost_report_is_zero_without_operations",
-    "test_cost_report_prices_two_film_sides_once_for_salary",
+    "test_cost_report_prices_lamination_salary_per_film_side",
     "test_cost_report_uses_the_longer_press_sheet_side_for_film_length",
     "test_cost_report_adds_the_die_cutter_salary_once",
 ]
@@ -233,11 +233,8 @@ def test_cost_report_is_zero_without_operations():
     assert report.total() == Money.zero()
 
 
-def test_cost_report_prices_two_film_sides_once_for_salary():
-    """Two film sides price material at 1.98, startup at 5,
-
-    and salary once at 4.
-    """
+def test_cost_report_prices_lamination_salary_per_film_side():
+    """Two film sides price material at 1.98, startup at 5, and salary at 8."""
     run, _, _, _, ctx, _ = build_worked_run(
         lamination=Lamination.ONE_ONE,
         press_price=0,
@@ -250,9 +247,9 @@ def test_cost_report_prices_two_film_sides_once_for_salary():
 
     assert sheet.material == Money(Decimal("1.98"))
     assert sheet.startup == Money(Decimal(5))
-    assert sheet.work == Money(Decimal(4))
+    assert sheet.work == Money(Decimal(8))
     assert sheet.markup == Money.zero()
-    assert sheet.total() == Money(Decimal("10.98"))
+    assert sheet.total() == Money(Decimal("14.98"))
 
 
 def test_cost_report_uses_the_longer_press_sheet_side_for_film_length():

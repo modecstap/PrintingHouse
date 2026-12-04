@@ -44,7 +44,7 @@ class LaminatePricing:
         )
         return CostReport(
             material=self.film.price * length_m * sides * self.times,
-            work=self.operator.salary_by_operation * self.times,
+            work=self.operator.salary_by_operation * sides * self.times,
             startup=self.laminator.startup,
             markup=Money.zero(),
         )
