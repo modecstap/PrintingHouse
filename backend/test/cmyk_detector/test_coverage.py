@@ -3,19 +3,23 @@
 
 import pytest
 
-from backend.cmyk_detector import CmykCoverage, InvalidPdf, average_cmyk_coverage
+from backend.cmyk_detector import CmykCoverage, InvalidPdf, PdfDocument
 from backend.new_core.values import Percent
 
 
 __all__ = [
-    "test_average_cmyk_coverage_cyan_page",
-    "test_average_cmyk_coverage_red_page",
-    "test_average_cmyk_coverage_black_page",
-    "test_average_cmyk_coverage_white_page",
-    "test_average_cmyk_coverage_two_pages_black_and_white",
-    "test_average_cmyk_coverage_rejects_non_pdf",
-    "test_average_cmyk_coverage_rejects_empty_pdf",
-    "test_average_cmyk_coverage_rejects_encrypted_pdf",
+    "test_cmyk_coverage_zero_has_no_ink",
+    "test_cmyk_coverage_add_sums_channels",
+    "test_cmyk_coverage_divide_averages_channels",
+    "test_cmyk_coverage_cyan_page",
+    "test_cmyk_coverage_red_page",
+    "test_cmyk_coverage_black_page",
+    "test_cmyk_coverage_white_page",
+    "test_cmyk_coverage_two_pages_black_and_white",
+    "test_cmyk_coverage_averages_pages_not_pixels",
+    "test_cmyk_coverage_rejects_non_pdf",
+    "test_cmyk_coverage_rejects_empty_pdf",
+    "test_cmyk_coverage_rejects_encrypted_pdf",
 ]
 
 # Encrypted with user password "secret"; generated locally, stored as bytes only.
@@ -65,76 +69,75 @@ def _assemble_pdf(objects: list[bytes]) -> bytes:
     return body + xref.encode() + trailer.encode()
 
 
-def _solid_device_rgb_pdf(*fills: tuple[int, int, int]) -> bytes:
+def _solid_device_rgb_pdf(
+    *fills: tuple[int, int, int],
+    sizes: tuple[tuple[int, int], ...] | None = None,
+) -> bytes:
     kid_refs = " ".join(f"{3 + 2 * index} 0 R" for index in range(len(fills)))
     objects: list[bytes] = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         f"<< /Type /Pages /Kids [{kid_refs}] /Count {len(fills)} >>".encode(),
     ]
     for index, (red, green, blue) in enumerate(fills):
+        width, height = (72, 72) if sizes is None else sizes[index]
         content_id = 4 + 2 * index
         objects.append(
             (
-                b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 72 72] "
-                + f"/Contents {content_id} 0 R /Resources << >> >>".encode()
-            )
+                f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {width} {height}] "
+                f"/Contents {content_id} 0 R /Resources << >> >>"
+            ).encode()
         )
-        stream = f"{red} {green} {blue} rg\n0 0 72 72 re f\n".encode()
+        stream = f"{red} {green} {blue} rg\n0 0 {width} {height} re f\n".encode()
         objects.append(
             f"<< /Length {len(stream)} >>\nstream\n".encode() + stream + b"endstream"
         )
     return _assemble_pdf(objects)
 
 
-def test_average_cmyk_coverage_cyan_page():
-    """Handles test average cmyk coverage cyan page.
+def test_cmyk_coverage_zero_has_no_ink():
+    """Handles test cmyk coverage zero has no ink.
     """
-    assert average_cmyk_coverage(_solid_device_rgb_pdf((0, 1, 1))) == CmykCoverage(
-        cyan=Percent(100),
+    assert CmykCoverage.zero() == CmykCoverage(
+        cyan=Percent(0),
         magenta=Percent(0),
         yellow=Percent(0),
         black=Percent(0),
     )
 
 
-def test_average_cmyk_coverage_red_page():
-    """Handles test average cmyk coverage red page.
+def test_cmyk_coverage_add_sums_channels():
+    """Handles test cmyk coverage add sums channels.
     """
-    assert average_cmyk_coverage(_solid_device_rgb_pdf((1, 0, 0))) == CmykCoverage(
-        cyan=Percent(0),
-        magenta=Percent(100),
-        yellow=Percent(100),
-        black=Percent(0),
+    left = CmykCoverage(
+        cyan=Percent(10),
+        magenta=Percent(20),
+        yellow=Percent(30),
+        black=Percent(40),
+    )
+    right = CmykCoverage(
+        cyan=Percent(1),
+        magenta=Percent(2),
+        yellow=Percent(3),
+        black=Percent(4),
+    )
+    assert left + right == CmykCoverage(
+        cyan=Percent(11),
+        magenta=Percent(22),
+        yellow=Percent(33),
+        black=Percent(44),
     )
 
 
-def test_average_cmyk_coverage_black_page():
-    """Handles test average cmyk coverage black page.
+def test_cmyk_coverage_divide_averages_channels():
+    """Handles test cmyk coverage divide averages channels.
     """
-    assert average_cmyk_coverage(_solid_device_rgb_pdf((0, 0, 0))) == CmykCoverage(
+    total = CmykCoverage(
         cyan=Percent(0),
         magenta=Percent(0),
         yellow=Percent(0),
         black=Percent(100),
-    )
-
-
-def test_average_cmyk_coverage_white_page():
-    """Handles test average cmyk coverage white page.
-    """
-    assert average_cmyk_coverage(_solid_device_rgb_pdf((1, 1, 1))) == CmykCoverage(
-        cyan=Percent(0),
-        magenta=Percent(0),
-        yellow=Percent(0),
-        black=Percent(0),
-    )
-
-
-def test_average_cmyk_coverage_two_pages_black_and_white():
-    """Handles test average cmyk coverage two pages black and white.
-    """
-    pdf = _solid_device_rgb_pdf((0, 0, 0), (1, 1, 1))
-    assert average_cmyk_coverage(pdf) == CmykCoverage(
+    ) + CmykCoverage.zero()
+    assert total / 2 == CmykCoverage(
         cyan=Percent(0),
         magenta=Percent(0),
         yellow=Percent(0),
@@ -142,15 +145,87 @@ def test_average_cmyk_coverage_two_pages_black_and_white():
     )
 
 
-def test_average_cmyk_coverage_rejects_non_pdf():
-    """Handles test average cmyk coverage rejects non pdf.
+def test_cmyk_coverage_cyan_page():
+    """Handles test cmyk coverage cyan page.
+    """
+    assert PdfDocument(_solid_device_rgb_pdf((0, 1, 1))).cmyk_coverage() == CmykCoverage(
+        cyan=Percent(100),
+        magenta=Percent(0),
+        yellow=Percent(0),
+        black=Percent(0),
+    )
+
+
+def test_cmyk_coverage_red_page():
+    """Handles test cmyk coverage red page.
+    """
+    assert PdfDocument(_solid_device_rgb_pdf((1, 0, 0))).cmyk_coverage() == CmykCoverage(
+        cyan=Percent(0),
+        magenta=Percent(100),
+        yellow=Percent(100),
+        black=Percent(0),
+    )
+
+
+def test_cmyk_coverage_black_page():
+    """Handles test cmyk coverage black page.
+    """
+    assert PdfDocument(_solid_device_rgb_pdf((0, 0, 0))).cmyk_coverage() == CmykCoverage(
+        cyan=Percent(0),
+        magenta=Percent(0),
+        yellow=Percent(0),
+        black=Percent(100),
+    )
+
+
+def test_cmyk_coverage_white_page():
+    """Handles test cmyk coverage white page.
+    """
+    assert PdfDocument(_solid_device_rgb_pdf((1, 1, 1))).cmyk_coverage() == CmykCoverage(
+        cyan=Percent(0),
+        magenta=Percent(0),
+        yellow=Percent(0),
+        black=Percent(0),
+    )
+
+
+def test_cmyk_coverage_two_pages_black_and_white():
+    """Handles test cmyk coverage two pages black and white.
+    """
+    pdf = _solid_device_rgb_pdf((0, 0, 0), (1, 1, 1))
+    assert PdfDocument(pdf).cmyk_coverage() == CmykCoverage(
+        cyan=Percent(0),
+        magenta=Percent(0),
+        yellow=Percent(0),
+        black=Percent(50),
+    )
+
+
+def test_cmyk_coverage_averages_pages_not_pixels():
+    """Handles test cmyk coverage averages pages not pixels.
+    """
+    pdf = _solid_device_rgb_pdf(
+        (0, 0, 0),
+        (1, 1, 1),
+        sizes=((36, 36), (72, 72)),
+    )
+    assert PdfDocument(pdf).cmyk_coverage() == CmykCoverage(
+        cyan=Percent(0),
+        magenta=Percent(0),
+        yellow=Percent(0),
+        black=Percent(50),
+    )
+
+
+def test_cmyk_coverage_rejects_non_pdf():
+    """Handles test cmyk coverage rejects non pdf.
     """
     with pytest.raises(InvalidPdf):
-        average_cmyk_coverage(b"not-a-pdf")
+        PdfDocument(b"not-a-pdf").cmyk_coverage()
 
 
-def test_average_cmyk_coverage_rejects_empty_pdf():
-    """Handles test average cmyk coverage rejects empty pdf.
+def test_cmyk_coverage_rejects_empty_pdf():
+    """Handles test cmyk coverage rejects empty pdf.
     """
     empty = _assemble_pdf(
         [
@@ -159,11 +234,11 @@ def test_average_cmyk_coverage_rejects_empty_pdf():
         ]
     )
     with pytest.raises(InvalidPdf):
-        average_cmyk_coverage(empty)
+        PdfDocument(empty).cmyk_coverage()
 
 
-def test_average_cmyk_coverage_rejects_encrypted_pdf():
-    """Handles test average cmyk coverage rejects encrypted pdf.
+def test_cmyk_coverage_rejects_encrypted_pdf():
+    """Handles test cmyk coverage rejects encrypted pdf.
     """
     with pytest.raises(InvalidPdf):
-        average_cmyk_coverage(_ENCRYPTED_PDF)
+        PdfDocument(_ENCRYPTED_PDF).cmyk_coverage()

@@ -1,10 +1,24 @@
 """A whole-number percent and the factors derived from it."""
 
 from dataclasses import dataclass
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 
 __all__ = ["Percent"]
+
+
+def _decimal_factor(factor: object) -> Decimal | None:
+    # bool is a subclass of int; isinstance(True, int) would accept bool.
+    if type(factor) in (int, float):  # pylint: disable=unidiomatic-typecheck
+        return Decimal(factor)
+    if isinstance(factor, Decimal):
+        return factor
+    return None
+
+
+def _whole_number(amount: Decimal) -> int:
+    return int(amount.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
 
 @dataclass(frozen=True, slots=True)
 class Percent:
@@ -13,6 +27,14 @@ class Percent:
     """
 
     value: int
+
+    @classmethod
+    def zero(cls) -> "Percent":
+        """Returns a percent of zero.
+
+        :return: the 'Percent' result.
+        """
+        return cls(0)
 
     def percent(self) -> Decimal:
         """Returns this percent as a fraction of one.
@@ -34,3 +56,26 @@ class Percent:
         :return: the Decimal result.
         """
         return Decimal(100) / Decimal(self.value)
+
+    def __add__(self, other: object) -> "Percent":
+        """Adds another operand.
+
+        :param other: another percent.
+
+        :return: the Percent result.
+        """
+        if not isinstance(other, Percent):
+            return NotImplemented
+        return Percent(self.value + other.value)
+
+    def __truediv__(self, divisor: object) -> "Percent":
+        """Divides by a divisor.
+
+        :param divisor: numeric divisor.
+
+        :return: the Percent result.
+        """
+        decimal_divisor = _decimal_factor(divisor)
+        if decimal_divisor is None:
+            return NotImplemented
+        return Percent(_whole_number(Decimal(self.value) / decimal_divisor))
