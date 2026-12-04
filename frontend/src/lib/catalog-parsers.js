@@ -275,6 +275,9 @@ export function toSpring(raw) {
   if (typeof raw?.price !== "string") {
     throw new Error("spring: price must be a string");
   }
+  if (typeof raw?.diameter !== "number") {
+    throw new Error("spring: diameter must be a number");
+  }
   const length = raw?.length;
   if (raw.kind === "STRIP" && typeof length !== "number") {
     throw new Error("spring: length must be a number for STRIP");
@@ -284,6 +287,7 @@ export function toSpring(raw) {
     name: raw.name,
     kind: raw.kind,
     price: raw.price,
+    diameter: raw.diameter,
     length: raw.kind === "STRIP" ? length : null,
   };
 }

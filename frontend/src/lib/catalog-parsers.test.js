@@ -14,6 +14,7 @@ import {
   toNamedPriceList,
   toStartupMachine,
   toStartupMachineList,
+  toSpring,
 } from "./catalog-parsers";
 
 describe("toPrinter", () => {
@@ -328,6 +329,47 @@ describe("toNamedPriceList", () => {
     expect(
       toNamedPriceList([{ id: 1, name: "Клей", price: "100" }]),
     ).toEqual([{ id: 1, name: "Клей", price: "100" }]);
+  });
+});
+
+describe("toSpring", () => {
+  it("should parse a bobbin spring with diameter", () => {
+    expect(
+      toSpring({ id: 1, name: "Бабина 9", kind: "BOBBIN", price: "100", diameter: 9 }),
+    ).toEqual({
+      id: 1,
+      name: "Бабина 9",
+      kind: "BOBBIN",
+      price: "100",
+      diameter: 9,
+      length: null,
+    });
+  });
+
+  it("should parse a strip spring with diameter and length", () => {
+    expect(
+      toSpring({
+        id: 2,
+        name: "Полоска",
+        kind: "STRIP",
+        price: "50",
+        diameter: 12,
+        length: 300,
+      }),
+    ).toEqual({
+      id: 2,
+      name: "Полоска",
+      kind: "STRIP",
+      price: "50",
+      diameter: 12,
+      length: 300,
+    });
+  });
+
+  it("should throw when diameter is not a number", () => {
+    expect(() =>
+      toSpring({ id: 1, name: "X", kind: "BOBBIN", price: "1" }),
+    ).toThrow("spring: diameter must be a number");
   });
 });
 

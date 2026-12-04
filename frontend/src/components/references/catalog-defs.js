@@ -343,6 +343,7 @@ const SPRINGS = {
       render: (row) => springKindLabel(row.kind),
     },
     { header: "Цена", render: (row) => formatMoney(row.price) },
+    { header: "Диаметр", render: (row) => row.diameter },
     {
       header: "Длина",
       render: (row) => (row.kind === "BOBBIN" ? "" : row.length),
@@ -360,6 +361,7 @@ const SPRINGS = {
       ],
     },
     { name: "price", label: "Цена", ...MONEY },
+    { name: "diameter", label: "Диаметр", ...INT },
     {
       name: "length",
       label: "Длина",
@@ -367,12 +369,13 @@ const SPRINGS = {
       visibleWhen: { field: "kind", equals: "STRIP" },
     },
   ],
-  emptyForm: { name: "", kind: "BOBBIN", price: "", length: "" },
+  emptyForm: { name: "", kind: "BOBBIN", price: "", diameter: "", length: "" },
   formFromRow(row) {
     return {
       name: row.name,
       kind: row.kind,
       price: row.price,
+      diameter: row.diameter != null ? String(row.diameter) : "",
       length: row.length != null ? String(row.length) : "",
     };
   },
@@ -381,6 +384,7 @@ const SPRINGS = {
       name: form.name.trim(),
       kind: form.kind,
       price: moneyPayload(form.price),
+      diameter: coerceJsonInt(form.diameter),
     };
     if (form.kind === "STRIP") {
       return { ...base, length: coerceJsonInt(form.length) };
