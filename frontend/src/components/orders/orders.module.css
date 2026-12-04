@@ -1,4 +1,5 @@
 .modalMessage {
+  margin: 0 0 var(--spacing-4);
   color: var(--lonetrail-red);
   font-family: var(--header-font);
   font-weight: normal;
@@ -19,6 +20,3 @@
   white-space: nowrap;
 }
 
-.modalMessage {
-  margin: 0 0 var(--spacing-4);
-}
