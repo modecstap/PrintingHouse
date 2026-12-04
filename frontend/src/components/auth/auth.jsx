@@ -49,7 +49,7 @@ const Auth = () => {
     <div className={pageStyles.page}>
       <h1>Вход</h1>
 
-      <form onSubmit={onSubmit}>
+      <form className={styles.form} onSubmit={onSubmit}>
         <TextField
           id="auth-username"
           label="Логин"

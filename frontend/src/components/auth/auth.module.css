@@ -1,3 +1,9 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
 .buttonRow {
   display: flex;
   justify-content: space-between;
@@ -13,5 +19,5 @@
 }
 
 .success {
-  color: var(--text-color);
+  color: var(--text-accent);
 }
