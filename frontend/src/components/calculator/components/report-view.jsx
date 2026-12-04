@@ -1,4 +1,5 @@
 import { formatMoney } from "../../../lib/format-money";
+import Table from "../../generic/table/table";
 import styles from "../calculator.module.css";
 
 export default function ReportView({ report, profitHidden }) {
@@ -8,7 +9,7 @@ export default function ReportView({ report, profitHidden }) {
 
   return (
     <section>
-      <table className={styles.reportTable}>
+      <Table>
         <tbody>
           <tr>
             <th scope="row">Цена изделия</th>
@@ -29,7 +30,7 @@ export default function ReportView({ report, profitHidden }) {
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
     </section>
   );
 }

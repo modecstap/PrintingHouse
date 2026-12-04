@@ -28,6 +28,7 @@
 }
 
 .outputColumn {
+  display: flex;
   position: sticky;
   top: var(--spacing-8);
   flex-direction: column;
@@ -38,8 +39,33 @@
   box-sizing: border-box;
 }
 
+.errorMessage {
+  color: var(--lonetrail-red);
+  font-family: var(--header-font);
+  font-weight: normal;
+}
+
+.statusMessage {
+  color: var(--text-muted);
+  font-family: var(--header-font);
+  font-weight: normal;
+}
+
+.operationCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+  min-width: 0;
+}
+
+.blockHeading {
+  margin: 0;
+}
+
 .heading {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
   justify-content: space-between;
   align-items: center;
   background: var(--bg-highlight);
@@ -92,11 +118,6 @@
   padding-left: var(--spacing-6);
 }
 
-.reportTable{
-  width: 100%;
-  text-align: left;
-}
-
 .sensitiveBlur {
   opacity: 0;
   user-select: none;
@@ -108,4 +129,16 @@
   right: var(--spacing-8);
   bottom: var(--spacing-8);
   z-index: 100;
+}
+
+@media (max-width: 1000px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .orderMeta,
+  .blockContent,
+  .fieldRow {
+    grid-template-columns: 1fr;
+  }
 }
