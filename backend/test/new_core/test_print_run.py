@@ -14,7 +14,6 @@ from backend.new_core.pricing import (
 )
 from backend.new_core.errors import InvalidInput
 from backend.new_core.order.factory import OrderFactory
-from backend.test.new_core.in_memory_repositories import InMemoryUnitOfWork
 from backend.new_core.equipment.glue_binder import GlueBinder, GlueBinderID
 from backend.new_core.equipment.spiral_binder import SpiralBinder, SpiralBinderID
 from backend.new_core.equipment.staple_binder import StapleBinder, StapleBinderID
@@ -33,6 +32,7 @@ from backend.test.new_core.in_memory_repositories import (
     InMemoryGlueRepository,
     InMemoryLaminatorOperatorRepository,
     InMemoryLaminatorRepository,
+    InMemoryOrderRepository,
     InMemoryPressOperatorRepository,
     InMemoryPrinterRepository,
     InMemoryReferenceRepository,
@@ -285,7 +285,7 @@ def binding_estimate_factory(  # pylint: disable=too-many-arguments,too-many-loc
 
 
 def order_service(
-    uow: InMemoryUnitOfWork,
+    orders: InMemoryOrderRepository,
     ctx: _RunPricingFixtures,
     *,
     films: InMemoryFilmRepository | None = None,
@@ -295,7 +295,7 @@ def order_service(
 ) -> OrderService:
     """OrderService wired like production with in-memory catalogs.
 
-    :param uow: the uow.
+    :param orders: the orders.
     :param ctx: shared test fixtures.
     :param films: the films.
     :param springs: the spring catalog.
@@ -305,13 +305,13 @@ def order_service(
     """
     pricing_factory = pricing_strategy_factory(ctx, films=films)
     return OrderService(
-        uow=uow,
-        order_factory=OrderFactory(uow.orders),
-        pricing_factory=pricing_factory,
-        binding_factory=binding_factory
+        orders,
+        OrderFactory(orders),
+        pricing_factory,
+        binding_factory
         or binding_estimate_factory(springs=springs or InMemorySpringRepository()),
-        references=references or InMemoryReferenceRepository(),
-        cutters=InMemoryCutterRepository(items=dict(ctx.cutters)),
+        references or InMemoryReferenceRepository(),
+        InMemoryCutterRepository(items=dict(ctx.cutters)),
     )
 
 

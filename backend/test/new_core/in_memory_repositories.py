@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import TypeVar
 
 from backend.new_core.equipment.cutter import Cutter, CutterID
 from backend.new_core.equipment.cutter import (
@@ -112,9 +110,7 @@ from backend.new_core.reference.repository import (
 )
 
 __all__ = [
-    "T",
     "InMemoryOrderRepository",
-    "InMemoryUnitOfWork",
     "InMemoryFormatRepository",
     "InMemoryEdgesRepository",
     "InMemoryChromaRepository",
@@ -138,9 +134,6 @@ __all__ = [
     "InMemoryGlueOperatorRepository",
     "InMemorySpiralOperatorRepository",
 ]
-
-T = TypeVar("T")
-
 
 @dataclass
 class InMemoryFormatRepository:
@@ -294,29 +287,6 @@ class InMemoryOrderRepository:
         if order_id not in self.orders:
             raise OrderNotFound("delete", order_id)
         del self.orders[order_id]
-
-
-@dataclass
-class InMemoryUnitOfWork:
-    """Snapshot rollback for in-memory order store."""
-
-    orders: InMemoryOrderRepository = field(
-        default_factory=InMemoryOrderRepository)
-
-    def transaction(self, work: Callable[[], T]) -> T:
-        """Handles transaction.
-
-        :param work: the work.
-
-        :return: the T result.
-        """
-        orders_snapshot = dict(self.orders.orders)
-        try:
-            return work()
-        except Exception:
-            self.orders.orders.clear()
-            self.orders.orders.update(orders_snapshot)
-            raise
 
 
 @dataclass

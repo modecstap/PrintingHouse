@@ -11,7 +11,6 @@ from backend.new_core.values.percent import Percent
 from backend.test.new_core.in_memory_repositories import (
     InMemoryOrderRepository,
     InMemoryReferenceRepository,
-    InMemoryUnitOfWork,
 )
 from backend.test.new_core.test_print_run import (
     _RunPricingFixtures,
@@ -48,10 +47,10 @@ def _stored_order(order_id: int) -> Order:
 
 def test_delete_removes_order_when_no_reference_points_at_it():
     order = _stored_order(3)
-    uow = InMemoryUnitOfWork(
-        orders=InMemoryOrderRepository(orders={order.id: order}),
+    service = order_service(
+        InMemoryOrderRepository(orders={order.id: order}),
+        _RunPricingFixtures(),
     )
-    service = order_service(uow, _RunPricingFixtures())
 
     service.delete(order.id)
 
@@ -64,8 +63,7 @@ def test_delete_raises_order_referenced_and_leaves_stores_unchanged():
     refs = InMemoryReferenceRepository()
     refs.new(Reference(name="ref", description="desc", order_id=order.id))
     orders = InMemoryOrderRepository(orders={order.id: order})
-    uow = InMemoryUnitOfWork(orders=orders)
-    service = order_service(uow, _RunPricingFixtures(), references=refs)
+    service = order_service(orders, _RunPricingFixtures(), references=refs)
     refs_before = refs.all()
 
     with pytest.raises(OrderReferenced) as exc_info:
@@ -78,7 +76,7 @@ def test_delete_raises_order_referenced_and_leaves_stores_unchanged():
 
 def test_delete_raises_when_order_is_missing():
     service = order_service(
-        InMemoryUnitOfWork(),
+        InMemoryOrderRepository(),
         _RunPricingFixtures(),
     )
 

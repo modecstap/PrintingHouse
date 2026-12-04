@@ -11,7 +11,6 @@ from backend.new_core.order.repository import (
     OrderNotFound,
     OrderRepository,
 )
-from backend.new_core.order.unit_of_work import OrderUnitOfWork
 
 
 __all__ = [
@@ -25,7 +24,6 @@ __all__ = [
     "OrderReferenced",
     "OrderRepository",
     "OrderService",
-    "OrderUnitOfWork",
 ]
 
 

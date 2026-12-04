@@ -20,9 +20,12 @@ from backend.new_core.equipment.cutter.repository import CutterRepository
 from backend.new_core.operations.page_operations import PageOperations
 from backend.new_core.order.print_run import PrintRunFactory
 from backend.new_core.product import PageSpecification, Product
-from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
+from backend.new_core.order.repository import (
+    OrderIdOccupied,
+    OrderNotFound,
+    OrderRepository,
+)
 from backend.new_core.reference.repository import ReferenceRepository
-from backend.new_core.order.unit_of_work import OrderUnitOfWork
 from backend.new_core.order.print_run.print_run import PrintRun
 from backend.new_core.values.percent import Percent
 
@@ -67,14 +70,14 @@ class OrderService:
 
     def __init__(
         self,
-        uow: OrderUnitOfWork,
+        orders: OrderRepository,
         order_factory: OrderFactory,
         pricing_factory: PricingStrategyFactory,
         binding_factory: BindingEstimateFactory,
         references: ReferenceRepository,
         cutters: CutterRepository,
     ) -> None:
-        """:param uow: the uow.
+        """:param orders: the orders.
 
         :param order_factory: the order factory.
         :param pricing_factory: the pricing factory.
@@ -82,7 +85,7 @@ class OrderService:
         :param references: reference catalog for delete guard checks.
         :param cutters: cutter catalog for cut stack height on assembly.
         """
-        self._uow = uow
+        self._orders = orders
         self._order_factory = order_factory
         self._pricing_factory = pricing_factory
         self._binding_factory = binding_factory
@@ -97,7 +100,7 @@ class OrderService:
 
         :return: the tuple[Order, ...] result.
         """
-        return self._uow.orders.take_latest(limit)
+        return self._orders.take_latest(limit)
 
     def get_order(self, order_id: OrderID) -> Order:
         """Returns the order with this id.
@@ -108,7 +111,7 @@ class OrderService:
 
         :return: the Order result.
         """
-        return self._uow.orders.take(order_id)
+        return self._orders.take(order_id)
 
     def order_report(self, order_id: OrderID) -> OrderReport:
         """Prices the order after tax compensation.
@@ -121,7 +124,7 @@ class OrderService:
 
         :return: the OrderReport result.
         """
-        order = self._uow.orders.take(order_id)
+        order = self._orders.take(order_id)
         binding_estimate = self._binding_factory.for_product(
             order.product, order.count
         )
@@ -192,18 +195,10 @@ class OrderService:
         last_occupied: OrderIdOccupied | None = None
         for _ in range(_MAX_ORDER_ID_ATTEMPTS):
             try:
-                def work() -> OrderID:
-                    """Handles work.
-
-                    :return: the OrderID result.
-                    """
-                    order = self._order_factory.create(product, count,
-                                                       description)
-                    self._assemble(order, productions)
-                    self._uow.orders.save(order)
-                    return order.id
-
-                return self._uow.transaction(work)
+                order = self._order_factory.create(product, count, description)
+                self._assemble(order, productions)
+                self._orders.save(order)
+                return order.id
             except OrderIdOccupied as exc:
                 last_occupied = exc
         if last_occupied is None:
@@ -230,21 +225,13 @@ class OrderService:
         """
         require_order_count(content.count)
         self._binding_factory.for_product(content.product, content.count)
-
-        def work() -> OrderID:
-            """Handles work.
-
-            :return: the OrderID result.
-            """
-            existing = self._uow.orders.take(order_id)
-            existing.product = content.product
-            existing.count = content.count
-            existing.description = content.description
-            self._assemble(existing, content.productions)
-            self._uow.orders.replace(existing)
-            return order_id
-
-        return self._uow.transaction(work)
+        existing = self._orders.take(order_id)
+        existing.product = content.product
+        existing.count = content.count
+        existing.description = content.description
+        self._assemble(existing, content.productions)
+        self._orders.replace(existing)
+        return order_id
 
     def delete(self, order_id: OrderID) -> None:
         """Removes the order when no reference points at it.
@@ -254,13 +241,10 @@ class OrderService:
         :raises OrderReferenced: if a reference uses this order id.
         :raises OrderNotFound: if the order does not exist.
         """
-        def work() -> None:
-            for reference in self._references.all():
-                if reference.order_id == order_id:
-                    raise OrderReferenced(order_id)
-            self._uow.orders.delete(order_id)
-
-        self._uow.transaction(work)
+        for reference in self._references.all():
+            if reference.order_id == order_id:
+                raise OrderReferenced(order_id)
+        self._orders.delete(order_id)
 
     def _assemble(
         self,

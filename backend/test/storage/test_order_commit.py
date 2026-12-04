@@ -1,0 +1,335 @@
+"""Commit and rollback of order writes on a request session."""
+
+import pytest
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from backend.new_core.errors import InvalidInput
+from backend.new_core.materials.staple import StapleNotFound
+from backend.new_core.order.order import Order, OrderContent, OrderID
+from backend.new_core.order.print_run import PrintRunFactory
+from backend.new_core.order.print_run.print_run import PrintRunID
+from backend.new_core.order.repository import OrderNotFound
+from backend.new_core.product import Product
+from backend.server.dependencies import get_order_service
+from backend.storage.database import Database
+from backend.storage.order.repository import SqlOrderRepository
+from backend.test.new_core.in_memory_repositories import InMemoryCutterRepository
+from backend.test.new_core.test_print_run import build_worked_run
+from backend.test.repository_contracts.order_seed import (
+    CONTRACT_STAPLE_BINDING,
+    persist_ctx_catalogs,
+    persist_staple_binding_catalogs,
+)
+from backend.test.storage.catalog_insert import insert_catalogs_from_ctx
+from backend.test.storage.helpers import content_from_run, make_order, product_from_run
+
+
+__all__ = [
+    "test_committed_save_is_visible_on_a_new_session",
+    "test_uncommitted_save_is_invisible_on_a_new_session",
+    "test_uncommitted_save_does_not_rewind_order_id_sequence",
+    "test_uncommitted_replace_does_not_consume_print_run_id",
+    "test_save_with_staple_binding_is_visible_after_commit",
+    "test_replace_with_staple_binding_is_visible_after_commit",
+    "test_save_without_binding_through_order_service_persists",
+    "test_invalid_count_does_not_leave_an_order_row",
+    "test_missing_catalog_does_not_leave_an_order_row",
+    "test_save_retries_when_order_id_is_occupied",
+]
+
+
+def _take_on_new_session(ph_database: Database, order_id: OrderID) -> Order:
+    """Loads an order on a session that never saw the writer's flush.
+
+    :param ph_database: the ph database.
+    :param order_id: id of the order.
+
+    :return: the Order result.
+    """
+    session = ph_database.session_factory()
+    try:
+        return SqlOrderRepository(session).take(order_id)
+    finally:
+        session.close()
+
+
+def _staple_bound(prepared) -> Product:
+    """Copies a worked-run product and attaches the contract staple binding.
+
+    :param prepared: product and productions from ``product_from_run``.
+
+    :return: the Product result.
+    """
+    return Product(
+        parts_markup=prepared.product.parts_markup,
+        binding_markup=prepared.product.binding_markup,
+        pages=prepared.product.pages,
+        operations=prepared.product.operations,
+        binding=CONTRACT_STAPLE_BINDING,
+    )
+
+
+def test_committed_save_is_visible_on_a_new_session(
+    db_session: Session,
+    ph_database: Database,
+):
+    """Successful save plus commit stores the order and its print runs.
+
+    :param db_session: the db session.
+    :param ph_database: the ph database.
+    """
+    run, _, _, _, ctx, spec = build_worked_run()
+    insert_catalogs_from_ctx(db_session, ctx)
+    order = make_order(8, content_from_run(run, spec, count=2))
+    SqlOrderRepository(db_session).save(order)
+    db_session.commit()
+
+    stored = _take_on_new_session(ph_database, order.id)
+    assert stored == order
+    assert len(stored.print_runs) == 1
+
+
+def test_uncommitted_save_is_invisible_on_a_new_session(
+    db_session: Session,
+    ph_database: Database,
+):
+    """A save that never commits is not visible on another session.
+
+    :param db_session: the db session.
+    :param ph_database: the ph database.
+    """
+    run, _, _, _, ctx, spec = build_worked_run()
+    insert_catalogs_from_ctx(db_session, ctx)
+    order = make_order(4, content_from_run(run, spec, count=2))
+    SqlOrderRepository(db_session).save(order)
+
+    with pytest.raises(OrderNotFound):
+        _take_on_new_session(ph_database, order.id)
+
+
+def test_uncommitted_save_does_not_rewind_order_id_sequence(
+    db_session: Session,
+    ph_database: Database,
+):
+    """``order_id_seq`` keeps advancing after a save that is not committed.
+
+    :param db_session: the db session.
+    :param ph_database: the ph database.
+    """
+    run, _, _, _, ctx, spec = build_worked_run()
+    insert_catalogs_from_ctx(db_session, ctx)
+    orders = SqlOrderRepository(db_session)
+    order = make_order(0, content_from_run(run, spec, count=1))
+
+    assert orders.next_id() == OrderID(0)
+    db_session.commit()
+    orders.save(order)
+
+    other = ph_database.session_factory()
+    try:
+        assert SqlOrderRepository(other).next_id() == OrderID(1)
+    finally:
+        other.close()
+
+
+def test_uncommitted_replace_does_not_consume_print_run_id(
+    db_session: Session,
+    ph_database: Database,
+):
+    """A replace that never commits leaves the stored print-run id counter.
+
+    :param db_session: the db session.
+    :param ph_database: the ph database.
+    """
+    run, _, _, _, ctx, spec = build_worked_run()
+    insert_catalogs_from_ctx(db_session, ctx)
+    content = content_from_run(run, spec, count=1)
+    order = make_order(1, content)
+    SqlOrderRepository(db_session).save(order)
+    db_session.commit()
+
+    existing = SqlOrderRepository(db_session).take(order.id)
+    extra_runs = PrintRunFactory(
+        InMemoryCutterRepository(items=dict(ctx.cutters)),
+    ).assemble_print_runs(
+        existing,
+        content.productions,
+        allocate_print_run_id=existing.allocate_print_run_id,
+    )
+    existing.adopt_print_runs(extra_runs)
+    SqlOrderRepository(db_session).replace(existing)
+
+    reloaded = _take_on_new_session(ph_database, order.id)
+    extra_runs = PrintRunFactory(
+        InMemoryCutterRepository(items=dict(ctx.cutters)),
+    ).assemble_print_runs(
+        reloaded,
+        content.productions,
+        allocate_print_run_id=reloaded.allocate_print_run_id,
+    )
+    reloaded.adopt_print_runs(extra_runs)
+    assert reloaded.print_runs[0].id == PrintRunID(1)
+
+
+def test_save_with_staple_binding_is_visible_after_commit(
+    db_session: Session,
+    ph_database: Database,
+):
+    """Saving a staple-bound product commits the graph for a later take.
+
+    :param db_session: the db session.
+    :param ph_database: the ph database.
+    """
+    run, _, _, _, ctx, spec = build_worked_run()
+    persist_ctx_catalogs(db_session, ctx)
+    persist_staple_binding_catalogs(db_session)
+    prepared = product_from_run(run, spec)
+    order_id = get_order_service(db_session).save(
+        _staple_bound(prepared),
+        prepared.productions,
+        count=1,
+    )
+    db_session.commit()
+
+    stored = _take_on_new_session(ph_database, order_id)
+    assert stored.product.binding == CONTRACT_STAPLE_BINDING
+    assert len(stored.print_runs) == 1
+
+
+def test_replace_with_staple_binding_is_visible_after_commit(
+    db_session: Session,
+    ph_database: Database,
+):
+    """Replacing an existing order with staple binding stores the new graph.
+
+    :param db_session: the db session.
+    :param ph_database: the ph database.
+    """
+    run, _, _, _, ctx, spec = build_worked_run()
+    persist_ctx_catalogs(db_session, ctx)
+    persist_staple_binding_catalogs(db_session)
+    prepared = product_from_run(run, spec)
+    service = get_order_service(db_session)
+    order_id = service.save(prepared.product, prepared.productions, count=1)
+    db_session.commit()
+
+    service.replace(
+        order_id,
+        OrderContent(
+            product=_staple_bound(prepared),
+            count=1,
+            productions=prepared.productions,
+        ),
+    )
+    db_session.commit()
+
+    stored = _take_on_new_session(ph_database, order_id)
+    assert stored.product.binding == CONTRACT_STAPLE_BINDING
+    assert len(stored.print_runs) == 1
+
+
+def test_save_without_binding_through_order_service_persists(
+    db_session: Session,
+    ph_database: Database,
+):
+    """A plain worked-run product is visible after commit.
+
+    :param db_session: the db session.
+    :param ph_database: the ph database.
+    """
+    run, _, _, _, ctx, spec = build_worked_run()
+    persist_ctx_catalogs(db_session, ctx)
+    prepared = product_from_run(run, spec)
+    order_id = get_order_service(db_session).save(
+        prepared.product,
+        prepared.productions,
+        count=1,
+    )
+    db_session.commit()
+
+    stored = _take_on_new_session(ph_database, order_id)
+    assert stored.product.binding is None
+    assert len(stored.print_runs) == 1
+
+
+def test_invalid_count_does_not_leave_an_order_row(
+    db_session: Session,
+    ph_database: Database,
+):
+    """Count 0 raises and a new session has no order row.
+
+    :param db_session: the db session.
+    :param ph_database: the ph database.
+    """
+    run, _, _, _, ctx, spec = build_worked_run()
+    persist_ctx_catalogs(db_session, ctx)
+    prepared = product_from_run(run, spec)
+
+    with pytest.raises(InvalidInput):
+        get_order_service(db_session).save(
+            prepared.product,
+            prepared.productions,
+            count=0,
+        )
+
+    other = ph_database.session_factory()
+    try:
+        assert SqlOrderRepository(other).take_latest(10) == ()
+    finally:
+        other.close()
+
+
+def test_missing_catalog_does_not_leave_an_order_row(
+    db_session: Session,
+    ph_database: Database,
+):
+    """A missing staple id raises and a new session has no order row.
+
+    :param db_session: the db session.
+    :param ph_database: the ph database.
+    """
+    run, _, _, _, ctx, spec = build_worked_run()
+    persist_ctx_catalogs(db_session, ctx)
+    prepared = product_from_run(run, spec)
+
+    with pytest.raises(StapleNotFound):
+        get_order_service(db_session).save(
+            _staple_bound(prepared),
+            prepared.productions,
+            count=1,
+        )
+
+    other = ph_database.session_factory()
+    try:
+        assert SqlOrderRepository(other).take_latest(10) == ()
+    finally:
+        other.close()
+
+
+def test_save_retries_when_order_id_is_occupied(
+    db_session: Session,
+    ph_database: Database,
+):
+    """A duplicate next id is skipped and the new order lands on the next free id.
+
+    :param db_session: the db session.
+    :param ph_database: the ph database.
+    """
+    run, _, _, _, ctx, spec = build_worked_run()
+    persist_ctx_catalogs(db_session, ctx)
+    prepared = product_from_run(run, spec)
+    service = get_order_service(db_session)
+    first_id = service.save(prepared.product, prepared.productions, count=1)
+    db_session.commit()
+    assert first_id == OrderID(0)
+
+    db_session.execute(text("ALTER SEQUENCE order_id_seq RESTART WITH 0"))
+    db_session.commit()
+
+    second_id = service.save(prepared.product, prepared.productions, count=1)
+    db_session.commit()
+
+    assert second_id == OrderID(1)
+    assert _take_on_new_session(ph_database, OrderID(0)).id == OrderID(0)
+    assert _take_on_new_session(ph_database, OrderID(1)).id == OrderID(1)

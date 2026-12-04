@@ -20,7 +20,6 @@ from backend.test.new_core.in_memory_repositories import (
     InMemoryOrderRepository,
     InMemorySheetRepository,
     InMemorySpringRepository,
-    InMemoryUnitOfWork,
 )
 from backend.test.new_core.test_print_run import (
     _RunPricingFixtures,
@@ -54,7 +53,7 @@ def _service_from_fixtures(run: object, ctx: _RunPricingFixtures) -> OrderServic
 
     :return: the OrderService result.
     """
-    return order_service(InMemoryUnitOfWork(), ctx)
+    return order_service(InMemoryOrderRepository(), ctx)
 
 
 def test_order_report_scales_the_product_by_tax_and_the_order_count():
@@ -70,7 +69,7 @@ def test_order_report_scales_the_product_by_tax_and_the_order_count():
 
     orders = InMemoryOrderRepository(orders={order.id: order})
     service = order_service(
-        InMemoryUnitOfWork(orders=orders),
+        orders,
         ctx,
     )
 
@@ -95,10 +94,10 @@ def test_order_report_prices_die_cut_through_order_service():
         created_at=TEST_ORDER_CREATED_AT,
     )
     order.print_runs = [run]
-    uow = InMemoryUnitOfWork(
-        orders=InMemoryOrderRepository(orders={order.id: order}),
+    service = order_service(
+        InMemoryOrderRepository(orders={order.id: order}),
+        ctx,
     )
-    service = order_service(uow, ctx)
 
     plain = build_run_without_block_operations()
     plain_run = plain[0]
@@ -117,11 +116,8 @@ def test_order_report_prices_die_cut_through_order_service():
         created_at=TEST_ORDER_CREATED_AT,
     )
     plain_order.print_runs = [plain_run]
-    plain_uow = InMemoryUnitOfWork(
-        orders=InMemoryOrderRepository(orders={plain_order.id: plain_order}),
-    )
     plain_report = order_service(
-        plain_uow,
+        InMemoryOrderRepository(orders={plain_order.id: plain_order}),
         plain[4]).order_report(
         plain_order.id)
 
@@ -133,8 +129,7 @@ def test_order_report_keeps_stored_sheet_price_after_catalog_replace():
     """Report prices paper from the stored run, not live catalog sheet rows."""
     run, _, _, _, ctx, spec = build_worked_run(with_laminate=False)
     sheets = InMemorySheetRepository(items=dict(ctx.sheets))
-    uow = InMemoryUnitOfWork()
-    service = order_service(uow, ctx)
+    service = order_service(InMemoryOrderRepository(), ctx)
     prepared = product_from_run(run, spec, operations=())
     order_id = service.save(prepared.product, prepared.productions, count=1)
     before = service.order_report(order_id)
@@ -161,8 +156,7 @@ def test_order_report_reflects_catalog_film_replace_after_save():
         with_cut=False,
     )
     films = InMemoryFilmRepository(items=dict(ctx.films))
-    uow = InMemoryUnitOfWork()
-    service = order_service(uow, ctx, films=films)
+    service = order_service(InMemoryOrderRepository(), ctx, films=films)
     prepared = product_from_run(run, spec, operations=())
     order_id = service.save(prepared.product, prepared.productions, count=1)
     before = service.order_report(order_id)
@@ -191,9 +185,8 @@ def test_order_report_reflects_catalog_spring_replace_after_save():
     )
     springs.save(spring)
     spring_id = spring.id
-    uow = InMemoryUnitOfWork()
     service = order_service(
-        uow,
+        InMemoryOrderRepository(),
         ctx,
         springs=springs,
         binding_factory=binding_estimate_factory(springs=springs),

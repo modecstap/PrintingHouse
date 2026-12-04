@@ -42,7 +42,7 @@ from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
 from backend.test.new_core.in_memory_repositories import (
     InMemorySpringRepository,
-    InMemoryUnitOfWork,
+    InMemoryOrderRepository,
 )
 from backend.test.new_core.test_print_run import (
     _RunPricingFixtures,
@@ -137,7 +137,7 @@ def _quote_product(
     springs: InMemorySpringRepository | None = None,
 ) -> OrderReport:
     service = order_service(
-        InMemoryUnitOfWork(),
+        InMemoryOrderRepository(),
         ctx,
         springs=springs,
         binding_factory=binding_factory,
@@ -721,8 +721,8 @@ def test_saved_order_report_matches_quote():
         staple_price=Money(Decimal("93")),
         staple_operator_salary=Money(Decimal("93")),
     )
-    uow = InMemoryUnitOfWork()
-    service = order_service(uow, ctx, binding_factory=factory)
+    orders = InMemoryOrderRepository()
+    service = order_service(orders, ctx, binding_factory=factory)
     quote = service.quote(product, {spec: production}, count=1)
 
     order_id = service.save(product, {spec: production}, count=1)
@@ -765,8 +765,8 @@ def test_saved_order_with_binding_markup_matches_quote():
         staple_price=Money(Decimal("93")),
         staple_operator_salary=Money(Decimal("93")),
     )
-    uow = InMemoryUnitOfWork()
-    service = order_service(uow, ctx, binding_factory=factory)
+    orders = InMemoryOrderRepository()
+    service = order_service(orders, ctx, binding_factory=factory)
     quote = service.quote(product, {spec: production}, count=1)
     order_id = service.save(product, {spec: production}, count=1)
     stored = service.order_report(order_id)
@@ -815,7 +815,7 @@ def test_quote_compensates_bobbin_binding_material() -> None:
         ),
     )
     service = order_service(
-        InMemoryUnitOfWork(),
+        InMemoryOrderRepository(),
         ctx,
         springs=springs,
         binding_factory=binding_estimate_factory(springs=springs),
@@ -849,9 +849,9 @@ def test_quote_and_save_reject_strip_shorter_than_binding() -> None:
             binder_id=SpiralBinderID(0),
         ),
     )
-    uow = InMemoryUnitOfWork()
+    orders = InMemoryOrderRepository()
     service = order_service(
-        uow,
+        orders,
         ctx,
         springs=springs,
         binding_factory=binding_estimate_factory(springs=springs),
@@ -879,7 +879,7 @@ def test_quote_and_save_reject_missing_spring() -> None:
         ),
     )
     service = order_service(
-        InMemoryUnitOfWork(),
+        InMemoryOrderRepository(),
         ctx,
         binding_factory=binding_estimate_factory(),
     )

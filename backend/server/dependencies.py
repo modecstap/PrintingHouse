@@ -85,7 +85,6 @@ from backend.storage.equipment.laminator_repository import (
 )
 from backend.storage.equipment.printer_repository import SqlPrinterRepository
 from backend.storage.order.repository import SqlOrderRepository
-from backend.storage.order.unit_of_work import SqlOrderUnitOfWork
 from backend.storage.personal.cutter_operator_repository import (
     SqlCutterOperatorRepository,
 )
@@ -213,11 +212,11 @@ def get_order_service(
 
     :return: the OrderService result.
     """
-    uow = SqlOrderUnitOfWork(session)
+    orders = SqlOrderRepository(session)
     cutters = SqlCutterRepository(session)
     return OrderService(
-        uow,
-        OrderFactory(uow.orders),
+        orders,
+        OrderFactory(orders),
         PricingStrategyFactory(
             SqlPrinterRepository(session),
             SqlPressOperatorRepository(session),

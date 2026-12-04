@@ -9,7 +9,6 @@ from backend.new_core.values.percent import Percent
 from backend.new_core.order import OrderService
 from backend.test.new_core.in_memory_repositories import (
     InMemoryOrderRepository,
-    InMemoryUnitOfWork,
 )
 from backend.test.new_core.test_print_run import (
     _RunPricingFixtures,
@@ -57,8 +56,7 @@ def _list_service(orders: InMemoryOrderRepository) -> OrderService:
 
     :return: the OrderService result.
     """
-    uow = InMemoryUnitOfWork(orders=orders)
-    return order_service(uow, _RunPricingFixtures())
+    return order_service(orders, _RunPricingFixtures())
 
 
 def test_should_list_orders_with_the_larger_id_first_when_a_limit_is_set():

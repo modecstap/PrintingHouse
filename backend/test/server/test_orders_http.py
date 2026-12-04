@@ -27,7 +27,11 @@ from backend.new_core.values.percent import Percent
 from backend.server import dependencies
 from backend.server.app import create_app
 from backend.test.new_core.test_print_run import build_worked_run
-from backend.test.server.conftest import InMemoryUserStore, _DummyDatabase
+from backend.test.server.conftest import (
+    InMemoryUserStore,
+    _DummyDatabase,
+    _DummySession,
+)
 from backend.test.storage.helpers import (
     content_from_run,
     make_order,
@@ -54,6 +58,8 @@ __all__ = [
     "test_get_and_list_return_spiral_binding",
     "test_staple_missing_staple_id_is_422_and_does_not_save",
     "test_staple_count_zero_is_422_and_does_not_save",
+    "test_save_and_replace_commit_the_request_session",
+    "test_quote_list_get_and_report_do_not_commit",
 ]
 
 @dataclass
@@ -174,11 +180,24 @@ class _FakeOrderService:
 _AUTH = AuthConfig("unit-test-secret", "HS256", 60)
 
 
+class _RecordingSession(_DummySession):
+    """Counts ``commit`` calls on a dummy request session."""
+
+    def __init__(self) -> None:
+        self.commits = 0
+
+    def commit(self) -> None:
+        self.commits += 1
+
+
 def _client_with_fake(
-        fake: _FakeOrderService) -> tuple[TestClient, dict[str, str]]:
+        fake: _FakeOrderService,
+        session: _DummySession | None = None,
+) -> tuple[TestClient, dict[str, str]]:
     """Handles client with fake.
 
     :param fake: the fake.
+    :param session: optional request session override.
 
     :return: the tuple[TestClient, dict[str, str]] result.
     """
@@ -187,6 +206,8 @@ def _client_with_fake(
     app.dependency_overrides[dependencies.get_order_service] = lambda: fake
     app.dependency_overrides[dependencies.get_user_store] = lambda: store
     app.dependency_overrides[dependencies.get_auth_config] = lambda: _AUTH
+    if session is not None:
+        app.dependency_overrides[dependencies.get_db_session] = lambda: session
     token = create_access_token("tester", _AUTH)
     headers = {"Authorization": f"Bearer {token}"}
     return TestClient(app), headers
@@ -534,3 +555,38 @@ def test_replace_404_when_missing():
         headers=headers,
         json=_product_payload())
     assert response.status_code == 404
+
+
+def test_save_and_replace_commit_the_request_session():
+    """Successful POST and PUT each call commit once on the request session."""
+    session = _RecordingSession()
+    fake = _FakeOrderService()
+    client, headers = _client_with_fake(fake, session)
+    payload = _product_payload()
+
+    save = client.post("/api/orders", headers=headers, json=payload)
+    assert save.status_code == 200
+    assert session.commits == 1
+
+    replace = client.put("/api/orders/17", headers=headers, json=payload)
+    assert replace.status_code == 200
+    assert session.commits == 2
+
+
+def test_quote_list_get_and_report_do_not_commit():
+    """Quote and GET order routes do not call commit."""
+    run, _, _, _, _, spec = build_worked_run()
+    order = make_order(1, content_from_run(run, spec, count=1))
+    session = _RecordingSession()
+    fake = _FakeOrderService(orders=(order,))
+    client, headers = _client_with_fake(fake, session)
+
+    assert client.post(
+        "/api/orders/quote",
+        headers=headers,
+        json=_product_payload(),
+    ).status_code == 200
+    assert client.get("/api/orders", headers=headers).status_code == 200
+    assert client.get("/api/orders/1", headers=headers).status_code == 200
+    assert client.get("/api/orders/1/report", headers=headers).status_code == 200
+    assert session.commits == 0

@@ -105,6 +105,7 @@ class SqlOrderRepository:
             )
             self._session.flush()
         except IntegrityError as exc:
+            self._session.rollback()
             raise OrderIdOccupied("save", order.id) from exc
 
         self._write_additional_works(order)

@@ -3,10 +3,11 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
 
 from backend.new_core.order import OrderService
 from backend.new_core.order.order import OrderContent, OrderID
-from backend.server.dependencies import get_order_service, require_user
+from backend.server.dependencies import get_db_session, get_order_service, require_user
 from backend.server.mapping import order_to_dto, product_from_dto, report_to_dto
 from backend.server.schemas import (
     OrderDto,
@@ -97,16 +98,19 @@ def save_order(
     body: OrderWriteDto,
     _user: Annotated[str, Depends(require_user)],
     service: Annotated[OrderService, Depends(get_order_service)],
+    session: Annotated[Session, Depends(get_db_session)],
 ) -> SaveOrderResponseDto:
     """Persists a new order.
 
     :param body: request body payload.
     :param service: the service.
+    :param session: database session.
 
     :return: the SaveOrderResponseDto result.
     """
     product, productions = product_from_dto(body.product)
     order_id = service.save(product, productions, body.count, body.description)
+    session.commit()
     return SaveOrderResponseDto(id=order_id.value)
 
 
@@ -116,12 +120,14 @@ def replace_order(
     body: OrderWriteDto,
     _user: Annotated[str, Depends(require_user)],
     service: Annotated[OrderService, Depends(get_order_service)],
+    session: Annotated[Session, Depends(get_db_session)],
 ) -> SaveOrderResponseDto:
     """Replaces an existing order.
 
     :param order_id: id of the order.
     :param body: request body payload.
     :param service: the service.
+    :param session: database session.
 
     :return: the SaveOrderResponseDto result.
     """
@@ -135,4 +141,5 @@ def replace_order(
             productions=productions,
         ),
     )
+    session.commit()
     return SaveOrderResponseDto(id=stored_id.value)
