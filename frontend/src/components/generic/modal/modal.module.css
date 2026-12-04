@@ -30,12 +30,4 @@
   position: absolute;
   top: var(--spacing-2);
   right: var(--spacing-4);
-  padding: var(--spacing-2) var(--spacing-4);
-  border: none;
-  background: var(--button-color);
-  color: var(--text-contrast);
-  font-family: var(--header-font);
-  font-weight: normal;
-  font-size: inherit;
-  cursor: pointer;
 }
