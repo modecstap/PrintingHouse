@@ -182,6 +182,7 @@ def test_order_report_reflects_catalog_spring_replace_after_save():
         Money(Decimal(100)),
         SpringKind.BOBBIN,
         None,
+        9,
     )
     springs.save(spring)
     spring_id = spring.id

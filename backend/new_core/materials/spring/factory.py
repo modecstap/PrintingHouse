@@ -31,6 +31,7 @@ class SpringFactory:
         price: Money,
         kind: SpringKind,
         length: int | None,
+        diameter: int,
     ) -> BobbinSpring | StripSpring:
         """Builds a spring with a generated id.
 
@@ -38,6 +39,7 @@ class SpringFactory:
         :param price: the price.
         :param kind: bobbin or strip.
         :param length: strip length in mm; must be ``None`` for bobbin.
+        :param diameter: spring diameter in mm.
 
         :raises InvalidInput: when fields disagree with ``kind``.
 
@@ -50,10 +52,10 @@ class SpringFactory:
                     subject="BobbinSpring",
                     reason="у бабины не должно быть длины",
                 )
-            return BobbinSpring(spring_id, name, price)
+            return BobbinSpring(spring_id, name, price, diameter)
         if length is None:
             raise InvalidInput(
                 subject="StripSpring",
                 reason="у полоски должна быть длина",
             )
-        return StripSpring(spring_id, name, price, length=length)
+        return StripSpring(spring_id, name, price, length, diameter)

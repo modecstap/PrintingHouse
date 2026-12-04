@@ -57,6 +57,7 @@ class SpringCatalog:
         price: Money,
         kind: SpringKind,
         length: int | None,
+        diameter: int,
     ) -> SpringID:
         """Inserts a new spring; the store assigns the id.
 
@@ -64,12 +65,13 @@ class SpringCatalog:
         :param price: the price.
         :param kind: bobbin or strip.
         :param length: strip length in mm; must be ``None`` for bobbin.
+        :param diameter: spring diameter in mm.
 
         :raises InvalidInput: when fields disagree with ``kind`` or name is blank.
 
         :return: the SpringID result.
         """
-        spring = self._spring_factory.create(name, price, kind, length)
+        spring = self._spring_factory.create(name, price, kind, length, diameter)
         self._springs.save(spring)
         return spring.id
 

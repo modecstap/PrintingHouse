@@ -799,6 +799,7 @@ def test_quote_compensates_bobbin_binding_material() -> None:
         Money(Decimal(100)),
         SpringKind.BOBBIN,
         None,
+        9,
     )
     springs.save(spring)
     spring_id = spring.id
@@ -834,6 +835,7 @@ def test_quote_and_save_reject_strip_shorter_than_binding() -> None:
         Money(Decimal(40)),
         SpringKind.STRIP,
         100,
+        9,
     )
     springs.save(spring)
     spring_id = spring.id

@@ -92,6 +92,7 @@ def test_binding_estimate_factory_prices_bobbin_on_longest_block() -> None:
         Money(Decimal(100)),
         SpringKind.BOBBIN,
         None,
+        9,
     )
     springs.save(spring)
     spring_id = spring.id
