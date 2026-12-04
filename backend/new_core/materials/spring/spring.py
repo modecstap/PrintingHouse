@@ -77,6 +77,24 @@ def _canonical_spring_name(raw: str, subject: str) -> str:
     return stripped
 
 
+def _require_positive_diameter(diameter: int, subject: str) -> None:
+    """Rejects non-positive spring diameter.
+
+    :param diameter: diameter in millimeters.
+
+    :param subject: InvalidInput subject for rejections.
+
+    :raises InvalidInput: when diameter is not positive.
+    """
+    if diameter <= 0:
+        raise InvalidInput(
+            subject=subject,
+            reason=(
+                f"диаметр должен быть положительным, диаметр={diameter} мм"
+            ),
+        )
+
+
 @dataclass(frozen=True, slots=True)
 class BobbinSpring(Spring):
     """Spring sold by the meter; price is per meter."""
@@ -86,15 +104,17 @@ class BobbinSpring(Spring):
     id: SpringID
     name: str
     price: Money
+    diameter: int
 
     def __post_init__(self) -> None:
-        """Normalizes the name.
+        """Normalizes the name and checks diameter.
 
-        :raises InvalidInput: when the name is blank.
+        :raises InvalidInput: when the name is blank or diameter is not positive.
         """
         canonical = _canonical_spring_name(self.name, "BobbinSpring")
         if canonical != self.name:
             object.__setattr__(self, "name", canonical)
+        _require_positive_diameter(self.diameter, "BobbinSpring")
 
     def material_for_length(self, binding_length_mm: int) -> Money:
         """Charges price per meter for the binding length.
@@ -117,11 +137,12 @@ class StripSpring(Spring):
     name: str
     price: Money
     length: int
+    diameter: int
 
     def __post_init__(self) -> None:
-        """Normalizes the name and checks strip length.
+        """Normalizes the name and checks strip length and diameter.
 
-        :raises InvalidInput: when the name is blank or length is not positive.
+        :raises InvalidInput: when the name is blank, length or diameter is not positive.
         """
         canonical = _canonical_spring_name(self.name, "StripSpring")
         if canonical != self.name:
@@ -133,6 +154,7 @@ class StripSpring(Spring):
                     f"длина должна быть положительной, длина={self.length} мм"
                 ),
             )
+        _require_positive_diameter(self.diameter, "StripSpring")
 
     def material_for_length(self, binding_length_mm: int) -> Money:
         """Splits the strip into whole pieces along the binding length.
