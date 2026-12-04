@@ -85,6 +85,7 @@ class SqlSpringRepository:
                     price=spring.price.amount,
                     kind=SpringKind.BOBBIN.value,
                     length=None,
+                    diameter=spring.diameter,
                 )
             else:
                 row = SpringRow(
@@ -93,6 +94,7 @@ class SqlSpringRepository:
                     price=spring.price.amount,
                     kind=SpringKind.STRIP.value,
                     length=spring.length,
+                    diameter=spring.diameter,
                 )
             self._session.add(row)
             self._session.flush()
@@ -117,6 +119,7 @@ class SqlSpringRepository:
         else:
             row.kind = SpringKind.STRIP.value
             row.length = spring.length
+        row.diameter = spring.diameter
         self._session.flush()
 
     def delete(self, spring_id: SpringID) -> None:
@@ -142,10 +145,16 @@ def _spring_from_row(spring_id: SpringID, row: SpringRow) -> Spring:
     """
     price = Money(row.price)
     if row.kind == SpringKind.BOBBIN.value:
-        return BobbinSpring(spring_id, row.name, price)
+        return BobbinSpring(spring_id, row.name, price, row.diameter)
     if row.length is None:
         raise InvalidInput(
             subject="StripSpring",
             reason="у полоски должна быть длина",
         )
-    return StripSpring(spring_id, row.name, price, length=row.length)
+    return StripSpring(
+        spring_id,
+        row.name,
+        price,
+        length=row.length,
+        diameter=row.diameter,
+    )

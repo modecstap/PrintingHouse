@@ -44,6 +44,10 @@ class SpringRow(Base):  # pylint: disable=too-few-public-methods
             "(kind = 'STRIP' AND length IS NOT NULL AND length > 0)",
             name="ck_springs_length",
         ),
+        CheckConstraint(
+            "diameter > 0",
+            name="ck_springs_diameter",
+        ),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
@@ -51,6 +55,7 @@ class SpringRow(Base):  # pylint: disable=too-few-public-methods
     price: Mapped[Decimal] = mapped_column(_MONEY)
     kind: Mapped[str] = mapped_column(Text)
     length: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    diameter: Mapped[int] = mapped_column(Integer)
 
 
 class StapleRow(Base):  # pylint: disable=too-few-public-methods
