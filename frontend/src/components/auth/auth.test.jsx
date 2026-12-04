@@ -36,7 +36,9 @@ describe("Auth", () => {
     });
 
     const { container } = renderWithToken(<Auth />, { token: null });
-    expect(screen.getByRole("heading", { name: "Вход" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Вход", level: 1 }),
+    ).toBeInTheDocument();
     const [usernameInput, passwordInput] = container.querySelectorAll("input");
 
     await userEvent.type(usernameInput, "alice");

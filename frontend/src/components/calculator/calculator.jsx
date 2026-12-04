@@ -74,7 +74,7 @@ export default function Calculator({
       <div className={styles.layout}>
         <div className={styles.inputColumn}>
           <div className={styles.heading}>
-            <h2>Калькулятор</h2>
+            <h1>Калькулятор</h1>
             {presetsState.status === "success" &&
               presetsState.references.length > 0 && (
               <Dropdown

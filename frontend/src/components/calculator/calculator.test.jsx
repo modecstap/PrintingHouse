@@ -382,6 +382,9 @@ describe("Calculator", () => {
 
     renderWithToken(<Calculator />);
     await waitForCatalogs();
+    expect(
+      screen.getByRole("heading", { name: "Калькулятор", level: 1 }),
+    ).toBeInTheDocument();
     await waitForCalculatorReady();
 
     expect(screen.getByText("Пропущено:")).toBeInTheDocument();

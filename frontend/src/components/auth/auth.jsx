@@ -47,7 +47,7 @@ const Auth = () => {
 
   return (
     <div className={pageStyles.page}>
-      <h2>Вход</h2>
+      <h1>Вход</h1>
 
       <form onSubmit={onSubmit}>
         <TextField
