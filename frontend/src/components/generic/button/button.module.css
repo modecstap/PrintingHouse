@@ -8,11 +8,11 @@
   font-weight: normal;
   font-size: inherit;
   cursor: pointer;
-  transition: color 0.1s ease;
+  transition: color var(--transition-fast);
 }
 
 .button:hover {
-  color: var(--text-contrast);
+  color: var(--button-contrast);
 }
 
 .button:disabled {
