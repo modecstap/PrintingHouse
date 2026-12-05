@@ -317,21 +317,48 @@ describe("toChroma", () => {
 
 describe("toFilm", () => {
   it("should parse a film", () => {
-    expect(toFilm({ id: 2, name: "Глянец", price: "3", density: 25 })).toEqual({
+    expect(
+      toFilm({
+        id: 2,
+        name: "Глянец",
+        price: "3",
+        density: 25,
+        coating: { name: "Матовая" },
+      }),
+    ).toEqual({
       id: 2,
       name: "Глянец",
       price: "3",
       density: 25,
+      coating: { name: "Матовая" },
     });
   });
 
-  it("should return id, name, price, and density", () => {
-    expect(toFilm({ id: 3, name: "Глянец", price: "50", density: 75 })).toEqual({
+  it("should return id, name, price, density, and coating", () => {
+    expect(
+      toFilm({
+        id: 3,
+        name: "Глянец",
+        price: "50",
+        density: 75,
+        coating: { name: "Глянцевая" },
+      }),
+    ).toEqual({
       id: 3,
       name: "Глянец",
       price: "50",
       density: 75,
+      coating: { name: "Глянцевая" },
     });
+  });
+
+  it("should require coating object with string name", () => {
+    expect(() =>
+      toFilm({ id: 1, name: "X", price: "1", density: 10 }),
+    ).toThrow("film: coating.name must be a string");
+    expect(() =>
+      toFilm({ id: 1, name: "X", price: "1", density: 10, coating: {} }),
+    ).toThrow("film: coating.name must be a string");
   });
 });
 

@@ -212,11 +212,15 @@ export function toFilm(raw) {
   if (typeof raw?.density !== "number") {
     throw new Error("film: density must be a number");
   }
+  if (typeof raw?.coating?.name !== "string") {
+    throw new Error("film: coating.name must be a string");
+  }
   return {
     id: raw.id,
     name: raw.name,
     price: raw.price,
     density: raw.density,
+    coating: { name: raw.coating.name },
   };
 }
 

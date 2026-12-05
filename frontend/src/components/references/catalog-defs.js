@@ -302,18 +302,30 @@ const FILMS = {
   columns: [
     { header: "Номер", render: (row) => row.id },
     { header: "Название", render: (row) => row.name },
+    {
+      header: "Покрытие",
+      render: (row) => row.coating.name,
+    },
     { header: "Цена", render: (row) => formatMoney(row.price) },
     { header: "Плотность", render: (row) => row.density },
   ],
   fields: [
     { name: "name", label: "Название" },
+    {
+      name: "coating",
+      label: "Покрытие",
+      inputType: "select",
+      optionsFrom: { catalog: "coatings", value: "name", label: "name" },
+      emptyOptionLabel: "—",
+    },
     { name: "price", label: "Цена", ...MONEY },
     { name: "density", label: "Плотность", ...INT },
   ],
-  emptyForm: { name: "", price: "", density: "" },
+  emptyForm: { name: "", coating: "", price: "", density: "" },
   formFromRow(row) {
     return {
       name: row.name,
+      coating: row.coating.name,
       price: row.price,
       density: String(row.density),
     };
@@ -321,6 +333,7 @@ const FILMS = {
   toPayload(form) {
     return {
       name: form.name.trim(),
+      coating: { name: form.coating },
       price: moneyPayload(form.price),
       density: coerceJsonInt(form.density),
     };

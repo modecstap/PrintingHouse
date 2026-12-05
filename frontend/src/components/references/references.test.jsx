@@ -398,9 +398,18 @@ describe("Reference pages", () => {
       ) {
         return empty204Response();
       }
+      if (url === "/api/coatings") {
+        return jsonResponse([{ name: "Матовая" }, { name: "Глянцевая" }]);
+      }
       if (url === "/api/materials/films") {
         return jsonResponse([
-          { id: 2, name: "Матовая", price: "30", density: 50 },
+          {
+            id: 2,
+            name: "Матовая",
+            price: "30",
+            density: 50,
+            coating: { name: "Матовая" },
+          },
         ]);
       }
       const catalog = catalogGets()(url);
@@ -460,7 +469,12 @@ describe("Reference pages", () => {
     });
 
     await waitFor(() => {
-      expect(within(films).getByText("Матовая")).toBeInTheDocument();
+      const filmTable = within(films).getByRole("table");
+      expect(
+        within(filmTable).getByRole("columnheader", { name: "Покрытие" }),
+      ).toBeInTheDocument();
+      const [, dataRow] = within(filmTable).getAllByRole("row");
+      expect(within(dataRow).getAllByText("Матовая")).toHaveLength(2);
     });
 
     await userEvent.click(within(films).getByRole("button", { name: "Изменить" }));
@@ -471,11 +485,16 @@ describe("Reference pages", () => {
     );
 
     await waitFor(() => {
-      expect(
-        global.fetch.mock.calls.some(
-          ([u, o]) => u === "/api/materials/films/2" && o?.method === "PUT"
-        )
-      ).toBe(true);
+      const putCall = global.fetch.mock.calls.find(
+        ([u, o]) => u === "/api/materials/films/2" && o?.method === "PUT",
+      );
+      expect(putCall).toBeDefined();
+      expect(JSON.parse(putCall[1].body)).toEqual({
+        name: "Матовая",
+        price: "35",
+        density: 50,
+        coating: { name: "Матовая" },
+      });
     });
 
     await userEvent.click(within(films).getByRole("button", { name: "Изменить" }));

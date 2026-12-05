@@ -17,9 +17,21 @@ function isFieldGroup(fieldDef) {
   return Array.isArray(fieldDef.fields);
 }
 
+function selectOptionsFromCatalog(field, catalogs) {
+  const spec = field.optionsFrom;
+  if (!spec) {
+    return field.options ?? [];
+  }
+  const rows = catalogs[spec.catalog] ?? [];
+  return rows.map((row) => ({
+    value: row[spec.value],
+    label: row[spec.label],
+  }));
+}
+
 export default function CatalogPanel({ def, rows, listStatus, listError }) {
   const headingId = useId();
-  const { reloadCatalogs } = useCatalogLoad();
+  const { catalogLoadState, reloadCatalogs } = useCatalogLoad();
   const [form, setForm] = useState(def.emptyForm);
   const [saveState, setSaveState] = useState({ status: "idle" });
   const [deleteError, setDeleteError] = useState(null);
@@ -59,7 +71,8 @@ export default function CatalogPanel({ def, rows, listStatus, listError }) {
           label={field.label}
           value={form[field.name] ?? ""}
           onChange={(value) => handleFieldChange(field.name, value)}
-          options={field.options ?? []}
+          options={selectOptionsFromCatalog(field, catalogLoadState.catalogs)}
+          emptyOptionLabel={field.emptyOptionLabel}
         />
       );
     }

@@ -61,12 +61,21 @@ describe("toSheet", () => {
 });
 
 describe("toFilm", () => {
-  it("should return id, name, price, and density", () => {
-    expect(toFilm({ id: 3, name: "Глянец", price: "50", density: 75 })).toEqual({
+  it("should return id, name, price, density, and coating", () => {
+    expect(
+      toFilm({
+        id: 3,
+        name: "Глянец",
+        price: "50",
+        density: 75,
+        coating: { name: "Матовая" },
+      }),
+    ).toEqual({
       id: 3,
       name: "Глянец",
       price: "50",
       density: 75,
+      coating: { name: "Матовая" },
     });
   });
 });
