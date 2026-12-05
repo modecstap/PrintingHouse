@@ -50,7 +50,7 @@ export function filmShortLabel(film) {
 }
 
 export function filmLabel(film) {
-  return `${film.name}, ${formatMoney(film.price)}, плотность ${film.density}`;
+  return `${film.name}, ${film.coating.name}, плотность ${film.density}`;
 }
 
 export function springShortLabel(spring) {

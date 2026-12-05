@@ -71,9 +71,9 @@ describe("catalog labels", () => {
   });
 
   it("should format film label", () => {
-    expect(filmLabel({ name: "Глянец", price: "3", density: 25 })).toBe(
-      "Глянец, 3.00 ₽, плотность 25",
-    );
+    expect(
+      filmLabel({ name: "Глянец", coating: { name: "Матовая" }, density: 25 }),
+    ).toBe("Глянец, Матовая, плотность 25");
   });
 
   it("should format spring label with bobbin and strip kind", () => {
