@@ -15,6 +15,7 @@ from backend.new_core.equipment.cutter import CutterCatalog
 from backend.new_core.equipment.laminator import LaminatorCatalog
 from backend.new_core.equipment.printer import PrinterCatalog
 from backend.new_core.chroma import ChromaCatalog
+from backend.new_core.coating import CoatingCatalog
 from backend.new_core.edges import EdgesCatalog
 from backend.new_core.format import FormatCatalog
 from backend.new_core.materials.film import FilmCatalog
@@ -118,6 +119,8 @@ __all__ = [
     "get_edges_catalog_and_session",
     "get_chroma_catalog",
     "get_chroma_catalog_and_session",
+    "get_coating_catalog",
+    "get_coating_catalog_and_session",
     "get_format_catalog",
     "get_format_catalog_and_session",
     "get_press_operator_catalog",
@@ -362,6 +365,18 @@ def get_chroma_catalog(
     return ChromaCatalog(SqlChromaRepository(session))
 
 
+def get_coating_catalog(
+    session: Annotated[Session, Depends(get_db_session)],
+) -> CoatingCatalog:
+    """Builds :class:`CoatingCatalog` for this request.
+
+    :param session: database session.
+
+    :return: the CoatingCatalog result.
+    """
+    return CoatingCatalog(SqlCoatingRepository(session))
+
+
 def get_format_catalog(
     session: Annotated[Session, Depends(get_db_session)],
 ) -> FormatCatalog:
@@ -532,6 +547,20 @@ def get_chroma_catalog_and_session(
     :param session: database session.
 
     :return: the tuple[ChromaCatalog, Session] result.
+    """
+    return catalog, session
+
+
+def get_coating_catalog_and_session(
+    catalog: Annotated[CoatingCatalog, Depends(get_coating_catalog)],
+    session: Annotated[Session, Depends(get_db_session)],
+) -> tuple[CoatingCatalog, Session]:
+    """Returns coating catalog and request session for delete routes.
+
+    :param catalog: the catalog.
+    :param session: database session.
+
+    :return: the tuple[CoatingCatalog, Session] result.
     """
     return catalog, session
 

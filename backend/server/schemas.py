@@ -18,6 +18,7 @@ from pydantic import (
 
 __all__ = [
     "FormatDto",
+    "CoatingDto",
     "PaperDto",
     "SheetDto",
     "EdgesDto",
@@ -76,6 +77,14 @@ class FormatDto(BaseModel):
     name: str
     height: int
     width: int
+
+
+class CoatingDto(BaseModel):
+    """Coating Dto.
+    """
+    model_config = ConfigDict(extra="ignore")
+
+    name: str
 
 
 class PaperDto(BaseModel):

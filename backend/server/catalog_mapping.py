@@ -22,6 +22,7 @@ from backend.new_core.personal.laminator_operator import (
     LaminatorOperatorID,
 )
 from backend.new_core.chroma import Chroma
+from backend.new_core.coating.coating import Coating
 from backend.new_core.edges import Edges
 from backend.new_core.values.percent import Percent
 from backend.new_core.materials.film import Film, FilmID
@@ -54,6 +55,7 @@ from backend.server.schemas import (
     CutterDto,
     CutterWriteDto,
     ChromaDto,
+    CoatingDto,
     EdgesDto,
     FilmDto,
     FilmReadDto,
@@ -122,6 +124,8 @@ __all__ = [
     "edges_to_dto",
     "chroma_from_dto",
     "chroma_to_dto",
+    "coating_from_dto",
+    "coating_to_dto",
     "format_from_dto",
     "format_to_dto",
     "staple_to_read_dto",
@@ -703,6 +707,26 @@ def chroma_to_dto(chroma: Chroma) -> ChromaDto:
         yellow=chroma.yellow.value,
         black=chroma.black.value,
     )
+
+
+def coating_from_dto(dto: CoatingDto) -> Coating:
+    """Handles coating from dto.
+
+    :param dto: the dto.
+
+    :return: the Coating result.
+    """
+    return Coating(name=dto.name)
+
+
+def coating_to_dto(coating: Coating) -> CoatingDto:
+    """Maps a domain coating row to a catalog DTO.
+
+    :param coating: the coating row.
+
+    :return: the CoatingDto result.
+    """
+    return CoatingDto(name=coating.name)
 
 
 def staple_to_read_dto(staple: Staple) -> StapleReadDto:
