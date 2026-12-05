@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from decimal import Decimal
 
 from backend.new_core.chroma import Chroma
+from backend.new_core.coating import CoatingAlreadyExists
 from backend.new_core.edges import Edges
 from backend.new_core.equipment.staple_binder import StapleBinder, StapleBinderID
 from backend.new_core.materials.staple import Staple, StapleID
@@ -18,6 +19,7 @@ from backend.new_core.product import BindingSide, Product, StapleBinding
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
 from backend.storage.chroma.chroma_repository import SqlChromaRepository
+from backend.storage.coating.coating_repository import SqlCoatingRepository
 from backend.storage.edges.edges_repository import SqlEdgesRepository
 from backend.storage.equipment.cutter_repository import SqlCutterRepository
 from backend.storage.equipment.laminator_repository import SqlLaminatorRepository
@@ -104,6 +106,17 @@ def persist_staple_binding_catalogs(session: Session) -> None:
 
 def persist_ctx_catalogs(session: Session, ctx: _RunPricingFixtures) -> None:
     """Mirrors ``build_worked_run`` catalogs into SQL via protocol ``save``/``new``."""
+    coatings_repo = CommitAfterMutation(SqlCoatingRepository(session), session)
+    seen_coating_names: set[str] = set()
+    for film in ctx.films.values():
+        name = film.coating.name
+        if name in seen_coating_names:
+            continue
+        try:
+            coatings_repo.new(film.coating)
+        except CoatingAlreadyExists:
+            pass
+        seen_coating_names.add(name)
     for repo_cls, attr in _CTX_REPOS:
         repo = CommitAfterMutation(repo_cls(session), session)
         for entity in getattr(ctx, attr).values():
