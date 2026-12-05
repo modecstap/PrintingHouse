@@ -139,8 +139,8 @@ def create_film(
 
     :return: the CreatedIdDto result.
     """
-    name, price, density = film_from_write_dto(body)
-    new_id = service.create_film(name, price, density)
+    name, price, density, coating = film_from_write_dto(body)
+    new_id = service.create_film(name, price, density, coating)
     session.commit()
     return CreatedIdDto(id=new_id.value)
 

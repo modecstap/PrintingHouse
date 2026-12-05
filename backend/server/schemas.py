@@ -168,6 +168,7 @@ class FilmDto(BaseModel):
     name: str
     price: str
     density: int
+    coating: CoatingDto
 
 
 class FilmReadDto(BaseModel):
@@ -179,6 +180,7 @@ class FilmReadDto(BaseModel):
     name: str
     price: str
     density: int
+    coating: CoatingDto
 
 
 class StapleWriteDto(BaseModel):

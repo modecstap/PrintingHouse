@@ -38,6 +38,7 @@ from backend.test.server.conftest import InMemoryUserStore, _DummyDatabase
 __all__ = [
     "test_materials_films_require_token",
     "test_create_film_200_returns_assigned_id",
+    "test_create_film_without_coating_422",
     "test_replace_film_204",
     "test_get_film_404_when_service_raises_key_error",
     "test_delete_film_204",
@@ -75,7 +76,7 @@ class _FakeFilmCatalog:
     calls: list[str] = field(default_factory=list)
     missing_film_ids: set[int] = field(default_factory=set)
     created_film_id: int = 7
-    last_create_film: tuple[str, Money, int] | None = None
+    last_create_film: tuple[str, Money, int, Coating] | None = None
     last_replace_film: Film | None = None
 
     def films(self) -> tuple[Film, ...]:
@@ -100,17 +101,24 @@ class _FakeFilmCatalog:
             raise FilmNotFound("take", film_id)
         return self.films_rows[0]
 
-    def create_film(self, name: str, price: Money, density: int) -> FilmID:
+    def create_film(
+        self,
+        name: str,
+        price: Money,
+        density: int,
+        coating: Coating,
+    ) -> FilmID:
         """Creates a film.
 
         :param name: the name.
         :param price: the price.
         :param density: the density.
+        :param coating: catalog coating from the request.
 
         :return: the FilmID result.
         """
         self.calls.append("create_film")
-        self.last_create_film = (name, price, density)
+        self.last_create_film = (name, price, density, coating)
         return FilmID(self.created_film_id)
 
     def replace_film(self, film: Film) -> None:
@@ -305,13 +313,34 @@ def test_create_film_200_returns_assigned_id():
     """
     fake = _FakeFilmCatalog(created_film_id=11)
     client, headers = _client_with_fakes(film_fake=fake)
-    body = {"name": "matte", "price": "3.50", "density": 80}
+    body = {
+        "name": "matte",
+        "price": "3.50",
+        "density": 80,
+        "coating": {"name": "Матовая"},
+    }
     response = client.post("/api/materials/films", headers=headers, json=body)
     assert response.status_code == 200
     assert response.json() == {"id": 11}
     assert fake.calls == ["create_film"]
-    assert fake.last_create_film == ("matte", Money(Decimal("3.50")), 80)
+    assert fake.last_create_film == (
+        "matte",
+        Money(Decimal("3.50")),
+        80,
+        Coating("Матовая"),
+    )
     assert "id" not in body
+
+
+def test_create_film_without_coating_422():
+    """POST without coating is rejected by the write DTO."""
+    client, headers = _client_with_fakes()
+    response = client.post(
+        "/api/materials/films",
+        headers=headers,
+        json={"name": "matte", "price": "3.50", "density": 80},
+    )
+    assert response.status_code == 422
 
 
 def test_replace_film_204():
@@ -322,7 +351,12 @@ def test_replace_film_204():
     response = client.put(
         "/api/materials/films/5",
         headers=headers,
-        json={"name": "gloss", "price": "1", "density": 90},
+        json={
+            "name": "gloss",
+            "price": "1",
+            "density": 90,
+            "coating": {"name": "Матовая"},
+        },
     )
     assert response.status_code == 204
     assert fake.calls == ["replace:5"]

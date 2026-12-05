@@ -483,17 +483,23 @@ def film_to_read_dto(film: Film) -> FilmReadDto:
         name=film.name,
         price=str(film.price.amount),
         density=film.density.value,
+        coating=coating_to_dto(film.coating),
     )
 
 
-def film_from_write_dto(dto: FilmDto) -> tuple[str, Money, int]:
+def film_from_write_dto(dto: FilmDto) -> tuple[str, Money, int, Coating]:
     """Handles film from write dto.
 
     :param dto: the dto.
 
-    :return: the tuple[str, Money, int] result.
+    :return: name, price, density, and catalog coating from the DTO.
     """
-    return dto.name, _money(dto.price), dto.density
+    return (
+        dto.name,
+        _money(dto.price),
+        dto.density,
+        coating_from_dto(dto.coating),
+    )
 
 
 def film_replace_from_dto(film_id: int, dto: FilmDto) -> Film:
@@ -504,12 +510,13 @@ def film_replace_from_dto(film_id: int, dto: FilmDto) -> Film:
 
     :return: the Film result.
     """
-    name, price, density = film_from_write_dto(dto)
+    name, price, density, coating = film_from_write_dto(dto)
     return Film(
         id=FilmID(film_id),
         name=name,
         price=price,
         density=FilmDensity(density),
+        coating=coating,
     )
 
 
