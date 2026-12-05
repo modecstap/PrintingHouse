@@ -133,6 +133,7 @@ function stubCatalogFetch(overrides = {}) {
       },
     ],
     formats: [],
+    coatings: [],
     ...catalogOverrides,
   };
 
@@ -214,6 +215,9 @@ function stubCatalogFetch(overrides = {}) {
     }
     if (url === "/api/formats") {
       return jsonResponse(catalogs.formats);
+    }
+    if (url === "/api/coatings") {
+      return jsonResponse(catalogs.coatings);
     }
     if (url === "/api/references") {
       return jsonResponse([]);
@@ -356,6 +360,7 @@ async function waitForCatalogs(fetchMock = global.fetch) {
       "/api/materials/springs",
       "/api/edges",
       "/api/chroma",
+      "/api/coatings",
     ];
     for (const url of catalogUrls) {
       expect(fetchMock).toHaveBeenCalledWith(

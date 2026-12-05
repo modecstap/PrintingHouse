@@ -119,6 +119,12 @@ function stubCatalogFetch() {
     if (url === "/api/chroma") {
       return jsonResponse([]);
     }
+    if (url === "/api/formats") {
+      return jsonResponse([]);
+    }
+    if (url === "/api/coatings") {
+      return jsonResponse([]);
+    }
     if (url === "/api/references") {
       return jsonResponse([]);
     }

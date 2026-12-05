@@ -45,6 +45,7 @@ const CATALOG_GET_PATHS = [
   "/api/edges",
   "/api/chroma",
   "/api/formats",
+  "/api/coatings",
 ];
 
 function catalogGets(body = []) {
@@ -216,6 +217,7 @@ describe("Reference pages", () => {
       expect(screen.getByRole("heading", { name: "Форматы" })).toBeInTheDocument();
       expect(screen.getByRole("heading", { name: "Края" })).toBeInTheDocument();
       expect(screen.getByRole("heading", { name: "Цветность" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Покрытия" })).toBeInTheDocument();
     });
   });
 

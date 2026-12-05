@@ -521,6 +521,26 @@ const FORMATS = {
   },
 };
 
+const COATINGS = {
+  key: "coatings",
+  title: "Покрытия",
+  ...pathsFromRegistry("coatings"),
+  canReplace: false,
+  deleteWithBody: true,
+  columns: [{ header: "Название", render: (row) => row.name }],
+  fields: [{ name: "name", label: "Название" }],
+  emptyForm: { name: "" },
+  formFromRow(row) {
+    return { name: row.name };
+  },
+  toPayload(form) {
+    return { name: form.name.trim() };
+  },
+  toDeleteBody(row) {
+    return { name: row.name };
+  },
+};
+
 const EDGES = {
   key: "edges",
   title: "Края",
@@ -561,6 +581,6 @@ const EDGES = {
   },
 };
 
-export const VALUE_CATALOGS = [FORMATS, EDGES, CHROMA];
+export const VALUE_CATALOGS = [FORMATS, EDGES, CHROMA, COATINGS];
 
 export const MATERIAL_CATALOGS = [SHEETS, FILMS, STAPLES, GLUES, SPRINGS];

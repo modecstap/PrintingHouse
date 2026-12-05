@@ -163,6 +163,20 @@ export function toFormatList(raw) {
   );
 }
 
+export function toCoating(raw) {
+  if (typeof raw?.name !== "string") {
+    throw new Error("coating: name must be a string");
+  }
+  return {
+    id: raw.name,
+    name: raw.name,
+  };
+}
+
+export function toCoatingList(raw) {
+  return toList(raw, toCoating, "coating");
+}
+
 export function edgesCatalogId(name, bleeds, spacing) {
   return `${name}\u241f${bleeds}\u241f${spacing}`;
 }

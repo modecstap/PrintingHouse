@@ -2,6 +2,7 @@ import { requestJson } from "./api";
 import { errorText } from "./error-text";
 import {
   toChromaList,
+  toCoatingList,
   toCutterList,
   toEdgesList,
   toFormatList,
@@ -77,6 +78,7 @@ export const CATALOGS = [
   { key: "edges", path: "/api/edges", parseList: toEdgesList },
   { key: "chroma", path: "/api/chroma", parseList: toChromaList },
   { key: "formats", path: "/api/formats", parseList: toFormatList },
+  { key: "coatings", path: "/api/coatings", parseList: toCoatingList },
 ];
 
 export function emptyCatalogs() {

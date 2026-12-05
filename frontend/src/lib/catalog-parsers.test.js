@@ -6,6 +6,8 @@ import {
   toSheet,
   toFilm,
   toChroma,
+  toCoating,
+  toCoatingList,
   toFormat,
   toFormatList,
   toEdges,
@@ -263,6 +265,31 @@ describe("toFormatList", () => {
         height: 297,
         width: 210,
       },
+    ]);
+  });
+});
+
+describe("toCoating", () => {
+  it("should parse a coating row with synthetic id equal to name", () => {
+    expect(toCoating({ name: "Матовая" })).toEqual({
+      id: "Матовая",
+      name: "Матовая",
+    });
+  });
+
+  it("should throw when coating name is not a string", () => {
+    expect(() => toCoating({ name: 1 })).toThrow("coating: name must be a string");
+    expect(() => toCoating({})).toThrow("coating: name must be a string");
+  });
+});
+
+describe("toCoatingList", () => {
+  it("should parse a list of coatings", () => {
+    expect(
+      toCoatingList([{ name: "Матовая" }, { name: "Глянцевая" }]),
+    ).toEqual([
+      { id: "Матовая", name: "Матовая" },
+      { id: "Глянцевая", name: "Глянцевая" },
     ]);
   });
 });
