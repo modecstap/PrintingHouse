@@ -10,7 +10,7 @@ __all__ = [
 
 
 class ValueObject:
-    """Plain base type for format, edges, chroma, and reference catalog values."""
+    """Plain base type for format, edges, chroma, coating, and reference catalog values."""
 
 
 T = TypeVar("T", bound=ValueObject)

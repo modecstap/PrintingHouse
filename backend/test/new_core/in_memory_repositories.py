@@ -24,6 +24,11 @@ from backend.new_core.chroma import (
     ChromaAlreadyExists,
     ChromaNotFound,
 )
+from backend.new_core.coating import (
+    Coating,
+    CoatingAlreadyExists,
+    CoatingNotFound,
+)
 from backend.new_core.edges import (
     Edges,
     EdgesNotFound,
@@ -208,6 +213,31 @@ class InMemoryChromaRepository:
                 del self._items[index]
                 return
         raise ChromaNotFound("delete", value)
+
+
+@dataclass
+class InMemoryCoatingRepository:
+    """In-memory coating value catalog."""
+
+    _items: list[Coating] = field(default_factory=list)
+
+    def __init__(self, items: tuple[Coating, ...] = ()) -> None:
+        self._items = list(items)
+
+    def all(self) -> tuple[Coating, ...]:
+        return tuple(self._items)
+
+    def new(self, value: Coating) -> None:
+        if value in self._items:
+            raise CoatingAlreadyExists(value)
+        self._items.append(value)
+
+    def delete(self, value: Coating) -> None:
+        for index, item in enumerate(self._items):
+            if item == value:
+                del self._items[index]
+                return
+        raise CoatingNotFound("delete", value)
 
 
 @dataclass
