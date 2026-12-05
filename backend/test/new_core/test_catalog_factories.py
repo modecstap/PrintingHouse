@@ -5,6 +5,7 @@ from decimal import Decimal
 from backend.new_core.equipment.printer import PrinterFactory
 from backend.new_core.equipment.printer import PrinterID, PrinterPrices
 from backend.new_core.format import Format
+from backend.new_core.coating import Coating
 from backend.new_core.materials.film import FilmFactory
 from backend.new_core.materials.sheet import SheetFactory
 from backend.new_core.materials.spring import SpringFactory
@@ -94,8 +95,9 @@ def test_film_factory_assigns_sequential_ids() -> None:
     factory = FilmFactory(repo)
     price = Money(Decimal("1"))
 
-    first = factory.create("a", price, 50)
-    second = factory.create("b", price, 80)
+    coating = Coating("Матовая")
+    first = factory.create("a", price, 50, coating)
+    second = factory.create("b", price, 80, coating)
 
     assert first.id == FilmID(0)
     assert second.id == FilmID(1)

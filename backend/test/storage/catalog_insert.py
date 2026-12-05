@@ -23,9 +23,11 @@ from backend.storage.equipment.tables import (
     LaminatorRow,
 )
 from backend.new_core.chroma import Chroma
+from backend.new_core.coating import Coating, CoatingAlreadyExists, CoatingNotFound
 from backend.new_core.edges import Edges
 from backend.new_core.values.percent import Percent
 from backend.storage.chroma.chroma_repository import SqlChromaRepository
+from backend.storage.coating.coating_repository import SqlCoatingRepository
 from backend.storage.edges.edges_repository import SqlEdgesRepository
 from backend.storage.format.format_repository import SqlFormatRepository
 from backend.storage.materials.tables import FilmRow, SheetRow
@@ -184,12 +186,17 @@ def insert_film(session: Session, film: Film) -> None:
     :param session: the SQLAlchemy session.
     :param film: the film to insert.
     """
+    coatings = SqlCoatingRepository(session)
+    coating_row = coatings._matching_row(film.coating)  # pylint: disable=protected-access
+    if coating_row is None:
+        raise CoatingNotFound("take", film.coating)
     session.add(
         FilmRow(
             id=film.id.value,
             name=film.name,
             price=film.price.amount,
             density=film.density.value,
+            coating_id=coating_row.id,
         ),
     )
 
@@ -269,6 +276,17 @@ def insert_catalogs_from_ctx(
         session,
         ctx.die_cut_operators,
         insert_die_cutter_operator)
+    coatings_repo = SqlCoatingRepository(session)
+    seen_coating_names: set[str] = set()
+    for film in ctx.films.values():
+        name = film.coating.name
+        if name in seen_coating_names:
+            continue
+        try:
+            coatings_repo.new(film.coating)
+        except CoatingAlreadyExists:
+            pass
+        seen_coating_names.add(name)
     _insert_catalog_map(session, ctx.films, insert_film)
     _insert_catalog_map(session, ctx.sheets, insert_sheet)
     insert_edges(session, DEFAULT_EDGES)

@@ -68,6 +68,7 @@ from backend.storage.database import Database
 from backend.storage.chroma.chroma_repository import SqlChromaRepository
 from backend.storage.edges.edges_repository import SqlEdgesRepository
 from backend.storage.format.format_repository import SqlFormatRepository
+from backend.storage.coating.coating_repository import SqlCoatingRepository
 from backend.storage.materials.film_repository import SqlFilmRepository
 from backend.storage.materials.glue_repository import SqlGlueRepository
 from backend.storage.materials.staple_repository import SqlStapleRepository
@@ -307,7 +308,8 @@ def get_film_catalog(
     :return: the FilmCatalog result.
     """
     films = SqlFilmRepository(session)
-    return FilmCatalog(films, FilmFactory(films))
+    coatings = SqlCoatingRepository(session)
+    return FilmCatalog(films, FilmFactory(films), coatings)
 
 
 def get_spring_catalog(

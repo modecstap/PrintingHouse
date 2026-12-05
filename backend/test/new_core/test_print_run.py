@@ -46,6 +46,7 @@ from backend.test.new_core.in_memory_repositories import (
 from backend.new_core.equipment.cutter import Cutter, CutterID
 from backend.new_core.equipment.laminator import Laminator, LaminatorID
 from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
+from backend.new_core.coating import Coating
 from backend.new_core.materials.film import Film, FilmID
 from backend.new_core.materials.film import FilmDensity
 from backend.new_core.materials.sheet import Sheet, SheetID
@@ -376,6 +377,7 @@ def _worked_run_catalog(  # pylint: disable=too-many-arguments
         name="film",
         price=Money(Decimal(3)),
         density=FilmDensity(77),
+        coating=Coating("Матовая"),
     )
     cutter = Cutter(id=CutterID(1), name="№ 1", max_stack=max_stack)
     cutter_operator = CutterOperator(

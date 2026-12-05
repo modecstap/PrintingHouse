@@ -28,6 +28,7 @@ from backend.new_core.equipment.staple_binder import (
 )
 from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
 from backend.new_core.equipment.printer import PrinterIdOccupied, PrinterNotFound
+from backend.new_core.coating import Coating, CoatingAlreadyExists
 from backend.new_core.format import Format
 from backend.new_core.materials.film import Film, FilmID
 from backend.new_core.materials.film import FilmDensity
@@ -79,6 +80,7 @@ from backend.storage.equipment.laminator_repository import SqlLaminatorRepositor
 from backend.storage.equipment.spiral_binder_repository import SqlSpiralBinderRepository
 from backend.storage.equipment.staple_binder_repository import SqlStapleBinderRepository
 from backend.storage.equipment.printer_repository import SqlPrinterRepository
+from backend.storage.coating.coating_repository import SqlCoatingRepository
 from backend.storage.materials.film_repository import SqlFilmRepository
 from backend.storage.materials.glue_repository import SqlGlueRepository
 from backend.storage.materials.staple_repository import SqlStapleRepository
@@ -125,6 +127,19 @@ _MISSING = 404
 
 def _m(amount: str) -> Money:
     return Money(Decimal(amount))
+
+
+_DEFAULT_FILM_COATING = Coating("Матовая")
+
+
+def _film_sql_repository(session: Session) -> SqlFilmRepository:
+    coatings = SqlCoatingRepository(session)
+    matte = _DEFAULT_FILM_COATING
+    try:
+        coatings.new(matte)
+    except CoatingAlreadyExists:
+        pass
+    return SqlFilmRepository(session)
 
 
 @dataclass(frozen=True, slots=True)
@@ -342,12 +357,36 @@ ENTITY_CASES: tuple[EntityCase[Any, Any], ...] = (
         FilmIdOccupied,
         FilmNotFound,
         FilmID,
-        Film(FilmID(2), "film-two", _m("1.25"), FilmDensity(50)),
-        Film(FilmID(1), "film-one", _m("1"), FilmDensity(40)),
-        Film(FilmID(2), "film-two-renamed", _m("2"), FilmDensity(60)),
-        Film(FilmID(_MISSING), "missing", _m("1"), FilmDensity(30)),
+        Film(
+            FilmID(2),
+            "film-two",
+            _m("1.25"),
+            FilmDensity(50),
+            _DEFAULT_FILM_COATING,
+        ),
+        Film(
+            FilmID(1),
+            "film-one",
+            _m("1"),
+            FilmDensity(40),
+            _DEFAULT_FILM_COATING,
+        ),
+        Film(
+            FilmID(2),
+            "film-two-renamed",
+            _m("2"),
+            FilmDensity(60),
+            _DEFAULT_FILM_COATING,
+        ),
+        Film(
+            FilmID(_MISSING),
+            "missing",
+            _m("1"),
+            FilmDensity(30),
+            _DEFAULT_FILM_COATING,
+        ),
         InMemoryFilmRepository,
-        SqlFilmRepository,
+        _film_sql_repository,
     ),
     _case(
         "spring",

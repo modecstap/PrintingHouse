@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from backend.new_core.coating.coating import Coating
+from backend.new_core.coating.repository import CoatingRepository
+from backend.new_core.errors import InvalidInput
 from backend.new_core.materials.film.factory import FilmFactory
 from backend.new_core.materials.film.film import Film, FilmID
 from backend.new_core.materials.film.repository import FilmRepository
@@ -18,14 +21,17 @@ class FilmCatalog:
         self,
         films: FilmRepository,
         film_factory: FilmFactory,
+        coatings: CoatingRepository,
     ) -> None:
         """Remembers the film store.
 
         :param films: the films.
         :param film_factory: the film factory.
+        :param coatings: coating value catalog for existence checks.
         """
         self._films = films
         self._film_factory = film_factory
+        self._coatings = coatings
 
     def films(self) -> tuple[Film, ...]:
         """Returns every stored film.
@@ -45,16 +51,26 @@ class FilmCatalog:
         """
         return self._films.take(film_id)
 
-    def create_film(self, name: str, price: Money, density: int) -> FilmID:
+    def create_film(
+        self,
+        name: str,
+        price: Money,
+        density: int,
+        coating: Coating,
+    ) -> FilmID:
         """Inserts a new film under an id from the factory.
 
         :param name: the name.
         :param price: the price.
         :param density: the density.
+        :param coating: catalog coating; must already exist.
+
+        :raises InvalidInput: if the coating is not in the catalog.
 
         :return: the FilmID result.
         """
-        film = self._film_factory.create(name, price, density)
+        self._ensure_coating_stored(coating)
+        film = self._film_factory.create(name, price, density, coating)
         self._films.save(film)
         return film.id
 
@@ -64,7 +80,9 @@ class FilmCatalog:
         :param film:
 
         :raises FilmNotFound: if there is no film with this id.
+        :raises InvalidInput: if the coating is not in the catalog.
         """
+        self._ensure_coating_stored(film.coating)
         self._films.replace(film)
 
     def delete_film(self, film_id: FilmID) -> None:
@@ -82,3 +100,13 @@ class FilmCatalog:
         :return: the tuple[int, ...] result.
         """
         return self._films.distinct_film_densities()
+
+    def _ensure_coating_stored(self, coating: Coating) -> None:
+        """Rejects films whose coating name is not in the catalog.
+
+        :param coating: the coating value.
+
+        :raises InvalidInput: when the name is not stored.
+        """
+        if coating not in self._coatings.all():
+            raise InvalidInput("Film", f"покрытия нет, name={coating.name}")

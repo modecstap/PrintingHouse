@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from backend.new_core.coating.coating import Coating
 from backend.new_core.errors import InvalidInput
 from backend.new_core.materials.film.film_density import FilmDensity
 from backend.new_core.values.money import Money
@@ -32,9 +33,13 @@ class FilmID:
 
 @dataclass(frozen=True, slots=True)
 class Film:
-    """Entity. Name, price, and density. Density does not change the money of a run."""
+    """Entity. Name, price, density, and catalog coating.
+
+    Density and coating do not change the money of a run.
+    """
 
     id: FilmID
     name: str
     price: Money
     density: FilmDensity
+    coating: Coating

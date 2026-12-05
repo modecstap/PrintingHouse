@@ -13,6 +13,7 @@ from backend.auth.passwords import hash_password
 from backend.auth.tokens import create_access_token
 from backend.new_core.materials.spring import SpringCatalog
 from backend.new_core.materials.spring import SpringFactory
+from backend.new_core.coating import Coating
 from backend.new_core.materials.film import Film, FilmID
 from backend.new_core.materials.staple import StapleID
 from backend.new_core.materials.film import FilmNotFound
@@ -330,6 +331,7 @@ def test_replace_film_204():
         name="gloss",
         price=Money(Decimal("1")),
         density=FilmDensity(90),
+        coating=Coating("Матовая"),
     )
 
 
@@ -343,6 +345,7 @@ def test_get_film_404_when_service_raises_key_error():
                 name="x",
                 price=Money(Decimal("1")),
                 density=FilmDensity(1),
+                coating=Coating("Матовая"),
             ),
         ),
         missing_film_ids={9},

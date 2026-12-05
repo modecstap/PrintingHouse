@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from backend.new_core.coating.coating import Coating
 from backend.new_core.materials.film.film import Film
 from backend.new_core.materials.film.film_density import FilmDensity
 from backend.new_core.materials.film.repository import FilmRepository
@@ -21,12 +22,19 @@ class FilmFactory:
         """
         self._films = films
 
-    def create(self, name: str, price: Money, density: int) -> Film:
+    def create(
+        self,
+        name: str,
+        price: Money,
+        density: int,
+        coating: Coating,
+    ) -> Film:
         """Builds a film with a generated id.
 
         :param name: the name.
         :param price: the price.
         :param density: the density.
+        :param coating: catalog coating for this film.
 
         :return: the Film result.
         """
@@ -35,4 +43,5 @@ class FilmFactory:
             name=name,
             price=price,
             density=FilmDensity(density),
+            coating=coating,
         )

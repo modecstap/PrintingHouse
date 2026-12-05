@@ -6,10 +6,12 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from backend.new_core.coating import CoatingNotFound
 from backend.new_core.materials.film import Film, FilmID
 from backend.new_core.materials.film import FilmIdOccupied, FilmNotFound
 from backend.new_core.materials.film import FilmDensity
 from backend.new_core.values.money import Money
+from backend.storage.coating.coating_repository import SqlCoatingRepository
 from backend.storage.materials.tables import FilmRow
 
 
@@ -37,7 +39,7 @@ class SqlFilmRepository:
         row = self._session.get(FilmRow, film_id.value)
         if row is None:
             raise FilmNotFound("take", film_id)
-        return self._film_from_row(film_id, row)
+        return self._film_from_row(row, film_id)
 
     def take_all(self) -> tuple[Film, ...]:
         """Returns every stored film.
@@ -46,7 +48,7 @@ class SqlFilmRepository:
         """
         stmt = select(FilmRow).order_by(FilmRow.id)
         rows = self._session.execute(stmt).scalars().all()
-        return tuple(self._film_from_row(FilmID(row.id), row) for row in rows)
+        return tuple(self._film_from_row(row, FilmID(row.id)) for row in rows)
 
     def next_id(self) -> FilmID:
         """Returns the next film id from the store sequence.
@@ -71,6 +73,7 @@ class SqlFilmRepository:
                 name=film.name,
                 price=film.price.amount,
                 density=film.density.value,
+                coating_id=self._coating_row_id(film),
             )
             self._session.add(row)
             self._session.flush()
@@ -90,6 +93,7 @@ class SqlFilmRepository:
         row.name = film.name
         row.price = film.price.amount
         row.density = film.density.value
+        row.coating_id = self._coating_row_id(film)
         self._session.flush()
 
     def delete(self, film_id: FilmID) -> None:
@@ -116,18 +120,34 @@ class SqlFilmRepository:
         )
         return tuple(self._session.execute(stmt).scalars().all())
 
-    @staticmethod
-    def _film_from_row(film_id: FilmID, row: FilmRow) -> Film:
+    def _coating_row_id(self, film: Film) -> int:
+        """Resolves ``coatings.id`` for this film's coating name.
+
+        :param film: the film.
+
+        :raises CoatingNotFound: if the coating name is not stored.
+        """
+        coatings = SqlCoatingRepository(self._session)
+        row = coatings._matching_row(film.coating)  # pylint: disable=protected-access
+        if row is None:
+            raise CoatingNotFound("take", film.coating)
+        return row.id
+
+    def _film_from_row(self, row: FilmRow, film_id: FilmID) -> Film:
         """Handles film from row.
 
-        :param film_id: id of the film.
         :param row: the row.
+        :param film_id: id of the film.
 
         :return: the Film result.
         """
+        coating = SqlCoatingRepository(self._session).coating_from_row_id(
+            row.coating_id,
+        )
         return Film(
             id=film_id,
             name=row.name,
             price=Money(row.price),
             density=FilmDensity(row.density),
+            coating=coating,
         )
