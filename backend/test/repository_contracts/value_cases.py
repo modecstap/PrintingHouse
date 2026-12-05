@@ -10,6 +10,7 @@ import pytest
 from sqlalchemy.orm import Session
 
 from backend.new_core.chroma import Chroma, ChromaAlreadyExists, ChromaNotFound
+from backend.new_core.coating import Coating, CoatingAlreadyExists, CoatingNotFound
 from backend.new_core.edges import Edges, EdgesNotFound, EdgesTripleExists
 from backend.new_core.format import Format, FormatNotFound, FormatTripleExists
 from backend.new_core.order.order import OrderID
@@ -17,12 +18,14 @@ from backend.new_core.reference.reference import Reference
 from backend.new_core.reference.repository import ReferenceAlreadyExists, ReferenceNotFound
 from backend.new_core.values.percent import Percent
 from backend.storage.chroma.chroma_repository import SqlChromaRepository
+from backend.storage.coating.coating_repository import SqlCoatingRepository
 from backend.storage.edges.edges_repository import SqlEdgesRepository
 from backend.storage.format.format_repository import SqlFormatRepository
 from backend.storage.order.repository import SqlOrderRepository
 from backend.storage.reference.repository import SqlReferenceRepository
 from backend.test.new_core.in_memory_repositories import (
     InMemoryChromaRepository,
+    InMemoryCoatingRepository,
     InMemoryEdgesRepository,
     InMemoryFormatRepository,
     InMemoryOrderRepository,
@@ -85,6 +88,15 @@ VALUE_CASES: tuple[ValueCase[Any], ...] = (
     ValueCase("format", FormatTripleExists, FormatNotFound, Format("A", 210, 297), Format("B", 450, 320), InMemoryFormatRepository, SqlFormatRepository),
     ValueCase("edges", EdgesTripleExists, EdgesNotFound, Edges("std", 2, 5), Edges("wide", 3, 11), InMemoryEdgesRepository, SqlEdgesRepository),
     ValueCase("chroma", ChromaAlreadyExists, ChromaNotFound, _chroma("4+0", _FILL100), _chroma("4+4", _FILL200), InMemoryChromaRepository, SqlChromaRepository),
+    ValueCase(
+        "coating",
+        CoatingAlreadyExists,
+        CoatingNotFound,
+        Coating("Матовая"),
+        Coating("Глянцевая"),
+        InMemoryCoatingRepository,
+        SqlCoatingRepository,
+    ),
     ValueCase(
         "reference",
         ReferenceAlreadyExists,

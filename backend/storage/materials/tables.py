@@ -28,6 +28,7 @@ class FilmRow(Base):  # pylint: disable=too-few-public-methods
     name: Mapped[str] = mapped_column(Text)
     price: Mapped[Decimal] = mapped_column(_MONEY)
     density: Mapped[int] = mapped_column(Integer)
+    coating_id: Mapped[int] = mapped_column(ForeignKey("coatings.id"))
 
 
 class SpringRow(Base):  # pylint: disable=too-few-public-methods

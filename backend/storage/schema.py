@@ -7,6 +7,7 @@ from backend.storage.equipment import tables as _equipment_tables  # noqa: F401
 from backend.storage.edges import tables as _edges_tables  # noqa: F401
 from backend.storage.format import tables as _format_tables  # noqa: F401
 from backend.storage.chroma import tables as _chroma_tables  # noqa: F401
+from backend.storage.coating import tables as _coating_tables  # noqa: F401
 from backend.storage.materials import tables as _materials_tables  # noqa: F401
 from backend.storage.order import tables as _order_tables  # noqa: F401
 from backend.storage.order.print_run import tables as _print_run_tables  # noqa: F401
