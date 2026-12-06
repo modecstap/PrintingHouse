@@ -14,7 +14,14 @@ from backend.auth.tokens import create_access_token
 from backend.new_core.materials.spring import SpringCatalog
 from backend.new_core.materials.spring import SpringFactory
 from backend.new_core.coating import Coating
-from backend.new_core.materials.film import FilmID, RollFilm
+from backend.new_core.format import Format
+from backend.new_core.materials.film import (
+    Film,
+    FilmID,
+    LaminateKind,
+    PacketFilm,
+    RollFilm,
+)
 from backend.new_core.materials.staple import StapleID
 from backend.new_core.materials.film import FilmNotFound
 from backend.new_core.materials.sheet import SheetNotFound
@@ -39,6 +46,10 @@ __all__ = [
     "test_materials_films_require_token",
     "test_create_film_200_returns_assigned_id",
     "test_create_film_without_coating_422",
+    "test_create_packet_film_200",
+    "test_create_packet_film_without_format_422",
+    "test_create_film_without_kind_422",
+    "test_list_films_includes_kind",
     "test_replace_film_204",
     "test_get_film_404_when_service_raises_key_error",
     "test_delete_film_204",
@@ -76,7 +87,9 @@ class _FakeFilmCatalog:
     calls: list[str] = field(default_factory=list)
     missing_film_ids: set[int] = field(default_factory=set)
     created_film_id: int = 7
-    last_create_film: tuple[str, Money, int, Coating] | None = None
+    last_create_film: (
+        tuple[str, Money, int, Coating, LaminateKind, Format | None] | None
+    ) = None
     last_replace_film: Film | None = None
 
     def films(self) -> tuple[Film, ...]:
@@ -120,7 +133,7 @@ class _FakeFilmCatalog:
         :return: the FilmID result.
         """
         self.calls.append("create_film")
-        self.last_create_film = (name, price, density, coating)
+        self.last_create_film = (name, price, density, coating, kind, format)
         return FilmID(self.created_film_id)
 
     def replace_film(self, film: Film) -> None:
@@ -316,6 +329,7 @@ def test_create_film_200_returns_assigned_id():
     fake = _FakeFilmCatalog(created_film_id=11)
     client, headers = _client_with_fakes(film_fake=fake)
     body = {
+        "kind": "ROLL",
         "name": "matte",
         "price": "3.50",
         "density": 80,
@@ -330,6 +344,8 @@ def test_create_film_200_returns_assigned_id():
         Money(Decimal("3.50")),
         80,
         Coating("Матовая"),
+        LaminateKind.ROLL,
+        None,
     )
     assert "id" not in body
 
@@ -340,9 +356,117 @@ def test_create_film_without_coating_422():
     response = client.post(
         "/api/materials/films",
         headers=headers,
-        json={"name": "matte", "price": "3.50", "density": 80},
+        json={"kind": "ROLL", "name": "matte", "price": "3.50", "density": 80},
     )
     assert response.status_code == 422
+
+
+def test_create_film_without_kind_422():
+    """Film write payload requires a discriminating kind."""
+    client, headers = _client_with_fakes()
+    response = client.post(
+        "/api/materials/films",
+        headers=headers,
+        json={
+            "name": "matte",
+            "price": "3.50",
+            "density": 80,
+            "coating": {"name": "Матовая"},
+        },
+    )
+    assert response.status_code == 422
+
+
+def test_create_packet_film_200():
+    """Creating packet film forwards kind and format to the catalog."""
+    fake = _FakeFilmCatalog(created_film_id=15)
+    client, headers = _client_with_fakes(film_fake=fake)
+    body = {
+        "kind": "PACKET",
+        "name": "A4 pack",
+        "price": "12",
+        "density": 80,
+        "coating": {"name": "Матовая"},
+        "format": {"name": "A4", "width": 210, "height": 297},
+    }
+    response = client.post("/api/materials/films", headers=headers, json=body)
+    assert response.status_code == 200
+    assert response.json() == {"id": 15}
+    assert fake.last_create_film == (
+        "A4 pack",
+        Money(Decimal("12")),
+        80,
+        Coating("Матовая"),
+        LaminateKind.PACKET,
+        Format(name="A4", width=210, height=297),
+    )
+
+
+def test_create_packet_film_without_format_422():
+    """Packet film write DTO requires format."""
+    client, headers = _client_with_fakes()
+    response = client.post(
+        "/api/materials/films",
+        headers=headers,
+        json={
+            "kind": "PACKET",
+            "name": "pack",
+            "price": "1",
+            "density": 80,
+            "coating": {"name": "Матовая"},
+        },
+    )
+    assert response.status_code == 422
+
+
+def test_list_films_includes_kind():
+    """List and get responses expose kind and optional packet format."""
+    fake = _FakeFilmCatalog(
+        films_rows=(
+            RollFilm(
+                id=FilmID(1),
+                name="roll",
+                price=Money(Decimal("3")),
+                density=FilmDensity(80),
+                coating=Coating("Матовая"),
+            ),
+            PacketFilm(
+                id=FilmID(2),
+                name="pack",
+                price=Money(Decimal("10")),
+                density=FilmDensity(90),
+                coating=Coating("Матовая"),
+                format=Format(name="A5", width=148, height=210),
+            ),
+        ),
+    )
+    client, headers = _client_with_fakes(film_fake=fake)
+    list_response = client.get("/api/materials/films", headers=headers)
+    assert list_response.status_code == 200
+    assert list_response.json() == [
+        {
+            "id": 1,
+            "name": "roll",
+            "kind": "ROLL",
+            "price": "3.00",
+            "density": 80,
+            "coating": {"name": "Матовая"},
+            "format": None,
+        },
+        {
+            "id": 2,
+            "name": "pack",
+            "kind": "PACKET",
+            "price": "10.00",
+            "density": 90,
+            "coating": {"name": "Матовая"},
+            "format": {"name": "A5", "width": 148, "height": 210},
+        },
+    ]
+    get_response = client.get("/api/materials/films/1", headers=headers)
+    assert get_response.status_code == 200
+    assert get_response.json()["kind"] == "ROLL"
+    assert get_response.json()["format"] is None
 
 
 def test_replace_film_204():
@@ -354,6 +478,7 @@ def test_replace_film_204():
         "/api/materials/films/5",
         headers=headers,
         json={
+            "kind": "ROLL",
             "name": "gloss",
             "price": "1",
             "density": 90,

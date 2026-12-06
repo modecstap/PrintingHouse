@@ -11,7 +11,6 @@ from backend.new_core.equipment.glue_binder import GlueBinderCatalog, GlueBinder
 from backend.new_core.equipment.spiral_binder import SpiralBinderCatalog, SpiralBinderID
 from backend.new_core.equipment.staple_binder import StapleBinderCatalog, StapleBinderID
 from backend.new_core.equipment.laminator import LaminatorCatalog
-from backend.new_core.materials.film import LaminateKind
 from backend.new_core.equipment.printer import PrinterCatalog
 from backend.new_core.equipment.cutter import CutterID
 from backend.new_core.equipment.laminator import LaminatorID
@@ -248,8 +247,8 @@ def create_laminator(
 
     :return: the CreatedIdDto result.
     """
-    name, startup = laminator_from_write_dto(body)
-    new_id = service.create_laminator(name, startup, LaminateKind.ROLL)
+    name, startup, kind = laminator_from_write_dto(body)
+    new_id = service.create_laminator(name, startup, kind)
     session.commit()
     return CreatedIdDto(id=new_id.value)
 

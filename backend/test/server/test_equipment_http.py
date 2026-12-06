@@ -10,7 +10,9 @@ from fastapi.testclient import TestClient
 from backend.auth.config import AuthConfig
 from backend.auth.passwords import hash_password
 from backend.auth.tokens import create_access_token
+from backend.new_core.equipment.laminator import Laminator, LaminatorID
 from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
+from backend.new_core.materials.film import LaminateKind
 from backend.new_core.equipment.staple_binder import StapleBinderID
 from backend.new_core.equipment.printer import PrinterNotFound
 from backend.new_core.values.money import Money
@@ -27,6 +29,10 @@ __all__ = [
     "test_replace_printer_400_when_body_id_differs",
     "test_replace_printer_404_when_missing",
     "test_replace_printer_requires_token",
+    "test_create_laminator_forwards_kind",
+    "test_replace_laminator_includes_kind",
+    "test_get_laminator_includes_kind",
+    "test_create_laminator_without_kind_422",
 ]
 
 @dataclass
@@ -259,3 +265,121 @@ def test_create_staple_binder_returns_id() -> None:
     assert response.status_code == 200
     assert response.json() == {"id": 8}
     assert fake.calls == ["create_staple_binder"]
+
+
+@dataclass
+class _FakeLaminatorCatalog:
+    """Fake laminator catalog for HTTP tests."""
+
+    laminators_rows: tuple[Laminator, ...] = ()
+    calls: list[str] = field(default_factory=list)
+    created_laminator_id: int = 4
+    last_create_laminator: tuple[str, Money, LaminateKind] | None = None
+    last_replace_laminator: Laminator | None = None
+
+    def laminators(self) -> tuple[Laminator, ...]:
+        self.calls.append("list_laminators")
+        return self.laminators_rows
+
+    def laminator(self, laminator_id: LaminatorID) -> Laminator:
+        self.calls.append(f"get_laminator:{laminator_id.value}")
+        return self.laminators_rows[0]
+
+    def create_laminator(
+        self,
+        name: str,
+        startup: Money,
+        kind: LaminateKind,
+    ) -> LaminatorID:
+        self.calls.append("create_laminator")
+        self.last_create_laminator = (name, startup, kind)
+        return LaminatorID(self.created_laminator_id)
+
+    def replace_laminator(self, laminator: Laminator) -> None:
+        self.calls.append(f"replace:{laminator.id.value}")
+        self.last_replace_laminator = laminator
+
+
+def _client_with_laminator_fake(
+    fake: _FakeLaminatorCatalog,
+) -> tuple[TestClient, dict[str, str]]:
+    store = InMemoryUserStore({"tester": hash_password("pass")})
+    app = create_app(_AUTH, _DummyDatabase())
+    app.dependency_overrides[dependencies.get_laminator_catalog] = lambda: fake
+    app.dependency_overrides[dependencies.get_user_store] = lambda: store
+    app.dependency_overrides[dependencies.get_auth_config] = lambda: _AUTH
+    token = create_access_token("tester", _AUTH)
+    headers = {"Authorization": f"Bearer {token}"}
+    return TestClient(app), headers
+
+
+def test_create_laminator_forwards_kind():
+    """POST laminator passes kind to the catalog."""
+    fake = _FakeLaminatorCatalog(created_laminator_id=9)
+    client, headers = _client_with_laminator_fake(fake)
+    response = client.post(
+        "/api/equipment/laminators",
+        headers=headers,
+        json={"name": "pack unit", "startup": "50", "kind": "PACKET"},
+    )
+    assert response.status_code == 200
+    assert response.json() == {"id": 9}
+    assert fake.last_create_laminator == (
+        "pack unit",
+        Money(Decimal("50")),
+        LaminateKind.PACKET,
+    )
+
+
+def test_replace_laminator_includes_kind():
+    """PUT laminator maps kind into the domain entity."""
+    fake = _FakeLaminatorCatalog()
+    client, headers = _client_with_laminator_fake(fake)
+    response = client.put(
+        "/api/equipment/laminators/3",
+        headers=headers,
+        json={"id": 3, "name": "L-1", "startup": "10", "kind": "ROLL"},
+    )
+    assert response.status_code == 204
+    assert fake.last_replace_laminator == Laminator(
+        id=LaminatorID(3),
+        name="L-1",
+        startup=Money(Decimal("10")),
+        kind=LaminateKind.ROLL,
+    )
+
+
+def test_get_laminator_includes_kind():
+    """GET laminator returns kind in the JSON body."""
+    fake = _FakeLaminatorCatalog(
+        laminators_rows=(
+            Laminator(
+                id=LaminatorID(2),
+                name="pkt",
+                startup=Money(Decimal("5")),
+                kind=LaminateKind.PACKET,
+            ),
+        ),
+    )
+    client, headers = _client_with_laminator_fake(fake)
+    response = client.get("/api/equipment/laminators/2", headers=headers)
+    assert response.status_code == 200
+    assert response.json() == {
+        "id": 2,
+        "name": "pkt",
+        "startup": "5.00",
+        "kind": "PACKET",
+    }
+
+
+def test_create_laminator_without_kind_422():
+    """Laminator create requires kind."""
+    fake = _FakeLaminatorCatalog()
+    client, headers = _client_with_laminator_fake(fake)
+    response = client.post(
+        "/api/equipment/laminators",
+        headers=headers,
+        json={"name": "L", "startup": "1"},
+    )
+    assert response.status_code == 422
+    assert fake.calls == []

@@ -25,7 +25,13 @@ from backend.new_core.chroma import Chroma
 from backend.new_core.coating.coating import Coating
 from backend.new_core.edges import Edges
 from backend.new_core.values.percent import Percent
-from backend.new_core.materials.film import Film, FilmID, LaminateKind, RollFilm
+from backend.new_core.materials.film import (
+    Film,
+    FilmID,
+    LaminateKind,
+    PacketFilm,
+    RollFilm,
+)
 from backend.new_core.materials.glue import Glue, GlueID
 from backend.new_core.materials.staple import Staple, StapleID
 from backend.new_core.equipment.glue_binder import GlueBinder, GlueBinderID
@@ -57,8 +63,9 @@ from backend.server.schemas import (
     ChromaDto,
     CoatingDto,
     EdgesDto,
-    FilmDto,
+    FilmPacketDto,
     FilmReadDto,
+    FilmRollDto,
     SpringBobbinDto,
     SpringDto,
     SpringReadDto,
@@ -234,6 +241,7 @@ def laminator_to_dto(laminator: Laminator) -> LaminatorDto:
         id=laminator.id.value,
         name=laminator.name,
         startup=str(laminator.startup.amount),
+        kind=laminator.kind.value,
     )
 
 
@@ -248,18 +256,20 @@ def laminator_from_dto(dto: LaminatorDto) -> Laminator:
         id=LaminatorID(dto.id),
         name=dto.name,
         startup=_money(dto.startup),
-        kind=LaminateKind.ROLL,
+        kind=LaminateKind(dto.kind),
     )
 
 
-def laminator_from_write_dto(dto: LaminatorWriteDto) -> tuple[str, Money]:
+def laminator_from_write_dto(
+    dto: LaminatorWriteDto,
+) -> tuple[str, Money, LaminateKind]:
     """Handles laminator from write dto.
 
     :param dto: the dto.
 
-    :return: the tuple[str, Money] result.
+    :return: name, startup, and kind from the DTO.
     """
-    return dto.name, _money(dto.startup)
+    return dto.name, _money(dto.startup), LaminateKind(dto.kind)
 
 
 def cutter_to_dto(cutter: Cutter) -> CutterDto:
@@ -479,31 +489,54 @@ def film_to_read_dto(film: Film) -> FilmReadDto:
 
     :return: the FilmReadDto result.
     """
+    if isinstance(film, RollFilm):
+        return FilmReadDto(
+            id=film.id.value,
+            name=film.name,
+            kind="ROLL",
+            price=str(film.price.amount),
+            density=film.density.value,
+            coating=coating_to_dto(film.coating),
+            format=None,
+        )
+    assert isinstance(film, PacketFilm)
     return FilmReadDto(
         id=film.id.value,
         name=film.name,
+        kind="PACKET",
         price=str(film.price.amount),
         density=film.density.value,
         coating=coating_to_dto(film.coating),
+        format=format_to_dto(film.format),
     )
 
 
-def film_from_write_dto(dto: FilmDto) -> tuple[str, Money, int, Coating]:
+def film_from_write_dto(
+    dto: FilmRollDto | FilmPacketDto,
+) -> tuple[str, Money, int, Coating, LaminateKind, Format | None]:
     """Handles film from write dto.
 
     :param dto: the dto.
 
-    :return: name, price, density, and catalog coating from the DTO.
+    :return: name, price, density, coating, kind, and optional packet format.
     """
-    return (
+    coating = coating_from_dto(dto.coating)
+    common = (
         dto.name,
         _money(dto.price),
         dto.density,
-        coating_from_dto(dto.coating),
+        coating,
+    )
+    if isinstance(dto, FilmRollDto):
+        return (*common, LaminateKind.ROLL, None)
+    return (
+        *common,
+        LaminateKind.PACKET,
+        format_from_dto(dto.format),
     )
 
 
-def film_replace_from_dto(film_id: int, dto: FilmDto) -> Film:
+def film_replace_from_dto(film_id: int, dto: FilmRollDto | FilmPacketDto) -> Film:
     """Handles film replace from dto.
 
     :param film_id: id of the film.
@@ -511,13 +544,25 @@ def film_replace_from_dto(film_id: int, dto: FilmDto) -> Film:
 
     :return: the Film result.
     """
-    name, price, density, coating = film_from_write_dto(dto)
-    return RollFilm(
-        id=FilmID(film_id),
+    name, price, density, coating, kind, packet_format = film_from_write_dto(dto)
+    film_density = FilmDensity(density)
+    film_id_obj = FilmID(film_id)
+    if kind is LaminateKind.ROLL:
+        return RollFilm(
+            id=film_id_obj,
+            name=name,
+            price=price,
+            density=film_density,
+            coating=coating,
+        )
+    assert packet_format is not None
+    return PacketFilm(
+        id=film_id_obj,
         name=name,
         price=price,
-        density=FilmDensity(density),
+        density=film_density,
         coating=coating,
+        format=packet_format,
     )
 
 

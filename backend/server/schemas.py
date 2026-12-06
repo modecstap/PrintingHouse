@@ -25,6 +25,8 @@ __all__ = [
     "ChromaDto",
     "PageSpecificationDto",
     "PrintOpDto",
+    "FilmRollDto",
+    "FilmPacketDto",
     "FilmDto",
     "FilmReadDto",
     "SpringBobbinDto",
@@ -160,15 +162,33 @@ class PrintOpDto(BaseModel):
     operator_id: int
 
 
-class FilmDto(BaseModel):
-    """Film Dto.
-    """
-    model_config = ConfigDict(extra="ignore")
+class FilmRollDto(BaseModel):
+    """Write payload for roll film."""
+    model_config = ConfigDict(extra="forbid")
 
+    kind: Literal["ROLL"]
     name: str
     price: str
     density: int
     coating: CoatingDto
+
+
+class FilmPacketDto(BaseModel):
+    """Write payload for packet film."""
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["PACKET"]
+    name: str
+    price: str
+    density: int
+    coating: CoatingDto
+    format: FormatDto
+
+
+FilmDto = Annotated[
+    Union[FilmRollDto, FilmPacketDto],
+    Field(discriminator="kind"),
+]
 
 
 class FilmReadDto(BaseModel):
@@ -178,9 +198,11 @@ class FilmReadDto(BaseModel):
 
     id: int
     name: str
+    kind: Literal["ROLL", "PACKET"]
     price: str
     density: int
     coating: CoatingDto
+    format: FormatDto | None = None
 
 
 class StapleWriteDto(BaseModel):
@@ -618,6 +640,7 @@ class LaminatorDto(BaseModel):
     id: int
     name: str
     startup: str
+    kind: Literal["ROLL", "PACKET"]
 
 
 class CutterDto(BaseModel):
@@ -660,6 +683,7 @@ class LaminatorWriteDto(BaseModel):
 
     name: str
     startup: str
+    kind: Literal["ROLL", "PACKET"]
 
 
 class CutterWriteDto(BaseModel):
