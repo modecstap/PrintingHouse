@@ -44,6 +44,11 @@ export default function CatalogPanel({ def, rows, listStatus, listError }) {
       if (name === "kind" && value === "BOBBIN") {
         next.length = "";
       }
+      if (name === "kind" && value === "ROLL") {
+        next.format_name = "";
+        next.format_width = "";
+        next.format_height = "";
+      }
       return next;
     });
   };
@@ -203,6 +208,12 @@ export default function CatalogPanel({ def, rows, listStatus, listError }) {
         <div className={styles.formRow}>
           {def.fields.map((fieldDef) => {
             if (isFieldGroup(fieldDef)) {
+              if (
+                fieldDef.visibleWhen &&
+                form[fieldDef.visibleWhen.field] !== fieldDef.visibleWhen.equals
+              ) {
+                return null;
+              }
               return (
                 <fieldset key={fieldDef.legend} className={styles.fieldset}>
                   <legend>{fieldDef.legend}</legend>

@@ -45,7 +45,11 @@ function toIdNameStartup(raw, modelName) {
 }
 
 export function toLaminator(raw) {
-  return toIdNameStartup(raw, "laminator");
+  const base = toIdNameStartup(raw, "laminator");
+  if (raw?.kind !== "ROLL" && raw?.kind !== "PACKET") {
+    throw new Error("laminator: kind must be ROLL or PACKET");
+  }
+  return { ...base, kind: raw.kind };
 }
 
 export function toCutter(raw) {
@@ -199,12 +203,36 @@ export function toEdges(raw) {
   };
 }
 
+function parseFilmFormat(raw, modelName) {
+  const format = raw?.format;
+  if (format == null || typeof format !== "object") {
+    throw new Error(`${modelName}: format must be an object for PACKET`);
+  }
+  if (typeof format.name !== "string") {
+    throw new Error(`${modelName}: format.name must be a string`);
+  }
+  if (typeof format.width !== "number") {
+    throw new Error(`${modelName}: format.width must be a number`);
+  }
+  if (typeof format.height !== "number") {
+    throw new Error(`${modelName}: format.height must be a number`);
+  }
+  return {
+    name: format.name,
+    width: format.width,
+    height: format.height,
+  };
+}
+
 export function toFilm(raw) {
   if (typeof raw?.id !== "number") {
     throw new Error("film: id must be a number");
   }
   if (typeof raw?.name !== "string") {
     throw new Error("film: name must be a string");
+  }
+  if (raw?.kind !== "ROLL" && raw?.kind !== "PACKET") {
+    throw new Error("film: kind must be ROLL or PACKET");
   }
   if (typeof raw?.price !== "string") {
     throw new Error("film: price must be a string");
@@ -215,13 +243,18 @@ export function toFilm(raw) {
   if (typeof raw?.coating?.name !== "string") {
     throw new Error("film: coating.name must be a string");
   }
-  return {
+  const base = {
     id: raw.id,
     name: raw.name,
+    kind: raw.kind,
     price: raw.price,
     density: raw.density,
     coating: { name: raw.coating.name },
   };
+  if (raw.kind === "PACKET") {
+    return { ...base, format: parseFilmFormat(raw, "film") };
+  }
+  return { ...base, format: null };
 }
 
 export function toNamedPrice(raw) {
@@ -321,6 +354,24 @@ const SPRING_KIND_LABELS = {
 
 export function springKindLabel(kind) {
   return SPRING_KIND_LABELS[kind] ?? kind;
+}
+
+const FILM_KIND_LABELS = {
+  ROLL: "рулонная",
+  PACKET: "пакетная",
+};
+
+const LAMINATOR_KIND_LABELS = {
+  ROLL: "рулонный",
+  PACKET: "пакетный",
+};
+
+export function filmKindLabel(kind) {
+  return FILM_KIND_LABELS[kind] ?? kind;
+}
+
+export function laminatorKindLabel(kind) {
+  return LAMINATOR_KIND_LABELS[kind] ?? kind;
 }
 
 export function toEdgesList(raw) {

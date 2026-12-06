@@ -406,6 +406,7 @@ describe("Reference pages", () => {
           {
             id: 2,
             name: "Матовая",
+            kind: "ROLL",
             price: "30",
             density: 50,
             coating: { name: "Матовая" },
@@ -491,6 +492,7 @@ describe("Reference pages", () => {
       expect(putCall).toBeDefined();
       expect(JSON.parse(putCall[1].body)).toEqual({
         name: "Матовая",
+        kind: "ROLL",
         price: "35",
         density: 50,
         coating: { name: "Матовая" },

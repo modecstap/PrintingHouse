@@ -1,4 +1,8 @@
-import { springKindLabel } from "../../lib/catalog-parsers";
+import {
+  filmKindLabel,
+  laminatorKindLabel,
+  springKindLabel,
+} from "../../lib/catalog-parsers";
 import { coerceJsonInt } from "../../lib/coerce-json-int";
 import { normalizeDecimalInputForApi } from "../../lib/parse-decimal-input";
 import { formatMoney } from "../../lib/format-money";
@@ -185,10 +189,50 @@ const PRINTERS = {
   },
 };
 
-const LAMINATORS = startupCatalog({
+const LAMINATORS = {
   key: "laminators",
   title: "Ламинаторы",
-});
+  ...pathsFromRegistry("laminators"),
+  putBodyIncludesId: true,
+  canReplace: true,
+  columns: [
+    { header: "Номер", render: (row) => row.id },
+    { header: "Название", render: (row) => row.name },
+    {
+      header: "Тип",
+      render: (row) => laminatorKindLabel(row.kind),
+    },
+    { header: "Запуск", render: (row) => formatMoney(row.startup) },
+  ],
+  fields: [
+    { name: "name", label: "Название" },
+    {
+      name: "kind",
+      label: "Тип",
+      inputType: "select",
+      options: [
+        { value: "ROLL", label: laminatorKindLabel("ROLL") },
+        { value: "PACKET", label: laminatorKindLabel("PACKET") },
+      ],
+    },
+    { name: "startup", label: "Запуск", ...MONEY },
+  ],
+  emptyForm: { name: "", kind: "ROLL", startup: "" },
+  formFromRow(row) {
+    return {
+      name: row.name,
+      kind: row.kind,
+      startup: row.startup,
+    };
+  },
+  toPayload(form) {
+    return {
+      name: form.name.trim(),
+      kind: form.kind,
+      startup: moneyPayload(form.startup),
+    };
+  },
+};
 
 const CUTTERS = {
   key: "cutters",
@@ -303,6 +347,10 @@ const FILMS = {
     { header: "Номер", render: (row) => row.id },
     { header: "Название", render: (row) => row.name },
     {
+      header: "Тип",
+      render: (row) => filmKindLabel(row.kind),
+    },
+    {
       header: "Покрытие",
       render: (row) => row.coating.name,
     },
@@ -312,6 +360,15 @@ const FILMS = {
   fields: [
     { name: "name", label: "Название" },
     {
+      name: "kind",
+      label: "Тип",
+      inputType: "select",
+      options: [
+        { value: "ROLL", label: filmKindLabel("ROLL") },
+        { value: "PACKET", label: filmKindLabel("PACKET") },
+      ],
+    },
+    {
       name: "coating",
       label: "Покрытие",
       inputType: "select",
@@ -320,23 +377,59 @@ const FILMS = {
     },
     { name: "price", label: "Цена", ...MONEY },
     { name: "density", label: "Плотность", ...INT },
+    {
+      legend: "Формат",
+      visibleWhen: { field: "kind", equals: "PACKET" },
+      fields: [
+        { name: "format_name", label: "Название" },
+        { name: "format_width", label: "Ширина", ...INT },
+        { name: "format_height", label: "Высота", ...INT },
+      ],
+    },
   ],
-  emptyForm: { name: "", coating: "", price: "", density: "" },
+  emptyForm: {
+    name: "",
+    kind: "ROLL",
+    coating: "",
+    price: "",
+    density: "",
+    format_name: "",
+    format_width: "",
+    format_height: "",
+  },
   formFromRow(row) {
     return {
       name: row.name,
+      kind: row.kind,
       coating: row.coating.name,
       price: row.price,
       density: String(row.density),
+      format_name: row.format?.name ?? "",
+      format_width:
+        row.format?.width != null ? String(row.format.width) : "",
+      format_height:
+        row.format?.height != null ? String(row.format.height) : "",
     };
   },
   toPayload(form) {
-    return {
+    const base = {
       name: form.name.trim(),
+      kind: form.kind,
       coating: { name: form.coating },
       price: moneyPayload(form.price),
       density: coerceJsonInt(form.density),
     };
+    if (form.kind === "PACKET") {
+      return {
+        ...base,
+        format: {
+          name: form.format_name.trim(),
+          width: coerceJsonInt(form.format_width),
+          height: coerceJsonInt(form.format_height),
+        },
+      };
+    }
+    return base;
   },
 };
 

@@ -76,12 +76,21 @@ describe("toPrinter", () => {
 });
 
 describe("toLaminator", () => {
-  it("should parse a laminator", () => {
-    expect(toLaminator({ id: 2, name: "Ламинатор", startup: "5" })).toEqual({
+  it("should parse a laminator with kind", () => {
+    expect(
+      toLaminator({ id: 2, name: "Ламинатор", startup: "5", kind: "ROLL" }),
+    ).toEqual({
       id: 2,
       name: "Ламинатор",
       startup: "5",
+      kind: "ROLL",
     });
+  });
+
+  it("should throw when laminator kind is missing", () => {
+    expect(() => toLaminator({ id: 2, name: "Ламинатор", startup: "5" })).toThrow(
+      "laminator: kind must be ROLL or PACKET",
+    );
   });
 });
 
@@ -316,11 +325,12 @@ describe("toChroma", () => {
 });
 
 describe("toFilm", () => {
-  it("should parse a film", () => {
+  it("should parse a roll film without format", () => {
     expect(
       toFilm({
         id: 2,
         name: "Глянец",
+        kind: "ROLL",
         price: "3",
         density: 25,
         coating: { name: "Матовая" },
@@ -328,36 +338,68 @@ describe("toFilm", () => {
     ).toEqual({
       id: 2,
       name: "Глянец",
+      kind: "ROLL",
       price: "3",
       density: 25,
       coating: { name: "Матовая" },
+      format: null,
     });
   });
 
-  it("should return id, name, price, density, and coating", () => {
+  it("should parse a packet film with format", () => {
     expect(
       toFilm({
         id: 3,
-        name: "Глянец",
+        name: "Пакет",
+        kind: "PACKET",
         price: "50",
         density: 75,
         coating: { name: "Глянцевая" },
+        format: { name: "A4", width: 210, height: 297 },
       }),
     ).toEqual({
       id: 3,
-      name: "Глянец",
+      name: "Пакет",
+      kind: "PACKET",
       price: "50",
       density: 75,
       coating: { name: "Глянцевая" },
+      format: { name: "A4", width: 210, height: 297 },
     });
+  });
+
+  it("should throw when packet film has no format", () => {
+    expect(() =>
+      toFilm({
+        id: 1,
+        name: "X",
+        kind: "PACKET",
+        price: "1",
+        density: 10,
+        coating: { name: "Матовая" },
+      }),
+    ).toThrow("film: format must be an object for PACKET");
   });
 
   it("should require coating object with string name", () => {
     expect(() =>
-      toFilm({ id: 1, name: "X", price: "1", density: 10 }),
+      toFilm({
+        id: 1,
+        name: "X",
+        kind: "ROLL",
+        price: "1",
+        density: 10,
+      }),
     ).toThrow("film: coating.name must be a string");
     expect(() =>
-      toFilm({ id: 1, name: "X", price: "1", density: 10, coating: {} }),
+      toFilm({
+        id: 1,
+        name: "X",
+        kind: "ROLL",
+        price: "1",
+        density: 10,
+        coating: {},
+      }),
     ).toThrow("film: coating.name must be a string");
   });
 });

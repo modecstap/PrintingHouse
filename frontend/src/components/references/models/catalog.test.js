@@ -66,6 +66,7 @@ describe("toFilm", () => {
       toFilm({
         id: 3,
         name: "Глянец",
+        kind: "ROLL",
         price: "50",
         density: 75,
         coating: { name: "Матовая" },
@@ -73,9 +74,11 @@ describe("toFilm", () => {
     ).toEqual({
       id: 3,
       name: "Глянец",
+      kind: "ROLL",
       price: "50",
       density: 75,
       coating: { name: "Матовая" },
+      format: null,
     });
   });
 });
