@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from decimal import Decimal
 
 from backend.new_core.equipment.laminator import Laminator
 from backend.new_core.materials.film import Film
+from backend.new_core.operations.laminate.compatibility import (
+    reject_incompatible_lamination,
+)
 from backend.new_core.personal.laminator_operator import LaminatorOperator
 from backend.new_core.pricing.cost_report import CostReport
 from backend.new_core.product import Lamination
@@ -16,7 +18,6 @@ from backend.new_core.values.money import Money
 
 __all__ = ["LaminatePricing"]
 
-_FILM_OVERHANG_MM = 30
 
 @dataclass(frozen=True, slots=True)
 class LaminatePricing:
@@ -37,14 +38,24 @@ class LaminatePricing:
         sides = self.lamination.film_sides()
         if sides == 0:
             return CostReport.zero()
-        sheet = self.print_run.imposition.press_sheet.format
-        length_m = (
-            Decimal(max(sheet.width, sheet.height) + _FILM_OVERHANG_MM)
-            / Decimal(1000)
+        reject_incompatible_lamination(
+            self.film,
+            self.laminator,
+            self.lamination,
+            self.print_run.page_target,
         )
+        press_format = self.print_run.imposition.press_sheet.format
         return CostReport(
-            material=self.film.price * length_m * sides * self.times,
-            work=self.operator.salary_by_operation * sides * self.times,
+            material=self.film.material_cost(
+                press_format=press_format,
+                sides=sides,
+                times=self.times,
+            ),
+            work=self.film.work_cost(
+                self.operator.salary_by_operation,
+                sides=sides,
+                times=self.times,
+            ),
             startup=self.laminator.startup,
             markup=Money.zero(),
         )
