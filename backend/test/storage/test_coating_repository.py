@@ -34,6 +34,7 @@ def test_delete_coating_in_use_by_film_raises_coating_in_use(
             price=Decimal("10.0000"),
             density=25,
             coating_id=row.id,
+            kind="ROLL",
         ),
     )
     db_session.flush()

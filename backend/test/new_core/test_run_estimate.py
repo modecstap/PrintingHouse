@@ -20,6 +20,7 @@ def test_create_rejects_strategies_for_different_runs():
         id=PrintRunID(99),
         imposition=run_a.imposition,
         page_needed=run_a.page_needed,
+        page_target=run_a.page_target,
     )
     run_b.print(printing, spec.chroma)
     strategy_a = PrintPricing(

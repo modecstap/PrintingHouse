@@ -243,6 +243,7 @@ def test_cutter_rejects_a_stack_height_of_zero():
                 id=PrintRunID(1),
                 imposition=_fitting_imposition(),
                 page_needed=-1,
+                page_target=_fitting_spec().target,
             ),
             id="required count",
         ),

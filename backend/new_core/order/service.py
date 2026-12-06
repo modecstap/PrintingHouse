@@ -17,6 +17,8 @@ from backend.new_core.order.order import (
     require_order_count,
 )
 from backend.new_core.equipment.cutter.repository import CutterRepository
+from backend.new_core.equipment.laminator.repository import LaminatorRepository
+from backend.new_core.materials.film.repository import FilmRepository
 from backend.new_core.operations.page_operations import PageOperations
 from backend.new_core.order.print_run import PrintRunFactory
 from backend.new_core.product import PageSpecification, Product
@@ -76,6 +78,8 @@ class OrderService:
         binding_factory: BindingEstimateFactory,
         references: ReferenceRepository,
         cutters: CutterRepository,
+        films: FilmRepository,
+        laminators: LaminatorRepository,
     ) -> None:
         """:param orders: the orders.
 
@@ -84,6 +88,8 @@ class OrderService:
         :param binding_factory: binding estimate factory for the product.
         :param references: reference catalog for delete guard checks.
         :param cutters: cutter catalog for cut stack height on assembly.
+        :param films: film catalog for lamination compatibility on assembly.
+        :param laminators: laminator catalog for lamination compatibility on assembly.
         """
         self._orders = orders
         self._order_factory = order_factory
@@ -91,7 +97,7 @@ class OrderService:
         self._binding_factory = binding_factory
         self._references = references
         self._cutters = cutters
-        self._print_run_factory = PrintRunFactory(cutters)
+        self._print_run_factory = PrintRunFactory(cutters, films, laminators)
 
     def get_orders(self, limit: int) -> tuple[Order, ...]:
         """Returns the latest orders by id.

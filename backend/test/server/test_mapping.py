@@ -16,6 +16,10 @@ from backend.new_core.personal.staple_operator import StapleOperatorID
 from backend.new_core.product import BindingSide, Product, SpiralBinding, StapleBinding
 from backend.new_core.values.money import Money
 from backend.new_core.operations.die_cut.die_cut import DieCut
+from backend.test.new_core.in_memory_repositories import (
+    InMemoryFilmRepository,
+    InMemoryLaminatorRepository,
+)
 from backend.new_core.order.print_run import PrintRunFactory
 from backend.new_core.equipment.cutter import Cutter, CutterID
 from backend.new_core.order.order import Order, OrderContent, OrderID
@@ -371,8 +375,12 @@ def test_product_from_dto_rejects_laminate_mismatch():
     cutters = InMemoryCutterRepository(
         items={CutterID(1): Cutter(CutterID(1), "test", max_stack=50)},
     )
+    empty_films = InMemoryFilmRepository()
+    empty_laminators = InMemoryLaminatorRepository()
     with pytest.raises(InvalidInput, match="print_run: нет ламинации"):
-        PrintRunFactory(cutters).assemble_print_runs(order, productions)
+        PrintRunFactory(cutters, empty_films, empty_laminators).assemble_print_runs(
+            order, productions,
+        )
 
 
 def test_dump_print_chroma_as_read_object():

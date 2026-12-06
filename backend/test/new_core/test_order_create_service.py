@@ -17,8 +17,6 @@ from backend.new_core.materials.film import FilmNotFound
 from backend.new_core.order.print_run.errors import UnsupportedRunOperation
 from backend.new_core.materials.sheet import SheetID
 from backend.new_core.operations import PageOperations
-from backend.new_core.order.print_run import PrintRunFactory
-from backend.test.new_core.in_memory_repositories import InMemoryCutterRepository
 from backend.new_core.order.factory import OrderFactory
 from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.new_core.product import PageSpecification, Product
@@ -34,6 +32,7 @@ from backend.test.new_core.test_print_run import (
     order_service,
     page_operations_from_run,
     pricing_strategy_factory,
+    print_run_factory,
 )
 from backend.test.storage.helpers import (
     TEST_ORDER_CREATED_AT,
@@ -121,9 +120,7 @@ def test_save_persists_imposition_spacing_from_product():
     productions = {spec: setup}
 
     order = OrderFactory(orders).create(product, count=1)
-    runs = PrintRunFactory(
-        InMemoryCutterRepository(items=dict(ctx.cutters)),
-    ).assemble_print_runs(order, productions)
+    runs = print_run_factory(ctx).assemble_print_runs(order, productions)
     order.adopt_print_runs(runs)
     assert order.print_runs[0].imposition.spacing == 5
 
@@ -243,9 +240,7 @@ def test_quote_applies_product_parts_markup_to_each_block():
             operations=(),
         )
         order = OrderFactory(orders).create(product, count=4)
-        assembled = PrintRunFactory(
-            InMemoryCutterRepository(items=dict(ctx.cutters)),
-        ).assemble_print_runs(order, productions)
+        assembled = print_run_factory(ctx).assemble_print_runs(order, productions)
         order.adopt_print_runs(assembled)
         return tuple(
             service._run_estimate(

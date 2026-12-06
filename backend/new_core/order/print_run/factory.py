@@ -7,7 +7,12 @@ from typing import TYPE_CHECKING
 
 from backend.new_core.errors import InvalidInput
 from backend.new_core.equipment.cutter.repository import CutterRepository
+from backend.new_core.equipment.laminator.repository import LaminatorRepository
 from backend.new_core.imposition import Imposition
+from backend.new_core.materials.film.repository import FilmRepository
+from backend.new_core.operations.laminate.compatibility import (
+    reject_incompatible_lamination,
+)
 from backend.new_core.operations.laminate.laminate import Laminate
 from backend.new_core.operations.page_operations import PageOperations
 from backend.new_core.operations.print.print import Print
@@ -24,12 +29,21 @@ __all__ = ["PrintRunFactory"]
 class PrintRunFactory:
     """Validates page operations and assembles or restores print runs."""
 
-    def __init__(self, cutters: CutterRepository) -> None:
+    def __init__(
+        self,
+        cutters: CutterRepository,
+        films: FilmRepository,
+        laminators: LaminatorRepository,
+    ) -> None:
         """Initializes this instance.
 
         :param cutters: cutter catalog for cut stack height on live assembly.
+        :param films: film catalog for lamination compatibility checks.
+        :param laminators: laminator catalog for lamination compatibility checks.
         """
         self._cutters = cutters
+        self._films = films
+        self._laminators = laminators
 
     def validate_page_operations(
         self,
@@ -74,6 +88,15 @@ class PrintRunFactory:
             reasons.append("при высечке «Да» нет оператора")
         if reasons:
             raise InvalidInput(subject="print_run", reason=reasons)
+        if operations.laminate is not None:
+            film = self._films.take(operations.laminate.film)
+            laminator = self._laminators.take(operations.laminate.laminator_id)
+            reject_incompatible_lamination(
+                film,
+                laminator,
+                specification.lamination,
+                specification.target,
+            )
 
     def create_from_page_operations(
         self,
@@ -97,7 +120,12 @@ class PrintRunFactory:
         :return: the assembled print run.
         """
         self.validate_page_operations(operations, specification)
-        run = PrintRun(run_id, imposition, page_needed)
+        run = PrintRun(
+            run_id,
+            imposition,
+            page_needed,
+            page_target=specification.target,
+        )
         if operations.print is not None:
             run.print(operations.print, specification.chroma)
         if operations.laminate is not None:
@@ -127,7 +155,12 @@ class PrintRunFactory:
 
         :return: the restored print run.
         """
-        run = PrintRun(run_id, imposition, page_needed)
+        run = PrintRun(
+            run_id,
+            imposition,
+            page_needed,
+            page_target=specification.target,
+        )
         for operation, times in operations.items():
             chroma = (
                 specification.chroma

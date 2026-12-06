@@ -7,14 +7,13 @@ from sqlalchemy.orm import Session
 from backend.new_core.errors import InvalidInput
 from backend.new_core.materials.staple import StapleNotFound
 from backend.new_core.order.order import Order, OrderContent, OrderID
-from backend.new_core.order.print_run import PrintRunFactory
+from backend.test.new_core.test_print_run import print_run_factory
 from backend.new_core.order.print_run.print_run import PrintRunID
 from backend.new_core.order.repository import OrderNotFound
 from backend.new_core.product import Product
 from backend.server.dependencies import get_order_service
 from backend.storage.database import Database
 from backend.storage.order.repository import SqlOrderRepository
-from backend.test.new_core.in_memory_repositories import InMemoryCutterRepository
 from backend.test.new_core.test_print_run import build_worked_run
 from backend.test.repository_contracts.order_seed import (
     CONTRACT_STAPLE_BINDING,
@@ -150,9 +149,7 @@ def test_uncommitted_replace_does_not_consume_print_run_id(
     db_session.commit()
 
     existing = SqlOrderRepository(db_session).take(order.id)
-    extra_runs = PrintRunFactory(
-        InMemoryCutterRepository(items=dict(ctx.cutters)),
-    ).assemble_print_runs(
+    extra_runs = print_run_factory(ctx).assemble_print_runs(
         existing,
         content.productions,
         allocate_print_run_id=existing.allocate_print_run_id,
@@ -161,9 +158,7 @@ def test_uncommitted_replace_does_not_consume_print_run_id(
     SqlOrderRepository(db_session).replace(existing)
 
     reloaded = _take_on_new_session(ph_database, order.id)
-    extra_runs = PrintRunFactory(
-        InMemoryCutterRepository(items=dict(ctx.cutters)),
-    ).assemble_print_runs(
+    extra_runs = print_run_factory(ctx).assemble_print_runs(
         reloaded,
         content.productions,
         allocate_print_run_id=reloaded.allocate_print_run_id,

@@ -8,6 +8,7 @@ from typing import TypeVar
 
 from backend.new_core.chroma import Chroma
 from backend.new_core.errors import InvalidInput
+from backend.new_core.format.format import Format
 from backend.new_core.imposition import Imposition
 from backend.new_core.operations.cut.cut import Cut
 from backend.new_core.operations.die_cut.die_cut import DieCut
@@ -116,12 +117,14 @@ class PrintRun:
             id: PrintRunID,  # pylint: disable=redefined-builtin
             imposition: Imposition,
             page_needed: int,
+            page_target: Format,
     ) -> None:
         """Initializes this instance.
 
         :param id: the id.
         :param imposition: how block sheets sit on the press sheet.
         :param page_needed: how many block sheets the run must yield.
+        :param page_target: product page size for this run (not the press spread).
 
         :raises InvalidInput: if page_needed is below zero or the run
             prints no press sheets.
@@ -129,6 +132,7 @@ class PrintRun:
         self.id = id
         self.imposition = imposition
         self.page_needed = page_needed
+        self.page_target = page_target
         self.operations: dict[RunOperation, int] = {}
         self.chroma: Chroma | None = None
         self.lamination: Lamination | None = None
@@ -153,6 +157,7 @@ class PrintRun:
         return (
             self.id == other.id
             and self.page_needed == other.page_needed
+            and self.page_target == other.page_target
             and self.imposition == other.imposition
             and self.operations == other.operations
             and self.chroma == other.chroma

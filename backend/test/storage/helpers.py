@@ -6,7 +6,10 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import NamedTuple
 
+from backend.new_core.coating import Coating
 from backend.new_core.equipment.cutter import Cutter, CutterID
+from backend.new_core.equipment.laminator import Laminator, LaminatorID
+from backend.new_core.materials.film import FilmDensity, FilmID, LaminateKind, RollFilm
 from backend.new_core.order.print_run import PrintRunFactory
 from backend.new_core.order.order import Order
 from backend.new_core.product import AdditionalWork, Product
@@ -21,7 +24,11 @@ from backend.new_core.operations.print.print import Print
 from backend.new_core.order.print_run.print_run import PrintRun
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
-from backend.test.new_core.in_memory_repositories import InMemoryCutterRepository
+from backend.test.new_core.in_memory_repositories import (
+    InMemoryCutterRepository,
+    InMemoryFilmRepository,
+    InMemoryLaminatorRepository,
+)
 
 def page_operations_from_run(run: PrintRun) -> PageOperations:
     """Builds page operations from a run's imposition sheet and operation keys.
@@ -91,6 +98,38 @@ def _cutters_for_productions(
     return InMemoryCutterRepository(items=items)
 
 
+def _film_laminator_repos_for_productions(
+    productions: dict[PageSpecification, PageOperations],
+) -> tuple[InMemoryFilmRepository, InMemoryLaminatorRepository]:
+    films: dict[FilmID, RollFilm] = {}
+    laminators: dict[LaminatorID, Laminator] = {}
+    zero = Money.zero()
+    for ops in productions.values():
+        if ops.laminate is None:
+            continue
+        laminate = ops.laminate
+        if laminate.film not in films:
+            films[laminate.film] = RollFilm(
+                id=laminate.film,
+                name="test film",
+                price=zero,
+                density=FilmDensity(77),
+                coating=Coating("test"),
+            )
+        laminator_id = laminate.laminator_id
+        if laminator_id not in laminators:
+            laminators[laminator_id] = Laminator(
+                id=laminator_id,
+                name="test laminator",
+                startup=zero,
+                kind=LaminateKind.ROLL,
+            )
+    return (
+        InMemoryFilmRepository(items=films),
+        InMemoryLaminatorRepository(items=laminators),
+    )
+
+
 def make_order(
     order_id: int,
     content: OrderContent,
@@ -113,7 +152,8 @@ def make_order(
         created_at=created_at,
     )
     cutters = _cutters_for_productions(content.productions)
-    runs = PrintRunFactory(cutters).assemble_print_runs(
+    films, laminators = _film_laminator_repos_for_productions(content.productions)
+    runs = PrintRunFactory(cutters, films, laminators).assemble_print_runs(
         order, content.productions,
     )
     order.adopt_print_runs(runs)
@@ -284,3 +324,4 @@ def assert_print_run_equal(stored: PrintRun, expected: PrintRun) -> None:
     assert stored.operations == expected.operations
     assert stored.chroma == expected.chroma
     assert stored.lamination == expected.lamination
+    assert stored.page_target == expected.page_target

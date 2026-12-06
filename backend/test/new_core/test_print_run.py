@@ -285,6 +285,15 @@ def binding_estimate_factory(  # pylint: disable=too-many-arguments,too-many-loc
     )
 
 
+def print_run_factory(ctx: _RunPricingFixtures) -> PrintRunFactory:
+    """Print run factory with catalogs seeded from worked-run fixtures."""
+    return PrintRunFactory(
+        InMemoryCutterRepository(items=dict(ctx.cutters)),
+        InMemoryFilmRepository(items=dict(ctx.films)),
+        InMemoryLaminatorRepository(items=dict(ctx.laminators)),
+    )
+
+
 def order_service(
     orders: InMemoryOrderRepository,
     ctx: _RunPricingFixtures,
@@ -304,6 +313,7 @@ def order_service(
 
     :return: the OrderService result.
     """
+    film_repo = films or InMemoryFilmRepository(items=dict(ctx.films))
     pricing_factory = pricing_strategy_factory(ctx, films=films)
     return OrderService(
         orders,
@@ -313,6 +323,8 @@ def order_service(
         or binding_estimate_factory(springs=springs or InMemorySpringRepository()),
         references or InMemoryReferenceRepository(),
         InMemoryCutterRepository(items=dict(ctx.cutters)),
+        film_repo,
+        InMemoryLaminatorRepository(items=dict(ctx.laminators)),
     )
 
 
@@ -552,16 +564,6 @@ def build_worked_run(  # pylint: disable=too-many-arguments
         die_cut=None,
         cut=cut,
     )
-    factory = PrintRunFactory(
-        InMemoryCutterRepository(items={catalog.cutter.id: catalog.cutter}),
-    )
-    run = factory.create_from_page_operations(
-        PrintRunID(1),
-        imposition,
-        page_needed,
-        specification,
-        page_ops,
-    )
     sheet = catalog.press_sheet
     ctx = _RunPricingFixtures(
         printers={catalog.printer.id: catalog.printer},
@@ -574,6 +576,13 @@ def build_worked_run(  # pylint: disable=too-many-arguments
         cutters={catalog.cutter.id: catalog.cutter},
         sheets={sheet.id: sheet},
         films={catalog.film.id: catalog.film},
+    )
+    run = print_run_factory(ctx).create_from_page_operations(
+        PrintRunID(1),
+        imposition,
+        page_needed,
+        specification,
+        page_ops,
     )
     return run, printing, laminate, cut, ctx, specification
 
@@ -736,7 +745,12 @@ def _estimate(
 def test_print_run_allows_empty_operations():
     """A run may have no operations until methods are called."""
     run, _, _, _, _, _ = build_worked_run(with_cut=False)
-    fresh = PrintRun(run.id, run.imposition, run.page_needed)
+    fresh = PrintRun(
+        run.id,
+        run.imposition,
+        run.page_needed,
+        page_target=run.page_target,
+    )
     assert fresh.operations == {}
 
 

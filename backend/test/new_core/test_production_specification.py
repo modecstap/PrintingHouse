@@ -24,9 +24,17 @@ from backend.new_core.personal.laminator_operator import LaminatorOperatorID
 from backend.new_core.personal.press_operator import PressOperatorID
 from backend.new_core.values.money import Money
 from backend.new_core.order.print_run import PrintRunFactory
-from backend.test.new_core.in_memory_repositories import InMemoryCutterRepository
+from backend.test.new_core.in_memory_repositories import (
+    InMemoryCutterRepository,
+    InMemoryFilmRepository,
+    InMemoryLaminatorRepository,
+)
 
-_PRINT_RUN_FACTORY = PrintRunFactory(InMemoryCutterRepository())
+_PRINT_RUN_FACTORY = PrintRunFactory(
+    InMemoryCutterRepository(),
+    InMemoryFilmRepository(),
+    InMemoryLaminatorRepository(),
+)
 from backend.test.new_core.test_imposition import imposition_test_sheet
 from backend.test.new_core.test_print_run import chroma_four_zero
 

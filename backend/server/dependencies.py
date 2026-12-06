@@ -218,18 +218,20 @@ def get_order_service(
     """
     orders = SqlOrderRepository(session)
     cutters = SqlCutterRepository(session)
+    films = SqlFilmRepository(session)
+    laminators = SqlLaminatorRepository(session)
     return OrderService(
         orders,
         OrderFactory(orders),
         PricingStrategyFactory(
             SqlPrinterRepository(session),
             SqlPressOperatorRepository(session),
-            SqlLaminatorRepository(session),
+            laminators,
             SqlLaminatorOperatorRepository(session),
             cutters,
             SqlCutterOperatorRepository(session),
             SqlDieCutterOperatorRepository(session),
-            SqlFilmRepository(session),
+            films,
         ),
         BindingEstimateFactory(
             SqlStapleRepository(session),
@@ -244,6 +246,8 @@ def get_order_service(
         ),
         SqlReferenceRepository(session),
         cutters,
+        films,
+        laminators,
     )
 
 

@@ -158,6 +158,7 @@ def load_print_runs_for_order(
             PrintRunID(row.id),
             imposition,
             row.page_needed,
+            page_target=page_spec.target,
         )
         chroma = (
             chroma_repo.chroma_from_row_id(row.chroma_id)
