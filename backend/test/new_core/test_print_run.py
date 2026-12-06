@@ -47,7 +47,7 @@ from backend.new_core.equipment.cutter import Cutter, CutterID
 from backend.new_core.equipment.laminator import Laminator, LaminatorID
 from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
 from backend.new_core.coating import Coating
-from backend.new_core.materials.film import Film, FilmID, RollFilm
+from backend.new_core.materials.film import Film, FilmID, LaminateKind, RollFilm
 from backend.new_core.materials.film import FilmDensity
 from backend.new_core.materials.sheet import Sheet, SheetID
 from backend.new_core.order.order import Order, OrderID
@@ -364,6 +364,7 @@ def _worked_run_catalog(  # pylint: disable=too-many-arguments
         id=LaminatorID(1),
         name="№ 1",
         startup=Money(Decimal(10)),
+        kind=LaminateKind.ROLL,
     )
     laminator_operator = LaminatorOperator(
         id=LaminatorOperatorID(1),

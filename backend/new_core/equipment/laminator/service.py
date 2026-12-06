@@ -5,6 +5,7 @@ from __future__ import annotations
 from backend.new_core.equipment.laminator.factory import LaminatorFactory
 from backend.new_core.equipment.laminator.laminator import Laminator, LaminatorID
 from backend.new_core.equipment.laminator.repository import LaminatorRepository
+from backend.new_core.materials.film.film import LaminateKind
 from backend.new_core.values.money import Money
 
 
@@ -52,15 +53,21 @@ class LaminatorCatalog:
         """
         self._laminators.save(laminator)
 
-    def create_laminator(self, name: str, startup: Money) -> LaminatorID:
+    def create_laminator(
+        self,
+        name: str,
+        startup: Money,
+        kind: LaminateKind,
+    ) -> LaminatorID:
         """Inserts a new laminator; the store assigns the id.
 
         :param name: the name.
         :param startup: the startup.
+        :param kind: roll or packet.
 
         :return: the LaminatorID result.
         """
-        laminator = self._laminator_factory.create(name, startup)
+        laminator = self._laminator_factory.create(name, startup, kind)
         self._laminators.save(laminator)
         return laminator.id
 

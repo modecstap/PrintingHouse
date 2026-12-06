@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from backend.new_core.equipment.laminator.laminator import Laminator
+from backend.new_core.materials.film.film import LaminateKind
 from backend.new_core.equipment.laminator.repository import LaminatorRepository
 from backend.new_core.values.money import Money
 
@@ -20,11 +21,17 @@ class LaminatorFactory:
         """
         self._laminators = laminators
 
-    def create(self, name: str, startup: Money) -> Laminator:
+    def create(
+        self,
+        name: str,
+        startup: Money,
+        kind: LaminateKind,
+    ) -> Laminator:
         """Builds a laminator with a generated id.
 
         :param name: the name.
         :param startup: the startup.
+        :param kind: roll or packet.
 
         :return: the Laminator result.
         """
@@ -32,4 +39,5 @@ class LaminatorFactory:
             id=self._laminators.next_id(),
             name=name,
             startup=startup,
+            kind=kind,
         )

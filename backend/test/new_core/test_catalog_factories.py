@@ -4,9 +4,12 @@ from decimal import Decimal
 
 from backend.new_core.equipment.printer import PrinterFactory
 from backend.new_core.equipment.printer import PrinterID, PrinterPrices
-from backend.new_core.format import Format
+from backend.new_core.errors import InvalidInput
+import pytest
+
 from backend.new_core.coating import Coating
-from backend.new_core.materials.film import FilmFactory
+from backend.new_core.format import Format
+from backend.new_core.materials.film import FilmFactory, LaminateKind, PacketFilm
 from backend.new_core.materials.sheet import SheetFactory
 from backend.new_core.materials.spring import SpringFactory
 from backend.new_core.materials.film import FilmID
@@ -96,8 +99,8 @@ def test_film_factory_assigns_sequential_ids() -> None:
     price = Money(Decimal("1"))
 
     coating = Coating("Матовая")
-    first = factory.create("a", price, 50, coating)
-    second = factory.create("b", price, 80, coating)
+    first = factory.create("a", price, 50, coating, LaminateKind.ROLL)
+    second = factory.create("b", price, 80, coating, LaminateKind.ROLL)
 
     assert first.id == FilmID(0)
     assert second.id == FilmID(1)
@@ -120,3 +123,55 @@ def test_spring_factory_assigns_sequential_ids() -> None:
 
     assert first.id == SpringID(0)
     assert second.id == SpringID(1)
+
+
+def test_film_factory_rejects_roll_with_format() -> None:
+    repo = InMemoryFilmRepository()
+    factory = FilmFactory(repo)
+    fmt = Format("A4", 297, 210)
+    coating = Coating("Матовая")
+
+    with pytest.raises(InvalidInput, match="у рулонной плёнки не должно быть формата"):
+        factory.create(
+            "x",
+            Money(Decimal("1")),
+            50,
+            coating,
+            LaminateKind.ROLL,
+            fmt,
+        )
+
+
+def test_film_factory_rejects_packet_without_format() -> None:
+    repo = InMemoryFilmRepository()
+    factory = FilmFactory(repo)
+    coating = Coating("Матовая")
+
+    with pytest.raises(InvalidInput, match="у пакетной плёнки должен быть формат"):
+        factory.create(
+            "x",
+            Money(Decimal("1")),
+            50,
+            coating,
+            LaminateKind.PACKET,
+            None,
+        )
+
+
+def test_film_factory_builds_packet_film() -> None:
+    repo = InMemoryFilmRepository()
+    factory = FilmFactory(repo)
+    fmt = Format("A4", 297, 210)
+    coating = Coating("Матовая")
+
+    film = factory.create(
+        "pkt",
+        Money(Decimal("2")),
+        40,
+        coating,
+        LaminateKind.PACKET,
+        fmt,
+    )
+
+    assert isinstance(film, PacketFilm)
+    assert film.format == fmt

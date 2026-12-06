@@ -30,7 +30,7 @@ from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
 from backend.new_core.equipment.printer import PrinterIdOccupied, PrinterNotFound
 from backend.new_core.coating import Coating, CoatingAlreadyExists
 from backend.new_core.format import Format
-from backend.new_core.materials.film import FilmID, RollFilm
+from backend.new_core.materials.film import FilmID, LaminateKind, RollFilm
 from backend.new_core.materials.film import FilmDensity
 from backend.new_core.materials.film import FilmIdOccupied, FilmNotFound
 from backend.new_core.materials.glue import Glue, GlueID
@@ -253,10 +253,15 @@ ENTITY_CASES: tuple[EntityCase[Any, Any], ...] = (
         LaminatorIdOccupied,
         LaminatorNotFound,
         LaminatorID,
-        Laminator(LaminatorID(2), "laminator-two", _m("12")),
-        Laminator(LaminatorID(1), "laminator-one", _m("10")),
-        Laminator(LaminatorID(2), "laminator-two-renamed", _m("15")),
-        Laminator(LaminatorID(_MISSING), "missing", _m("1")),
+        Laminator(LaminatorID(2), "laminator-two", _m("12"), LaminateKind.ROLL),
+        Laminator(LaminatorID(1), "laminator-one", _m("10"), LaminateKind.ROLL),
+        Laminator(
+            LaminatorID(2),
+            "laminator-two-renamed",
+            _m("15"),
+            LaminateKind.ROLL,
+        ),
+        Laminator(LaminatorID(_MISSING), "missing", _m("1"), LaminateKind.ROLL),
         InMemoryLaminatorRepository,
         SqlLaminatorRepository,
     ),

@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from backend.new_core.errors import InvalidInput
+from backend.new_core.materials.film.film import LaminateKind
 from backend.new_core.values.money import Money
 
 
@@ -36,6 +37,7 @@ class Laminator:
     id: LaminatorID
     name: str
     startup: Money
+    kind: LaminateKind
 
     def __post_init__(self) -> None:
         """Validates fields after construction.

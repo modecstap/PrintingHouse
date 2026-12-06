@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from backend.new_core.equipment.cutter import Cutter
 from backend.new_core.equipment.laminator import Laminator
 from backend.new_core.equipment.printer import Printer
-from backend.new_core.materials.film import Film
+from backend.new_core.materials.film import Film, LaminateKind, PacketFilm
 from backend.new_core.materials.sheet import Sheet
 from backend.new_core.personal.cutter_operator import CutterOperator
 from backend.new_core.personal.die_cutter_operator import DieCutterOperator
@@ -96,6 +96,7 @@ def insert_laminator(session: Session, laminator: Laminator) -> None:
             id=laminator.id.value,
             name=laminator.name,
             startup=laminator.startup.amount,
+            kind=laminator.kind.value,
         ),
     )
 
@@ -190,6 +191,16 @@ def insert_film(session: Session, film: Film) -> None:
     coating_row = coatings._matching_row(film.coating)  # pylint: disable=protected-access
     if coating_row is None:
         raise CoatingNotFound("take", film.coating)
+    if isinstance(film, PacketFilm):
+        kind = LaminateKind.PACKET.value
+        format_name = film.format.name
+        format_width = film.format.width
+        format_height = film.format.height
+    else:
+        kind = LaminateKind.ROLL.value
+        format_name = None
+        format_width = None
+        format_height = None
     session.add(
         FilmRow(
             id=film.id.value,
@@ -197,6 +208,10 @@ def insert_film(session: Session, film: Film) -> None:
             price=film.price.amount,
             density=film.density.value,
             coating_id=coating_row.id,
+            kind=kind,
+            format_name=format_name,
+            format_width=format_width,
+            format_height=format_height,
         ),
     )
 

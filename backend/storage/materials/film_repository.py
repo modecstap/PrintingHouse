@@ -7,15 +7,18 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.coating import CoatingNotFound
-from backend.new_core.materials.film import Film, FilmID, RollFilm
+from backend.new_core.errors import InvalidInput
+from backend.new_core.format.format import Format
+from backend.new_core.materials.film import Film, FilmID, PacketFilm, RollFilm
 from backend.new_core.materials.film import FilmIdOccupied, FilmNotFound
-from backend.new_core.materials.film import FilmDensity
+from backend.new_core.materials.film import FilmDensity, LaminateKind
 from backend.new_core.values.money import Money
 from backend.storage.coating.coating_repository import SqlCoatingRepository
 from backend.storage.materials.tables import FilmRow
 
 
 __all__ = ["SqlFilmRepository"]
+
 
 class SqlFilmRepository:
     """Loads and stores films in PostgreSQL."""
@@ -48,7 +51,9 @@ class SqlFilmRepository:
         """
         stmt = select(FilmRow).order_by(FilmRow.id)
         rows = self._session.execute(stmt).scalars().all()
-        return tuple(self._film_from_row(row, FilmID(row.id)) for row in rows)
+        return tuple(
+            self._film_from_row(row, FilmID(row.id)) for row in rows
+        )
 
     def next_id(self) -> FilmID:
         """Returns the next film id from the store sequence.
@@ -68,12 +73,14 @@ class SqlFilmRepository:
         :raises FilmIdOccupied: if that id is already stored.
         """
         try:
+            kind_fields = _film_kind_fields(film)
             row = FilmRow(
                 id=film.id.value,
                 name=film.name,
                 price=film.price.amount,
                 density=film.density.value,
                 coating_id=self._coating_row_id(film),
+                **kind_fields,
             )
             self._session.add(row)
             self._session.flush()
@@ -94,6 +101,11 @@ class SqlFilmRepository:
         row.price = film.price.amount
         row.density = film.density.value
         row.coating_id = self._coating_row_id(film)
+        kind_fields = _film_kind_fields(film)
+        row.kind = kind_fields["kind"]
+        row.format_name = kind_fields["format_name"]
+        row.format_width = kind_fields["format_width"]
+        row.format_height = kind_fields["format_height"]
         self._session.flush()
 
     def delete(self, film_id: FilmID) -> None:
@@ -134,20 +146,60 @@ class SqlFilmRepository:
         return row.id
 
     def _film_from_row(self, row: FilmRow, film_id: FilmID) -> Film:
-        """Handles film from row.
+        """Maps a storage row to a domain film.
 
         :param row: the row.
         :param film_id: id of the film.
 
-        :return: the Film result.
+        :return: ``RollFilm`` or ``PacketFilm``.
         """
         coating = SqlCoatingRepository(self._session).coating_from_row_id(
             row.coating_id,
         )
-        return RollFilm(
+        price = Money(row.price)
+        density = FilmDensity(row.density)
+        if row.kind == LaminateKind.ROLL.value:
+            return RollFilm(
+                id=film_id,
+                name=row.name,
+                price=price,
+                density=density,
+                coating=coating,
+            )
+        if row.format_name is None or row.format_width is None or row.format_height is None:
+            raise InvalidInput(
+                subject="PacketFilm",
+                reason="у пакетной плёнки должен быть формат",
+            )
+        packet_format = Format(
+            row.format_name,
+            row.format_height,
+            row.format_width,
+        )
+        return PacketFilm(
             id=film_id,
             name=row.name,
-            price=Money(row.price),
-            density=FilmDensity(row.density),
+            price=price,
+            density=density,
             coating=coating,
+            format=packet_format,
         )
+
+
+def _film_kind_fields(film: Film) -> dict[str, str | int | None]:
+    """Maps domain film kind and optional packet format to column values."""
+    if isinstance(film, PacketFilm):
+        return {
+            "kind": LaminateKind.PACKET.value,
+            "format_name": film.format.name,
+            "format_width": film.format.width,
+            "format_height": film.format.height,
+        }
+    if isinstance(film, RollFilm):
+        return {
+            "kind": LaminateKind.ROLL.value,
+            "format_name": None,
+            "format_width": None,
+            "format_height": None,
+        }
+    raise InvalidInput("Film", f"неизвестный тип плёнки, id={film.id.value}")

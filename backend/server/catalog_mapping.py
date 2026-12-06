@@ -25,7 +25,7 @@ from backend.new_core.chroma import Chroma
 from backend.new_core.coating.coating import Coating
 from backend.new_core.edges import Edges
 from backend.new_core.values.percent import Percent
-from backend.new_core.materials.film import Film, FilmID, RollFilm
+from backend.new_core.materials.film import Film, FilmID, LaminateKind, RollFilm
 from backend.new_core.materials.glue import Glue, GlueID
 from backend.new_core.materials.staple import Staple, StapleID
 from backend.new_core.equipment.glue_binder import GlueBinder, GlueBinderID
@@ -248,6 +248,7 @@ def laminator_from_dto(dto: LaminatorDto) -> Laminator:
         id=LaminatorID(dto.id),
         name=dto.name,
         startup=_money(dto.startup),
+        kind=LaminateKind.ROLL,
     )
 
 

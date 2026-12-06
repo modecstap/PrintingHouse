@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
-from backend.new_core.materials.film import FilmCatalog
+from backend.new_core.materials.film import FilmCatalog, LaminateKind
 
 from backend.new_core.materials.glue import GlueCatalog, GlueID
 from backend.new_core.materials.staple import StapleCatalog, StapleID
@@ -140,7 +140,14 @@ def create_film(
     :return: the CreatedIdDto result.
     """
     name, price, density, coating = film_from_write_dto(body)
-    new_id = service.create_film(name, price, density, coating)
+    new_id = service.create_film(
+        name,
+        price,
+        density,
+        coating,
+        LaminateKind.ROLL,
+        None,
+    )
     session.commit()
     return CreatedIdDto(id=new_id.value)
 

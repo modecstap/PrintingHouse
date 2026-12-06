@@ -107,6 +107,8 @@ class _FakeFilmCatalog:
         price: Money,
         density: int,
         coating: Coating,
+        kind=None,
+        format=None,
     ) -> FilmID:
         """Creates a film.
 

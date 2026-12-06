@@ -6,7 +6,8 @@ from backend.new_core.coating.coating import Coating
 from backend.new_core.coating.repository import CoatingRepository
 from backend.new_core.errors import InvalidInput
 from backend.new_core.materials.film.factory import FilmFactory
-from backend.new_core.materials.film.film import Film, FilmID
+from backend.new_core.format.format import Format
+from backend.new_core.materials.film.film import Film, FilmID, LaminateKind
 from backend.new_core.materials.film.repository import FilmRepository
 from backend.new_core.values.money import Money
 
@@ -57,6 +58,8 @@ class FilmCatalog:
         price: Money,
         density: int,
         coating: Coating,
+        kind: LaminateKind,
+        format: Format | None = None,
     ) -> FilmID:
         """Inserts a new film under an id from the factory.
 
@@ -64,13 +67,22 @@ class FilmCatalog:
         :param price: the price.
         :param density: the density.
         :param coating: catalog coating; must already exist.
+        :param kind: roll or packet.
+        :param format: packet size; required when ``kind`` is packet.
 
         :raises InvalidInput: if the coating is not in the catalog.
 
         :return: the FilmID result.
         """
         self._ensure_coating_stored(coating)
-        film = self._film_factory.create(name, price, density, coating)
+        film = self._film_factory.create(
+            name,
+            price,
+            density,
+            coating,
+            kind,
+            format,
+        )
         self._films.save(film)
         return film.id
 

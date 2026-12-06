@@ -11,11 +11,13 @@ from backend.new_core.equipment.laminator import (
     LaminatorIdOccupied,
     LaminatorNotFound,
 )
+from backend.new_core.materials.film.film import LaminateKind
 from backend.new_core.values.money import Money
 from backend.storage.equipment.tables import LaminatorRow
 
 
 __all__ = ["SqlLaminatorRepository"]
+
 
 class SqlLaminatorRepository:
     """Loads and stores laminators in PostgreSQL."""
@@ -39,11 +41,7 @@ class SqlLaminatorRepository:
         row = self._session.get(LaminatorRow, laminator_id.value)
         if row is None:
             raise LaminatorNotFound("take", laminator_id)
-        return Laminator(
-            id=laminator_id,
-            name=row.name,
-            startup=Money(row.startup),
-        )
+        return _laminator_from_row(laminator_id, row)
 
     def take_all(self) -> tuple[Laminator, ...]:
         """Returns every stored laminator.
@@ -53,12 +51,7 @@ class SqlLaminatorRepository:
         stmt = select(LaminatorRow).order_by(LaminatorRow.id)
         rows = self._session.execute(stmt).scalars().all()
         return tuple(
-            Laminator(
-                id=LaminatorID(row.id),
-                name=row.name,
-                startup=Money(row.startup),
-            )
-            for row in rows
+            _laminator_from_row(LaminatorID(row.id), row) for row in rows
         )
 
     def next_id(self) -> LaminatorID:
@@ -84,6 +77,7 @@ class SqlLaminatorRepository:
                     id=laminator.id.value,
                     name=laminator.name,
                     startup=laminator.startup.amount,
+                    kind=laminator.kind.value,
                 ),
             )
             self._session.flush()
@@ -102,6 +96,7 @@ class SqlLaminatorRepository:
             raise LaminatorNotFound("replace", laminator.id)
         row.name = laminator.name
         row.startup = laminator.startup.amount
+        row.kind = laminator.kind.value
         self._session.flush()
 
     def delete(self, laminator_id: LaminatorID) -> None:
@@ -115,3 +110,13 @@ class SqlLaminatorRepository:
         if row is None:
             raise LaminatorNotFound("delete", laminator_id)
         self._session.delete(row)
+
+
+def _laminator_from_row(laminator_id: LaminatorID, row: LaminatorRow) -> Laminator:
+    """Maps a storage row to a domain laminator."""
+    return Laminator(
+        id=laminator_id,
+        name=row.name,
+        startup=Money(row.startup),
+        kind=LaminateKind(row.kind),
+    )
