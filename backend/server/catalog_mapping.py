@@ -25,7 +25,7 @@ from backend.new_core.chroma import Chroma
 from backend.new_core.coating.coating import Coating
 from backend.new_core.edges import Edges
 from backend.new_core.values.percent import Percent
-from backend.new_core.materials.film import Film, FilmID
+from backend.new_core.materials.film import Film, FilmID, RollFilm
 from backend.new_core.materials.glue import Glue, GlueID
 from backend.new_core.materials.staple import Staple, StapleID
 from backend.new_core.equipment.glue_binder import GlueBinder, GlueBinderID
@@ -511,7 +511,7 @@ def film_replace_from_dto(film_id: int, dto: FilmDto) -> Film:
     :return: the Film result.
     """
     name, price, density, coating = film_from_write_dto(dto)
-    return Film(
+    return RollFilm(
         id=FilmID(film_id),
         name=name,
         price=price,

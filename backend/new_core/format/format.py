@@ -1,5 +1,7 @@
 """Target size in millimeters."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 
 from backend.new_core.value import ValueObject
@@ -45,3 +47,20 @@ class Format(ValueObject):
         :return: height times width.
         """
         return self.height * self.width
+
+    def accommodates(self, inner: Format) -> bool:
+        """True when ``inner`` fits inside this format in some 90° orientation.
+
+        Name is ignored. Equal sides are allowed.
+
+        :param inner: product or packet size to fit.
+
+        :return: whether outer can cover inner.
+        """
+        for outer_w, outer_h in (
+            (self.width, self.height),
+            (self.height, self.width),
+        ):
+            if outer_w >= inner.width and outer_h >= inner.height:
+                return True
+        return False

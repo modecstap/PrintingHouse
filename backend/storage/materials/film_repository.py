@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.coating import CoatingNotFound
-from backend.new_core.materials.film import Film, FilmID
+from backend.new_core.materials.film import Film, FilmID, RollFilm
 from backend.new_core.materials.film import FilmIdOccupied, FilmNotFound
 from backend.new_core.materials.film import FilmDensity
 from backend.new_core.values.money import Money
@@ -144,7 +144,7 @@ class SqlFilmRepository:
         coating = SqlCoatingRepository(self._session).coating_from_row_id(
             row.coating_id,
         )
-        return Film(
+        return RollFilm(
             id=film_id,
             name=row.name,
             price=Money(row.price),

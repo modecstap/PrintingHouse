@@ -14,7 +14,7 @@ from backend.auth.tokens import create_access_token
 from backend.new_core.materials.spring import SpringCatalog
 from backend.new_core.materials.spring import SpringFactory
 from backend.new_core.coating import Coating
-from backend.new_core.materials.film import Film, FilmID
+from backend.new_core.materials.film import FilmID, RollFilm
 from backend.new_core.materials.staple import StapleID
 from backend.new_core.materials.film import FilmNotFound
 from backend.new_core.materials.sheet import SheetNotFound
@@ -360,7 +360,7 @@ def test_replace_film_204():
     )
     assert response.status_code == 204
     assert fake.calls == ["replace:5"]
-    assert fake.last_replace_film == Film(
+    assert fake.last_replace_film == RollFilm(
         id=FilmID(5),
         name="gloss",
         price=Money(Decimal("1")),
@@ -374,7 +374,7 @@ def test_get_film_404_when_service_raises_key_error():
     """
     fake = _FakeFilmCatalog(
         films_rows=(
-            Film(
+            RollFilm(
                 id=FilmID(1),
                 name="x",
                 price=Money(Decimal("1")),

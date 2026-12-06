@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from backend.new_core.coating.coating import Coating
-from backend.new_core.materials.film.film import Film
+from backend.new_core.materials.film.film import Film, RollFilm
 from backend.new_core.materials.film.film_density import FilmDensity
 from backend.new_core.materials.film.repository import FilmRepository
 from backend.new_core.values.money import Money
@@ -38,7 +38,7 @@ class FilmFactory:
 
         :return: the Film result.
         """
-        return Film(
+        return RollFilm(
             id=self._films.next_id(),
             name=name,
             price=price,

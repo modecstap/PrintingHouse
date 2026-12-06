@@ -47,7 +47,7 @@ from backend.new_core.equipment.cutter import Cutter, CutterID
 from backend.new_core.equipment.laminator import Laminator, LaminatorID
 from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
 from backend.new_core.coating import Coating
-from backend.new_core.materials.film import Film, FilmID
+from backend.new_core.materials.film import Film, FilmID, RollFilm
 from backend.new_core.materials.film import FilmDensity
 from backend.new_core.materials.sheet import Sheet, SheetID
 from backend.new_core.order.order import Order, OrderID
@@ -372,7 +372,7 @@ def _worked_run_catalog(  # pylint: disable=too-many-arguments
     )
     resolved_sheet_id = sheet_id or SheetID(1)
     resolved_film_id = film_id or FilmID(1)
-    film = Film(
+    film = RollFilm(
         id=resolved_film_id,
         name="film",
         price=Money(Decimal(3)),

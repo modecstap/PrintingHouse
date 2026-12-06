@@ -30,7 +30,7 @@ from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
 from backend.new_core.equipment.printer import PrinterIdOccupied, PrinterNotFound
 from backend.new_core.coating import Coating, CoatingAlreadyExists
 from backend.new_core.format import Format
-from backend.new_core.materials.film import Film, FilmID
+from backend.new_core.materials.film import FilmID, RollFilm
 from backend.new_core.materials.film import FilmDensity
 from backend.new_core.materials.film import FilmIdOccupied, FilmNotFound
 from backend.new_core.materials.glue import Glue, GlueID
@@ -357,28 +357,28 @@ ENTITY_CASES: tuple[EntityCase[Any, Any], ...] = (
         FilmIdOccupied,
         FilmNotFound,
         FilmID,
-        Film(
+        RollFilm(
             FilmID(2),
             "film-two",
             _m("1.25"),
             FilmDensity(50),
             _DEFAULT_FILM_COATING,
         ),
-        Film(
+        RollFilm(
             FilmID(1),
             "film-one",
             _m("1"),
             FilmDensity(40),
             _DEFAULT_FILM_COATING,
         ),
-        Film(
+        RollFilm(
             FilmID(2),
             "film-two-renamed",
             _m("2"),
             FilmDensity(60),
             _DEFAULT_FILM_COATING,
         ),
-        Film(
+        RollFilm(
             FilmID(_MISSING),
             "missing",
             _m("1"),
