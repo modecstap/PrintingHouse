@@ -23,7 +23,6 @@ from backend.test.new_core.in_memory_repositories import (
 )
 from backend.test.new_core.test_print_run import (
     _RunPricingFixtures,
-    assert_tax_scaling_report_prices,
     attach_die_cut_operator,
     build_run_without_block_operations,
     build_worked_run,
@@ -75,7 +74,10 @@ def test_order_report_scales_the_product_by_tax_and_the_order_count():
 
     report = service.order_report(order.id)
 
-    assert_tax_scaling_report_prices(report)
+    assert report.product_price == Money(Decimal("118.28"))
+    assert report.order_price == Money(Decimal("473.12"))
+    assert report.income == Money(Decimal("43.00"))
+    assert report.impositions == (6,)
 
 
 def test_order_report_prices_die_cut_through_order_service():

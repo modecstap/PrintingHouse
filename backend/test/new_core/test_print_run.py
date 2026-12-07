@@ -93,7 +93,6 @@ __all__ = [
     "order_service",
     "build_worked_run",
     "build_run_without_block_operations",
-    "assert_tax_scaling_report_prices",
     "build_run_with_free_chroma_pricing",
     "tax_scaling_order",
     "attach_die_cut_operator",
@@ -611,23 +610,6 @@ def build_run_without_block_operations(
         chroma=chroma_zero_zero(),
         **kwargs,
     )
-
-
-def assert_tax_scaling_report_prices(report: object) -> None:
-    """Shared asserts for tax and order-count scaling on order reports.
-
-    :param report: the report.
-    """
-    compensation = Decimal(100) / Decimal(93)
-    assert report.product_price == (
-        Money(Decimal(100) * compensation) + Money(Decimal(10) * compensation)
-    )
-    assert report.order_price == (
-        Money(Decimal(400) * compensation) + Money(Decimal(40) * compensation)
-    )
-    markup_income = Money(Decimal(10) * compensation) * 4
-    assert report.income == markup_income
-    assert report.impositions == (6,)
 
 
 def build_run_with_free_chroma_pricing(*,

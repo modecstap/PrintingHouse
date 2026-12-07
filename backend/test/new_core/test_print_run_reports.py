@@ -36,7 +36,7 @@ __all__ = [
     "test_sheet_cost_report_applies_parts_markup_to_material_and_work",
     "test_sheet_parts_markup_ratio_is_stable_across_imposition_counts",
     "test_sheet_markup_stays_zero_without_parts_markup",
-    "test_order_report_scales_the_product_by_tax_and_the_order_count",
+    "test_order_cost_report_keeps_work_markup_and_total_before_tax",
     "test_print_run_rejects_a_required_count_of_zero",
 ]
 
@@ -151,13 +151,11 @@ def test_sheet_markup_stays_zero_without_parts_markup(required_count: int):
     assert sheet.markup == Money.zero()
 
 
-def test_order_report_scales_the_product_by_tax_and_the_order_count():
-    """Work of 100 with 10 percent markup is 110.
+def test_order_cost_report_keeps_work_markup_and_total_before_tax():
+    """Work of 100 with 10 percent markup, times 4 orders, is 400 and 40.
 
-    Then times 100/93, then times 4.
-
-    The run has no operations, so its block report is zero. Order cost report
-    asserts work and markup before tax scaling on the aggregate.
+    The run has no operations, so its block report is zero. The order cost
+    report keeps work, markup and total before tax scaling.
     """
     run, _, _, _, ctx, spec = build_run_without_block_operations()
     order = tax_scaling_order(run, spec)
