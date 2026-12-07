@@ -40,6 +40,8 @@ __all__ = [
     "test_product_dto_omitted_binding_markup_defaults_to_zero",
     "test_product_spiral_binding_round_trips",
     "test_staple_binding_dto_rejects_salary",
+    "test_staple_binding_dto_rejects_spring_count",
+    "test_spiral_binding_dto_rejects_missing_spring_count",
     "test_spiral_binding_dto_rejects_staple_id",
     "test_omitted_binding_stays_absent",
     "test_product_dto_embeds_press_sheet",
@@ -183,7 +185,7 @@ def test_product_spiral_binding_round_trips():
         spring_id=SpringID(7),
         operator_id=SpiralOperatorID(4),
         binder_id=SpiralBinderID(5),
-        spring_count=1,
+        spring_count=3,
     )
     product = Product(
         parts_markup=prepared.product.parts_markup,
@@ -200,6 +202,7 @@ def test_product_spiral_binding_round_trips():
         "spring_id",
         "spiral_operator_id",
         "spiral_binder_id",
+        "spring_count",
     }
     assert dumped["binding"] == {
         "type": "SPIRAL",
@@ -207,6 +210,7 @@ def test_product_spiral_binding_round_trips():
         "spring_id": 7,
         "spiral_operator_id": 4,
         "spiral_binder_id": 5,
+        "spring_count": 3,
     }
     restored, _ = product_from_dto(dto)
     assert restored.binding == binding
@@ -229,6 +233,36 @@ def test_staple_binding_dto_rejects_salary():
         )
 
 
+def test_staple_binding_dto_rejects_spring_count():
+    """STAPLE with spring_count is rejected at DTO validation."""
+    with pytest.raises(ValidationError):
+        BindingDto.model_validate(
+            {
+                "type": "STAPLE",
+                "side": "LONG",
+                "staple_id": 0,
+                "staple_operator_id": 0,
+                "staple_binder_id": 0,
+                "staple_count": 1,
+                "spring_count": 1,
+            }
+        )
+
+
+def test_spiral_binding_dto_rejects_missing_spring_count():
+    """SPIRAL without spring_count is rejected at DTO validation."""
+    with pytest.raises(ValidationError):
+        BindingDto.model_validate(
+            {
+                "type": "SPIRAL",
+                "side": "LONG",
+                "spring_id": 1,
+                "spiral_operator_id": 0,
+                "spiral_binder_id": 0,
+            }
+        )
+
+
 def test_spiral_binding_dto_rejects_staple_id():
     """SPIRAL with staple_id is rejected at DTO validation."""
     with pytest.raises(ValidationError):
@@ -239,6 +273,7 @@ def test_spiral_binding_dto_rejects_staple_id():
                 "spring_id": 1,
                 "spiral_operator_id": 0,
                 "spiral_binder_id": 0,
+                "spring_count": 1,
                 "staple_id": 0,
             }
         )

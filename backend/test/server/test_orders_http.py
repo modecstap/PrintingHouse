@@ -58,6 +58,8 @@ __all__ = [
     "test_get_and_list_return_spiral_binding",
     "test_staple_missing_staple_id_is_422_and_does_not_save",
     "test_staple_count_zero_is_422_and_does_not_save",
+    "test_spiral_count_zero_is_422_and_does_not_save",
+    "test_spiral_missing_spring_count_is_422_and_does_not_save",
     "test_save_and_replace_commit_the_request_session",
     "test_quote_list_get_and_report_do_not_commit",
 ]
@@ -498,6 +500,7 @@ def test_get_and_list_return_spiral_binding():
         "spring_id": 4,
         "spiral_operator_id": 5,
         "spiral_binder_id": 6,
+        "spring_count": 1,
     }
     get_response = client.get("/api/orders/8", headers=headers)
     assert get_response.status_code == 200
@@ -541,6 +544,42 @@ def test_staple_count_zero_is_422_and_does_not_save():
     }
     response = client.post("/api/orders", headers=headers, json=payload)
     assert response.status_code == 422
+    assert not any(call.startswith("save:") for call in fake.calls)
+
+
+def test_spiral_count_zero_is_422_and_does_not_save():
+    """SPIRAL with spring_count 0 is rejected before save."""
+    fake = _FakeOrderService()
+    client, headers = _client_with_fake(fake)
+    payload = _product_payload()
+    payload["product"]["binding"] = {
+        "type": "SPIRAL",
+        "side": "LONG",
+        "spring_id": 0,
+        "spiral_operator_id": 0,
+        "spiral_binder_id": 0,
+        "spring_count": 0,
+    }
+    response = client.post("/api/orders", headers=headers, json=payload)
+    assert response.status_code == 422
+    assert not any(call.startswith("save:") for call in fake.calls)
+
+
+def test_spiral_missing_spring_count_is_422_and_does_not_save():
+    """SPIRAL without spring_count is rejected before save."""
+    fake = _FakeOrderService()
+    client, headers = _client_with_fake(fake)
+    payload = _product_payload()
+    payload["product"]["binding"] = {
+        "type": "SPIRAL",
+        "side": "LONG",
+        "spring_id": 0,
+        "spiral_operator_id": 0,
+        "spiral_binder_id": 0,
+    }
+    response = client.post("/api/orders", headers=headers, json=payload)
+    assert response.status_code == 422
+    assert "spring_count" in response.json()["detail"]
     assert not any(call.startswith("save:") for call in fake.calls)
 
 

@@ -220,12 +220,13 @@ def _binding_from_dto(dto: BindingDto) -> Binding:
         assert dto.spring_id is not None
         assert dto.spiral_operator_id is not None
         assert dto.spiral_binder_id is not None
+        assert dto.spring_count is not None
         return SpiralBinding(
             side=side,
             spring_id=SpringID(dto.spring_id),
             operator_id=SpiralOperatorID(dto.spiral_operator_id),
             binder_id=SpiralBinderID(dto.spiral_binder_id),
-            spring_count=1,
+            spring_count=dto.spring_count,
         )
     assert dto.salary is not None
     return HardcoverBinding(
@@ -265,6 +266,7 @@ def _binding_to_dto(binding: Binding) -> BindingDto:
             spring_id=binding.spring_id.value,
             spiral_operator_id=binding.operator_id.value,
             spiral_binder_id=binding.binder_id.value,
+            spring_count=binding.spring_count,
         )
     assert isinstance(binding, HardcoverBinding)
     return BindingDto(

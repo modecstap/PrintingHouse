@@ -429,6 +429,7 @@ class BindingDto(BaseModel):
     spring_id: int | None = None
     spiral_operator_id: int | None = None
     spiral_binder_id: int | None = None
+    spring_count: int | None = None
     salary: str | None = None
 
     @model_validator(mode="after")
@@ -454,6 +455,7 @@ class BindingDto(BaseModel):
                 "spring_id",
                 "spiral_operator_id",
                 "spiral_binder_id",
+                "spring_count",
                 "salary",
             ):
                 if getattr(self, field) is not None:
@@ -473,6 +475,7 @@ class BindingDto(BaseModel):
                 "spring_id",
                 "spiral_operator_id",
                 "spiral_binder_id",
+                "spring_count",
                 "salary",
             ):
                 if getattr(self, field) is not None:
@@ -480,10 +483,18 @@ class BindingDto(BaseModel):
                     raise ValueError(msg)
             return self
         if self.type == "SPIRAL":
-            for field in ("spring_id", "spiral_operator_id", "spiral_binder_id"):
+            for field in (
+                "spring_id",
+                "spiral_operator_id",
+                "spiral_binder_id",
+                "spring_count",
+            ):
                 if getattr(self, field) is None:
                     msg = f"для SPIRAL нужен {field}"
                     raise ValueError(msg)
+            if self.spring_count is not None and self.spring_count < 1:
+                msg = "для SPIRAL spring_count должен быть не меньше 1"
+                raise ValueError(msg)
             for field in (
                 "staple_id",
                 "staple_operator_id",
@@ -512,6 +523,7 @@ class BindingDto(BaseModel):
             "spring_id",
             "spiral_operator_id",
             "spiral_binder_id",
+            "spring_count",
         ):
             if getattr(self, field) is not None:
                 msg = f"для HARDCOVER нельзя передавать {field}"
@@ -529,7 +541,7 @@ class BindingDto(BaseModel):
             keep = {"type", "side", "glue_id", "glue_operator_id", "glue_binder_id"}
         elif self.type == "SPIRAL":
             keep = {"type", "side", "spring_id", "spiral_operator_id",
-                    "spiral_binder_id"}
+                    "spiral_binder_id", "spring_count"}
         else:
             keep = {"type", "side", "salary"}
         return {key: value for key, value in data.items() if key in keep}
