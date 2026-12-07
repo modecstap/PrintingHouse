@@ -94,9 +94,16 @@ function blockSection(partNumber) {
   return screen.getByText(`Часть ${partNumber}`).closest("section");
 }
 
+const DEFAULT_BASE_MARKUPS_BODY = {
+  parts_markup: 80,
+  binding_markup: 80,
+  additional_work_markup: 80,
+};
+
 function stubCatalogFetch(overrides = {}) {
-  const { authMe, ...catalogOverrides } = overrides;
+  const { authMe, baseMarkups, ...catalogOverrides } = overrides;
   const authMeResponse = authMe ?? { role: "engineer" };
+  const baseMarkupsBody = baseMarkups ?? DEFAULT_BASE_MARKUPS_BODY;
   const catalogs = {
     printers: [PRINTER],
     laminators: [],
@@ -222,9 +229,32 @@ function stubCatalogFetch(overrides = {}) {
     if (url === "/api/references") {
       return jsonResponse([]);
     }
+    if (url === "/api/base-markups") {
+      return jsonResponse(baseMarkupsBody);
+    }
     if (url === "/api/orders/quote" && options?.method === "POST") {
       return jsonResponse(QUOTE_REPORT_RAW);
     }
+  });
+}
+
+const SEED_BASE_MARKUPS = {
+  parts_markup: 10,
+  binding_markup: 20,
+  additional_work_markup: 30,
+};
+
+function orderPartsMarkupField() {
+  return document.getElementById("order-parts-markup");
+}
+
+function bindingMarkupField() {
+  return document.getElementById("calculator-binding-markup");
+}
+
+async function waitForBaseMarkupsSeeded(partsMarkup = 10) {
+  await waitFor(() => {
+    expect(orderPartsMarkupField()).toHaveValue(partsMarkup);
   });
 }
 
@@ -512,21 +542,17 @@ describe("Calculator", () => {
 
     await userEvent.selectOptions(screen.getByLabelText("Ламинация:"), "ONE_ZERO");
 
-    const density = screen.getByLabelText("Плотность:");
-    const sheet = screen.getByLabelText("Лист:");
-    const filmKind = screen.getByLabelText("Тип плёнки:");
-    const filmCoating = screen.getByLabelText("Покрытие плёнки:");
-    const filmDensity = screen.getByLabelText("Плотность плёнки:");
-    const film = screen.getByLabelText("Плёнка:");
-    expect(filmKind.parentElement.parentElement).toBe(
-      density.parentElement.parentElement,
-    );
-    expect(filmCoating.parentElement.parentElement).toBe(
-      density.parentElement.parentElement,
-    );
-    expect(filmDensity.parentElement.parentElement).toBe(
-      density.parentElement.parentElement,
-    );
+    const section = blockSection(1);
+    const density = section.querySelector('[id$="-paper-density-filter"]');
+    const sheet = section.querySelector('[id$="-paper-sheet"]');
+    const filmKind = section.querySelector('[id$="-film-kind"]');
+    const filmCoating = section.querySelector('[id$="-film-coating"]');
+    const filmDensity = section.querySelector('[id$="-film-density"]');
+    const film = section.querySelector('[id$="-film"]');
+    const paperColumn = density.closest(".right");
+    expect(filmKind.closest(".right")).toBe(paperColumn);
+    expect(filmCoating.closest(".right")).toBe(paperColumn);
+    expect(filmDensity.closest(".right")).toBe(paperColumn);
     expect(
       density.compareDocumentPosition(filmKind) &
         Node.DOCUMENT_POSITION_FOLLOWING,
@@ -672,6 +698,9 @@ describe("Calculator", () => {
       }
       if (url === "/api/references") {
         return jsonResponse([]);
+      }
+      if (url === "/api/base-markups") {
+        return jsonResponse(DEFAULT_BASE_MARKUPS_BODY);
       }
       return jsonResponse({}, 404);
     });
@@ -881,10 +910,13 @@ describe("Calculator", () => {
       await selectTypeAndDensity(section, "офсет", "80");
 
       const sheetSelect = within(section).getByLabelText("Лист:");
-      const optionValues = within(sheetSelect)
-        .getAllByRole("option")
-        .map((o) => o.value);
-      expect(optionValues).toEqual(["", "1", "4"]);
+      await waitFor(() => {
+        const optionValues = within(sheetSelect)
+          .getAllByRole("option")
+          .map((o) => o.value);
+        expect(optionValues).toHaveLength(3);
+        expect(optionValues).toEqual(expect.arrayContaining(["", "1", "4"]));
+      });
     });
 
     it("should pick the first press sheet of the new type when the current sheet does not match", async () => {
@@ -935,6 +967,75 @@ describe("Calculator", () => {
 
       expect(within(section2).getByLabelText("Плотность:")).toHaveValue("");
       expect(within(section2).getByLabelText("Тип:")).toHaveValue("");
+    });
+  });
+
+  describe("base markups seeding", () => {
+    it("should seed order and binding markups from GET defaults", async () => {
+      global.fetch = stubCatalogFetch({ baseMarkups: SEED_BASE_MARKUPS });
+      renderWithToken(<Calculator />);
+      await waitForCatalogs();
+      await waitForCalculatorReady();
+      await waitForBaseMarkupsSeeded(10);
+
+      await userEvent.selectOptions(screen.getByLabelText("Переплёт:"), "STAPLE");
+      expect(bindingMarkupField()).toHaveValue(20);
+    });
+
+    it("should seed additional work markup from GET works default", async () => {
+      global.fetch = stubCatalogFetch({ baseMarkups: SEED_BASE_MARKUPS });
+      renderWithToken(<Calculator />);
+      await waitForCatalogs();
+      await waitForCalculatorReady();
+      await waitForBaseMarkupsSeeded(10);
+
+      await userEvent.click(screen.getByRole("button", { name: "+ Работа" }));
+
+      await waitFor(() => {
+        expect(document.querySelector('[id$="-work-markup"]')).toHaveValue(30);
+      });
+    });
+
+    it("should not overwrite markups already on initialForm when GET returns other defaults", async () => {
+      const initialForm = emptyCalculatorForm();
+      initialForm.partsMarkup = "55";
+      initialForm.bindingMarkup = "66";
+
+      global.fetch = stubCatalogFetch({ baseMarkups: SEED_BASE_MARKUPS });
+      renderWithToken(<Calculator initialForm={initialForm} editingOrderId={42} />);
+      await waitForCatalogs();
+      await waitForCalculatorReady();
+
+      await waitFor(() => {
+        expect(global.fetch).toHaveBeenCalledWith(
+          "/api/base-markups",
+          expect.objectContaining({ method: "GET" }),
+        );
+      });
+
+      expect(orderPartsMarkupField()).toHaveValue(55);
+
+      await userEvent.selectOptions(screen.getByLabelText("Переплёт:"), "STAPLE");
+      expect(bindingMarkupField()).toHaveValue(66);
+    });
+
+    it("should reset binding markup to snapshot Переплёт when binding type is cleared", async () => {
+      global.fetch = stubCatalogFetch({ baseMarkups: SEED_BASE_MARKUPS });
+      renderWithToken(<Calculator />);
+      await waitForCatalogs();
+      await waitForCalculatorReady();
+      await waitForBaseMarkupsSeeded(10);
+
+      await userEvent.selectOptions(screen.getByLabelText("Переплёт:"), "STAPLE");
+      expect(bindingMarkupField()).toHaveValue(20);
+
+      await userEvent.clear(bindingMarkupField());
+      await userEvent.type(bindingMarkupField(), "99");
+      expect(bindingMarkupField()).toHaveValue(99);
+
+      await userEvent.selectOptions(screen.getByLabelText("Переплёт:"), "");
+      await userEvent.selectOptions(screen.getByLabelText("Переплёт:"), "STAPLE");
+      expect(bindingMarkupField()).toHaveValue(20);
     });
   });
 

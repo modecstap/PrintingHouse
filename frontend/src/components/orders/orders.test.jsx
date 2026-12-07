@@ -128,6 +128,13 @@ function stubCatalogFetch() {
     if (url === "/api/references") {
       return jsonResponse([]);
     }
+    if (url === "/api/base-markups") {
+      return jsonResponse({
+        parts_markup: 80,
+        binding_markup: 80,
+        additional_work_markup: 80,
+      });
+    }
     return jsonResponse({}, 404);
   });
 }
