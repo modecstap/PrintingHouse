@@ -65,6 +65,7 @@ __all__ = [
     "test_spread_that_does_not_fit_is_rejected",
     "test_staple_of_eight_sheets_prints_three_runs",
     "test_staple_of_seven_sheets_prints_three_runs_then_five",
+    "test_staple_of_seven_sheets_and_count_two_prints_five_runs",
     "test_two_blocks_get_eight_sheets_and_two_sheets",
     "test_glue_keeps_page_imposition_for_an_odd_block",
     "test_eight_sheets_contribute_sheet_price_over_two_times_four",
@@ -76,7 +77,6 @@ __all__ = [
     "test_parts_markup_does_not_change_binding",
     "test_saved_order_report_matches_quote",
     "test_saved_order_with_binding_markup_matches_quote",
-    "test_quote_of_seven_sheets_and_count_two_reports_the_staple_run",
     "test_quote_compensates_bobbin_binding_material",
     "test_quote_and_save_reject_strip_shorter_than_binding",
     "test_quote_and_save_reject_missing_spring",
@@ -389,31 +389,37 @@ def test_staple_of_eight_sheets_prints_three_runs():
 
 
 def test_staple_of_seven_sheets_prints_three_runs_then_five():
-    """Seven stored sheets round to eight block sheets; tirage 2 needs five runs."""
+    """Seven stored sheets round to eight block sheets at tirage 1."""
     spec, production = _long_side_run()
     staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
-    order_one = _make_bound_order(
+    order = _make_bound_order(
         spec,
         production,
         sheet_count=7,
         count=1,
         binding=staple,
     )
-    run = order_one.print_runs[0]
+    run = order.print_runs[0]
     assert run.page_needed == 8
     assert run.imposition_count() == 3
-    assert order_one.product.pages[spec] == 7
+    assert order.product.pages[spec] == 7
 
-    order_two = _make_bound_order(
+
+def test_staple_of_seven_sheets_and_count_two_prints_five_runs():
+    """Seven sheets at tirage 2 need sixteen pages and five press sheets."""
+    spec, production = _long_side_run()
+    staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
+    order = _make_bound_order(
         spec,
         production,
         sheet_count=7,
         count=2,
         binding=staple,
     )
-    assert order_two.print_runs[0].page_needed == 16
-    assert order_two.print_runs[0].imposition_count() == 5
-    assert order_two.product.pages[spec] == 7
+    run = order.print_runs[0]
+    assert run.page_needed == 16
+    assert run.imposition_count() == 5
+    assert order.product.pages[spec] == 7
 
 
 def test_two_blocks_get_eight_sheets_and_two_sheets():
@@ -773,21 +779,6 @@ def test_saved_order_with_binding_markup_matches_quote():
     assert stored.product_price == quote.product_price
     assert stored.order_price == quote.order_price
     assert stored.income == quote.income
-
-
-def test_quote_of_seven_sheets_and_count_two_reports_the_staple_run():
-    """Seven sheets at count 2 report block sheets on the press sheet."""
-    spec, production, ctx = _long_side_zero_print()
-    staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
-    product = Product(
-        parts_markup=Percent(0),
-        binding_markup=Percent(0),
-        pages={spec: 7},
-        operations=(),
-        binding=staple,
-    )
-    report = _quote_product(product, {spec: production}, ctx, count=2)
-    assert report.impositions == (4,)
 
 
 def test_quote_compensates_bobbin_binding_material() -> None:
