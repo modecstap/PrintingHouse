@@ -47,6 +47,7 @@ __all__ = [
     "OrderReportDto",
     "SaveOrderResponseDto",
     "ReferenceDto",
+    "BaseMarkupsDto",
     "LoginRequest",
     "RegisterRequest",
     "TokenResponse",
@@ -589,6 +590,16 @@ class ReferenceDto(BaseModel):
     name: str
     description: str
     order_id: int
+
+
+class BaseMarkupsDto(BaseModel):
+    """Company-wide default markup percents."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    parts_markup: int
+    binding_markup: int
+    additional_work_markup: int
 
 
 class LoginRequest(BaseModel):

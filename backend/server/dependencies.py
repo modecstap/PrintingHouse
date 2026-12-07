@@ -64,6 +64,7 @@ from backend.new_core.materials.film import FilmFactory
 from backend.new_core.materials.sheet import SheetFactory
 from backend.new_core.materials.spring import SpringFactory
 from backend.new_core.order import OrderFactory, OrderService
+from backend.new_core.base_markup import BaseMarkupService
 from backend.new_core.reference import ReferenceOrderService
 from backend.storage.database import Database
 from backend.storage.chroma.chroma_repository import SqlChromaRepository
@@ -99,6 +100,7 @@ from backend.storage.personal.laminator_operator_repository import (
 from backend.storage.personal.press_operator_repository import (
     SqlPressOperatorRepository,
 )
+from backend.storage.base_markup.repository import SqlBaseMarkupRepository
 from backend.storage.reference.repository import SqlReferenceRepository
 from backend.storage.user.repository import SqlUserRepository
 
@@ -109,6 +111,7 @@ __all__ = [
     "get_user_store",
     "get_order_service",
     "get_reference_service",
+    "get_base_markup_service",
     "get_printer_catalog",
     "get_laminator_catalog",
     "get_cutter_catalog",
@@ -264,6 +267,18 @@ def get_reference_service(
         SqlReferenceRepository(session),
         SqlOrderRepository(session),
     )
+
+
+def get_base_markup_service(
+    session: Annotated[Session, Depends(get_db_session)],
+) -> BaseMarkupService:
+    """Builds :class:`BaseMarkupService` for this request.
+
+    :param session: database session.
+
+    :return: the BaseMarkupService result.
+    """
+    return BaseMarkupService(SqlBaseMarkupRepository(session))
 
 
 def get_printer_catalog(

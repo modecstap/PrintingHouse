@@ -27,6 +27,7 @@ from backend.server.formats import router as formats_router
 from backend.server.equipment import router as equipment_router
 from backend.server.materials import router as materials_router
 from backend.server.orders import router as orders_router
+from backend.server.base_markups import router as base_markups_router
 from backend.server.references import router as references_router
 from backend.server.staff import router as staff_router
 from backend.server.server_config import ServerConfig
@@ -234,6 +235,7 @@ def create_app(auth_config: AuthConfig, database: Database) -> FastAPI:
     app.include_router(auth_router)
     app.include_router(orders_router)
     app.include_router(references_router)
+    app.include_router(base_markups_router)
     app.include_router(equipment_router)
     app.include_router(materials_router)
     app.include_router(edges_router)

@@ -38,6 +38,7 @@ from backend.new_core.product import (
     SpiralBinding,
     StapleBinding,
 )
+from backend.new_core.base_markup import BaseMarkups
 from backend.new_core.reference.reference import Reference
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
@@ -69,6 +70,7 @@ from backend.server.schemas import (
     PageSpecificationDto,
     PrintOpDto,
     ProductDto,
+    BaseMarkupsDto,
     ReferenceDto,
 )
 from backend.server.decimal_input import decimal_from_amount_str
@@ -81,6 +83,8 @@ __all__ = [
     "report_to_dto",
     "reference_from_dto",
     "reference_to_dto",
+    "base_markups_from_dto",
+    "base_markups_to_dto",
 ]
 
 def _money_from_str(value: str) -> Money:
@@ -599,4 +603,32 @@ def reference_to_dto(reference: Reference) -> ReferenceDto:
         name=reference.name,
         description=reference.description,
         order_id=reference.order_id.value,
+    )
+
+
+def base_markups_from_dto(dto: BaseMarkupsDto) -> BaseMarkups:
+    """Builds domain base markups from JSON.
+
+    :param dto: the dto.
+
+    :return: the BaseMarkups result.
+    """
+    return BaseMarkups(
+        parts=Percent(dto.parts_markup),
+        binding=Percent(dto.binding_markup),
+        additional_work=Percent(dto.additional_work_markup),
+    )
+
+
+def base_markups_to_dto(markups: BaseMarkups) -> BaseMarkupsDto:
+    """Serializes company-wide default markups.
+
+    :param markups: the markups.
+
+    :return: the BaseMarkupsDto result.
+    """
+    return BaseMarkupsDto(
+        parts_markup=markups.parts.value,
+        binding_markup=markups.binding.value,
+        additional_work_markup=markups.additional_work.value,
     )
