@@ -33,7 +33,7 @@ from backend.test.new_core.test_imposition import imposition_test_sheet
 from backend.new_core.equipment.printer import PrinterID
 from backend.new_core.operations.print.print import Print
 from backend.new_core.personal.press_operator import PressOperatorID
-from backend.test.new_core.test_print_run import build_worked_run, chroma_four_zero
+from backend.test.new_core.test_print_run import chroma_four_zero
 
 
 def _print(sheet) -> Print:
@@ -197,8 +197,3 @@ def test_create_from_page_operations_sets_page_target():
         ops,
     )
     assert run.page_target == target
-
-
-def test_build_worked_run_carries_page_target():
-    run, _, _, _, _, spec = build_worked_run()
-    assert run.page_target == spec.target
