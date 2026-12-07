@@ -144,7 +144,10 @@ class OrderSpiralBindingRow(Base):  # pylint: disable=too-few-public-methods
     """Spiral binding persisted for one order."""
 
     __tablename__ = "order_spiral_bindings"
-    __table_args__ = (_BINDING_SIDE_CHECK,)
+    __table_args__ = (
+        _BINDING_SIDE_CHECK,
+        CheckConstraint("spring_count >= 1", name="ck_order_spiral_spring_count"),
+    )
 
     order_id: Mapped[int] = mapped_column(
         ForeignKey("orders.id", ondelete="CASCADE"),
@@ -154,6 +157,7 @@ class OrderSpiralBindingRow(Base):  # pylint: disable=too-few-public-methods
     spring_id: Mapped[int] = mapped_column(ForeignKey("springs.id"))
     operator_id: Mapped[int] = mapped_column(ForeignKey("spiral_operators.id"))
     binder_id: Mapped[int] = mapped_column(ForeignKey("spiral_binders.id"))
+    spring_count: Mapped[int] = mapped_column(Integer)
 
 
 class OrderHardcoverBindingRow(Base):  # pylint: disable=too-few-public-methods

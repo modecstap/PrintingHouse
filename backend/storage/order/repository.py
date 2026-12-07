@@ -252,6 +252,7 @@ class SqlOrderRepository:
                     spring_id=binding.spring_id.value,
                     operator_id=binding.operator_id.value,
                     binder_id=binding.binder_id.value,
+                    spring_count=binding.spring_count,
                 ),
             )
             return
@@ -375,7 +376,7 @@ def _binding_from_tables(session: Session, order_id: int) -> Binding | None:
             spring_id=SpringID(spiral.spring_id),
             operator_id=SpiralOperatorID(spiral.operator_id),
             binder_id=SpiralBinderID(spiral.binder_id),
-            spring_count=1,
+            spring_count=spiral.spring_count,
         )
     hardcover = session.get(OrderHardcoverBindingRow, order_id)
     if hardcover is not None:
