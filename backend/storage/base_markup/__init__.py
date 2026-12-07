@@ -1,0 +1,1 @@
+"""Base markup singleton table and SQL repository."""

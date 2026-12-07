@@ -3,6 +3,7 @@
 from backend.storage.base import Base
 
 __all__ = ["Base"]
+from backend.storage.base_markup import tables as _base_markup_tables  # noqa: F401
 from backend.storage.equipment import tables as _equipment_tables  # noqa: F401
 from backend.storage.edges import tables as _edges_tables  # noqa: F401
 from backend.storage.format import tables as _format_tables  # noqa: F401
