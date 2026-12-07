@@ -2,24 +2,19 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from decimal import Decimal
 
-from fastapi.testclient import TestClient
-
-from backend.auth.config import AuthConfig
-from backend.auth.passwords import hash_password
-from backend.auth.tokens import create_access_token
 from backend.new_core.equipment.laminator import Laminator, LaminatorID
 from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
 from backend.new_core.materials.film import LaminateKind
-from backend.new_core.equipment.staple_binder import StapleBinderID
-from backend.new_core.equipment.printer import PrinterNotFound
 from backend.new_core.values.money import Money
 from backend.server import dependencies
-from backend.server.app import create_app
-from backend.test.server.conftest import InMemoryUserStore, _DummyDatabase
-
+from backend.test.server.catalog_http import (
+    FakeLaminatorCatalog,
+    FakePrinterCatalog,
+    FakeStapleBinderCatalog,
+    catalog_http_client,
+)
 
 __all__ = [
     "test_equipment_routes_require_token",
@@ -35,101 +30,22 @@ __all__ = [
     "test_create_laminator_without_kind_422",
 ]
 
-@dataclass
-class _FakePrinterCatalog:
-    """Fake Printer Catalog.
-    """
-    printers_rows: tuple[Printer, ...] = ()
-    missing_printer_ids: set[int] = field(default_factory=set)
-    calls: list[str] = field(default_factory=list)
-    last_replace_printer: Printer | None = None
 
-    def printers(self) -> tuple[Printer, ...]:
-        """Handles printers.
-
-        :return: the tuple[Printer, ...] result.
-        """
-        self.calls.append("list")
-        return self.printers_rows
-
-    def printer(self, printer_id: PrinterID) -> Printer:
-        """Handles printer.
-
-        :param printer_id: id of the printer.
-
-        :return: the Printer result.
-        """
-        self.calls.append(f"get:{printer_id.value}")
-        return self.printers_rows[0]
-
-    def save_printer(self, printer: Printer) -> None:
-        """Persists the printer.
-
-        :param printer: the printer.
-        """
-        self.calls.append(f"save:{printer.id.value}")
-
-    def create_printer(
-        self,
-        name: str,
-        prices,
-    ) -> PrinterID:
-        """Creates a printer.
-
-        :param name: the name.
-        :param prices: the prices.
-
-        :return: the PrinterID result.
-        """
-        self.calls.append("create_printer")
-        return PrinterID(7)
-
-    def replace_printer(self, printer: Printer) -> None:
-        """Replaces the printer.
-
-        :param printer: the printer.
-
-        :raises PrinterNotFound: when the operation fails.
-        """
-        if printer.id.value in self.missing_printer_ids:
-            raise PrinterNotFound("replace", printer.id)
-        self.calls.append(f"replace:{printer.id.value}")
-        self.last_replace_printer = printer
-
-    def delete_printer(self, printer_id: PrinterID) -> None:
-        """Deletes the printer.
-
-        :param printer_id: id of the printer.
-        """
-        self.calls.append(f"delete:{printer_id.value}")
+def _client_with_printer_fake(
+    fake: FakePrinterCatalog,
+) -> tuple:
+    return catalog_http_client({dependencies.get_printer_catalog: lambda: fake})
 
 
-_AUTH = AuthConfig("unit-test-secret", "HS256", 60)
-
-
-def _client_with_fake(
-        fake: _FakePrinterCatalog) -> tuple[TestClient, dict[str, str]]:
-    """Handles client with fake.
-
-    :param fake: the fake.
-
-    :return: the tuple[TestClient, dict[str, str]] result.
-    """
-    store = InMemoryUserStore({"tester": hash_password("pass")})
-    app = create_app(_AUTH, _DummyDatabase())
-    app.dependency_overrides[dependencies.get_printer_catalog] = lambda: fake
-    app.dependency_overrides[dependencies.get_user_store] = lambda: store
-    app.dependency_overrides[dependencies.get_auth_config] = lambda: _AUTH
-    token = create_access_token("tester", _AUTH)
-    headers = {"Authorization": f"Bearer {token}"}
-    return TestClient(app), headers
+def _client_with_laminator_fake(fake: FakeLaminatorCatalog) -> tuple:
+    return catalog_http_client({dependencies.get_laminator_catalog: lambda: fake})
 
 
 def test_equipment_routes_require_token():
     """Handles test equipment routes require token.
     """
-    fake = _FakePrinterCatalog()
-    client, _ = _client_with_fake(fake)
+    fake = FakePrinterCatalog()
+    client, _ = _client_with_printer_fake(fake)
     assert client.get("/api/equipment/printers").status_code == 401
 
 
@@ -146,8 +62,8 @@ _PRINTER_WRITE_JSON = {
 def test_create_printer_returns_id():
     """Handles test create printer returns id.
     """
-    fake = _FakePrinterCatalog()
-    client, headers = _client_with_fake(fake)
+    fake = FakePrinterCatalog()
+    client, headers = _client_with_printer_fake(fake)
     response = client.post(
         "/api/equipment/printers",
         headers=headers,
@@ -172,8 +88,8 @@ _PRINTER_JSON = {
 def test_replace_printer_204():
     """Handles test replace printer 204.
     """
-    fake = _FakePrinterCatalog()
-    client, headers = _client_with_fake(fake)
+    fake = FakePrinterCatalog()
+    client, headers = _client_with_printer_fake(fake)
     response = client.put(
         "/api/equipment/printers/5",
         headers=headers,
@@ -197,8 +113,8 @@ def test_replace_printer_204():
 def test_replace_printer_400_when_body_id_differs():
     """Handles test replace printer 400 when body id differs.
     """
-    fake = _FakePrinterCatalog()
-    client, headers = _client_with_fake(fake)
+    fake = FakePrinterCatalog()
+    client, headers = _client_with_printer_fake(fake)
     body = dict(_PRINTER_JSON, id=6)
     response = client.put(
         "/api/equipment/printers/5",
@@ -212,8 +128,8 @@ def test_replace_printer_400_when_body_id_differs():
 def test_replace_printer_404_when_missing():
     """Handles test replace printer 404 when missing.
     """
-    fake = _FakePrinterCatalog(missing_printer_ids={9})
-    client, headers = _client_with_fake(fake)
+    fake = FakePrinterCatalog(missing_printer_ids={9})
+    client, headers = _client_with_printer_fake(fake)
     body = dict(_PRINTER_JSON, id=9)
     response = client.put(
         "/api/equipment/printers/9",
@@ -226,40 +142,22 @@ def test_replace_printer_404_when_missing():
 def test_replace_printer_requires_token():
     """Handles test replace printer requires token.
     """
-    fake = _FakePrinterCatalog()
-    client, _ = _client_with_fake(fake)
+    fake = FakePrinterCatalog()
+    client, _ = _client_with_printer_fake(fake)
     assert client.put(
         "/api/equipment/printers/5",
         json=_PRINTER_JSON).status_code == 401
 
 
-@dataclass
-class _FakeStapleBinderCatalog:
-    """Fake staple binder catalog for HTTP tests."""
-
-    calls: list[str] = field(default_factory=list)
-
-    def staple_binders(self) -> tuple:
-        return ()
-
-    def create_staple_binder(self, name: str, startup: Money) -> StapleBinderID:
-        self.calls.append("create_staple_binder")
-        return StapleBinderID(8)
-
-
 def test_create_staple_binder_returns_id() -> None:
     """POST /api/equipment/staple-binders returns the assigned id."""
-    fake = _FakeStapleBinderCatalog()
-    store = InMemoryUserStore({"tester": hash_password("pass")})
-    app = create_app(_AUTH, _DummyDatabase())
-    app.dependency_overrides[dependencies.get_staple_binder_catalog] = lambda: fake
-    app.dependency_overrides[dependencies.get_user_store] = lambda: store
-    app.dependency_overrides[dependencies.get_auth_config] = lambda: _AUTH
-    token = create_access_token("tester", _AUTH)
-    client = TestClient(app)
+    fake = FakeStapleBinderCatalog()
+    client, headers = catalog_http_client(
+        {dependencies.get_staple_binder_catalog: lambda: fake},
+    )
     response = client.post(
         "/api/equipment/staple-binders",
-        headers={"Authorization": f"Bearer {token}"},
+        headers=headers,
         json={"name": "СШ-1", "startup": "10.00"},
     )
     assert response.status_code == 200
@@ -267,55 +165,9 @@ def test_create_staple_binder_returns_id() -> None:
     assert fake.calls == ["create_staple_binder"]
 
 
-@dataclass
-class _FakeLaminatorCatalog:
-    """Fake laminator catalog for HTTP tests."""
-
-    laminators_rows: tuple[Laminator, ...] = ()
-    calls: list[str] = field(default_factory=list)
-    created_laminator_id: int = 4
-    last_create_laminator: tuple[str, Money, LaminateKind] | None = None
-    last_replace_laminator: Laminator | None = None
-
-    def laminators(self) -> tuple[Laminator, ...]:
-        self.calls.append("list_laminators")
-        return self.laminators_rows
-
-    def laminator(self, laminator_id: LaminatorID) -> Laminator:
-        self.calls.append(f"get_laminator:{laminator_id.value}")
-        return self.laminators_rows[0]
-
-    def create_laminator(
-        self,
-        name: str,
-        startup: Money,
-        kind: LaminateKind,
-    ) -> LaminatorID:
-        self.calls.append("create_laminator")
-        self.last_create_laminator = (name, startup, kind)
-        return LaminatorID(self.created_laminator_id)
-
-    def replace_laminator(self, laminator: Laminator) -> None:
-        self.calls.append(f"replace:{laminator.id.value}")
-        self.last_replace_laminator = laminator
-
-
-def _client_with_laminator_fake(
-    fake: _FakeLaminatorCatalog,
-) -> tuple[TestClient, dict[str, str]]:
-    store = InMemoryUserStore({"tester": hash_password("pass")})
-    app = create_app(_AUTH, _DummyDatabase())
-    app.dependency_overrides[dependencies.get_laminator_catalog] = lambda: fake
-    app.dependency_overrides[dependencies.get_user_store] = lambda: store
-    app.dependency_overrides[dependencies.get_auth_config] = lambda: _AUTH
-    token = create_access_token("tester", _AUTH)
-    headers = {"Authorization": f"Bearer {token}"}
-    return TestClient(app), headers
-
-
 def test_create_laminator_forwards_kind():
     """POST laminator passes kind to the catalog."""
-    fake = _FakeLaminatorCatalog(created_laminator_id=9)
+    fake = FakeLaminatorCatalog(created_laminator_id=9)
     client, headers = _client_with_laminator_fake(fake)
     response = client.post(
         "/api/equipment/laminators",
@@ -333,7 +185,7 @@ def test_create_laminator_forwards_kind():
 
 def test_replace_laminator_includes_kind():
     """PUT laminator maps kind into the domain entity."""
-    fake = _FakeLaminatorCatalog()
+    fake = FakeLaminatorCatalog()
     client, headers = _client_with_laminator_fake(fake)
     response = client.put(
         "/api/equipment/laminators/3",
@@ -351,7 +203,7 @@ def test_replace_laminator_includes_kind():
 
 def test_get_laminator_includes_kind():
     """GET laminator returns kind in the JSON body."""
-    fake = _FakeLaminatorCatalog(
+    fake = FakeLaminatorCatalog(
         laminators_rows=(
             Laminator(
                 id=LaminatorID(2),
@@ -374,7 +226,7 @@ def test_get_laminator_includes_kind():
 
 def test_create_laminator_without_kind_422():
     """Laminator create requires kind."""
-    fake = _FakeLaminatorCatalog()
+    fake = FakeLaminatorCatalog()
     client, headers = _client_with_laminator_fake(fake)
     response = client.post(
         "/api/equipment/laminators",

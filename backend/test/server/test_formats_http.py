@@ -2,17 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-
-from fastapi.testclient import TestClient
-
-from backend.auth.config import AuthConfig
-from backend.auth.passwords import hash_password
-from backend.auth.tokens import create_access_token
 from backend.new_core.format import Format
 from backend.server import dependencies
-from backend.server.app import create_app
-from backend.test.server.conftest import InMemoryUserStore, _DummyDatabase
+from backend.test.server.catalog_http import (
+    FakeFormatCatalog,
+    value_catalog_http_client,
+)
 
 __all__ = [
     "test_formats_require_token",
@@ -21,53 +16,14 @@ __all__ = [
     "test_delete_format_204_calls_catalog",
 ]
 
-_AUTH = AuthConfig("unit-test-secret", "HS256", 60)
 
-
-@dataclass
-class _FakeFormatCatalog:
-    """Fake FormatCatalog for HTTP tests."""
-
-    calls: list[str] = field(default_factory=list)
-    rows: tuple[Format, ...] = ()
-    last_create: Format | None = None
-    last_delete: Format | None = None
-
-    def formats(self) -> tuple[Format, ...]:
-        self.calls.append("list")
-        return self.rows
-
-    def create_format(self, format: Format) -> None:
-        self.calls.append("create")
-        self.last_create = format
-
-    def delete_format(self, format: Format) -> None:
-        self.calls.append("delete")
-        self.last_delete = format
-
-
-def _client_with_fake(
-    fake: _FakeFormatCatalog | None = None,
-) -> tuple[TestClient, dict[str, str]]:
-    """Builds a test client with dependency overrides.
-
-    :param fake: the fake catalog.
-
-    :return: the tuple[TestClient, dict[str, str]] result.
-    """
-    catalog = fake if fake is not None else _FakeFormatCatalog()
-    store = InMemoryUserStore({"tester": hash_password("pass")})
-    database = _DummyDatabase()
-    app = create_app(_AUTH, database)
-    app.dependency_overrides[dependencies.get_format_catalog] = lambda: catalog
-    app.dependency_overrides[dependencies.get_format_catalog_and_session] = (
-        lambda: (catalog, database.session_factory())
+def _client_with_fake(fake: FakeFormatCatalog | None = None):
+    catalog = fake if fake is not None else FakeFormatCatalog()
+    return value_catalog_http_client(
+        catalog,
+        dependencies.get_format_catalog,
+        dependencies.get_format_catalog_and_session,
     )
-    app.dependency_overrides[dependencies.get_user_store] = lambda: store
-    app.dependency_overrides[dependencies.get_auth_config] = lambda: _AUTH
-    token = create_access_token("tester", _AUTH)
-    headers = {"Authorization": f"Bearer {token}"}
-    return TestClient(app), headers
 
 
 def test_formats_require_token() -> None:
@@ -79,7 +35,7 @@ def test_formats_require_token() -> None:
 def test_list_formats_returns_dtos() -> None:
     """GET /api/formats maps catalog rows to JSON."""
     rows = (Format("A4", 297, 210), Format("", 100, 200))
-    fake = _FakeFormatCatalog(rows=rows)
+    fake = FakeFormatCatalog(rows=rows)
     client, headers = _client_with_fake(fake)
     response = client.get("/api/formats", headers=headers)
     assert response.status_code == 200
@@ -92,7 +48,7 @@ def test_list_formats_returns_dtos() -> None:
 
 def test_create_format_204_returns_empty_body() -> None:
     """POST /api/formats returns 204 with an empty body."""
-    fake = _FakeFormatCatalog()
+    fake = FakeFormatCatalog()
     client, headers = _client_with_fake(fake)
     response = client.post(
         "/api/formats",
@@ -106,7 +62,7 @@ def test_create_format_204_returns_empty_body() -> None:
 
 def test_delete_format_204_calls_catalog() -> None:
     """DELETE /api/formats removes the row matching the body triple."""
-    fake = _FakeFormatCatalog()
+    fake = FakeFormatCatalog()
     client, headers = _client_with_fake(fake)
     response = client.request(
         "DELETE",
