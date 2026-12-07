@@ -34,4 +34,10 @@ describe("catalogDropdownOptions", () => {
     expect(options[0].label).toBe("short:Коротко");
     expect(options[1].label).toBe("short:Другой");
   });
+
+  it("should set sortKey to short label for dropdown ordering", () => {
+    const options = catalogDropdownOptions(items, "", shortLabel, detailLabel);
+    expect(options[0].sortKey).toBe("short:Коротко");
+    expect(options[1].sortKey).toBe("short:Другой");
+  });
 });

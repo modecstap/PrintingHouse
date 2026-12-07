@@ -12,6 +12,7 @@ export function catalogDropdownOptions(items, value, shortLabel, detailLabel) {
         shortLabel: short,
         detailLabel: detail,
       }),
+      sortKey: short,
     };
   });
 }

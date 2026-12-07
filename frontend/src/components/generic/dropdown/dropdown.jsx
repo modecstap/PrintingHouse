@@ -1,6 +1,14 @@
 import fieldStyles from "../field/field.module.css";
 import styles from "./dropdown.module.css";
 
+function compareDropdownOptions(a, b) {
+  const left = a.sortKey ?? a.label;
+  const right = b.sortKey ?? b.label;
+  return String(left).localeCompare(String(right), "ru", {
+    sensitivity: "base",
+  });
+}
+
 export function Dropdown({
   id,
   label,
@@ -25,7 +33,7 @@ export function Dropdown({
         {emptyOptionLabel != null && (
           <option value="">{emptyOptionLabel}</option>
         )}
-        {options.map((opt) => (
+        {[...options].sort(compareDropdownOptions).map((opt) => (
           <option key={opt.value} value={opt.value}>
             {opt.label}
           </option>
