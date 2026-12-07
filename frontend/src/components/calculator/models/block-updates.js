@@ -28,6 +28,9 @@ export function blockAfterLaminationChange(block, lamination, catalogs) {
       ...block,
       lamination,
       laminate: emptyLaminateOperation(),
+      filmKind: "",
+      filmCoating: "",
+      filmDensity: "",
       filmId: "",
     };
   }
@@ -97,14 +100,76 @@ export function blockAfterTargetSizeChange(block, targetPatch, catalogs) {
   return blockAfterTargetChange(next, catalogs);
 }
 
+export function blockAfterFilmKindChange(block, filmKind, catalogs) {
+  if (!filmKind) {
+    return {
+      ...block,
+      filmKind: "",
+      filmCoating: "",
+      filmDensity: "",
+      filmId: "",
+      laminate: { ...block.laminate, laminatorId: "" },
+    };
+  }
+  const lamination = filmKind === "PACKET" ? "ONE_ONE" : block.lamination;
+  return reconcileLaminationSelections(
+    {
+      ...block,
+      filmKind,
+      filmCoating: "",
+      filmDensity: "",
+      filmId: "",
+      lamination,
+    },
+    catalogs,
+  );
+}
+
+export function blockAfterFilmCoatingChange(block, filmCoating, catalogs) {
+  if (!filmCoating) {
+    return {
+      ...block,
+      filmCoating: "",
+      filmDensity: "",
+      filmId: "",
+      laminate: { ...block.laminate, laminatorId: "" },
+    };
+  }
+  return reconcileLaminationSelections(
+    { ...block, filmCoating, filmDensity: "", filmId: "" },
+    catalogs,
+  );
+}
+
+export function blockAfterFilmDensityChange(block, filmDensity, catalogs) {
+  if (!filmDensity) {
+    return {
+      ...block,
+      filmDensity: "",
+      filmId: "",
+      laminate: { ...block.laminate, laminatorId: "" },
+    };
+  }
+  return reconcileLaminationSelections(
+    { ...block, filmDensity, filmId: "" },
+    catalogs,
+  );
+}
+
 export function blockAfterFilmSelect(block, filmId, catalogs) {
   const films = catalogs?.films ?? [];
   const selected =
     films.find((row) => String(row.id) === String(filmId)) ?? null;
   const lamination =
     selected?.kind === "PACKET" ? "ONE_ONE" : block.lamination;
+  const filmKind = selected?.kind ?? block.filmKind;
+  const filmCoating = selected?.coating?.name ?? block.filmCoating;
+  const filmDensity =
+    selected?.density != null
+      ? String(selected.density)
+      : block.filmDensity;
   return reconcileLaminationSelections(
-    { ...block, filmId, lamination },
+    { ...block, filmId, filmKind, filmCoating, filmDensity, lamination },
     catalogs,
   );
 }

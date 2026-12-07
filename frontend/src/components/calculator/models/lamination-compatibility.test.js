@@ -6,18 +6,45 @@ import {
   laminatorsForFilm,
 } from "./lamination-compatibility";
 
-const rollFilm = { id: 1, kind: "ROLL", name: "roll" };
+const matte = { name: "Матовая" };
+const gloss = { name: "Глянцевая" };
+
+const rollFilm = {
+  id: 1,
+  kind: "ROLL",
+  name: "roll",
+  coating: matte,
+  density: 75,
+};
 const packetFilmLarge = {
   id: 2,
   kind: "PACKET",
   name: "packet",
+  coating: matte,
+  density: 80,
   format: { name: "A3", width: 320, height: 450 },
 };
 const packetFilmSmall = {
   id: 3,
   kind: "PACKET",
   name: "small packet",
+  coating: matte,
+  density: 80,
   format: { name: "card", width: 100, height: 150 },
+};
+const rollFilmGloss = {
+  id: 4,
+  kind: "ROLL",
+  name: "roll gloss",
+  coating: gloss,
+  density: 75,
+};
+const rollFilmHeavy = {
+  id: 5,
+  kind: "ROLL",
+  name: "roll heavy",
+  coating: matte,
+  density: 125,
 };
 
 const rollLaminator = { id: 10, kind: "ROLL", name: "roll lam" };
@@ -96,10 +123,7 @@ describe("lamination compatibility", () => {
     it("should exclude packet films when lamination is ONE_ZERO", () => {
       const films = [rollFilm, packetFilmLarge];
       expect(
-        filmsForBlock(films, block({ lamination: "ONE_ZERO" }), [
-          rollLaminator,
-          packetLaminator,
-        ]),
+        filmsForBlock(films, block({ lamination: "ONE_ZERO" })),
       ).toEqual([rollFilm]);
     });
 
@@ -111,7 +135,6 @@ describe("lamination compatibility", () => {
           block({
             target: { name: "", width: "0", height: "0" },
           }),
-          [rollLaminator, packetLaminator],
         ),
       ).toEqual([rollFilm, packetFilmLarge]);
     });
@@ -119,21 +142,47 @@ describe("lamination compatibility", () => {
     it("should drop packet film smaller than target", () => {
       const films = [rollFilm, packetFilmSmall, packetFilmLarge];
       expect(
-        filmsForBlock(films, block(), [rollLaminator, packetLaminator]),
+        filmsForBlock(films, block()),
       ).toEqual([rollFilm, packetFilmLarge]);
     });
 
-    it("should filter by selected laminator kind", () => {
+    it("should filter by selected film kind", () => {
       const films = [rollFilm, packetFilmLarge];
       expect(
         filmsForBlock(
           films,
           block({
-            laminate: { laminatorId: "10", operatorId: "" },
+            filmKind: "PACKET",
           }),
-          [rollLaminator, packetLaminator],
         ),
-      ).toEqual([rollFilm]);
+      ).toEqual([packetFilmLarge]);
+    });
+
+    it("should filter by selected film coating", () => {
+      const films = [rollFilm, rollFilmGloss];
+      expect(
+        filmsForBlock(
+          films,
+          block({
+            filmKind: "ROLL",
+            filmCoating: "Глянцевая",
+          }),
+        ),
+      ).toEqual([rollFilmGloss]);
+    });
+
+    it("should filter by selected film density", () => {
+      const films = [rollFilm, rollFilmHeavy];
+      expect(
+        filmsForBlock(
+          films,
+          block({
+            filmKind: "ROLL",
+            filmCoating: "Матовая",
+            filmDensity: "125",
+          }),
+        ),
+      ).toEqual([rollFilmHeavy]);
     });
   });
 

@@ -80,6 +80,21 @@ function collectBlockMissingLabels(block, blockCount, blockIndex, missing, role)
   if (isLaminationActive(block.lamination)) {
     pushWhenInvalid(
       missing,
+      block.filmKind === "ROLL" || block.filmKind === "PACKET",
+      `${prefix}Тип плёнки`,
+    );
+    pushWhenInvalid(
+      missing,
+      String(block.filmCoating ?? "").trim() !== "",
+      `${prefix}Покрытие плёнки`,
+    );
+    pushWhenInvalid(
+      missing,
+      isCoercibleIntegerField(block.filmDensity),
+      `${prefix}Плотность плёнки`,
+    );
+    pushWhenInvalid(
+      missing,
       isCoercibleIdField(block.filmId),
       `${prefix}Плёнка`,
     );

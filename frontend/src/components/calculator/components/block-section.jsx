@@ -3,6 +3,9 @@ import {
   blockAfterChromaSelect,
   blockAfterDieCutChange,
   blockAfterEdgesSelect,
+  blockAfterFilmCoatingChange,
+  blockAfterFilmDensityChange,
+  blockAfterFilmKindChange,
   blockAfterFilmSelect,
   blockAfterLaminationChange,
   blockAfterLaminateOperationChange,
@@ -13,6 +16,9 @@ import {
   blockAfterTargetSizeChange,
 } from "../models/block-updates";
 import {
+  filmCoatingOptionsForBlock,
+  filmDensityOptionsForBlock,
+  filmKindOptionsForBlock,
   filmsForBlock,
   laminatorsForFilm,
 } from "../models/lamination-compatibility";
@@ -110,6 +116,18 @@ export default function BlockSection({
     applyBlockUpdate(blockAfterEdgesSelect(block, edgesCatalogId, edgesRows));
   };
 
+  const selectFilmKind = (filmKind) => {
+    onChange(blockAfterFilmKindChange(block, filmKind, catalogs));
+  };
+
+  const selectFilmCoating = (filmCoating) => {
+    onChange(blockAfterFilmCoatingChange(block, filmCoating, catalogs));
+  };
+
+  const selectFilmDensity = (filmDensity) => {
+    onChange(blockAfterFilmDensityChange(block, filmDensity, catalogs));
+  };
+
   const selectFilm = (filmId) => {
     onChange(blockAfterFilmSelect(block, filmId, catalogs));
   };
@@ -130,9 +148,21 @@ export default function BlockSection({
 
   const films = catalogs.films ?? [];
   const laminators = catalogs.laminators ?? [];
+  const filmKindOptions = useMemo(
+    () => filmKindOptionsForBlock(films, block),
+    [films, block],
+  );
+  const filmCoatingOptions = useMemo(
+    () => filmCoatingOptionsForBlock(films, block),
+    [films, block],
+  );
+  const filmDensityOptions = useMemo(
+    () => filmDensityOptionsForBlock(films, block),
+    [films, block],
+  );
   const compatibleFilms = useMemo(
-    () => filmsForBlock(films, block, laminators),
-    [films, block, laminators],
+    () => filmsForBlock(films, block),
+    [films, block],
   );
   const selectedFilm = useMemo(
     () => films.find((row) => String(row.id) === String(block.filmId)) ?? null,
@@ -152,6 +182,25 @@ export default function BlockSection({
   const filmValue = block.filmId;
 
   const pressSheetDisabled = !block.paperType || !block.paperDensity;
+
+  const filmDropdown = laminationActive ? (
+    <Dropdown
+      id={`${idPrefix}-film`}
+      label="Плёнка"
+      value={filmValue}
+      onChange={selectFilm}
+      emptyOptionLabel="—"
+      disabled={
+        !block.filmKind || !block.filmCoating || !block.filmDensity
+      }
+      options={catalogDropdownOptions(
+        compatibleFilms,
+        filmValue,
+        filmShortLabel,
+        filmLabel,
+      )}
+    />
+  ) : null;
 
   return (
     <section className={styles.calculatorBlock}>
@@ -240,6 +289,7 @@ export default function BlockSection({
           </CatalogOrManualFields>
         </div>
         <div className={styles.right}>
+          <h4 className={styles.columnGroupHeading}>Бумага</h4>
           <Dropdown
             id={`${idPrefix}-paper-density-filter`}
             label="Плотность"
@@ -258,19 +308,35 @@ export default function BlockSection({
             disabled={!block.paperDensity}
           />
           {laminationActive && (
-            <Dropdown
-              id={`${idPrefix}-film`}
-              label="Плёнка"
-              value={filmValue}
-              onChange={selectFilm}
-              emptyOptionLabel="—"
-              options={catalogDropdownOptions(
-                compatibleFilms,
-                filmValue,
-                filmShortLabel,
-                filmLabel,
-              )}
-            />
+            <div className={styles.filmFiltersGroup}>
+              <h4 className={styles.columnGroupHeading}>Плёнка</h4>
+              <Dropdown
+                id={`${idPrefix}-film-kind`}
+                label="Тип"
+                value={block.filmKind}
+                onChange={selectFilmKind}
+                emptyOptionLabel="—"
+                options={filmKindOptions}
+              />
+              <Dropdown
+                id={`${idPrefix}-film-coating`}
+                label="Покрытие"
+                value={block.filmCoating}
+                onChange={selectFilmCoating}
+                emptyOptionLabel="—"
+                disabled={!block.filmKind}
+                options={filmCoatingOptions}
+              />
+              <Dropdown
+                id={`${idPrefix}-film-density`}
+                label="Плотность"
+                value={block.filmDensity}
+                onChange={selectFilmDensity}
+                emptyOptionLabel="—"
+                disabled={!block.filmKind || !block.filmCoating}
+                options={filmDensityOptions}
+              />
+            </div>
           )}
         </div>
         <div className={styles.thirdColumn}>
@@ -328,54 +394,63 @@ export default function BlockSection({
         </div>
       </div>
 
-      {showEquipmentDetails ? (
+      {showEquipmentDetails || laminationActive ? (
         <>
-          <Dropdown
-            id={`${idPrefix}-paper-sheet`}
-            label="Лист"
-            value={paperSheetValue}
-            onChange={selectPaperSheet}
-            emptyOptionLabel="—"
-            options={filteredSheets.map((sheet) => ({
-              value: String(sheet.id),
-              label: sheetLabel(sheet),
-            }))}
-            disabled={pressSheetDisabled}
-          />
-          <OperationFields
-            kind="print"
-            idPrefix={`${idPrefix}-print`}
-            operation={block.print}
-            catalogs={catalogs}
-            onChange={(next) => update({ print: next })}
-          />
-          {laminationActive && (
-            <OperationFields
-              kind="laminate"
-              idPrefix={`${idPrefix}-laminate`}
-              operation={block.laminate}
-              catalogs={laminateCatalogs}
-              onChange={(next) =>
-                onChange(blockAfterLaminateOperationChange(block, next, catalogs))
-              }
+          {showEquipmentDetails ? (
+            <Dropdown
+              id={`${idPrefix}-paper-sheet`}
+              label="Лист"
+              value={paperSheetValue}
+              onChange={selectPaperSheet}
+              emptyOptionLabel="—"
+              options={filteredSheets.map((sheet) => ({
+                value: String(sheet.id),
+                label: sheetLabel(sheet),
+              }))}
+              disabled={pressSheetDisabled}
             />
-          )}
-          <OperationFields
-            kind="cut"
-            idPrefix={`${idPrefix}-cut`}
-            operation={block.cut}
-            catalogs={catalogs}
-            onChange={(next) => update({ cut: next })}
-          />
-          {block.dieCut && (
-            <OperationFields
-              kind="die_cut"
-              idPrefix={`${idPrefix}-die-cut`}
-              operation={block.dieCutOperation}
-              catalogs={catalogs}
-              onChange={(next) => update({ dieCutOperation: next })}
-            />
-          )}
+          ) : null}
+          {filmDropdown}
+          {showEquipmentDetails ? (
+            <>
+              <OperationFields
+                kind="print"
+                idPrefix={`${idPrefix}-print`}
+                operation={block.print}
+                catalogs={catalogs}
+                onChange={(next) => update({ print: next })}
+              />
+              {laminationActive && (
+                <OperationFields
+                  kind="laminate"
+                  idPrefix={`${idPrefix}-laminate`}
+                  operation={block.laminate}
+                  catalogs={laminateCatalogs}
+                  onChange={(next) =>
+                    onChange(
+                      blockAfterLaminateOperationChange(block, next, catalogs),
+                    )
+                  }
+                />
+              )}
+              <OperationFields
+                kind="cut"
+                idPrefix={`${idPrefix}-cut`}
+                operation={block.cut}
+                catalogs={catalogs}
+                onChange={(next) => update({ cut: next })}
+              />
+              {block.dieCut && (
+                <OperationFields
+                  kind="die_cut"
+                  idPrefix={`${idPrefix}-die-cut`}
+                  operation={block.dieCutOperation}
+                  catalogs={catalogs}
+                  onChange={(next) => update({ dieCutOperation: next })}
+                />
+              )}
+            </>
+          ) : null}
         </>
       ) : null}
     </section>

@@ -513,12 +513,34 @@ describe("Calculator", () => {
     await userEvent.selectOptions(screen.getByLabelText("Ламинация:"), "ONE_ZERO");
 
     const density = screen.getByLabelText("Плотность:");
+    const sheet = screen.getByLabelText("Лист:");
+    const filmKind = screen.getByLabelText("Тип плёнки:");
+    const filmCoating = screen.getByLabelText("Покрытие плёнки:");
+    const filmDensity = screen.getByLabelText("Плотность плёнки:");
     const film = screen.getByLabelText("Плёнка:");
-    expect(film.parentElement.parentElement).toBe(
+    expect(filmKind.parentElement.parentElement).toBe(
+      density.parentElement.parentElement,
+    );
+    expect(filmCoating.parentElement.parentElement).toBe(
+      density.parentElement.parentElement,
+    );
+    expect(filmDensity.parentElement.parentElement).toBe(
       density.parentElement.parentElement,
     );
     expect(
-      density.compareDocumentPosition(film) & Node.DOCUMENT_POSITION_FOLLOWING,
+      density.compareDocumentPosition(filmKind) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      filmKind.compareDocumentPosition(filmCoating) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      filmCoating.compareDocumentPosition(filmDensity) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      sheet.compareDocumentPosition(film) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(screen.getByLabelText("Принтер:")).toBeInTheDocument();
     expect(

@@ -73,8 +73,21 @@ describe("applyCatalogDefaultsToForm", () => {
       dieCutOperators: [],
       sheets: [],
       films: [
-        { id: 30, kind: "PACKET", name: "pkt", format: { name: "A3", width: 320, height: 450 } },
-        { id: 31, kind: "ROLL", name: "roll" },
+        {
+          id: 30,
+          kind: "PACKET",
+          name: "pkt",
+          coating: { name: "Матовая" },
+          density: 80,
+          format: { name: "A3", width: 320, height: 450 },
+        },
+        {
+          id: 31,
+          kind: "ROLL",
+          name: "roll",
+          coating: { name: "Матовая" },
+          density: 75,
+        },
       ],
       edges: [{ id: "e", name: "std", bleeds: 2, spacing: 3 }],
       formats: [{ id: "A4\u241f297\u241f210", name: "A4", height: 297, width: 210 }],
@@ -90,6 +103,9 @@ describe("applyCatalogDefaultsToForm", () => {
       ],
     };
     const next = applyCatalogDefaultsToForm(form, catalogsWithPacketFirst);
+    expect(next.blocks[0].filmKind).toBe("ROLL");
+    expect(next.blocks[0].filmCoating).toBe("Матовая");
+    expect(next.blocks[0].filmDensity).toBe("75");
     expect(next.blocks[0].filmId).toBe("31");
     expect(next.blocks[0].laminate.laminatorId).toBe("20");
   });
