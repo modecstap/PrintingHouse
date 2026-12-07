@@ -766,6 +766,7 @@ describe("Calculator", () => {
       expect(screen.queryByLabelText("Зарплата:")).not.toBeInTheDocument();
       expect(screen.queryByLabelText("Цена материала:")).not.toBeInTheDocument();
       expect(screen.queryByLabelText("Пружина:")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Пружин:")).not.toBeInTheDocument();
 
       await userEvent.clear(screen.getByLabelText("Тираж:"));
       await userEvent.type(screen.getByLabelText("Тираж:"), "10");
@@ -837,6 +838,11 @@ describe("Calculator", () => {
       expect(screen.queryByLabelText("Зарплата:")).not.toBeInTheDocument();
 
       await userEvent.selectOptions(screen.getByLabelText("Сторона:"), "SHORT");
+      expect(
+        document.getElementById("calculator-binding-spiral-count"),
+      ).toBeInTheDocument();
+      await userEvent.clear(screen.getByLabelText("Пружин:"));
+      await userEvent.type(screen.getByLabelText("Пружин:"), "3");
 
       await userEvent.clear(screen.getByLabelText("Тираж:"));
       await userEvent.type(screen.getByLabelText("Тираж:"), "10");
@@ -863,10 +869,53 @@ describe("Calculator", () => {
           spring_id: 7,
           spiral_operator_id: 8,
           spiral_binder_id: 9,
+          spring_count: 3,
         }),
       );
       expect(binding).not.toHaveProperty("material_price");
       expect(binding).not.toHaveProperty("salary");
+    });
+
+    it("should keep spiral spring count empty in missing labels and skip quote", async () => {
+      global.fetch = jest.fn((url, options) => {
+        if (url === "/api/orders/quote" && options?.method === "POST") {
+          return jsonResponse(QUOTE_REPORT_RAW);
+        }
+        return stubCatalogFetch({
+          springs: SAMPLE_SPRINGS,
+          spiralOperators: [SPIRAL_OPERATOR],
+          spiralBinders: [SPIRAL_BINDER],
+        })(url, options);
+      });
+
+      renderWithToken(<Calculator />);
+      await waitForCatalogs();
+      await waitForCalculatorReady();
+
+      await userEvent.selectOptions(screen.getByLabelText("Переплёт:"), "SPIRAL");
+      await waitFor(() => {
+        expect(screen.getByLabelText("Пружина:")).toHaveValue("7");
+      });
+      await userEvent.selectOptions(screen.getByLabelText("Сторона:"), "SHORT");
+
+      await userEvent.clear(screen.getByLabelText("Тираж:"));
+      await userEvent.type(screen.getByLabelText("Тираж:"), "10");
+      await userEvent.clear(screen.getByLabelText("Ширина:"));
+      await userEvent.type(screen.getByLabelText("Ширина:"), "90");
+      await userEvent.clear(screen.getByLabelText("Высота:"));
+      await userEvent.type(screen.getByLabelText("Высота:"), "50");
+      await fillMandatoryPrintAndCut();
+
+      await waitFor(() => {
+        const labels = missingFieldLabels();
+        expect(labels).toEqual(
+          expect.arrayContaining(["Переплёт: Количество пружин"]),
+        );
+      });
+      expect(screen.getByRole("button", { name: "Сохранить" })).toBeDisabled();
+
+      await new Promise((r) => setTimeout(r, 400));
+      expect(quotePostBody(global.fetch)).toBeUndefined();
     });
   });
 
@@ -1119,6 +1168,7 @@ describe("Calculator", () => {
         springId: "7",
         spiralOperatorId: "8",
         spiralBinderId: "9",
+        springCount: "1",
         bindingMarkup: "80",
       };
       initialForm.bindingMarkup = "80";
@@ -1158,6 +1208,7 @@ describe("Calculator", () => {
       expect(saveBody.product.binding).toEqual(
         expect.objectContaining({
           spiral_operator_id: 8,
+          spring_count: 1,
         }),
       );
     });

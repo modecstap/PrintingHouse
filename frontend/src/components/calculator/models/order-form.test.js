@@ -71,4 +71,34 @@ describe("toCalculatorForm", () => {
     const order = { id: 1, count: 10, description: "", ...sampleWriteJson };
     expect(toCalculatorForm(order).binding).toEqual(emptyBinding());
   });
+
+  it("should map SPIRAL spring_count into form springCount", () => {
+    const order = {
+      id: 1,
+      count: 10,
+      description: "",
+      product: {
+        parts_markup: 0,
+        binding: {
+          type: "SPIRAL",
+          side: "SHORT",
+          spring_id: 7,
+          spiral_operator_id: 8,
+          spiral_binder_id: 9,
+          spring_count: 1,
+        },
+        blocks: sampleWriteJson.product.blocks,
+        operations: [],
+      },
+    };
+    expect(toCalculatorForm(order).binding).toEqual({
+      ...emptyBinding(),
+      type: "SPIRAL",
+      side: "SHORT",
+      springId: "7",
+      spiralOperatorId: "8",
+      spiralBinderId: "9",
+      springCount: "1",
+    });
+  });
 });

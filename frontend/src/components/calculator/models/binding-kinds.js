@@ -148,6 +148,16 @@ const SPIRAL_FIELDS = [
     rowDetailLabel: namedRowLabel,
     dropdownId: "calculator-binding-spiral-operator",
   },
+  {
+    formKey: "springCount",
+    dtoKey: "spring_count",
+    readinessLabel: "Переплёт: Количество пружин",
+    equipmentOnly: false,
+    writeKind: "integer",
+    uiType: "number",
+    uiLabel: "Пружин",
+    numberFieldId: "calculator-binding-spiral-count",
+  },
 ];
 
 const HARDCOVER_FIELDS = [

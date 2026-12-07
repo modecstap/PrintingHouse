@@ -60,6 +60,7 @@ describe("calculatorFormMissingFieldLabels", () => {
     expect(missing).toContain("Переплёт: Пружина");
     expect(missing).toContain("Переплёт: Станок");
     expect(missing).toContain("Переплёт: Оператор");
+    expect(missing).toContain("Переплёт: Количество пружин");
     expect(missing).not.toContain("Переплёт: Цена материала");
     expect(missing).not.toContain("Переплёт: Зарплата");
   });
@@ -166,6 +167,21 @@ describe("calculatorFormMissingFieldLabels", () => {
     expect(missing).not.toContain("Переплёт: Оператор");
     expect(missing).toContain("Переплёт: Сторона");
     expect(missing).toContain("Переплёт: Количество скоб");
+  });
+
+  it("should omit hidden spiral catalog labels for sales-manager", () => {
+    const form = {
+      ...emptyCalculatorForm(),
+      binding: {
+        ...emptyBinding(),
+        type: "SPIRAL",
+      },
+    };
+    const missing = calculatorFormMissingFieldLabels(form, "sales-manager");
+    expect(missing).not.toContain("Переплёт: Пружина");
+    expect(missing).not.toContain("Переплёт: Станок");
+    expect(missing).not.toContain("Переплёт: Оператор");
+    expect(missing).toContain("Переплёт: Количество пружин");
   });
 
   it("should allow quote readiness for sales-manager when only visible fields are filled", () => {

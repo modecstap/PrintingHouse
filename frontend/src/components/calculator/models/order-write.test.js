@@ -102,6 +102,7 @@ describe("toOrderWrite", () => {
         springId: "42",
         spiralOperatorId: "5",
         spiralBinderId: "6",
+        springCount: "3",
       },
     };
     expect(toOrderWrite(form).product.binding).toEqual({
@@ -110,6 +111,7 @@ describe("toOrderWrite", () => {
       spring_id: 42,
       spiral_operator_id: 5,
       spiral_binder_id: 6,
+      spring_count: 3,
     });
     expect(toOrderWrite(form).product.binding).not.toHaveProperty("material_price");
     expect(toOrderWrite(form).product.binding).not.toHaveProperty("salary");

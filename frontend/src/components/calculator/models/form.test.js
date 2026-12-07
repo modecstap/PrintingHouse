@@ -110,6 +110,7 @@ describe("applyBindingTypeChange", () => {
       springId: "",
       spiralOperatorId: "",
       spiralBinderId: "",
+      springCount: "",
       salary: "",
     });
   });
@@ -122,6 +123,7 @@ describe("applyBindingTypeChange", () => {
       springId: "7",
       spiralOperatorId: "12",
       spiralBinderId: "13",
+      springCount: "2",
       salary: "3",
     };
     expect(applyBindingTypeChange(binding, "STAPLE", sampleCatalogs)).toEqual({
@@ -137,6 +139,7 @@ describe("applyBindingTypeChange", () => {
       springId: "",
       spiralOperatorId: "",
       spiralBinderId: "",
+      springCount: "",
       salary: "",
     });
   });
@@ -162,6 +165,7 @@ describe("applyBindingTypeChange", () => {
       springId: "11",
       spiralOperatorId: "12",
       spiralBinderId: "13",
+      springCount: "",
       salary: "",
     });
   });
