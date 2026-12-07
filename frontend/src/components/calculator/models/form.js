@@ -20,6 +20,8 @@ export {
   isLaminationActive,
 };
 
+export const DEFAULT_MARKUP = "80";
+
 export function newClientKey() {
   return crypto.randomUUID();
 }
@@ -56,22 +58,22 @@ export function emptyBlock() {
   };
 }
 
-export function emptyAdditionalWork() {
+export function emptyAdditionalWork(markup = DEFAULT_MARKUP) {
   return {
     clientKey: newClientKey(),
     name: "",
     price: "0",
     description: "",
-    markup: "80",
+    markup,
   };
 }
 
-export function emptyCalculatorForm() {
+export function emptyCalculatorForm(markups) {
   return {
     count: "0",
     description: "",
-    partsMarkup: "80",
-    bindingMarkup: "80",
+    partsMarkup: markups?.partsMarkup ?? DEFAULT_MARKUP,
+    bindingMarkup: markups?.bindingMarkup ?? DEFAULT_MARKUP,
     binding: emptyBinding(),
     blocks: [emptyBlock()],
     additionalWorks: [],

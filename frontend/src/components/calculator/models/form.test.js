@@ -47,6 +47,15 @@ describe("emptyCalculatorForm", () => {
     expect(typeof block.clientKey).toBe("string");
     expect(block.clientKey.length).toBeGreaterThan(0);
   });
+
+  it("should use custom markups when provided", () => {
+    const form = emptyCalculatorForm({
+      partsMarkup: "10",
+      bindingMarkup: "20",
+    });
+    expect(form.partsMarkup).toBe("10");
+    expect(form.bindingMarkup).toBe("20");
+  });
 });
 
 describe("applyBindingTypeChange", () => {
