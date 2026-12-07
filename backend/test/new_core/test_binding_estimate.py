@@ -41,6 +41,7 @@ from backend.test.storage.helpers import TEST_ORDER_CREATED_AT
 __all__ = [
     "test_binding_estimate_factory_returns_zero_without_binding",
     "test_binding_estimate_factory_prices_bobbin_on_longest_block",
+    "test_binding_estimate_factory_scales_spiral_work_by_spring_count",
     "test_binding_estimate_factory_rejects_missing_staple",
     "test_binding_startup_divided_by_count",
     "test_order_cost_report_sums_binding_startup",
@@ -110,6 +111,39 @@ def test_binding_estimate_factory_prices_bobbin_on_longest_block() -> None:
     report = factory.for_product(product, count=1).cost_report()
     assert report.material == Money(Decimal("29.70"))
     assert report.work == Money.zero()
+
+
+def test_binding_estimate_factory_scales_spiral_work_by_spring_count() -> None:
+    """spring_count=3 triples material and operator work; startup stays once per product."""
+    springs = InMemorySpringRepository()
+    spring = SpringFactory(springs).create(
+        "бабина",
+        Money(Decimal(100)),
+        SpringKind.BOBBIN,
+        None,
+        9,
+    )
+    springs.save(spring)
+    spring_id = spring.id
+    product = _product(
+        {_spec(148, 210): 1, _spec(210, 297, chroma_id=2): 1},
+        SpiralBinding(
+            side=BindingSide.LONG,
+            spring_id=spring_id,
+            operator_id=SpiralOperatorID(0),
+            binder_id=SpiralBinderID(0),
+            spring_count=3,
+        ),
+    )
+    factory = binding_estimate_factory(
+        springs=springs,
+        spiral_operator_salary=Money(Decimal("4")),
+        spiral_binder_startup=Money(Decimal("10")),
+    )
+    report = factory.for_product(product, count=1).cost_report()
+    assert report.material == Money(Decimal("89.10"))
+    assert report.work == Money(Decimal("12"))
+    assert report.startup == Money(Decimal("10"))
 
 
 def test_binding_estimate_factory_rejects_missing_staple() -> None:

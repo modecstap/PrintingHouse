@@ -99,7 +99,7 @@ class BindingEstimateFactory:  # pylint: disable=too-many-instance-attributes
             operator = self._spiral_operators.take(binding.operator_id)
             binder = self._spiral_binders.take(binding.binder_id)
             priced = material(binding, length, spring=spring)
-            work = operator.salary_by_operation
+            work = operator.salary_by_operation * binding.spring_count
             startup = binder.startup / count
         elif isinstance(binding, HardcoverBinding):
             priced = material(binding, length)
