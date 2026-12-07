@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuthSession } from "../../auth/auth-session";
+import {
+  baseMarkupsToFormStrings,
+  FALLBACK_BASE_MARKUPS,
+} from "../../../lib/base-markups";
+import { fetchBaseMarkups } from "../../../lib/base-markups-api";
 import { emptyCatalogs, loadCatalogs } from "../../../lib/catalog-api";
 import { fetchOrderForm, quoteOrder, replaceOrder, saveOrder } from "../api/order";
 import {
@@ -51,7 +56,13 @@ export function useCalculator({
   presetsState,
 } = {}) {
   const catalogsFromApp = catalogLoadState !== undefined;
-  const { roleStatus, role, refreshRole } = useAuthSession();
+  const { isAuthenticated, roleStatus, role, refreshRole } = useAuthSession();
+
+  const [markupDefaults, setMarkupDefaults] = useState(() =>
+    baseMarkupsToFormStrings(FALLBACK_BASE_MARKUPS),
+  );
+  const markupDefaultsRef = useRef(markupDefaults);
+  const presetAppliedRef = useRef(false);
 
   const [form, setForm] = useState(initialForm);
   const [report, setReport] = useState(initialReport);
@@ -70,6 +81,49 @@ export function useCalculator({
   const [selectedPresetId, setSelectedPresetId] = useState("");
   const [presetLoadState, setPresetLoadState] = useState({ status: "idle" });
   const quoteRequestId = useRef(0);
+
+  useEffect(() => {
+    markupDefaultsRef.current = markupDefaults;
+  }, [markupDefaults]);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      return undefined;
+    }
+    const controller = new AbortController();
+    const snapshotBeforeFetch = markupDefaultsRef.current;
+
+    fetchBaseMarkups(controller.signal)
+      .then((dto) => {
+        if (controller.signal.aborted) {
+          return;
+        }
+        const nextDefaults = baseMarkupsToFormStrings(dto);
+        setMarkupDefaults(nextDefaults);
+        setForm((prev) => {
+          if (editingOrderId != null) {
+            return prev;
+          }
+          if (presetAppliedRef.current) {
+            return prev;
+          }
+          if (
+            prev.partsMarkup !== snapshotBeforeFetch.partsMarkup ||
+            prev.bindingMarkup !== snapshotBeforeFetch.bindingMarkup
+          ) {
+            return prev;
+          }
+          return {
+            ...prev,
+            partsMarkup: nextDefaults.partsMarkup,
+            bindingMarkup: nextDefaults.bindingMarkup,
+          };
+        });
+      })
+      .catch(() => {});
+
+    return () => controller.abort();
+  }, [isAuthenticated, editingOrderId]);
 
   useEffect(() => {
     if (!catalogsFromApp) {
@@ -265,7 +319,9 @@ export function useCalculator({
     setForm({
       ...form,
       binding,
-      ...(!binding.type ? { bindingMarkup: "80" } : {}),
+      ...(!binding.type
+        ? { bindingMarkup: markupDefaults.bindingMarkup }
+        : {}),
     });
   };
 
@@ -288,7 +344,10 @@ export function useCalculator({
   const addAdditionalWork = () => {
     setForm({
       ...form,
-      additionalWorks: [...form.additionalWorks, emptyAdditionalWork()],
+      additionalWorks: [
+        ...form.additionalWorks,
+        emptyAdditionalWork(markupDefaults.additionalWorkMarkup),
+      ],
     });
   };
 
@@ -314,6 +373,7 @@ export function useCalculator({
     setSavedId(null);
     try {
       const loaded = await fetchOrderForm(Number(orderId));
+      presetAppliedRef.current = true;
       setForm(applyCatalogsToForm(loaded, catalogState.catalogs));
       setPresetLoadState({ status: "success" });
     } catch (error) {
