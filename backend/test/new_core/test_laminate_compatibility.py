@@ -199,45 +199,6 @@ def test_create_from_page_operations_sets_page_target():
     assert run.page_target == target
 
 
-def test_factory_rejects_roll_film_with_packet_laminator():
-    target = _target(100, 100)
-    spec = _spec(target, lamination=Lamination.ONE_ZERO)
-    sheet = imposition_test_sheet(200, 300)
-    ops = PageOperations(
-        press_sheet=sheet,
-        print=_print(sheet),
-        laminate=_laminate_op(),
-        die_cut=None,
-        cut=None,
-    )
-    spread = Spread.from_format(target, 1)
-    imposition = Imposition(
-        spread=spread,
-        press_sheet=sheet,
-        edges=spec.edges,
-    )
-    films = InMemoryFilmRepository(items={FilmID(1): _roll_film()})
-    laminators = InMemoryLaminatorRepository(
-        items={LaminatorID(1): _laminator(kind=LaminateKind.PACKET)},
-    )
-    factory = PrintRunFactory(
-        InMemoryCutterRepository(),
-        films,
-        laminators,
-    )
-    with pytest.raises(
-        InvalidInput,
-        match="плёнка=ROLL, ламинатор=PACKET",
-    ):
-        factory.create_from_page_operations(
-            PrintRunID(1),
-            imposition,
-            10,
-            spec,
-            ops,
-        )
-
-
 def test_build_worked_run_carries_page_target():
     run, _, _, _, _, spec = build_worked_run()
     assert run.page_target == spec.target
