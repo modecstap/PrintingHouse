@@ -7,6 +7,7 @@ import Table from "../generic/table/table";
 import { TextField } from "../generic/text-field/text-field";
 import { useAbortableLoad } from "../../hooks/useAbortableLoad";
 import SaveActions from "./save-actions";
+import MarkupDefaults from "./markup-defaults";
 import styles from "./references.module.css";
 
 const EMPTY_FORM = { name: "", description: "", orderId: "" };
@@ -43,6 +44,8 @@ export default function ReferenceValues() {
 
   return (
     <CatalogGroupPage title="Значения" catalogs={VALUE_CATALOGS}>
+      <MarkupDefaults />
+
       {listStatus === "loading" && <div>Загрузка...</div>}
 
       {listStatus === "error" && <div role="alert">{listError}</div>}
