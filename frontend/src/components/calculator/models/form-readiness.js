@@ -19,7 +19,7 @@ export function showsEquipmentDetails(role = "engineer") {
 }
 
 function blockLabelPrefix(blockCount, index) {
-  return blockCount > 1 ? `Блок ${index + 1}: ` : "";
+  return blockCount > 1 ? `Часть ${index + 1}: ` : "";
 }
 
 function additionalWorkLabelPrefix(workCount, index) {
@@ -158,7 +158,7 @@ export function calculatorFormMissingFieldLabels(
 ) {
   const missing = [];
   if (!form?.blocks?.length) {
-    missing.push("Блок");
+    missing.push("Часть");
     return missing;
   }
   pushWhenInvalid(missing, isPositiveIntegerField(form.count), "Тираж");

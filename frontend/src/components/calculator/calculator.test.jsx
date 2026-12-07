@@ -435,7 +435,7 @@ describe("Calculator", () => {
     });
     expect(screen.getByText("Цена тиража")).toBeInTheDocument();
     expect(screen.getByText("Прибыль")).toBeInTheDocument();
-    expect(screen.getByText("Блок 1: на листе")).toBeInTheDocument();
+    expect(screen.getByText("Часть 1: на листе")).toBeInTheDocument();
     expect(screen.getByText("8")).toBeInTheDocument();
   });
 
@@ -919,7 +919,7 @@ describe("Calculator", () => {
     it("should keep paper type independent across blocks", async () => {
       await renderWithFilterSheets();
 
-      await userEvent.click(screen.getByRole("button", { name: "+ Блок" }));
+      await userEvent.click(screen.getByRole("button", { name: "+ Часть" }));
 
       const section1 = blockSection(1);
       const section2 = blockSection(2);

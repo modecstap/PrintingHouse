@@ -25,7 +25,7 @@ export default function ReportView({ report, profitHidden }) {
           </tr>
           {report.impositions.map((count, index) => (
             <tr key={index}>
-              <th scope="row">{`Блок ${index + 1}: на листе`}</th>
+              <th scope="row">{`Часть ${index + 1}: на листе`}</th>
               <td>{count}</td>
             </tr>
           ))}

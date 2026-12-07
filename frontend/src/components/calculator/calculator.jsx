@@ -152,7 +152,7 @@ export default function Calculator({
               </div>
               <div className={styles.addActions}>
                 <Button type="button" onClick={addBlock}>
-                  + Блок
+                  + Часть
                 </Button>
                 <Button type="button" onClick={addAdditionalWork}>
                   + Работа
