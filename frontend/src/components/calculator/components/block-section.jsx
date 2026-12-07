@@ -206,12 +206,6 @@ export default function BlockSection({
     <section className={styles.calculatorBlock}>
       <div className={styles.heading}>
         <h3 className={styles.blockHeading}>{`Часть ${index + 1}`}</h3>
-        <NumberField
-          id={`${idPrefix}-block-count`}
-          label="Листов"
-          value={block.count}
-          onChange={(v) => update({ count: v })}
-        />
         <Button type="button" onClick={onRemove} disabled={soleBlock}>
           Удалить
         </Button>
@@ -219,6 +213,12 @@ export default function BlockSection({
 
       <div className={styles.blockContent}>
         <div className={styles.left}>
+          <NumberField
+            id={`${idPrefix}-block-count`}
+            label="Листов"
+            value={block.count}
+            onChange={(v) => update({ count: v })}
+          />
           <CatalogOrManualFields
             idPrefix={`${idPrefix}-target-format`}
             label="Формат"
