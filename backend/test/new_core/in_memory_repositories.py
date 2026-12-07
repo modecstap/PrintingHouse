@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import ClassVar
 
 from backend.new_core.equipment.cutter import Cutter, CutterID
 from backend.new_core.equipment.cutter import (
@@ -141,103 +142,75 @@ __all__ = [
 ]
 
 @dataclass
-class InMemoryFormatRepository:
+class InMemoryValueCatalog[ValueT]:
+    """Shared in-memory body for value catalogs (`all` / `new` / `delete`)."""
+
+    _duplicate_error: ClassVar[type[BaseException]]
+    _not_found_error: ClassVar[type[BaseException]]
+
+    _items: list[ValueT] = field(default_factory=list)
+
+    def __init__(self, items: tuple[ValueT, ...] = ()) -> None:
+        self._items = list(items)
+
+    def all(self) -> tuple[ValueT, ...]:
+        """Returns every stored value.
+
+        :return: the tuple[ValueT, ...] result.
+        """
+        return tuple(self._items)
+
+    def new(self, value: ValueT) -> None:
+        """Stores the value or rejects a duplicate.
+
+        :param value: the value.
+
+        :raises BaseException: subclass duplicate error when the value is already stored.
+        """
+        if value in self._items:
+            raise type(self)._duplicate_error(value)
+        self._items.append(value)
+
+    def delete(self, value: ValueT) -> None:
+        """Removes a matching value.
+
+        :param value: the value.
+
+        :raises BaseException: subclass not-found error when there is no matching row.
+        """
+        for index, item in enumerate(self._items):
+            if item == value:
+                del self._items[index]
+                return
+        raise type(self)._not_found_error("delete", value)
+
+
+class InMemoryFormatRepository(InMemoryValueCatalog[Format]):
     """In-memory format value catalog."""
 
-    _items: list[Format] = field(default_factory=list)
-
-    def __init__(self, items: tuple[Format, ...] = ()) -> None:
-        self._items = list(items)
-
-    def all(self) -> tuple[Format, ...]:
-        return tuple(self._items)
-
-    def new(self, value: Format) -> None:
-        if value in self._items:
-            raise FormatTripleExists(value)
-        self._items.append(value)
-
-    def delete(self, value: Format) -> None:
-        for index, item in enumerate(self._items):
-            if item == value:
-                del self._items[index]
-                return
-        raise FormatNotFound("delete", value)
+    _duplicate_error = FormatTripleExists
+    _not_found_error = FormatNotFound
 
 
-@dataclass
-class InMemoryEdgesRepository:
+class InMemoryEdgesRepository(InMemoryValueCatalog[Edges]):
     """In-memory edges value catalog."""
 
-    _items: list[Edges] = field(default_factory=list)
-
-    def __init__(self, items: tuple[Edges, ...] = ()) -> None:
-        self._items = list(items)
-
-    def all(self) -> tuple[Edges, ...]:
-        return tuple(self._items)
-
-    def new(self, value: Edges) -> None:
-        if value in self._items:
-            raise EdgesTripleExists(value)
-        self._items.append(value)
-
-    def delete(self, value: Edges) -> None:
-        for index, item in enumerate(self._items):
-            if item == value:
-                del self._items[index]
-                return
-        raise EdgesNotFound("delete", value)
+    _duplicate_error = EdgesTripleExists
+    _not_found_error = EdgesNotFound
 
 
-@dataclass
-class InMemoryChromaRepository:
+class InMemoryChromaRepository(InMemoryValueCatalog[Chroma]):
     """In-memory chroma value catalog."""
 
-    _items: list[Chroma] = field(default_factory=list)
-
-    def __init__(self, items: tuple[Chroma, ...] = ()) -> None:
-        self._items = list(items)
-
-    def all(self) -> tuple[Chroma, ...]:
-        return tuple(self._items)
-
-    def new(self, value: Chroma) -> None:
-        if value in self._items:
-            raise ChromaAlreadyExists(value)
-        self._items.append(value)
-
-    def delete(self, value: Chroma) -> None:
-        for index, item in enumerate(self._items):
-            if item == value:
-                del self._items[index]
-                return
-        raise ChromaNotFound("delete", value)
+    _duplicate_error = ChromaAlreadyExists
+    _not_found_error = ChromaNotFound
 
 
-@dataclass
-class InMemoryCoatingRepository:
+class InMemoryCoatingRepository(InMemoryValueCatalog[Coating]):
     """In-memory coating value catalog."""
 
-    _items: list[Coating] = field(default_factory=list)
-
-    def __init__(self, items: tuple[Coating, ...] = ()) -> None:
-        self._items = list(items)
-
-    def all(self) -> tuple[Coating, ...]:
-        return tuple(self._items)
-
-    def new(self, value: Coating) -> None:
-        if value in self._items:
-            raise CoatingAlreadyExists(value)
-        self._items.append(value)
-
-    def delete(self, value: Coating) -> None:
-        for index, item in enumerate(self._items):
-            if item == value:
-                del self._items[index]
-                return
-        raise CoatingNotFound("delete", value)
+    _duplicate_error = CoatingAlreadyExists
+    _not_found_error = CoatingNotFound
 
 
 @dataclass
@@ -1106,41 +1079,11 @@ class InMemoryDieCutterOperatorRepository:
         del self.items[operator_id]
 
 
-@dataclass
-class InMemoryReferenceRepository:
+class InMemoryReferenceRepository(InMemoryValueCatalog[Reference]):
     """In-memory reference value catalog."""
 
-    _items: list[Reference] = field(default_factory=list)
-
-    def __init__(self, items: tuple[Reference, ...] = ()) -> None:
-        self._items = list(items)
-
-    def all(self) -> tuple[Reference, ...]:
-        """Handles all.
-
-        :return: the tuple[Reference, ...] result.
-        """
-        return tuple(self._items)
-
-    def new(self, reference: Reference) -> None:
-        """Persists the reference or rejects a duplicate.
-
-        :param reference: the reference.
-        """
-        if reference in self._items:
-            raise ReferenceAlreadyExists(reference)
-        self._items.append(reference)
-
-    def delete(self, reference: Reference) -> None:
-        """Removes a matching reference.
-
-        :param reference: the reference.
-        """
-        for index, item in enumerate(self._items):
-            if item == reference:
-                del self._items[index]
-                return
-        raise ReferenceNotFound("delete", reference)
+    _duplicate_error = ReferenceAlreadyExists
+    _not_found_error = ReferenceNotFound
 
 
 @dataclass
