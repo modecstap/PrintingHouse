@@ -8,6 +8,7 @@ from backend.auth.errors import InvalidCredentials, UnknownRole
 from backend.auth.roles import ENGINEER
 from backend.auth.login import PasswordLogin, login
 from backend.auth.passwords import hash_password
+from backend.auth.tokens import decode_access_token
 
 
 __all__ = [
@@ -67,7 +68,7 @@ def test_login_ok():
     cfg = AuthConfig("k", "HS256", 10)
     store = _FakeStore(("u", hash_password("p")))
     token = login(PasswordLogin("u", "p"), store, cfg)
-    assert isinstance(token, str) and token
+    assert decode_access_token(token, cfg) == "u"
 
 
 def test_login_bad_password():

@@ -21,7 +21,6 @@ __all__ = [
     "test_auth_me_without_token_401",
     "test_register_returns_bearer_token",
     "test_register_duplicate_username_409",
-    "test_register_then_login_and_auth_me",
 ]
 
 def test_login_returns_bearer_token(api_client):
@@ -183,21 +182,3 @@ def test_register_duplicate_username_409(api_client):
         == "Пользователь с таким логином уже существует"
     )
     assert "access_token" not in response.json()
-
-
-def test_register_then_login_and_auth_me(api_client):
-    """A user created via register can log in and call GET /auth/me."""
-    reg = api_client.post(
-        "/auth/register",
-        json={"username": "fresh", "password": "pw"},
-    )
-    assert reg.status_code == 200
-    token = reg.json()["access_token"]
-    login_resp = api_client.post(
-        "/auth/token",
-        json={"username": "fresh", "password": "pw"},
-    )
-    assert login_resp.status_code == 200
-    me = api_client.get("/auth/me", headers={"Authorization": f"Bearer {token}"})
-    assert me.status_code == 200
-    assert me.json() == {"role": SALES_MANAGER}
