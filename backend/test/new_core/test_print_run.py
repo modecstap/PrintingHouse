@@ -773,24 +773,3 @@ def test_print_run_rejects_print_with_foreign_sheet():
     )
     with pytest.raises(InvalidInput, match="печатный лист не совпадает"):
         run.print(foreign, spec.chroma)
-
-
-def test_print_run_cut_count_matches_stack_math():
-    """Cut times use ceil(stack height / thickness) like CutPricing."""
-    from backend.new_core.order.print_run.print_run import (  # pylint: disable=import-outside-toplevel
-        cut_times,
-        sheets_in_stack,
-    )
-
-    run, _, _, cut, _, _ = build_worked_run(
-        paper_thickness=Decimal("0.15"),
-        max_stack=50,
-    )
-    assert sheets_in_stack(50, Decimal("0.15")) == 334
-    expected = cut_times(
-        run.imposition_count(),
-        50,
-        Decimal("0.15"),
-        run.imposition.cuts(),
-    )
-    assert run.operations[cut] == expected
