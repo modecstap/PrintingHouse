@@ -8,7 +8,6 @@ import pytest
 from backend.new_core.equipment.cutter import CutterID
 from backend.new_core.equipment.laminator import LaminatorID
 from backend.new_core.equipment.printer import PrinterID
-from backend.new_core.materials.film import FilmID
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
 from backend.new_core.materials.sheet import SheetID
@@ -333,45 +332,52 @@ def test_every_invalid_field_is_reported(message: str, build: bool):
     ("message", "build"),
     [
         pytest.param(
-            "order id",
+            "order id: id меньше 0, id=-1",
             lambda: OrderID(-1),
             id="order id",
         ),
         pytest.param(
-            "print run id",
+            "print run id: id меньше 0, id=-1",
             lambda: PrintRunID(-1),
             id="print run id",
         ),
         pytest.param(
-            "cutter id",
+            "cutter id: id меньше 0, id=-1",
             lambda: CutterID(-1),
             id="cutter id",
         ),
-        pytest.param("printer id", lambda: PrinterID(-1), id="printer id"),
-        pytest.param("film id", lambda: FilmID(-1), id="film id"),
-        pytest.param("sheet id", lambda: SheetID(-1), id="sheet id"),
         pytest.param(
-            "laminator id",
+            "printer id: id меньше 0, id=-1",
+            lambda: PrinterID(-1),
+            id="printer id",
+        ),
+        pytest.param(
+            "sheet id: id меньше 0, id=-1",
+            lambda: SheetID(-1),
+            id="sheet id",
+        ),
+        pytest.param(
+            "laminator id: id меньше 0, id=-1",
             lambda: LaminatorID(-1),
             id="laminator id",
         ),
         pytest.param(
-            "press operator id",
+            "press operator id: id меньше 0, id=-1",
             lambda: PressOperatorID(-1),
             id="press operator id",
         ),
         pytest.param(
-            "laminator operator id",
+            "laminator operator id: id меньше 0, id=-1",
             lambda: LaminatorOperatorID(-1),
             id="laminator operator id",
         ),
         pytest.param(
-            "cutter operator id",
+            "cutter operator id: id меньше 0, id=-1",
             lambda: CutterOperatorID(-1),
             id="cutter operator id",
         ),
         pytest.param(
-            "die cutter operator id",
+            "die cutter operator id: id меньше 0, id=-1",
             lambda: DieCutterOperatorID(-1),
             id="die cutter operator id",
         ),
@@ -383,5 +389,4 @@ def test_negative_id_is_rejected(message: str, build: bool):
     :param message: the message.
     :param build: the build.
     """
-    with pytest.raises(InvalidInput, match=message):
-        build()
+    _rejects(message, build)
