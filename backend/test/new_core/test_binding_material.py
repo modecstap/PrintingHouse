@@ -30,6 +30,7 @@ __all__ = [
     "test_glue_material_is_price_times_meters",
     "test_hardcover_material_is_zero",
     "test_material_requires_spring_for_spiral",
+    "test_spiral_material_is_length_price_times_count",
     "test_staple_binding_rejects_zero_count",
 ]
 
@@ -76,6 +77,24 @@ def test_material_requires_spring_for_spiral() -> None:
     )
     with pytest.raises(TypeError):
         material(binding, 210)
+
+
+def test_spiral_material_is_length_price_times_count() -> None:
+    """Spiral material is bobbin length cost times spring count."""
+    binding = SpiralBinding(
+        side=BindingSide.LONG,
+        spring_id=SpringID(0),
+        operator_id=SpiralOperatorID(0),
+        binder_id=SpiralBinderID(0),
+        spring_count=3,
+    )
+    bobbin = BobbinSpring(
+        SpringID(0),
+        "бабина",
+        Money(Decimal(100)),
+        diameter=9,
+    )
+    assert material(binding, 210, spring=bobbin) == Money(Decimal("63.00"))
 
 
 def test_staple_binding_rejects_zero_count() -> None:

@@ -51,7 +51,7 @@ def material(
     if isinstance(binding, SpiralBinding):
         if spring is None:
             raise TypeError("material: SpiralBinding requires a Spring")
-        return spring.material_for_length(binding_length_mm)
+        return spring.material_for_length(binding_length_mm) * binding.spring_count
     if isinstance(binding, HardcoverBinding):
         return Money.zero()
     raise TypeError(
