@@ -57,6 +57,25 @@ function catalogGets(body = []) {
   };
 }
 
+const DEFAULT_BASE_MARKUPS_BODY = {
+  parts_markup: 80,
+  binding_markup: 80,
+  additional_work_markup: 80,
+};
+
+function baseMarkupsGet(body = DEFAULT_BASE_MARKUPS_BODY) {
+  return (url, options) => {
+    if (url === "/api/base-markups" && (!options?.method || options.method === "GET")) {
+      return jsonResponse(body);
+    }
+    return null;
+  };
+}
+
+function markupSection() {
+  return screen.getByRole("heading", { name: "Наценка" }).closest("section");
+}
+
 function templateBlock() {
   return screen.getByLabelText("Имя:").parentElement.parentElement.parentElement
     .parentElement;
@@ -81,6 +100,10 @@ describe("Reference pages", () => {
       const catalog = catalogGets()(url);
       if (catalog) {
         return catalog;
+      }
+      const markups = baseMarkupsGet()(url, options);
+      if (markups) {
+        return markups;
       }
       return handler(url, options);
     });
@@ -738,5 +761,174 @@ describe("Reference pages", () => {
       );
     });
     expect(screen.getByRole("region", { name: "Ламинаторы" })).toBeInTheDocument();
+  });
+
+  describe("base markups block", () => {
+    it("should show Наценка heading and default 80s when nothing is saved", async () => {
+      mockFetch((url) => {
+        if (url === "/api/references") {
+          return jsonResponse([]);
+        }
+        return jsonResponse({}, 404);
+      });
+
+      renderPage(<ReferenceValues />);
+
+      const section = await waitFor(() => markupSection());
+      await waitFor(() => {
+        expect(within(section).getByLabelText("Общая:")).toHaveValue(80);
+        expect(within(section).getByLabelText("Переплёт:")).toHaveValue(80);
+        expect(within(section).getByLabelText("Работы:")).toHaveValue(80);
+      });
+    });
+
+    it("should PUT valid integer markups", async () => {
+      mockFetch((url, options) => {
+        if (url === "/api/base-markups" && options?.method === "PUT") {
+          return empty204Response();
+        }
+        if (url === "/api/references") {
+          return jsonResponse([]);
+        }
+        return jsonResponse({}, 404);
+      });
+
+      renderPage(<ReferenceValues />);
+
+      const section = await waitFor(() => markupSection());
+      await waitFor(() => {
+        expect(within(section).getByLabelText("Общая:")).toHaveValue(80);
+      });
+
+      await userEvent.clear(within(section).getByLabelText("Общая:"));
+      await userEvent.type(within(section).getByLabelText("Общая:"), "10");
+      await userEvent.clear(within(section).getByLabelText("Переплёт:"));
+      await userEvent.type(within(section).getByLabelText("Переплёт:"), "20");
+      await userEvent.clear(within(section).getByLabelText("Работы:"));
+      await userEvent.type(within(section).getByLabelText("Работы:"), "30");
+      await userEvent.click(
+        within(section).getByRole("button", { name: "Сохранить" }),
+      );
+
+      await waitFor(() => {
+        const putCall = global.fetch.mock.calls.find(
+          ([u, o]) => u === "/api/base-markups" && o?.method === "PUT",
+        );
+        expect(putCall).toBeDefined();
+        expect(JSON.parse(putCall[1].body)).toEqual({
+          parts_markup: 10,
+          binding_markup: 20,
+          additional_work_markup: 30,
+        });
+      });
+    });
+
+    it("should reject empty markups without PUT", async () => {
+      mockFetch((url) => {
+        if (url === "/api/references") {
+          return jsonResponse([]);
+        }
+        return jsonResponse({}, 404);
+      });
+
+      renderPage(<ReferenceValues />);
+
+      const section = await waitFor(() => markupSection());
+      await waitFor(() => {
+        expect(within(section).getByLabelText("Общая:")).toHaveValue(80);
+      });
+
+      await userEvent.clear(within(section).getByLabelText("Общая:"));
+      await userEvent.clear(within(section).getByLabelText("Переплёт:"));
+      await userEvent.clear(within(section).getByLabelText("Работы:"));
+      await userEvent.click(
+        within(section).getByRole("button", { name: "Сохранить" }),
+      );
+
+      await waitFor(() => {
+        expect(within(section).getByRole("alert")).toHaveTextContent(
+          "Наценка должна быть целым числом",
+        );
+      });
+      expect(
+        global.fetch.mock.calls.some(
+          ([u, o]) => u === "/api/base-markups" && o?.method === "PUT",
+        ),
+      ).toBe(false);
+    });
+
+    it("should show load error without filled default 80s", async () => {
+      global.fetch = jest.fn((url, options) => {
+        const catalog = catalogGets()(url);
+        if (catalog) {
+          return catalog;
+        }
+        if (url === "/api/base-markups" && (!options?.method || options.method === "GET")) {
+          return jsonResponse({ detail: "markups unavailable" }, 500);
+        }
+        if (url === "/api/references") {
+          return jsonResponse([]);
+        }
+        return jsonResponse({}, 404);
+      });
+
+      renderPage(<ReferenceValues />);
+
+      const section = await waitFor(() => markupSection());
+      await waitFor(() => {
+        expect(within(section).getByRole("alert")).toHaveTextContent(
+          "markups unavailable",
+        );
+      });
+      expect(within(section).getByLabelText("Общая:")).toHaveValue(null);
+      expect(within(section).getByLabelText("Переплёт:")).toHaveValue(null);
+      expect(within(section).getByLabelText("Работы:")).toHaveValue(null);
+    });
+
+    it("should show save error and keep edited values on PUT failure", async () => {
+      global.fetch = jest.fn((url, options) => {
+        const catalog = catalogGets()(url);
+        if (catalog) {
+          return catalog;
+        }
+        if (url === "/api/base-markups" && options?.method === "PUT") {
+          return jsonResponse({ detail: "save failed" }, 500);
+        }
+        const markups = baseMarkupsGet()(url, options);
+        if (markups) {
+          return markups;
+        }
+        if (url === "/api/references") {
+          return jsonResponse([]);
+        }
+        return jsonResponse({}, 404);
+      });
+
+      renderPage(<ReferenceValues />);
+
+      const section = await waitFor(() => markupSection());
+      await waitFor(() => {
+        expect(within(section).getByLabelText("Общая:")).toHaveValue(80);
+      });
+
+      await userEvent.clear(within(section).getByLabelText("Общая:"));
+      await userEvent.type(within(section).getByLabelText("Общая:"), "11");
+      await userEvent.clear(within(section).getByLabelText("Переплёт:"));
+      await userEvent.type(within(section).getByLabelText("Переплёт:"), "22");
+      await userEvent.clear(within(section).getByLabelText("Работы:"));
+      await userEvent.type(within(section).getByLabelText("Работы:"), "33");
+      await userEvent.click(
+        within(section).getByRole("button", { name: "Сохранить" }),
+      );
+
+      await waitFor(() => {
+        expect(within(section).getByRole("alert")).toHaveTextContent(
+          "save failed",
+        );
+      });
+      expect(within(section).getByLabelText("Общая:")).toHaveValue(11);
+      expect(within(section).getByLabelText("Переплёт:")).toHaveValue(22);
+      expect(within(section).getByLabelText("Работы:")).toHaveValue(33);
+    });
   });
 });
