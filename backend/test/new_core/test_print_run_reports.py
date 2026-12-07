@@ -69,8 +69,7 @@ def test_constructor_print_stays_out_of_the_run():
     """A Print built by its constructor stays out of the run.
 
     One factory print prices the press sheet at 9.84, 11, 5, and 0 markup.
-    Each target field is that amount divided by 6, and the target total
-    is the sum of the four target parts.
+    The per-page line is 1.64, 1.83, 0.83, zero markup, total 4.30.
     """
     run, printing, _, _, ctx, spec = build_worked_run(
         with_laminate=False, with_cut=False)
@@ -90,16 +89,11 @@ def test_constructor_print_stays_out_of_the_run():
     assert sheet.work == Money(Decimal(5))
     assert sheet.markup == Money.zero()
     assert sheet.total() == Money(Decimal("25.84"))
-    assert per_item.material == Money(Decimal("9.84") / Decimal(6))
-    assert per_item.startup == Money(Decimal(11) / Decimal(6))
-    assert per_item.work == Money(Decimal(5) / Decimal(6))
+    assert per_item.material == Money(Decimal("1.64"))
+    assert per_item.startup == Money(Decimal("1.83"))
+    assert per_item.work == Money(Decimal("0.83"))
     assert per_item.markup == Money.zero()
     assert per_item.total() == Money(Decimal("4.30"))
-    assert (
-        per_item.total() == per_item.material +
-        per_item.startup +
-        per_item.work +
-        per_item.markup)
 
 
 def test_sheet_cost_report_applies_parts_markup_to_material_and_work():

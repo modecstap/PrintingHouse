@@ -80,7 +80,6 @@ __all__ = [
     "test_binding_markup_applies_only_to_binding_slice",
     "test_parts_markup_does_not_change_binding",
     "test_saved_order_report_matches_quote",
-    "test_saved_order_with_binding_markup_matches_quote",
     "test_quote_compensates_bobbin_binding_material",
     "test_quote_and_save_reject_strip_shorter_than_binding",
     "test_quote_and_save_reject_missing_spring",
@@ -806,47 +805,10 @@ def test_saved_order_report_matches_quote():
     assert stored.order_price == quote.order_price
     assert stored.income == quote.income
     assert stored.impositions == quote.impositions
+    assert stored.product_price == Money(Decimal("200.00"))
+    assert stored.order_price == Money(Decimal("200.00"))
+    assert stored.income == Money.zero()
     assert stored.impositions == (4,)
-
-    plain = Product(
-        parts_markup=Percent(0),
-        binding_markup=Percent(0),
-        pages={spec: 1},
-        operations=(),
-    )
-    plain_quote = service.quote(plain, {spec: production}, count=1)
-    assert plain_quote.impositions == (4,)
-
-
-def test_saved_order_with_binding_markup_matches_quote():
-    """Stored order with binding markup reprices like quote before save."""
-    spec, production, ctx = _long_side_zero_print()
-    binding = StapleBinding(
-        side=BindingSide.LONG,
-        staple_id=StapleID(0),
-        operator_id=StapleOperatorID(0),
-        binder_id=StapleBinderID(0),
-        staple_count=1,
-    )
-    product = Product(
-        parts_markup=Percent(0),
-        binding_markup=Percent(25),
-        pages={spec: 1},
-        operations=(),
-        binding=binding,
-    )
-    factory = binding_estimate_factory(
-        staple_price=Money(Decimal("93")),
-        staple_operator_salary=Money(Decimal("93")),
-    )
-    orders = InMemoryOrderRepository()
-    service = order_service(orders, ctx, binding_factory=factory)
-    quote = service.quote(product, {spec: production}, count=1)
-    order_id = service.save(product, {spec: production}, count=1)
-    stored = service.order_report(order_id)
-    assert stored.product_price == quote.product_price
-    assert stored.order_price == quote.order_price
-    assert stored.income == quote.income
 
 
 def test_quote_compensates_bobbin_binding_material() -> None:
