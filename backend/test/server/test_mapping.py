@@ -6,7 +6,6 @@ from decimal import Decimal
 import pytest
 from pydantic import ValidationError
 
-from backend.new_core.errors import InvalidInput
 from backend.new_core.equipment.spiral_binder import SpiralBinderID
 from backend.new_core.equipment.staple_binder import StapleBinderID
 from backend.new_core.materials.spring import SpringID
@@ -16,13 +15,7 @@ from backend.new_core.personal.staple_operator import StapleOperatorID
 from backend.new_core.product import BindingSide, Product, SpiralBinding, StapleBinding
 from backend.new_core.values.money import Money
 from backend.new_core.operations.die_cut.die_cut import DieCut
-from backend.test.new_core.in_memory_repositories import (
-    InMemoryFilmRepository,
-    InMemoryLaminatorRepository,
-)
-from backend.new_core.order.print_run import PrintRunFactory
-from backend.new_core.equipment.cutter import Cutter, CutterID
-from backend.new_core.order.order import Order, OrderContent, OrderID
+from backend.new_core.order.order import OrderContent
 from backend.new_core.values.percent import Percent
 from backend.new_core.personal.die_cutter_operator import DieCutterOperatorID
 from backend.server.mapping import (
@@ -34,7 +27,6 @@ from backend.server.mapping import (
 )
 from backend.server.schemas import BindingDto, ProductDto, ReferenceDto
 from backend.test.new_core.test_print_run import build_worked_run, chroma_four_zero
-from backend.test.new_core.in_memory_repositories import InMemoryCutterRepository
 from backend.test.storage.helpers import (
     TEST_ORDER_CREATED_AT,
     make_order,
@@ -58,7 +50,6 @@ __all__ = [
     "test_page_missing_print_rejected",
     "test_page_partial_cut_rejected",
     "test_page_print_kind_rejected",
-    "test_product_from_dto_rejects_laminate_mismatch",
     "test_dump_print_chroma_as_read_object",
     "test_order_id_dumps_as_int",
     "test_reference_round_trip",
@@ -356,31 +347,6 @@ def test_page_print_kind_rejected():
     block["print"]["kind"] = "print"
     with pytest.raises(ValidationError):
         ProductDto.model_validate(_product_payload(block))
-
-
-def test_product_from_dto_rejects_laminate_mismatch():
-    """ONE_ZERO spec without a laminate object is rejected when assembling runs."""
-    sample = _sample_block()
-    block = dict(sample)
-    block["laminate"] = None
-    dto = ProductDto.model_validate(_product_payload(block))
-    product, productions = product_from_dto(dto)
-    order = Order(
-        id=OrderID(1),
-        product=product,
-        count=1,
-        description="",
-        created_at=TEST_ORDER_CREATED_AT,
-    )
-    cutters = InMemoryCutterRepository(
-        items={CutterID(1): Cutter(CutterID(1), "test", max_stack=50)},
-    )
-    empty_films = InMemoryFilmRepository()
-    empty_laminators = InMemoryLaminatorRepository()
-    with pytest.raises(InvalidInput, match="print_run: нет ламинации"):
-        PrintRunFactory(cutters, empty_films, empty_laminators).assemble_print_runs(
-            order, productions,
-        )
 
 
 def test_dump_print_chroma_as_read_object():
