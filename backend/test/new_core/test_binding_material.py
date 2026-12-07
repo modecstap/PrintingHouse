@@ -72,6 +72,7 @@ def test_material_requires_spring_for_spiral() -> None:
         spring_id=SpringID(1),
         operator_id=SpiralOperatorID(0),
         binder_id=SpiralBinderID(0),
+        spring_count=1,
     )
     with pytest.raises(TypeError):
         material(binding, 210)
@@ -86,4 +87,16 @@ def test_staple_binding_rejects_zero_count() -> None:
             operator_id=StapleOperatorID(0),
             binder_id=StapleBinderID(0),
             staple_count=0,
+        )
+
+
+def test_spiral_binding_rejects_zero_count() -> None:
+    """Spring count below 1 is rejected on construction."""
+    with pytest.raises(InvalidInput):
+        SpiralBinding(
+            side=BindingSide.LONG,
+            spring_id=SpringID(0),
+            operator_id=SpiralOperatorID(0),
+            binder_id=SpiralBinderID(0),
+            spring_count=0,
         )

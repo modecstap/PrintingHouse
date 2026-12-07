@@ -103,6 +103,7 @@ def test_binding_estimate_factory_prices_bobbin_on_longest_block() -> None:
             spring_id=spring_id,
             operator_id=SpiralOperatorID(0),
             binder_id=SpiralBinderID(0),
+            spring_count=1,
         ),
     )
     factory = binding_estimate_factory(springs=springs)

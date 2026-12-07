@@ -225,6 +225,7 @@ def _binding_from_dto(dto: BindingDto) -> Binding:
             spring_id=SpringID(dto.spring_id),
             operator_id=SpiralOperatorID(dto.spiral_operator_id),
             binder_id=SpiralBinderID(dto.spiral_binder_id),
+            spring_count=1,
         )
     assert dto.salary is not None
     return HardcoverBinding(

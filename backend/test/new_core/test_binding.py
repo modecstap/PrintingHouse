@@ -174,6 +174,7 @@ def _zero_binding(
         spring_id=SpringID(0),
         operator_id=SpiralOperatorID(0),
         binder_id=SpiralBinderID(0),
+        spring_count=1,
     )
 
 
@@ -834,6 +835,7 @@ def test_quote_compensates_bobbin_binding_material() -> None:
             spring_id=spring_id,
             operator_id=SpiralOperatorID(0),
             binder_id=SpiralBinderID(0),
+            spring_count=1,
         ),
     )
     service = order_service(
@@ -870,6 +872,7 @@ def test_quote_and_save_reject_strip_shorter_than_binding() -> None:
             spring_id=spring_id,
             operator_id=SpiralOperatorID(0),
             binder_id=SpiralBinderID(0),
+            spring_count=1,
         ),
     )
     orders = InMemoryOrderRepository()
@@ -899,6 +902,7 @@ def test_quote_and_save_reject_missing_spring() -> None:
             spring_id=SpringID(99),
             operator_id=SpiralOperatorID(0),
             binder_id=SpiralBinderID(0),
+            spring_count=1,
         ),
     )
     service = order_service(

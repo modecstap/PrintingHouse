@@ -472,6 +472,7 @@ def test_get_and_list_return_spiral_binding():
         spring_id=SpringID(4),
         operator_id=SpiralOperatorID(5),
         binder_id=SpiralBinderID(6),
+        spring_count=1,
     )
     with_binding = Product(
         parts_markup=prepared.product.parts_markup,

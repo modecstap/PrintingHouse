@@ -204,6 +204,7 @@ def test_order_report_reflects_catalog_spring_replace_after_save():
             spring_id=spring_id,
             operator_id=SpiralOperatorID(0),
             binder_id=SpiralBinderID(0),
+            spring_count=1,
         ),
     )
     order_id = service.save(

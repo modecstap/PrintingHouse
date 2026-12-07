@@ -141,7 +141,7 @@ class HardcoverBinding(Binding):
 
 @dataclass(frozen=True, slots=True)
 class SpiralBinding(Binding):
-    """Spiral binding with spring, operator, and machine catalog ids."""
+    """Spiral binding with spring quantity, operator, and machine catalog ids."""
 
     type: ClassVar[BindingType] = BindingType.SPIRAL
 
@@ -149,3 +149,15 @@ class SpiralBinding(Binding):
     spring_id: SpringID
     operator_id: SpiralOperatorID
     binder_id: SpiralBinderID
+    spring_count: int
+
+    def __post_init__(self) -> None:
+        """Validates spring count.
+
+        :raises InvalidInput: when spring_count is below 1.
+        """
+        if self.spring_count < 1:
+            raise InvalidInput(
+                "SpiralBinding",
+                f"количество пружин меньше 1, количество={self.spring_count}",
+            )

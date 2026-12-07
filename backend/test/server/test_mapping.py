@@ -183,6 +183,7 @@ def test_product_spiral_binding_round_trips():
         spring_id=SpringID(7),
         operator_id=SpiralOperatorID(4),
         binder_id=SpiralBinderID(5),
+        spring_count=1,
     )
     product = Product(
         parts_markup=prepared.product.parts_markup,

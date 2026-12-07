@@ -375,6 +375,7 @@ def _binding_from_tables(session: Session, order_id: int) -> Binding | None:
             spring_id=SpringID(spiral.spring_id),
             operator_id=SpiralOperatorID(spiral.operator_id),
             binder_id=SpiralBinderID(spiral.binder_id),
+            spring_count=1,
         )
     hardcover = session.get(OrderHardcoverBindingRow, order_id)
     if hardcover is not None:
