@@ -48,6 +48,51 @@ describe("applyCatalogDefaultsToForm", () => {
     expect(next.blocks[0].cut.cutterId).toBe("8");
     expect(next.blocks[0].cut.operatorId).toBe("9");
   });
+
+  it("should default to first compatible roll film at ONE_ZERO when catalogs list packet first", () => {
+    const form = {
+      ...emptyCalculatorForm(),
+      blocks: [
+        {
+          ...emptyCalculatorForm().blocks[0],
+          lamination: "ONE_ZERO",
+          filmId: "",
+        },
+      ],
+    };
+    const catalogsWithPacketFirst = {
+      printers: [{ id: 1, name: "P" }],
+      pressOperators: [{ id: 2, name: "O" }],
+      laminators: [
+        { id: 20, kind: "ROLL", name: "roll lam" },
+        { id: 21, kind: "PACKET", name: "packet lam" },
+      ],
+      laminatorOperators: [{ id: 22, name: "LO" }],
+      cutters: [{ id: 8, name: "Резак 8", max_stack: 10 }],
+      cutterOperators: [{ id: 9, name: "Рез 9" }],
+      dieCutOperators: [],
+      sheets: [],
+      films: [
+        { id: 30, kind: "PACKET", name: "pkt", format: { name: "A3", width: 320, height: 450 } },
+        { id: 31, kind: "ROLL", name: "roll" },
+      ],
+      edges: [{ id: "e", name: "std", bleeds: 2, spacing: 3 }],
+      formats: [{ id: "A4\u241f297\u241f210", name: "A4", height: 297, width: 210 }],
+      chroma: [
+        {
+          id: "4+4\u241f200\u241f200\u241f200\u241f200",
+          name: "4+4",
+          cyan: 200,
+          magenta: 200,
+          yellow: 200,
+          black: 200,
+        },
+      ],
+    };
+    const next = applyCatalogDefaultsToForm(form, catalogsWithPacketFirst);
+    expect(next.blocks[0].filmId).toBe("31");
+    expect(next.blocks[0].laminate.laminatorId).toBe("20");
+  });
 });
 
 describe("applyCatalogDefaultsToForm binding", () => {

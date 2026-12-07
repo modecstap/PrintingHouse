@@ -1,5 +1,8 @@
 import { applyOperationCatalogDefaults } from "./apply-catalogs";
 import {
+  reconcileLaminationSelections,
+} from "./lamination-compatibility";
+import {
   emptyDieCutOperation,
   emptyLaminateOperation,
   emptyPaperFields,
@@ -9,38 +12,39 @@ import {
   pressSheetSnapshotFromSheet,
 } from "./form";
 import {
+  blockAfterChromaSelect as blockAfterChromaSelectBase,
+  blockAfterEdgesSelect as blockAfterEdgesSelectBase,
+  blockAfterTargetFormatSelect as blockAfterTargetFormatSelectBase,
+} from "./catalog-or-manual";
+import {
   paperFiltersAfterDensityChange,
   paperFiltersAfterTypeChange,
   pressSheetForTypeAndDensity,
 } from "./sheet-paper-filters";
 
 export function blockAfterLaminationChange(block, lamination, catalogs) {
-  let nextLaminate = block.laminate;
-  let filmId = block.filmId;
-  const nextBlock = { ...block, lamination };
-  if (isLaminationActive(lamination)) {
-    nextLaminate = applyOperationCatalogDefaults(
-      "laminate",
-      block.laminate,
-      catalogs,
-      nextBlock,
-    );
-    if (!filmId) {
-      const firstFilm = catalogs.films?.[0];
-      if (firstFilm) {
-        filmId = String(firstFilm.id);
-      }
-    }
-  } else {
-    nextLaminate = emptyLaminateOperation();
-    filmId = "";
+  if (!isLaminationActive(lamination)) {
+    return {
+      ...block,
+      lamination,
+      laminate: emptyLaminateOperation(),
+      filmId: "",
+    };
   }
-  return {
-    ...block,
-    lamination,
-    laminate: nextLaminate,
-    filmId,
+  let next = reconcileLaminationSelections(
+    { ...block, lamination },
+    catalogs,
+  );
+  next = {
+    ...next,
+    laminate: applyOperationCatalogDefaults(
+      "laminate",
+      next.laminate,
+      catalogs,
+      next,
+    ),
   };
+  return next;
 }
 
 export function blockAfterDieCutChange(block, dieCut, catalogs) {
@@ -62,14 +66,64 @@ export function blockAfterDieCutChange(block, dieCut, catalogs) {
   };
 }
 
-export {
-  blockAfterChromaSelect,
-  blockAfterEdgesSelect,
-  blockAfterTargetFormatSelect,
-} from "./catalog-or-manual";
+export function blockAfterChromaSelect(block, selectedId, chromaRows) {
+  return blockAfterChromaSelectBase(block, selectedId, chromaRows);
+}
 
-export function blockAfterFilmSelect(block, filmId) {
-  return { ...block, filmId };
+export function blockAfterEdgesSelect(block, selectedId, edgesRows) {
+  return blockAfterEdgesSelectBase(block, selectedId, edgesRows);
+}
+
+function blockAfterTargetChange(block, catalogs) {
+  if (!catalogs || !isLaminationActive(block.lamination)) {
+    return block;
+  }
+  return reconcileLaminationSelections(block, catalogs);
+}
+
+export function blockAfterTargetFormatSelect(block, formatId, formatRows, catalogs) {
+  const next = blockAfterTargetFormatSelectBase(block, formatId, formatRows);
+  if (next === null) {
+    return null;
+  }
+  return blockAfterTargetChange(next, catalogs);
+}
+
+export function blockAfterTargetSizeChange(block, targetPatch, catalogs) {
+  const next = {
+    ...block,
+    target: { ...block.target, ...targetPatch },
+  };
+  return blockAfterTargetChange(next, catalogs);
+}
+
+export function blockAfterFilmSelect(block, filmId, catalogs) {
+  const films = catalogs?.films ?? [];
+  const selected =
+    films.find((row) => String(row.id) === String(filmId)) ?? null;
+  const lamination =
+    selected?.kind === "PACKET" ? "ONE_ONE" : block.lamination;
+  return reconcileLaminationSelections(
+    { ...block, filmId, lamination },
+    catalogs,
+  );
+}
+
+export function blockAfterLaminateOperationChange(block, laminate, catalogs) {
+  if (!isLaminationActive(block.lamination)) {
+    return { ...block, laminate };
+  }
+  let next = reconcileLaminationSelections({ ...block, laminate }, catalogs);
+  next = {
+    ...next,
+    laminate: applyOperationCatalogDefaults(
+      "laminate",
+      next.laminate,
+      catalogs,
+      next,
+    ),
+  };
+  return next;
 }
 
 export function blockAfterPaperSheetSelect(block, sheetId, sheets) {

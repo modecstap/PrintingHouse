@@ -5,11 +5,17 @@ import {
   blockAfterEdgesSelect,
   blockAfterFilmSelect,
   blockAfterLaminationChange,
+  blockAfterLaminateOperationChange,
   blockAfterPaperDensityChange,
   blockAfterPaperSheetSelect,
   blockAfterPaperTypeChange,
   blockAfterTargetFormatSelect,
+  blockAfterTargetSizeChange,
 } from "../models/block-updates";
+import {
+  filmsForBlock,
+  laminatorsForFilm,
+} from "../models/lamination-compatibility";
 import { isLaminationActive } from "../models/form";
 import {
   chromaListId,
@@ -89,7 +95,9 @@ export default function BlockSection({
   };
 
   const selectTargetFormat = (formatId) => {
-    applyBlockUpdate(blockAfterTargetFormatSelect(block, formatId, formatRows));
+    applyBlockUpdate(
+      blockAfterTargetFormatSelect(block, formatId, formatRows, catalogs),
+    );
   };
 
   const selectChromaProfile = (chromaCatalogId) => {
@@ -103,7 +111,7 @@ export default function BlockSection({
   };
 
   const selectFilm = (filmId) => {
-    onChange(blockAfterFilmSelect(block, filmId));
+    onChange(blockAfterFilmSelect(block, filmId, catalogs));
   };
 
   const selectPaperSheet = (sheetId) => {
@@ -121,6 +129,26 @@ export default function BlockSection({
   };
 
   const films = catalogs.films ?? [];
+  const laminators = catalogs.laminators ?? [];
+  const compatibleFilms = useMemo(
+    () => filmsForBlock(films, block, laminators),
+    [films, block, laminators],
+  );
+  const selectedFilm = useMemo(
+    () => films.find((row) => String(row.id) === String(block.filmId)) ?? null,
+    [films, block.filmId],
+  );
+  const laminateCatalogs = useMemo(
+    () => ({
+      ...catalogs,
+      laminators: laminatorsForFilm(
+        laminators,
+        selectedFilm,
+        block.lamination,
+      ),
+    }),
+    [catalogs, laminators, selectedFilm, block.lamination],
+  );
   const filmValue = block.filmId;
 
   const pressSheetDisabled = !block.paperType || !block.paperDensity;
@@ -161,7 +189,13 @@ export default function BlockSection({
               label="Ширина"
               value={block.target.width}
               onChange={(v) =>
-                update({ target: { ...block.target, width: v } })
+                onChange(
+                  blockAfterTargetSizeChange(
+                    block,
+                    { width: v },
+                    catalogs,
+                  ),
+                )
               }
             />
             <NumberField
@@ -169,7 +203,13 @@ export default function BlockSection({
               label="Высота"
               value={block.target.height}
               onChange={(v) =>
-                update({ target: { ...block.target, height: v } })
+                onChange(
+                  blockAfterTargetSizeChange(
+                    block,
+                    { height: v },
+                    catalogs,
+                  ),
+                )
               }
             />
           </CatalogOrManualFields>
@@ -225,7 +265,7 @@ export default function BlockSection({
               onChange={selectFilm}
               emptyOptionLabel="—"
               options={catalogDropdownOptions(
-                films,
+                compatibleFilms,
                 filmValue,
                 filmShortLabel,
                 filmLabel,
@@ -314,8 +354,10 @@ export default function BlockSection({
               kind="laminate"
               idPrefix={`${idPrefix}-laminate`}
               operation={block.laminate}
-              catalogs={catalogs}
-              onChange={(next) => update({ laminate: next })}
+              catalogs={laminateCatalogs}
+              onChange={(next) =>
+                onChange(blockAfterLaminateOperationChange(block, next, catalogs))
+              }
             />
           )}
           <OperationFields

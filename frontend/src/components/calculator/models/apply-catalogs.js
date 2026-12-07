@@ -4,7 +4,8 @@ import {
   applyTargetCatalogOrManual,
 } from "./catalog-or-manual";
 import { applyBindingCatalogDefaults } from "./binding-kinds";
-import { assignPressSheet, catalogFirstId, catalogPressSheetRef } from "./form";
+import { reconcileLaminationSelections } from "./lamination-compatibility";
+import { assignPressSheet, catalogPressSheetRef } from "./form";
 import {
   applyBlockOperationCatalogDefaults,
   applyOperationCatalogDefaults,
@@ -36,10 +37,7 @@ export function applyBlockCatalogDefaults(block, catalogs) {
   next = applyEdgesCatalogOrManual(next, catalogs.edges ?? []);
   next = applyChromaCatalogOrManual(next, catalogs.chroma ?? []);
   if (isLaminationActive(next.lamination)) {
-    next = {
-      ...next,
-      filmId: next.filmId || catalogFirstId(catalogs.films),
-    };
+    next = reconcileLaminationSelections(next, catalogs);
   }
   return applyBlockOperationCatalogDefaults(next, catalogs);
 }
