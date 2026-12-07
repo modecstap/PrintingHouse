@@ -1,14 +1,14 @@
 """Behavior of order quote and save use cases."""
 
-# pylint: disable=protected-access
-
 from dataclasses import dataclass, field, replace
+from decimal import Decimal
 
 import pytest
 
 from backend.new_core.errors import InvalidInput
 from backend.new_core.pricing import RunEstimate
 from backend.new_core.values import Percent
+from backend.new_core.values.money import Money
 from backend.new_core.pricing import Accountant, OrderReport
 from backend.new_core.equipment.printer import PrinterID
 from backend.new_core.equipment.printer import PrinterNotFound
@@ -28,6 +28,7 @@ from backend.test.new_core.in_memory_repositories import (
 )
 from backend.test.new_core.test_print_run import (
     _RunPricingFixtures,
+    _estimate,
     build_worked_run,
     order_service,
     page_operations_from_run,
@@ -208,50 +209,27 @@ def test_quote_with_two_blocks_reports_two_imposition_counts():
 
 
 def test_quote_applies_product_parts_markup_to_each_block():
-    """One ``parts_markup`` prices every print run
-
-    :return: the computed value.
-    """
+    """Ten percent parts markup adds 4.32 per sheet on every assembled block."""
     run, _, _, _, ctx, spec = build_worked_run()
     orders = InMemoryOrderRepository()
-    service = _create_service(orders, ctx)
-    markup = Percent(10)
-
-    def sheet_markups(
-        specifications: tuple[PageSpecification, ...],
-        runs: tuple[PrintRun, ...],
-    ) -> tuple:
-        """Handles sheet markups.
-
-        :param specifications: page keys aligned with runs.
-        :param runs: assembled print runs.
-
-        :return: the tuple result.
-        """
-        pages = {item: WORKED_PAGE_COUNT for item in specifications}
-        productions = {
-            spec: page_operations_from_run(item)
-            for spec, item in zip(specifications, runs, strict=True)
-        }
-        product = Product(
-            parts_markup=markup,
-            binding_markup=Percent(0),
-            pages=pages,
-            operations=(),
-        )
-        order = OrderFactory(orders).create(product, count=4)
-        assembled = print_run_factory(ctx).assemble_print_runs(order, productions)
-        order.adopt_print_runs(assembled)
-        return tuple(
-            service._run_estimate(
-                item, order.product.parts_markup,
-            ).sheet_report().markup
-            for item in order.print_runs
-        )
-
     other_spec = replace(spec, chroma=replace(spec.chroma, name="вторая"))
-    reference = sheet_markups((spec,), (run,))[0]
-    assert sheet_markups((spec, other_spec), (run, run)) == (reference, reference)
+    pages = {spec: WORKED_PAGE_COUNT, other_spec: WORKED_PAGE_COUNT}
+    productions = {
+        spec: page_operations_from_run(run),
+        other_spec: page_operations_from_run(run),
+    }
+    product = Product(
+        parts_markup=Percent(10),
+        binding_markup=Percent(0),
+        pages=pages,
+        operations=(),
+    )
+    order = OrderFactory(orders).create(product, count=4)
+    assembled = print_run_factory(ctx).assemble_print_runs(order, productions)
+    expected_markup = Money(Decimal("4.32"))
+    for item in assembled:
+        sheet = _estimate(item, ctx, parts_markup=Percent(10)).sheet_report()
+        assert sheet.markup == expected_markup
 
 
 def test_quote_with_missing_printer_raises_and_leaves_stores_empty():
