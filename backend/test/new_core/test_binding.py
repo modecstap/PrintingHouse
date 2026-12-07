@@ -58,7 +58,9 @@ from backend.test.storage.helpers import TEST_ORDER_CREATED_AT, make_order
 
 
 __all__ = [
-    "test_glue_spiral_and_hardcover_keep_sheet_count_and_page_format",
+    "test_glue_keeps_sheet_count_and_page_format",
+    "test_spiral_keeps_sheet_count_and_page_format",
+    "test_hardcover_keeps_sheet_count_and_page_format",
     "test_product_keeps_the_sheet_count_it_was_given",
     "test_staple_long_side_imposes_count_two_not_four",
     "test_bleeds_go_around_the_spread_and_not_across_the_fold",
@@ -68,6 +70,8 @@ __all__ = [
     "test_staple_of_seven_sheets_and_count_two_prints_five_runs",
     "test_two_blocks_get_eight_sheets_and_two_sheets",
     "test_glue_keeps_page_imposition_for_an_odd_block",
+    "test_spiral_keeps_page_imposition_for_an_odd_block",
+    "test_hardcover_keeps_page_imposition_for_an_odd_block",
     "test_eight_sheets_contribute_sheet_price_over_two_times_four",
     "test_seven_sheets_are_priced_as_eight_block_sheets",
     "test_binding_is_added_once_for_two_blocks",
@@ -250,31 +254,64 @@ def _second_block_spec(spec: PageSpecification) -> PageSpecification:
     )
 
 
-def test_glue_spiral_and_hardcover_keep_sheet_count_and_page_format():
-    """Non-staple bindings keep sheet count and page format."""
+def test_glue_keeps_sheet_count_and_page_format():
+    """Glue binding keeps sheet count and page format."""
     page = Format(name="a5", height=148, width=210)
     spec = _page_spec(page)
-    sheet_count = 7
-
-    for binding_type in (
-        BindingType.GLUE,
-        BindingType.SPIRAL,
-        BindingType.HARDCOVER,
-    ):
-        binding = _zero_binding(binding_type, BindingSide.LONG)
-        spread = binding.press_spread(page)
-        assert spread.name == page.name
-        assert spread.height == page.height
-        assert spread.width == page.width
-        assert spread.sheet_count == 1
-        product = Product(
-            parts_markup=Percent(0),
+    binding = _zero_binding(BindingType.GLUE, BindingSide.LONG)
+    spread = binding.press_spread(page)
+    assert spread.name == page.name
+    assert spread.height == page.height
+    assert spread.width == page.width
+    assert spread.sheet_count == 1
+    product = Product(
+        parts_markup=Percent(0),
         binding_markup=Percent(0),
-            pages={spec: sheet_count},
-            operations=(),
-            binding=binding,
-        )
-        assert product.printed_pieces(spec) == 7
+        pages={spec: 7},
+        operations=(),
+        binding=binding,
+    )
+    assert product.printed_pieces(spec) == 7
+
+
+def test_spiral_keeps_sheet_count_and_page_format():
+    """Spiral binding keeps sheet count and page format."""
+    page = Format(name="a5", height=148, width=210)
+    spec = _page_spec(page)
+    binding = _zero_binding(BindingType.SPIRAL, BindingSide.LONG)
+    spread = binding.press_spread(page)
+    assert spread.name == page.name
+    assert spread.height == page.height
+    assert spread.width == page.width
+    assert spread.sheet_count == 1
+    product = Product(
+        parts_markup=Percent(0),
+        binding_markup=Percent(0),
+        pages={spec: 7},
+        operations=(),
+        binding=binding,
+    )
+    assert product.printed_pieces(spec) == 7
+
+
+def test_hardcover_keeps_sheet_count_and_page_format():
+    """Hardcover binding keeps sheet count and page format."""
+    page = Format(name="a5", height=148, width=210)
+    spec = _page_spec(page)
+    binding = _zero_binding(BindingType.HARDCOVER, BindingSide.LONG)
+    spread = binding.press_spread(page)
+    assert spread.name == page.name
+    assert spread.height == page.height
+    assert spread.width == page.width
+    assert spread.sheet_count == 1
+    product = Product(
+        parts_markup=Percent(0),
+        binding_markup=Percent(0),
+        pages={spec: 7},
+        operations=(),
+        binding=binding,
+    )
+    assert product.printed_pieces(spec) == 7
 
 
 def test_product_keeps_the_sheet_count_it_was_given():
@@ -447,26 +484,57 @@ def test_two_blocks_get_eight_sheets_and_two_sheets():
 
 
 def test_glue_keeps_page_imposition_for_an_odd_block():
-    """Glue, spiral, and hardcover keep page imposition for seven sheets."""
+    """Glue binding keeps page imposition for seven sheets."""
     spec, production = _long_side_run()
-    for binding_type in (
-        BindingType.GLUE,
-        BindingType.SPIRAL,
-        BindingType.HARDCOVER,
-    ):
-        binding = _zero_binding(binding_type, BindingSide.LONG)
-        order = _make_bound_order(
-            spec,
-            production,
-            sheet_count=7,
-            binding=binding,
-        )
-        run = order.print_runs[0]
-        assert run.page_needed == 7
-        assert run.imposition.spread.width == 148
-        assert run.imposition.spread.height == 210
-        assert run.imposition.spread.sheet_count == 1
-        assert run.imposition.count() == 4
+    binding = _zero_binding(BindingType.GLUE, BindingSide.LONG)
+    order = _make_bound_order(
+        spec,
+        production,
+        sheet_count=7,
+        binding=binding,
+    )
+    run = order.print_runs[0]
+    assert run.page_needed == 7
+    assert run.imposition.spread.width == 148
+    assert run.imposition.spread.height == 210
+    assert run.imposition.spread.sheet_count == 1
+    assert run.imposition.count() == 4
+
+
+def test_spiral_keeps_page_imposition_for_an_odd_block():
+    """Spiral binding keeps page imposition for seven sheets."""
+    spec, production = _long_side_run()
+    binding = _zero_binding(BindingType.SPIRAL, BindingSide.LONG)
+    order = _make_bound_order(
+        spec,
+        production,
+        sheet_count=7,
+        binding=binding,
+    )
+    run = order.print_runs[0]
+    assert run.page_needed == 7
+    assert run.imposition.spread.width == 148
+    assert run.imposition.spread.height == 210
+    assert run.imposition.spread.sheet_count == 1
+    assert run.imposition.count() == 4
+
+
+def test_hardcover_keeps_page_imposition_for_an_odd_block():
+    """Hardcover binding keeps page imposition for seven sheets."""
+    spec, production = _long_side_run()
+    binding = _zero_binding(BindingType.HARDCOVER, BindingSide.LONG)
+    order = _make_bound_order(
+        spec,
+        production,
+        sheet_count=7,
+        binding=binding,
+    )
+    run = order.print_runs[0]
+    assert run.page_needed == 7
+    assert run.imposition.spread.width == 148
+    assert run.imposition.spread.height == 210
+    assert run.imposition.spread.sheet_count == 1
+    assert run.imposition.count() == 4
 
 
 def test_eight_sheets_contribute_sheet_price_over_two_times_four():
