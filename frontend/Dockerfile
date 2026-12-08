@@ -16,7 +16,8 @@ COPY --from=builder /app/build /usr/share/nginx/html
 
 COPY nginx.http.conf nginx.https.conf /etc/nginx/
 COPY docker-entrypoint.sh /docker-entrypoint.sh
-RUN chmod +x /docker-entrypoint.sh
+# CRLF from Windows checkouts breaks shebang (exec: no such file or directory)
+RUN sed -i 's/\r$//' /docker-entrypoint.sh && chmod +x /docker-entrypoint.sh
 
 EXPOSE 80 443
-ENTRYPOINT ["/docker-entrypoint.sh"]
+ENTRYPOINT ["/bin/sh", "/docker-entrypoint.sh"]
