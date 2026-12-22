@@ -638,7 +638,7 @@ class TokenResponse(BaseModel):
 class CurrentUserRoleResponse(BaseModel):
     """Current user's role from the database."""
 
-    role: Literal["sales-manager", "engineer"]
+    role: Literal["sales-manager", "engineer", "unassigned"]
 
 
 class PrinterDto(BaseModel):

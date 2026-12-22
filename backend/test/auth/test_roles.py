@@ -5,6 +5,7 @@ import pytest
 from backend.auth import (
     ENGINEER,
     SALES_MANAGER,
+    UNASSIGNED,
     UnknownRole,
     parse_user_role,
 )
@@ -15,7 +16,7 @@ __all__ = [
 ]
 
 
-@pytest.mark.parametrize("role", [SALES_MANAGER, ENGINEER])
+@pytest.mark.parametrize("role", [SALES_MANAGER, ENGINEER, UNASSIGNED])
 def test_parse_user_role_returns_known_roles(role):
     assert parse_user_role(role) == role
 

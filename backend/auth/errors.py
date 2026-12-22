@@ -27,7 +27,7 @@ class CredentialsError(Exception):
 
 
 class UnknownRole(Exception):
-    """Reports a user role that is not ``sales-manager`` or ``engineer``."""
+    """Reports a user role that is not ``sales-manager``, ``engineer``, or ``unassigned``."""
 
     def __init__(self, value: str | None) -> None:
         self.value = value

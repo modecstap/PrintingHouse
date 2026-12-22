@@ -10,7 +10,13 @@ from backend.auth.errors import (
     UnknownRole,
     UsernameTaken,
 )
-from backend.auth.roles import ENGINEER, KNOWN_ROLES, SALES_MANAGER, parse_user_role
+from backend.auth.roles import (
+    ENGINEER,
+    KNOWN_ROLES,
+    SALES_MANAGER,
+    UNASSIGNED,
+    parse_user_role,
+)
 from backend.auth.login import login
 from backend.auth.register import register_user
 from backend.auth.seed import seed_admin_if_empty
@@ -25,6 +31,7 @@ __all__ = [
     "KNOWN_ROLES",
     "MissingJwtSecret",
     "SALES_MANAGER",
+    "UNASSIGNED",
     "StoredUser",
     "UnknownRole",
     "UsernameTaken",
