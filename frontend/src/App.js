@@ -8,6 +8,7 @@ import ReferencesStaff from "./components/references/references-staff";
 import Auth from "./components/auth/auth";
 import { CatalogProvider, useCatalogLoad } from "./hooks/useCatalogs";
 import { AuthSessionProvider, useAuthSession } from "./components/auth/auth-session";
+import { visibleTabs } from "./components/auth/models/visible-tabs";
 
 function CalculatorPanel() {
   const { catalogLoadState } = useCatalogLoad();
@@ -38,24 +39,31 @@ const TABS = [
 ];
 
 function AppTabs() {
-  const { isAuthenticated } = useAuthSession();
+  const { isAuthenticated, role } = useAuthSession();
+  const tabs = visibleTabs(TABS, { isAuthenticated, role });
   const isTabDisabled = (id) => !isAuthenticated && id !== "auth";
 
   return (
     <Tabs
-      tabs={TABS}
+      tabs={tabs}
       defaultSelectedId="auth"
       isTabDisabled={isTabDisabled}
     />
   );
 }
 
+function CatalogGate({ children }) {
+  const { role } = useAuthSession();
+  const catalogsEnabled = role === "sales-manager" || role === "engineer";
+  return <CatalogProvider enabled={catalogsEnabled}>{children}</CatalogProvider>;
+}
+
 function App() {
   return (
     <AuthSessionProvider>
-      <CatalogProvider>
+      <CatalogGate>
         <AppTabs />
-      </CatalogProvider>
+      </CatalogGate>
     </AuthSessionProvider>
   );
 }

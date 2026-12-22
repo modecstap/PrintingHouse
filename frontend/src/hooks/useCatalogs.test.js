@@ -66,4 +66,37 @@ describe("useCatalogs", () => {
 
     expect(loadCatalogs).toHaveBeenCalledTimes(1);
   });
+
+  it("should not call loadCatalogs when disabled", () => {
+    const { result } = renderHook(() => useCatalogs(false));
+
+    expect(loadCatalogs).not.toHaveBeenCalled();
+    expect(result.current.catalogLoadState.status).toBe("loading");
+
+    act(() => {
+      result.current.reloadCatalogs();
+    });
+
+    expect(loadCatalogs).not.toHaveBeenCalled();
+  });
+
+  it("should load catalogs when enabled becomes true", async () => {
+    loadCatalogs.mockResolvedValue({
+      catalogs: {},
+      error: null,
+      errors: {},
+    });
+
+    const { rerender } = renderHook(({ enabled }) => useCatalogs(enabled), {
+      initialProps: { enabled: false },
+    });
+
+    expect(loadCatalogs).not.toHaveBeenCalled();
+
+    rerender({ enabled: true });
+
+    await waitFor(() => {
+      expect(loadCatalogs).toHaveBeenCalledTimes(1);
+    });
+  });
 });

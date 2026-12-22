@@ -20,7 +20,7 @@ function toCatalogLoadState({ catalogs, error, errors }) {
   };
 }
 
-export function useCatalogs() {
+export function useCatalogs(enabled = true) {
   const [catalogLoadState, setCatalogLoadState] = useState({
     status: "loading",
     catalogs: emptyCatalogs(),
@@ -30,6 +30,9 @@ export function useCatalogs() {
   const abortRef = useRef(null);
 
   const reloadCatalogs = useCallback(() => {
+    if (!enabled) {
+      return;
+    }
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -57,20 +60,23 @@ export function useCatalogs() {
           message,
         });
       });
-  }, []);
+  }, [enabled]);
 
   useEffect(() => {
+    if (!enabled) {
+      return () => abortRef.current?.abort();
+    }
     reloadCatalogs();
     return () => abortRef.current?.abort();
-  }, [reloadCatalogs]);
+  }, [reloadCatalogs, enabled]);
 
   return { catalogLoadState, reloadCatalogs };
 }
 
 const CatalogContext = createContext(null);
 
-export function CatalogProvider({ children }) {
-  const { catalogLoadState, reloadCatalogs } = useCatalogs();
+export function CatalogProvider({ children, enabled = true }) {
+  const { catalogLoadState, reloadCatalogs } = useCatalogs(enabled);
   const value = useMemo(
     () => ({ catalogLoadState, reloadCatalogs }),
     [catalogLoadState, reloadCatalogs],
