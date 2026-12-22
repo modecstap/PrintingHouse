@@ -91,4 +91,48 @@ describe("Auth", () => {
     });
     expect(localStorage.getItem("access_token")).toBeNull();
   });
+
+  it("should show unassigned role message when user role is unassigned", async () => {
+    global.fetch = jest.fn((url) => {
+      if (url === "/auth/me") {
+        return jsonResponse({ role: "unassigned" });
+      }
+      return jsonResponse({}, 404);
+    });
+
+    renderWithToken(<Auth />, { token: "jwt-unassigned" });
+
+    expect(
+      await screen.findByText("Роль ещё не назначена. Обратитесь к администратору."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Войти" })).toBeInTheDocument();
+  });
+
+  it("should not show unassigned role message for engineer", async () => {
+    global.fetch = jest.fn((url) => {
+      if (url === "/auth/me") {
+        return jsonResponse({ role: "engineer" });
+      }
+      return jsonResponse({}, 404);
+    });
+
+    renderWithToken(<Auth />, { token: "jwt-engineer" });
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Выйти" })).toBeInTheDocument();
+    });
+    expect(
+      screen.queryByText("Роль ещё не назначена. Обратитесь к администратору."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("should not show unassigned role message when not authenticated", () => {
+    global.fetch = jest.fn(() => jsonResponse({}, 404));
+
+    renderWithToken(<Auth />, { token: null });
+
+    expect(
+      screen.queryByText("Роль ещё не назначена. Обратитесь к администратору."),
+    ).not.toBeInTheDocument();
+  });
 });

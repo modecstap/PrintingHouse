@@ -8,8 +8,11 @@ import { TextField } from "../generic/text-field/text-field";
 import pageStyles from "../generic/page/page.module.css";
 import styles from "./auth.module.css";
 
+const UNASSIGNED_ROLE_MESSAGE =
+  "Роль ещё не назначена. Обратитесь к администратору.";
+
 const Auth = () => {
-  const { login, logout: sessionLogout } = useAuthSession();
+  const { login, logout: sessionLogout, role } = useAuthSession();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [successMsg, setSuccessMsg] = useState(null);
@@ -48,6 +51,10 @@ const Auth = () => {
   return (
     <div className={pageStyles.page}>
       <h1>Вход</h1>
+
+      {role === "unassigned" && (
+        <p className={styles.unassignedNotice}>{UNASSIGNED_ROLE_MESSAGE}</p>
+      )}
 
       <form className={styles.form} onSubmit={onSubmit}>
         <TextField

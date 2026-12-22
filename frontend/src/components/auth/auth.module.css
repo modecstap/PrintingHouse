@@ -21,3 +21,8 @@
 .success {
   color: var(--text-accent);
 }
+
+.unassignedNotice {
+  margin: 0 0 var(--spacing-3);
+  font-family: var(--header-font);
+}
