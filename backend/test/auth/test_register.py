@@ -5,7 +5,7 @@ import pytest
 from backend.auth.config import AuthConfig
 from backend.auth.errors import UsernameTaken
 from backend.auth.passwords import hash_password, verify_password
-from backend.auth.roles import SALES_MANAGER
+from backend.auth.roles import SALES_MANAGER, UNASSIGNED
 from backend.auth.register import RegisterCredentials, register_user
 
 
@@ -55,13 +55,13 @@ def test_register_user_returns_token():
 
 
 def test_register_user_persists_hashed_password():
-    """New user is stored with sales-manager role and verified password hash."""
+    """New user is stored with unassigned role and verified password hash."""
     cfg = AuthConfig("k", "HS256", 10)
     store = _InMemoryStore()
     register_user(RegisterCredentials("bob", "p1"), store, cfg)
     user = store.get_by_username("bob")
     assert user is not None
-    assert user.role == SALES_MANAGER
+    assert user.role == UNASSIGNED
     assert verify_password("p1", user.password_hash)
     assert not verify_password("wrong", user.password_hash)
 

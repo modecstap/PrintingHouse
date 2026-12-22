@@ -78,7 +78,7 @@ def register(
     auth_config: Annotated[AuthConfig, Depends(get_auth_config)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> TokenResponse:
-    """Creates a new user and returns a JWT (role ``sales-manager``).
+    """Creates a new user and returns a JWT (role ``unassigned``).
 
     :param body: request body payload.
     :param store: user persistence store.

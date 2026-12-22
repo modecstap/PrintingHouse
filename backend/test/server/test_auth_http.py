@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from backend.auth.config import AuthConfig
 from backend.auth.passwords import hash_password, verify_password
-from backend.auth.roles import ENGINEER, SALES_MANAGER
+from backend.auth.roles import ENGINEER, SALES_MANAGER, UNASSIGNED
 from backend.auth.tokens import create_access_token
 from backend.server.app import create_app
 from backend.test.server.conftest import InMemoryUserStore, _DummyDatabase
@@ -21,6 +21,7 @@ __all__ = [
     "test_auth_me_without_token_401",
     "test_register_returns_bearer_token",
     "test_register_duplicate_username_409",
+    "test_login_unassigned_returns_bearer_token",
 ]
 
 def test_login_returns_bearer_token(api_client):
@@ -166,8 +167,27 @@ def test_register_returns_bearer_token(api_client, user_store):
     assert body["access_token"]
     user = user_store.get_by_username("newbie")
     assert user is not None
-    assert user.role == SALES_MANAGER
+    assert user.role == UNASSIGNED
     assert verify_password("secret", user.password_hash)
+    me_response = api_client.get(
+        "/auth/me",
+        headers={"Authorization": f"Bearer {body['access_token']}"},
+    )
+    assert me_response.status_code == 200
+    assert me_response.json() == {"role": UNASSIGNED}
+
+
+def test_login_unassigned_returns_bearer_token(api_client, user_store):
+    """POST /auth/token succeeds for a user with the unassigned role."""
+    user_store.add("pending", hash_password("secret"), UNASSIGNED)
+    response = api_client.post(
+        "/auth/token",
+        json={"username": "pending", "password": "secret"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["token_type"] == "bearer"
+    assert body["access_token"]
 
 
 def test_register_duplicate_username_409(api_client):

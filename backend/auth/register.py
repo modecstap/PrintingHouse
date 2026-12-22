@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from backend.auth.config import AuthConfig
 from backend.auth.errors import UsernameTaken
 from backend.auth.passwords import hash_password
-from backend.auth.roles import SALES_MANAGER, parse_user_role
+from backend.auth.roles import UNASSIGNED, parse_user_role
 from backend.auth.tokens import create_access_token
 from backend.auth.users import UserStore
 
@@ -31,7 +31,7 @@ def register_user(
     store: UserStore,
     config: AuthConfig,
     *,
-    role: str = SALES_MANAGER,
+    role: str = UNASSIGNED,
 ) -> str:
     """Creates a user and returns an access token.
 
