@@ -46,7 +46,8 @@ from backend.server.dependencies import (
     get_staple_operator_catalog,
     get_staple_operator_catalog_and_session,
     get_press_operator_catalog_and_session,
-    require_user,
+    require_engineer,
+    require_sales_or_engineer,
 )
 from backend.server.schemas import CreatedIdDto, OperatorDto, OperatorWriteDto
 
@@ -93,7 +94,7 @@ def _require_body_id_matches_path(path_id: int, body_id: int) -> None:
 
 @router.get("/press-operators", response_model=list[OperatorDto])
 def list_press_operators(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[
         PressOperatorCatalog,
         Depends(get_press_operator_catalog),
@@ -111,7 +112,7 @@ def list_press_operators(
 @router.get("/press-operators/{operator_id}", response_model=OperatorDto)
 def get_press_operator(
     operator_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[
         PressOperatorCatalog,
         Depends(get_press_operator_catalog),
@@ -130,7 +131,7 @@ def get_press_operator(
 @router.post("/press-operators", response_model=CreatedIdDto)
 def create_press_operator(
     body: OperatorWriteDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[
         PressOperatorCatalog,
         Depends(get_press_operator_catalog),
@@ -156,7 +157,7 @@ def create_press_operator(
 def replace_press_operator(
     operator_id: int,
     body: OperatorDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     deps: Annotated[
         tuple[PressOperatorCatalog, Session],
         Depends(get_press_operator_catalog_and_session),
@@ -183,7 +184,7 @@ def replace_press_operator(
                status_code=204, response_class=Response)
 def delete_press_operator(
     operator_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[
         PressOperatorCatalog,
         Depends(get_press_operator_catalog),
@@ -205,7 +206,7 @@ def delete_press_operator(
 
 @router.get("/laminator-operators", response_model=list[OperatorDto])
 def list_laminator_operators(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[
         LaminatorOperatorCatalog,
         Depends(get_laminator_operator_catalog),
@@ -223,7 +224,7 @@ def list_laminator_operators(
 @router.get("/laminator-operators/{operator_id}", response_model=OperatorDto)
 def get_laminator_operator(
     operator_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[
         LaminatorOperatorCatalog,
         Depends(get_laminator_operator_catalog),
@@ -244,7 +245,7 @@ def get_laminator_operator(
 @router.post("/laminator-operators", response_model=CreatedIdDto)
 def create_laminator_operator(
     body: OperatorWriteDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[
         LaminatorOperatorCatalog,
         Depends(get_laminator_operator_catalog),
@@ -273,7 +274,7 @@ def create_laminator_operator(
 def replace_laminator_operator(
     operator_id: int,
     body: OperatorDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     deps: Annotated[
         tuple[LaminatorOperatorCatalog, Session],
         Depends(get_laminator_operator_catalog_and_session),
@@ -303,7 +304,7 @@ def replace_laminator_operator(
 )
 def delete_laminator_operator(
     operator_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[
         LaminatorOperatorCatalog,
         Depends(get_laminator_operator_catalog),
@@ -325,7 +326,7 @@ def delete_laminator_operator(
 
 @router.get("/cutter-operators", response_model=list[OperatorDto])
 def list_cutter_operators(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[
         CutterOperatorCatalog,
         Depends(get_cutter_operator_catalog),
@@ -343,7 +344,7 @@ def list_cutter_operators(
 @router.get("/cutter-operators/{operator_id}", response_model=OperatorDto)
 def get_cutter_operator(
     operator_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[
         CutterOperatorCatalog,
         Depends(get_cutter_operator_catalog),
@@ -364,7 +365,7 @@ def get_cutter_operator(
 @router.post("/cutter-operators", response_model=CreatedIdDto)
 def create_cutter_operator(
     body: OperatorWriteDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[
         CutterOperatorCatalog,
         Depends(get_cutter_operator_catalog),
@@ -390,7 +391,7 @@ def create_cutter_operator(
 def replace_cutter_operator(
     operator_id: int,
     body: OperatorDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     deps: Annotated[
         tuple[CutterOperatorCatalog, Session],
         Depends(get_cutter_operator_catalog_and_session),
@@ -417,7 +418,7 @@ def replace_cutter_operator(
                status_code=204, response_class=Response)
 def delete_cutter_operator(
     operator_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[
         CutterOperatorCatalog,
         Depends(get_cutter_operator_catalog),
@@ -439,7 +440,7 @@ def delete_cutter_operator(
 
 @router.get("/die-cut-operators", response_model=list[OperatorDto])
 def list_die_cut_operators(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[
         DieCutterOperatorCatalog,
         Depends(get_die_cut_operator_catalog),
@@ -457,7 +458,7 @@ def list_die_cut_operators(
 @router.get("/die-cut-operators/{operator_id}", response_model=OperatorDto)
 def get_die_cut_operator(
     operator_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[
         DieCutterOperatorCatalog,
         Depends(get_die_cut_operator_catalog),
@@ -478,7 +479,7 @@ def get_die_cut_operator(
 @router.post("/die-cut-operators", response_model=CreatedIdDto)
 def create_die_cut_operator(
     body: OperatorWriteDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[
         DieCutterOperatorCatalog,
         Depends(get_die_cut_operator_catalog),
@@ -507,7 +508,7 @@ def create_die_cut_operator(
 def replace_die_cut_operator(
     operator_id: int,
     body: OperatorDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     deps: Annotated[
         tuple[DieCutterOperatorCatalog, Session],
         Depends(get_die_cut_operator_catalog_and_session),
@@ -537,7 +538,7 @@ def replace_die_cut_operator(
 )
 def delete_die_cut_operator(
     operator_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[
         DieCutterOperatorCatalog,
         Depends(get_die_cut_operator_catalog),
@@ -558,7 +559,7 @@ def delete_die_cut_operator(
 
 @router.get("/staple-operators", response_model=list[OperatorDto])
 def list_staple_operator(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[StapleOperatorCatalog, Depends(get_staple_operator_catalog)],
 ) -> list[OperatorDto]:
     return [operator_to_dto(row) for row in service.staple_operators()]
@@ -567,7 +568,7 @@ def list_staple_operator(
 @router.get("/staple-operators/{operator_id}", response_model=OperatorDto)
 def get_staple_operator(
     operator_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[StapleOperatorCatalog, Depends(get_staple_operator_catalog)],
 ) -> OperatorDto:
     return operator_to_dto(service.staple_operator(StapleOperatorID(operator_id)))
@@ -576,7 +577,7 @@ def get_staple_operator(
 @router.post("/staple-operators", response_model=CreatedIdDto)
 def create_staple_operator(
     body: OperatorWriteDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[StapleOperatorCatalog, Depends(get_staple_operator_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
@@ -590,7 +591,7 @@ def create_staple_operator(
 def replace_staple_operator(
     operator_id: int,
     body: OperatorDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     deps: Annotated[
         tuple[StapleOperatorCatalog, Session],
         Depends(get_staple_operator_catalog_and_session),
@@ -606,7 +607,7 @@ def replace_staple_operator(
 @router.delete("/staple-operators/{operator_id}", status_code=204, response_class=Response)
 def delete_staple_operator(
     operator_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[StapleOperatorCatalog, Depends(get_staple_operator_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
@@ -616,7 +617,7 @@ def delete_staple_operator(
 
 @router.get("/glue-operators", response_model=list[OperatorDto])
 def list_glue_operator(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[GlueOperatorCatalog, Depends(get_glue_operator_catalog)],
 ) -> list[OperatorDto]:
     return [operator_to_dto(row) for row in service.glue_operators()]
@@ -625,7 +626,7 @@ def list_glue_operator(
 @router.get("/glue-operators/{operator_id}", response_model=OperatorDto)
 def get_glue_operator(
     operator_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[GlueOperatorCatalog, Depends(get_glue_operator_catalog)],
 ) -> OperatorDto:
     return operator_to_dto(service.glue_operator(GlueOperatorID(operator_id)))
@@ -634,7 +635,7 @@ def get_glue_operator(
 @router.post("/glue-operators", response_model=CreatedIdDto)
 def create_glue_operator(
     body: OperatorWriteDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[GlueOperatorCatalog, Depends(get_glue_operator_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
@@ -648,7 +649,7 @@ def create_glue_operator(
 def replace_glue_operator(
     operator_id: int,
     body: OperatorDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     deps: Annotated[
         tuple[GlueOperatorCatalog, Session],
         Depends(get_glue_operator_catalog_and_session),
@@ -664,7 +665,7 @@ def replace_glue_operator(
 @router.delete("/glue-operators/{operator_id}", status_code=204, response_class=Response)
 def delete_glue_operator(
     operator_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[GlueOperatorCatalog, Depends(get_glue_operator_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
@@ -674,7 +675,7 @@ def delete_glue_operator(
 
 @router.get("/spiral-operators", response_model=list[OperatorDto])
 def list_spiral_operator(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[SpiralOperatorCatalog, Depends(get_spiral_operator_catalog)],
 ) -> list[OperatorDto]:
     return [operator_to_dto(row) for row in service.spiral_operators()]
@@ -683,7 +684,7 @@ def list_spiral_operator(
 @router.get("/spiral-operators/{operator_id}", response_model=OperatorDto)
 def get_spiral_operator(
     operator_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[SpiralOperatorCatalog, Depends(get_spiral_operator_catalog)],
 ) -> OperatorDto:
     return operator_to_dto(service.spiral_operator(SpiralOperatorID(operator_id)))
@@ -692,7 +693,7 @@ def get_spiral_operator(
 @router.post("/spiral-operators", response_model=CreatedIdDto)
 def create_spiral_operator(
     body: OperatorWriteDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[SpiralOperatorCatalog, Depends(get_spiral_operator_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
@@ -706,7 +707,7 @@ def create_spiral_operator(
 def replace_spiral_operator(
     operator_id: int,
     body: OperatorDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     deps: Annotated[
         tuple[SpiralOperatorCatalog, Session],
         Depends(get_spiral_operator_catalog_and_session),
@@ -722,7 +723,7 @@ def replace_spiral_operator(
 @router.delete("/spiral-operators/{operator_id}", status_code=204, response_class=Response)
 def delete_spiral_operator(
     operator_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[SpiralOperatorCatalog, Depends(get_spiral_operator_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:

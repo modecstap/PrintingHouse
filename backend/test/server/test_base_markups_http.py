@@ -24,7 +24,9 @@ __all__ = [
     "test_put_records_body_and_204_empty",
     "test_get_after_save_returns_stored_ints",
     "test_put_invalid_body_422_does_not_save",
-    "test_get_and_put_ok_for_both_roles",
+    "test_get_ok_for_sales_manager_and_engineer",
+    "test_put_ok_for_engineer",
+    "test_put_sales_manager_403_does_not_save",
 ]
 
 _AUTH = AuthConfig("unit-test-secret", "HS256", 60)
@@ -152,11 +154,17 @@ def test_put_invalid_body_422_does_not_save(payload: dict[str, object]) -> None:
 
 
 @pytest.mark.parametrize("role", [SALES_MANAGER, ENGINEER])
-def test_get_and_put_ok_for_both_roles(role: str) -> None:
-    """Sales-manager and engineer can GET and PUT the triple."""
+def test_get_ok_for_sales_manager_and_engineer(role: str) -> None:
+    """Sales-manager and engineer can GET the triple."""
     fake = _FakeBaseMarkupService()
     client, headers = _client_with_fake(fake, role)
     assert client.get("/api/base-markups", headers=headers).status_code == 200
+
+
+def test_put_ok_for_engineer() -> None:
+    """Engineer can PUT and read back the stored triple."""
+    fake = _FakeBaseMarkupService()
+    client, headers = _client_with_fake(fake, ENGINEER)
     response = client.put(
         "/api/base-markups",
         headers=headers,
@@ -168,3 +176,17 @@ def test_get_and_put_ok_for_both_roles(role: str) -> None:
         "binding_markup": 22,
         "additional_work_markup": 33,
     }
+
+
+def test_put_sales_manager_403_does_not_save() -> None:
+    """Sales-manager cannot PUT markups."""
+    fake = _FakeBaseMarkupService()
+    client, headers = _client_with_fake(fake, SALES_MANAGER)
+    response = client.put(
+        "/api/base-markups",
+        headers=headers,
+        json={"parts_markup": 11, "binding_markup": 22, "additional_work_markup": 33},
+    )
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Недостаточно прав"
+    assert fake.save_calls == []

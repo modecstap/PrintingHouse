@@ -11,7 +11,8 @@ from backend.server.dependencies import (
     get_db_session,
     get_format_catalog,
     get_format_catalog_and_session,
-    require_user,
+    require_engineer,
+    require_sales_or_engineer,
 )
 from backend.server.schemas import FormatDto
 
@@ -26,7 +27,7 @@ router = APIRouter(prefix="/api/formats", tags=["formats"])
 
 @router.get("", response_model=list[FormatDto])
 def list_formats(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[FormatCatalog, Depends(get_format_catalog)],
 ) -> list[FormatDto]:
     """Returns every stored format row, including empty names.
@@ -41,7 +42,7 @@ def list_formats(
 @router.post("", status_code=204, response_class=Response)
 def create_format(
     body: FormatDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[FormatCatalog, Depends(get_format_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
@@ -61,7 +62,7 @@ def create_format(
 @router.delete("", status_code=204, response_class=Response)
 def delete_format(
     body: Annotated[FormatDto, Body()],
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     deps: Annotated[
         tuple[FormatCatalog, Session],
         Depends(get_format_catalog_and_session),

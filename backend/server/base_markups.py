@@ -9,7 +9,8 @@ from backend.new_core.base_markup import BaseMarkupService
 from backend.server.dependencies import (
     get_base_markup_service,
     get_db_session,
-    require_user,
+    require_engineer,
+    require_sales_or_engineer,
 )
 from backend.server.mapping import base_markups_from_dto, base_markups_to_dto
 from backend.server.schemas import BaseMarkupsDto
@@ -24,7 +25,7 @@ router = APIRouter(prefix="/api/base-markups", tags=["base-markups"])
 
 @router.get("", response_model=BaseMarkupsDto)
 def get_base_markups(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[BaseMarkupService, Depends(get_base_markup_service)],
 ) -> BaseMarkupsDto:
     """Returns company-wide default markup percents.
@@ -39,7 +40,7 @@ def get_base_markups(
 @router.put("", status_code=204, response_class=Response)
 def save_base_markups(
     body: BaseMarkupsDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[BaseMarkupService, Depends(get_base_markup_service)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:

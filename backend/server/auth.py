@@ -11,7 +11,6 @@ from backend.auth import (
     UnknownRole,
     UsernameTaken,
     login,
-    parse_user_role,
     register_user,
 )
 from backend.auth.login import PasswordLogin
@@ -21,6 +20,7 @@ from backend.server.dependencies import (
     get_db_session,
     get_user_store,
     require_user,
+    stored_user_role,
 )
 from backend.server.schemas import (
     CurrentUserRoleResponse,
@@ -118,18 +118,5 @@ def current_user_role(
 
     :return: the role known to the application.
     """
-    user = store.get_by_username(username)
-    if user is None:
-        raise HTTPException(
-            status_code=401,
-            detail="Could not validate credentials",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-    try:
-        role = parse_user_role(user.role)
-    except UnknownRole:
-        raise HTTPException(
-            status_code=403,
-            detail="Неизвестная роль пользователя",
-        ) from None
+    role = stored_user_role(username, store)
     return CurrentUserRoleResponse(role=role)

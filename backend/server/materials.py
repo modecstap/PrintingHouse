@@ -44,7 +44,8 @@ from backend.server.dependencies import (
     get_glue_catalog_and_session,
     get_staple_catalog,
     get_staple_catalog_and_session,
-    require_user,
+    require_engineer,
+    require_sales_or_engineer,
 )
 from backend.server.schemas import (
     CreatedIdDto,
@@ -96,7 +97,7 @@ router = APIRouter(prefix="/api/materials", tags=["materials"])
 
 @router.get("/films", response_model=list[FilmReadDto])
 def list_films(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[FilmCatalog, Depends(get_film_catalog)],
 ) -> list[FilmReadDto]:
     """Returns every stored film.
@@ -111,7 +112,7 @@ def list_films(
 @router.get("/films/{film_id}", response_model=FilmReadDto)
 def get_film(
     film_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[FilmCatalog, Depends(get_film_catalog)],
 ) -> FilmReadDto:
     """Returns one film by id.
@@ -127,7 +128,7 @@ def get_film(
 @router.post("/films", response_model=CreatedIdDto)
 def create_film(
     body: FilmDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[FilmCatalog, Depends(get_film_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
@@ -156,7 +157,7 @@ def create_film(
 def replace_film(
     film_id: int,
     body: FilmDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     deps: Annotated[
         tuple[FilmCatalog, Session],
         Depends(get_film_catalog_and_session),
@@ -179,7 +180,7 @@ def replace_film(
 @router.delete("/films/{film_id}", status_code=204, response_class=Response)
 def delete_film(
     film_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[FilmCatalog, Depends(get_film_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
@@ -198,7 +199,7 @@ def delete_film(
 
 @router.get("/springs", response_model=list[SpringReadDto])
 def list_springs(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[SpringCatalog, Depends(get_spring_catalog)],
 ) -> list[SpringReadDto]:
     """Returns every stored spring.
@@ -213,7 +214,7 @@ def list_springs(
 @router.get("/springs/{spring_id}", response_model=SpringReadDto)
 def get_spring(
     spring_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[SpringCatalog, Depends(get_spring_catalog)],
 ) -> SpringReadDto:
     """Returns one spring by id.
@@ -229,7 +230,7 @@ def get_spring(
 @router.post("/springs", response_model=CreatedIdDto)
 def create_spring(
     body: SpringDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[SpringCatalog, Depends(get_spring_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
@@ -251,7 +252,7 @@ def create_spring(
 def replace_spring(
     spring_id: int,
     body: SpringDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     deps: Annotated[
         tuple[SpringCatalog, Session],
         Depends(get_spring_catalog_and_session),
@@ -274,7 +275,7 @@ def replace_spring(
 @router.delete("/springs/{spring_id}", status_code=204, response_class=Response)
 def delete_spring(
     spring_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[SpringCatalog, Depends(get_spring_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
@@ -293,7 +294,7 @@ def delete_spring(
 
 @router.get("/paper-types", response_model=list[str])
 def list_paper_types(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[SheetCatalog, Depends(get_sheet_catalog)],
 ) -> list[str]:
     """Returns unique paper type names across stored sheets.
@@ -307,7 +308,7 @@ def list_paper_types(
 
 @router.get("/paper-densities", response_model=list[int])
 def list_paper_densities(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[SheetCatalog, Depends(get_sheet_catalog)],
 ) -> list[int]:
     """Returns unique paper densities across stored sheets.
@@ -321,7 +322,7 @@ def list_paper_densities(
 
 @router.get("/film-densities", response_model=list[int])
 def list_film_densities(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[FilmCatalog, Depends(get_film_catalog)],
 ) -> list[int]:
     """Returns unique film densities across stored films.
@@ -335,7 +336,7 @@ def list_film_densities(
 
 @router.get("/sheets", response_model=list[SheetReadDto])
 def list_sheets(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[SheetCatalog, Depends(get_sheet_catalog)],
 ) -> list[SheetReadDto]:
     """Returns every stored sheet.
@@ -350,7 +351,7 @@ def list_sheets(
 @router.get("/sheets/{sheet_id}", response_model=SheetReadDto)
 def get_sheet(
     sheet_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[SheetCatalog, Depends(get_sheet_catalog)],
 ) -> SheetReadDto:
     """Returns one sheet by id.
@@ -366,7 +367,7 @@ def get_sheet(
 @router.post("/sheets", response_model=CreatedIdDto)
 def create_sheet(
     body: SheetDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[SheetCatalog, Depends(get_sheet_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
@@ -388,7 +389,7 @@ def create_sheet(
 def replace_sheet(
     sheet_id: int,
     body: SheetDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     deps: Annotated[
         tuple[SheetCatalog, Session],
         Depends(get_sheet_catalog_and_session),
@@ -411,7 +412,7 @@ def replace_sheet(
 @router.delete("/sheets/{sheet_id}", status_code=204, response_class=Response)
 def delete_sheet(
     sheet_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[SheetCatalog, Depends(get_sheet_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
@@ -429,7 +430,7 @@ def delete_sheet(
 
 @router.get("/staples", response_model=list[StapleReadDto])
 def list_staples(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[StapleCatalog, Depends(get_staple_catalog)],
 ) -> list[StapleReadDto]:
     return [staple_to_read_dto(row) for row in service.staples()]
@@ -438,7 +439,7 @@ def list_staples(
 @router.get("/staples/{staple_id}", response_model=StapleReadDto)
 def get_staple(
     staple_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[StapleCatalog, Depends(get_staple_catalog)],
 ) -> StapleReadDto:
     return staple_to_read_dto(service.staple(StapleID(staple_id)))
@@ -447,7 +448,7 @@ def get_staple(
 @router.post("/staples", response_model=CreatedIdDto)
 def create_staple(
     body: StapleWriteDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[StapleCatalog, Depends(get_staple_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
@@ -461,7 +462,7 @@ def create_staple(
 def replace_staple(
     staple_id: int,
     body: StapleWriteDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     deps: Annotated[
         tuple[StapleCatalog, Session],
         Depends(get_staple_catalog_and_session),
@@ -476,7 +477,7 @@ def replace_staple(
 @router.delete("/staples/{staple_id}", status_code=204, response_class=Response)
 def delete_staple(
     staple_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[StapleCatalog, Depends(get_staple_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
@@ -487,7 +488,7 @@ def delete_staple(
 
 @router.get("/glues", response_model=list[GlueReadDto])
 def list_glues(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[GlueCatalog, Depends(get_glue_catalog)],
 ) -> list[GlueReadDto]:
     return [glue_to_read_dto(row) for row in service.glues()]
@@ -496,7 +497,7 @@ def list_glues(
 @router.get("/glues/{glue_id}", response_model=GlueReadDto)
 def get_glue(
     glue_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[GlueCatalog, Depends(get_glue_catalog)],
 ) -> GlueReadDto:
     return glue_to_read_dto(service.glue(GlueID(glue_id)))
@@ -505,7 +506,7 @@ def get_glue(
 @router.post("/glues", response_model=CreatedIdDto)
 def create_glue(
     body: GlueWriteDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[GlueCatalog, Depends(get_glue_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
@@ -519,7 +520,7 @@ def create_glue(
 def replace_glue(
     glue_id: int,
     body: GlueWriteDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     deps: Annotated[
         tuple[GlueCatalog, Session],
         Depends(get_glue_catalog_and_session),
@@ -534,7 +535,7 @@ def replace_glue(
 @router.delete("/glues/{glue_id}", status_code=204, response_class=Response)
 def delete_glue(
     glue_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[GlueCatalog, Depends(get_glue_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:

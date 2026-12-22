@@ -11,7 +11,8 @@ from backend.server.dependencies import (
     get_chroma_catalog,
     get_chroma_catalog_and_session,
     get_db_session,
-    require_user,
+    require_engineer,
+    require_sales_or_engineer,
 )
 from backend.server.schemas import ChromaDto
 
@@ -26,7 +27,7 @@ router = APIRouter(prefix="/api/chroma", tags=["chroma"])
 
 @router.get("", response_model=list[ChromaDto])
 def list_chroma(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[ChromaCatalog, Depends(get_chroma_catalog)],
 ) -> list[ChromaDto]:
     """Returns every stored chroma row with a non-empty name.
@@ -41,7 +42,7 @@ def list_chroma(
 @router.post("", status_code=204, response_class=Response)
 def create_chroma(
     body: ChromaDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[ChromaCatalog, Depends(get_chroma_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
@@ -61,7 +62,7 @@ def create_chroma(
 @router.delete("", status_code=204, response_class=Response)
 def delete_chroma(
     body: Annotated[ChromaDto, Body()],
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     deps: Annotated[
         tuple[ChromaCatalog, Session],
         Depends(get_chroma_catalog_and_session),

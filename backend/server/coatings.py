@@ -11,7 +11,8 @@ from backend.server.dependencies import (
     get_coating_catalog,
     get_coating_catalog_and_session,
     get_db_session,
-    require_user,
+    require_engineer,
+    require_sales_or_engineer,
 )
 from backend.server.schemas import CoatingDto
 
@@ -26,7 +27,7 @@ router = APIRouter(prefix="/api/coatings", tags=["coatings"])
 
 @router.get("", response_model=list[CoatingDto])
 def list_coatings(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[CoatingCatalog, Depends(get_coating_catalog)],
 ) -> list[CoatingDto]:
     """Returns every stored coating row.
@@ -41,7 +42,7 @@ def list_coatings(
 @router.post("", status_code=204, response_class=Response)
 def create_coating(
     body: CoatingDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[CoatingCatalog, Depends(get_coating_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
@@ -61,7 +62,7 @@ def create_coating(
 @router.delete("", status_code=204, response_class=Response)
 def delete_coating(
     body: Annotated[CoatingDto, Body()],
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     deps: Annotated[
         tuple[CoatingCatalog, Session],
         Depends(get_coating_catalog_and_session),

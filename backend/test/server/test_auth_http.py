@@ -7,6 +7,7 @@ from backend.auth.config import AuthConfig
 from backend.auth.passwords import hash_password, verify_password
 from backend.auth.roles import ENGINEER, SALES_MANAGER, UNASSIGNED
 from backend.auth.tokens import create_access_token
+from backend.server import dependencies
 from backend.server.app import create_app
 from backend.test.server.conftest import InMemoryUserStore, _DummyDatabase
 
@@ -22,6 +23,7 @@ __all__ = [
     "test_register_returns_bearer_token",
     "test_register_duplicate_username_409",
     "test_login_unassigned_returns_bearer_token",
+    "test_api_orders_jwt_missing_user_401",
 ]
 
 def test_login_returns_bearer_token(api_client):
@@ -202,3 +204,27 @@ def test_register_duplicate_username_409(api_client):
         == "Пользователь с таким логином уже существует"
     )
     assert "access_token" not in response.json()
+
+
+def test_api_orders_jwt_missing_user_401(auth_config):
+    """GET /api/orders with a JWT for a deleted user returns 401."""
+
+    class _ListOrdersFake:
+        def get_orders(self, limit: int):
+            return ()
+
+    store = InMemoryUserStore()
+    app = create_app(auth_config, _DummyDatabase())
+    app.dependency_overrides[dependencies.get_user_store] = lambda: store
+    app.dependency_overrides[dependencies.get_auth_config] = lambda: auth_config
+    app.dependency_overrides[dependencies.get_order_service] = lambda: _ListOrdersFake()
+    token = create_access_token("ghost", auth_config)
+    with TestClient(app) as client:
+        response = client.get(
+            "/api/orders",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+    app.dependency_overrides.clear()
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Could not validate credentials"
+    assert response.headers.get("WWW-Authenticate") == "Bearer"

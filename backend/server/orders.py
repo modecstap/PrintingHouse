@@ -7,7 +7,11 @@ from sqlalchemy.orm import Session
 
 from backend.new_core.order import OrderService
 from backend.new_core.order.order import OrderContent, OrderID
-from backend.server.dependencies import get_db_session, get_order_service, require_user
+from backend.server.dependencies import (
+    get_db_session,
+    get_order_service,
+    require_sales_or_engineer,
+)
 from backend.server.mapping import order_to_dto, product_from_dto, report_to_dto
 from backend.server.schemas import (
     OrderDto,
@@ -30,7 +34,7 @@ router = APIRouter(prefix="/api/orders", tags=["orders"])
 
 @router.get("", response_model=list[OrderDto])
 def list_orders(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[OrderService, Depends(get_order_service)],
     limit: int = 50,
 ) -> list[OrderDto]:
@@ -47,7 +51,7 @@ def list_orders(
 @router.get("/{order_id}", response_model=OrderDto)
 def get_order(
     order_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[OrderService, Depends(get_order_service)],
 ) -> OrderDto:
     """Returns one order by id.
@@ -63,7 +67,7 @@ def get_order(
 @router.get("/{order_id}/report", response_model=OrderReportDto)
 def get_order_report(
     order_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[OrderService, Depends(get_order_service)],
 ) -> OrderReportDto:
     """Returns the price report for an order.
@@ -79,7 +83,7 @@ def get_order_report(
 @router.post("/quote", response_model=OrderReportDto)
 def quote_order(
     body: OrderWriteDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[OrderService, Depends(get_order_service)],
 ) -> OrderReportDto:
     """Prices a product without persisting.
@@ -96,7 +100,7 @@ def quote_order(
 @router.post("", response_model=SaveOrderResponseDto)
 def save_order(
     body: OrderWriteDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[OrderService, Depends(get_order_service)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> SaveOrderResponseDto:
@@ -118,7 +122,7 @@ def save_order(
 def replace_order(
     order_id: int,
     body: OrderWriteDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[OrderService, Depends(get_order_service)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> SaveOrderResponseDto:

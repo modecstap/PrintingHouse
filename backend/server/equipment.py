@@ -50,7 +50,8 @@ from backend.server.dependencies import (
     get_staple_binder_catalog,
     get_staple_binder_catalog_and_session,
     get_printer_catalog_and_session,
-    require_user,
+    require_engineer,
+    require_sales_or_engineer,
 )
 from backend.server.schemas import (
     CreatedIdDto,
@@ -107,7 +108,7 @@ def _require_body_id_matches_path(path_id: int, body_id: int) -> None:
 
 @router.get("/printers", response_model=list[PrinterDto])
 def list_printers(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[PrinterCatalog, Depends(get_printer_catalog)],
 ) -> list[PrinterDto]:
     """Returns every stored printer.
@@ -122,7 +123,7 @@ def list_printers(
 @router.get("/printers/{printer_id}", response_model=PrinterDto)
 def get_printer(
     printer_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[PrinterCatalog, Depends(get_printer_catalog)],
 ) -> PrinterDto:
     """Returns one printer by id.
@@ -138,7 +139,7 @@ def get_printer(
 @router.post("/printers", response_model=CreatedIdDto)
 def create_printer(
     body: PrinterWriteDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[PrinterCatalog, Depends(get_printer_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
@@ -160,7 +161,7 @@ def create_printer(
 def replace_printer(
     printer_id: int,
     body: PrinterDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     deps: Annotated[
         tuple[PrinterCatalog, Session],
         Depends(get_printer_catalog_and_session),
@@ -185,7 +186,7 @@ def replace_printer(
                status_code=204, response_class=Response)
 def delete_printer(
     printer_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[PrinterCatalog, Depends(get_printer_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
@@ -204,7 +205,7 @@ def delete_printer(
 
 @router.get("/laminators", response_model=list[LaminatorDto])
 def list_laminators(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[LaminatorCatalog, Depends(get_laminator_catalog)],
 ) -> list[LaminatorDto]:
     """Returns every stored laminator.
@@ -219,7 +220,7 @@ def list_laminators(
 @router.get("/laminators/{laminator_id}", response_model=LaminatorDto)
 def get_laminator(
     laminator_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[LaminatorCatalog, Depends(get_laminator_catalog)],
 ) -> LaminatorDto:
     """Returns one laminator by id.
@@ -235,7 +236,7 @@ def get_laminator(
 @router.post("/laminators", response_model=CreatedIdDto)
 def create_laminator(
     body: LaminatorWriteDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[LaminatorCatalog, Depends(get_laminator_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
@@ -258,7 +259,7 @@ def create_laminator(
 def replace_laminator(
     laminator_id: int,
     body: LaminatorDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     deps: Annotated[
         tuple[LaminatorCatalog, Session],
         Depends(get_laminator_catalog_and_session),
@@ -283,7 +284,7 @@ def replace_laminator(
                status_code=204, response_class=Response)
 def delete_laminator(
     laminator_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[LaminatorCatalog, Depends(get_laminator_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
@@ -302,7 +303,7 @@ def delete_laminator(
 
 @router.get("/cutters", response_model=list[CutterDto])
 def list_cutters(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[CutterCatalog, Depends(get_cutter_catalog)],
 ) -> list[CutterDto]:
     """Returns every stored cutter.
@@ -317,7 +318,7 @@ def list_cutters(
 @router.get("/cutters/{cutter_id}", response_model=CutterDto)
 def get_cutter(
     cutter_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[CutterCatalog, Depends(get_cutter_catalog)],
 ) -> CutterDto:
     """Returns one cutter by id.
@@ -333,7 +334,7 @@ def get_cutter(
 @router.post("/cutters", response_model=CreatedIdDto)
 def create_cutter(
     body: CutterWriteDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[CutterCatalog, Depends(get_cutter_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
@@ -355,7 +356,7 @@ def create_cutter(
 def replace_cutter(
     cutter_id: int,
     body: CutterDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     deps: Annotated[
         tuple[CutterCatalog, Session],
         Depends(get_cutter_catalog_and_session),
@@ -379,7 +380,7 @@ def replace_cutter(
 @router.delete("/cutters/{cutter_id}", status_code=204, response_class=Response)
 def delete_cutter(
     cutter_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[CutterCatalog, Depends(get_cutter_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
@@ -397,7 +398,7 @@ def delete_cutter(
 
 @router.get("/staple-binders", response_model=list[StapleBinderDto])
 def list_staple_binders(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[StapleBinderCatalog, Depends(get_staple_binder_catalog)],
 ) -> list[StapleBinderDto]:
     return [staple_binder_to_dto(row) for row in service.staple_binders()]
@@ -406,7 +407,7 @@ def list_staple_binders(
 @router.get("/staple-binders/{binder_id}", response_model=StapleBinderDto)
 def get_staple_binder(
     binder_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[StapleBinderCatalog, Depends(get_staple_binder_catalog)],
 ) -> StapleBinderDto:
     return staple_binder_to_dto(service.staple_binder(StapleBinderID(binder_id)))
@@ -415,7 +416,7 @@ def get_staple_binder(
 @router.post("/staple-binders", response_model=CreatedIdDto)
 def create_staple_binder(
     body: StapleBinderWriteDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[StapleBinderCatalog, Depends(get_staple_binder_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
@@ -429,7 +430,7 @@ def create_staple_binder(
 def replace_staple_binder(
     binder_id: int,
     body: StapleBinderDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     deps: Annotated[
         tuple[StapleBinderCatalog, Session],
         Depends(get_staple_binder_catalog_and_session),
@@ -445,7 +446,7 @@ def replace_staple_binder(
 @router.delete("/staple-binders/{binder_id}", status_code=204, response_class=Response)
 def delete_staple_binder(
     binder_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[StapleBinderCatalog, Depends(get_staple_binder_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
@@ -455,7 +456,7 @@ def delete_staple_binder(
 
 @router.get("/glue-binders", response_model=list[GlueBinderDto])
 def list_glue_binders(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[GlueBinderCatalog, Depends(get_glue_binder_catalog)],
 ) -> list[GlueBinderDto]:
     return [glue_binder_to_dto(row) for row in service.glue_binders()]
@@ -464,7 +465,7 @@ def list_glue_binders(
 @router.get("/glue-binders/{binder_id}", response_model=GlueBinderDto)
 def get_glue_binder(
     binder_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[GlueBinderCatalog, Depends(get_glue_binder_catalog)],
 ) -> GlueBinderDto:
     return glue_binder_to_dto(service.glue_binder(GlueBinderID(binder_id)))
@@ -473,7 +474,7 @@ def get_glue_binder(
 @router.post("/glue-binders", response_model=CreatedIdDto)
 def create_glue_binder(
     body: GlueBinderWriteDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[GlueBinderCatalog, Depends(get_glue_binder_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
@@ -487,7 +488,7 @@ def create_glue_binder(
 def replace_glue_binder(
     binder_id: int,
     body: GlueBinderDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     deps: Annotated[
         tuple[GlueBinderCatalog, Session],
         Depends(get_glue_binder_catalog_and_session),
@@ -503,7 +504,7 @@ def replace_glue_binder(
 @router.delete("/glue-binders/{binder_id}", status_code=204, response_class=Response)
 def delete_glue_binder(
     binder_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[GlueBinderCatalog, Depends(get_glue_binder_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
@@ -513,7 +514,7 @@ def delete_glue_binder(
 
 @router.get("/spiral-binders", response_model=list[SpiralBinderDto])
 def list_spiral_binders(
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[SpiralBinderCatalog, Depends(get_spiral_binder_catalog)],
 ) -> list[SpiralBinderDto]:
     return [spiral_binder_to_dto(row) for row in service.spiral_binders()]
@@ -522,7 +523,7 @@ def list_spiral_binders(
 @router.get("/spiral-binders/{binder_id}", response_model=SpiralBinderDto)
 def get_spiral_binder(
     binder_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[SpiralBinderCatalog, Depends(get_spiral_binder_catalog)],
 ) -> SpiralBinderDto:
     return spiral_binder_to_dto(service.spiral_binder(SpiralBinderID(binder_id)))
@@ -531,7 +532,7 @@ def get_spiral_binder(
 @router.post("/spiral-binders", response_model=CreatedIdDto)
 def create_spiral_binder(
     body: SpiralBinderWriteDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[SpiralBinderCatalog, Depends(get_spiral_binder_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
@@ -545,7 +546,7 @@ def create_spiral_binder(
 def replace_spiral_binder(
     binder_id: int,
     body: SpiralBinderDto,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     deps: Annotated[
         tuple[SpiralBinderCatalog, Session],
         Depends(get_spiral_binder_catalog_and_session),
@@ -561,7 +562,7 @@ def replace_spiral_binder(
 @router.delete("/spiral-binders/{binder_id}", status_code=204, response_class=Response)
 def delete_spiral_binder(
     binder_id: int,
-    _user: Annotated[str, Depends(require_user)],
+    _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[SpiralBinderCatalog, Depends(get_spiral_binder_catalog)],
     session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:

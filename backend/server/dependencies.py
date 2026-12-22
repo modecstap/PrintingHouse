@@ -10,6 +10,8 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from backend.auth import AuthConfig, CredentialsError, username_from_token
+from backend.auth.errors import UnknownRole
+from backend.auth.roles import ENGINEER, SALES_MANAGER, parse_user_role
 from backend.new_core.pricing import BindingEstimateFactory, PricingStrategyFactory
 from backend.new_core.equipment.cutter import CutterCatalog
 from backend.new_core.equipment.laminator import LaminatorCatalog
@@ -157,6 +159,10 @@ __all__ = [
     "get_glue_operator_catalog_and_session",
     "get_spiral_operator_catalog_and_session",
     "require_user",
+    "stored_user_role",
+    "require_roles",
+    "require_engineer",
+    "require_sales_or_engineer",
 ]
 
 _bearer = HTTPBearer(auto_error=False)
@@ -838,3 +844,57 @@ def require_user(
             detail="Could not validate credentials",
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
+
+
+def stored_user_role(
+    username: str,
+    store: SqlUserRepository,
+) -> str:
+    """Resolves and validates the role stored for ``username``.
+
+    :param username: authenticated username from JWT.
+    :param store: user persistence store.
+
+    :raises HTTPException: 401 when the user is missing; 403 when the role is unknown.
+
+    :return: a known role string.
+    """
+    user = store.get_by_username(username)
+    if user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Could not validate credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    try:
+        return parse_user_role(user.role)
+    except UnknownRole:
+        raise HTTPException(
+            status_code=403,
+            detail="Неизвестная роль пользователя",
+        ) from None
+
+
+def require_roles(*allowed: str):
+    """Builds a dependency that allows only listed roles on protected routes.
+
+    :param allowed: role literals permitted for the route.
+
+    :return: FastAPI dependency callable returning the authenticated username.
+    """
+    allowed_set = frozenset(allowed)
+
+    def dependency(
+        username: Annotated[str, Depends(require_user)],
+        store: Annotated[SqlUserRepository, Depends(get_user_store)],
+    ) -> str:
+        role = stored_user_role(username, store)
+        if role not in allowed_set:
+            raise HTTPException(status_code=403, detail="Недостаточно прав")
+        return username
+
+    return dependency
+
+
+require_engineer = require_roles(ENGINEER)
+require_sales_or_engineer = require_roles(ENGINEER, SALES_MANAGER)
