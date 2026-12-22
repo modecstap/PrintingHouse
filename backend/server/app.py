@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import logging
+import os
 import time
+from collections.abc import Sequence
 
 import uvicorn
 from fastapi import FastAPI, Request
@@ -20,6 +22,7 @@ from backend.new_core.order.print_run.errors import UnsupportedRunOperation
 from backend.new_core.errors import InvalidInput, InvalidPriceException
 from backend.new_core.order.repository import OrderNotFound
 from backend.server.auth import router as auth_router
+from backend.server.cors import parse_cors_allow_origins
 from backend.server.chroma import router as chroma_router
 from backend.server.coatings import router as coatings_router
 from backend.server.edges import router as edges_router
@@ -210,11 +213,16 @@ def _register_api_exception_handlers(app: FastAPI) -> None:
         )
 
 
-def create_app(auth_config: AuthConfig, database: Database) -> FastAPI:
+def create_app(
+    auth_config: AuthConfig,
+    database: Database,
+    cors_allow_origins: Sequence[str] = (),
+) -> FastAPI:
     """Builds the API application with routers and exception handlers.
 
     :param auth_config:
     :param database:
+    :param cors_allow_origins: allowed ``Origin`` values for CORS; empty disables reflection.
 
     :return: configured FastAPI instance.
     """
@@ -224,7 +232,7 @@ def create_app(auth_config: AuthConfig, database: Database) -> FastAPI:
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=list(cors_allow_origins),
         allow_methods=["*"],
         allow_headers=["*"],
     )
@@ -262,7 +270,13 @@ async def serve(
         auth_config = AuthConfig.from_env()
     if database is None:
         database = Database(DBConfig.from_env())
-    app = create_app(auth_config, database)
+    app = create_app(
+        auth_config,
+        database,
+        cors_allow_origins=parse_cors_allow_origins(
+            os.getenv("CORS_ALLOW_ORIGINS"),
+        ),
+    )
     uvicorn_config = uvicorn.Config(
         app,
         host=config.host,
