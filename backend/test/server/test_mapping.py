@@ -18,6 +18,7 @@ from backend.new_core.operations.die_cut.die_cut import DieCut
 from backend.new_core.order.order import OrderContent
 from backend.new_core.values.percent import Percent
 from backend.new_core.personal.die_cutter_operator import DieCutterOperatorID
+from backend.new_core.errors import InvalidInput
 from backend.server.mapping import (
     order_to_dto,
     product_from_dto,
@@ -55,6 +56,7 @@ __all__ = [
     "test_dump_print_chroma_as_read_object",
     "test_order_id_dumps_as_int",
     "test_reference_round_trip",
+    "test_product_from_dto_rejects_duplicate_page_specification",
 ]
 
 
@@ -277,6 +279,18 @@ def test_spiral_binding_dto_rejects_staple_id():
                 "staple_id": 0,
             }
         )
+
+
+def test_product_from_dto_rejects_duplicate_page_specification():
+    """Two blocks with the same specification are rejected on the product."""
+    block = _sample_block()
+    payload = _product_payload(block)
+    payload["blocks"] = [block, block]
+    with pytest.raises(
+        InvalidInput,
+        match=r"^Product: спецификация страницы повторяется$",
+    ):
+        product_from_dto(ProductDto.model_validate(payload))
 
 
 def test_omitted_binding_stays_absent():

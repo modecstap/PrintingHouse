@@ -56,6 +56,9 @@ __all__ = [
     "test_staple_count_zero_is_422_and_does_not_save",
     "test_spiral_count_zero_is_422_and_does_not_save",
     "test_spiral_missing_spring_count_is_422_and_does_not_save",
+    "test_duplicate_page_spec_quote_is_422_and_does_not_save",
+    "test_duplicate_page_spec_save_is_422_and_does_not_save",
+    "test_duplicate_page_spec_replace_is_422_and_does_not_replace",
     "test_save_and_replace_invoke_order_service",
     "test_quote_list_get_and_report_do_not_save_or_replace",
 ]
@@ -213,6 +216,20 @@ def _product_payload() -> dict:
         ).model_dump(mode="json"),
         "count": 2,
     }
+
+
+def _payload_with_duplicate_page_block() -> dict:
+    """Builds a payload whose blocks repeat one page specification.
+
+    :return: quote or save body with two equal blocks.
+    """
+    payload = _product_payload()
+    block = payload["product"]["blocks"][0]
+    payload["product"]["blocks"] = [block, block]
+    return payload
+
+
+_DUPLICATE_PAGE_DETAIL = "Product: спецификация страницы повторяется"
 
 
 def test_orders_missing_token_401():
@@ -491,6 +508,48 @@ def test_get_and_list_return_spiral_binding():
     list_response = client.get("/api/orders?limit=1", headers=headers)
     assert list_response.status_code == 200
     assert list_response.json()[0]["product"]["binding"] == expected_binding
+
+
+def test_duplicate_page_spec_quote_is_422_and_does_not_save():
+    """Quote rejects two blocks with one page specification."""
+    fake = _FakeOrderService()
+    client, headers = _client_with_fake(fake)
+    response = client.post(
+        "/api/orders/quote",
+        headers=headers,
+        json=_payload_with_duplicate_page_block(),
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"] == _DUPLICATE_PAGE_DETAIL
+    assert not any(call.startswith("save:") for call in fake.calls)
+
+
+def test_duplicate_page_spec_save_is_422_and_does_not_save():
+    """Save rejects two blocks with one page specification."""
+    fake = _FakeOrderService()
+    client, headers = _client_with_fake(fake)
+    response = client.post(
+        "/api/orders",
+        headers=headers,
+        json=_payload_with_duplicate_page_block(),
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"] == _DUPLICATE_PAGE_DETAIL
+    assert not any(call.startswith("save:") for call in fake.calls)
+
+
+def test_duplicate_page_spec_replace_is_422_and_does_not_replace():
+    """Replace rejects two blocks with one page specification."""
+    fake = _FakeOrderService()
+    client, headers = _client_with_fake(fake)
+    response = client.put(
+        "/api/orders/17",
+        headers=headers,
+        json=_payload_with_duplicate_page_block(),
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"] == _DUPLICATE_PAGE_DETAIL
+    assert not any(call.startswith("replace:") for call in fake.calls)
 
 
 def test_staple_missing_staple_id_is_422_and_does_not_save():

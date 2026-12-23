@@ -1,5 +1,6 @@
 """The blocks and the additional work that make one product."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from backend.new_core.errors import InvalidInput
@@ -74,9 +75,22 @@ class Product:
     def __post_init__(self) -> None:
         """Rejects a product with no pages or a negative page count.
 
-        :raises InvalidInput: if pages is empty or a count is below zero.
+        :raises InvalidInput: if pages is empty, a specification repeats,
+            or a count is below zero.
         """
-        object.__setattr__(self, "pages", dict(self.pages))
+        raw = self.pages
+        if isinstance(raw, Mapping):
+            pages = dict(raw)
+        else:
+            pages: dict[PageSpecification, int] = {}
+            for specification, count in raw:
+                if specification in pages:
+                    raise InvalidInput(
+                        subject="Product",
+                        reason="спецификация страницы повторяется",
+                    )
+                pages[specification] = count
+        object.__setattr__(self, "pages", pages)
         if not self.pages:
             raise InvalidInput(
                 subject="Product",

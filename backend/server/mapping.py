@@ -297,34 +297,30 @@ def product_from_dto(
 
     :param dto: the dto.
 
-    :raises InvalidInput: if two blocks share one page specification, or
-        if a block has laminate without a film on the specification.
+    :raises InvalidInput: if a block has laminate without a film on the
+        specification, or if the product pages are invalid.
         Whether each operation bag fits its specification is checked when
         the order is assembled.
 
     :return: the product and the page operations, in block order.
     """
-    pages: dict[PageSpecification, int] = {}
-    productions: dict[PageSpecification, PageOperations] = {}
-    for block in dto.blocks:
-        specification, count, operations = _page_from_dto(block)
-        if specification in pages:
-            raise InvalidInput(
-                subject="Product",
-                reason="спецификация страницы повторяется",
-            )
-        pages[specification] = count
-        productions[specification] = operations
+    blocks_data = [_page_from_dto(block) for block in dto.blocks]
+    page_pairs = [(specification, count) for specification, count, _ in blocks_data]
     binding = None if dto.binding is None else _binding_from_dto(dto.binding)
-    return Product(
+    product = Product(
         parts_markup=Percent(dto.parts_markup),
         binding_markup=Percent(dto.binding_markup),
-        pages=pages,
+        pages=page_pairs,
         operations=tuple(
             _additional_work_from_dto(op) for op in dto.operations
         ),
         binding=binding,
-    ), productions
+    )
+    productions = {
+        specification: operations
+        for specification, _, operations in blocks_data
+    }
+    return product, productions
 
 
 def _format_to_dto(fmt: Format) -> FormatDto:

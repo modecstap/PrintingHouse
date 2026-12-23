@@ -34,9 +34,12 @@ from backend.new_core.chroma import Chroma
 from backend.new_core.edges import Edges
 from backend.new_core.imposition import Spread
 from backend.test.new_core.test_imposition import imposition_test_sheet
+from backend.test.new_core.test_print_run import build_worked_run
+
 __all__ = [
     "test_imposition_rejects_count_when_nothing_fits",
     "test_product_rejects_empty_blocks",
+    "test_product_rejects_duplicate_page_specification",
     "test_paper_rejects_thickness_with_more_than_two_decimal_places",
     "test_cutter_rejects_a_stack_height_of_zero",
     "test_negative_measure_is_rejected",
@@ -152,6 +155,20 @@ def test_product_rejects_empty_blocks():
             parts_markup=Percent(0),
             binding_markup=Percent(0),
             pages={},
+            operations=(),
+        ),
+    )
+
+
+def test_product_rejects_duplicate_page_specification():
+    """Two blocks with the same page specification are rejected."""
+    _, _, _, _, _, spec = build_worked_run()
+    _rejects(
+        "Product: спецификация страницы повторяется",
+        lambda: Product(
+            parts_markup=Percent(0),
+            binding_markup=Percent(0),
+            pages=[(spec, 1), (spec, 2)],
             operations=(),
         ),
     )

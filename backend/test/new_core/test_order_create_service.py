@@ -60,6 +60,7 @@ __all__ = [
     "test_build_run_estimate_rejects_unknown_operation",
     "test_replace_keeps_created_at_and_updates_description",
     "test_save_does_not_retry_on_invalid_input",
+    "test_duplicate_page_specification_leaves_order_store_empty",
 ]
 
 def _create_service(
@@ -484,5 +485,25 @@ def test_save_does_not_retry_on_invalid_input():
 
     with pytest.raises(InvalidInput):
         service.save(prepared.product, prepared.productions, count=0)
+
+    assert not orders.orders
+
+
+def test_duplicate_page_specification_leaves_order_store_empty():
+    """A repeated page specification is rejected before any order is stored."""
+    run, _, _, _, ctx, spec = build_worked_run()
+    orders = InMemoryOrderRepository()
+    _create_service(orders, ctx)
+
+    with pytest.raises(
+        InvalidInput,
+        match=r"^Product: спецификация страницы повторяется$",
+    ):
+        Product(
+            parts_markup=Percent(0),
+            binding_markup=Percent(0),
+            pages=[(spec, WORKED_PAGE_COUNT), (spec, WORKED_PAGE_COUNT)],
+            operations=(),
+        )
 
     assert not orders.orders
