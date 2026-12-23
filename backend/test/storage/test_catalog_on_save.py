@@ -10,10 +10,10 @@ from sqlalchemy.orm import Session
 
 from backend.new_core.format import Format
 from backend.new_core.materials.sheet import Sheet, SheetID, SheetIdOccupied
-from backend.storage.chroma.chroma_repository import SqlChromaRepository
+from backend.storage.chroma import SqlChromaRepository
 from backend.storage.database import Database
-from backend.storage.edges.edges_repository import SqlEdgesRepository
-from backend.storage.format.format_repository import SqlFormatRepository
+from backend.storage.edges import SqlEdgesRepository
+from backend.storage.format import SqlFormatRepository
 from backend.storage.materials.sheet_repository import SqlSheetRepository
 from backend.storage.order.repository import SqlOrderRepository
 from backend.test.new_core.test_print_run import build_worked_run

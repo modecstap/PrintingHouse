@@ -9,9 +9,9 @@ from backend.new_core.materials.film import FilmID
 from backend.new_core.materials import PaperDensity
 from backend.new_core.materials import PaperType
 from backend.new_core.product import Lamination, PageSpecification
-from backend.storage.chroma.chroma_repository import SqlChromaRepository
-from backend.storage.edges.edges_repository import SqlEdgesRepository
-from backend.storage.format.format_repository import SqlFormatRepository
+from backend.storage.chroma import SqlChromaRepository
+from backend.storage.edges import SqlEdgesRepository
+from backend.storage.format import SqlFormatRepository
 from backend.storage.order.tables import OrderPageRow
 
 

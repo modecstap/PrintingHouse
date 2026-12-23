@@ -17,10 +17,10 @@ from backend.new_core.order.order import OrderID
 from backend.new_core.reference.reference import Reference
 from backend.new_core.reference.repository import ReferenceAlreadyExists, ReferenceNotFound
 from backend.new_core.values.percent import Percent
-from backend.storage.chroma.chroma_repository import SqlChromaRepository
-from backend.storage.coating.coating_repository import SqlCoatingRepository
-from backend.storage.edges.edges_repository import SqlEdgesRepository
-from backend.storage.format.format_repository import SqlFormatRepository
+from backend.storage.chroma import SqlChromaRepository
+from backend.storage.coating import SqlCoatingRepository
+from backend.storage.edges import SqlEdgesRepository
+from backend.storage.format import SqlFormatRepository
 from backend.storage.order.repository import SqlOrderRepository
 from backend.storage.reference.repository import SqlReferenceRepository
 from backend.test.new_core.in_memory_repositories import (

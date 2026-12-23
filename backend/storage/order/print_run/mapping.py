@@ -26,8 +26,8 @@ from backend.new_core.personal.cutter_operator import CutterOperatorID
 from backend.new_core.personal.die_cutter_operator import DieCutterOperatorID
 from backend.new_core.personal.laminator_operator import LaminatorOperatorID
 from backend.new_core.personal.press_operator import PressOperatorID
-from backend.storage.chroma.chroma_repository import SqlChromaRepository
-from backend.storage.edges.edges_repository import SqlEdgesRepository
+from backend.storage.chroma import SqlChromaRepository
+from backend.storage.edges import SqlEdgesRepository
 from backend.storage.materials.sheet_repository import SqlSheetRepository
 from backend.storage.order.print_run.tables import (
     PrintRunCutRow,

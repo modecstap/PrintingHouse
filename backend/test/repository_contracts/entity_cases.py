@@ -80,7 +80,7 @@ from backend.storage.equipment.laminator_repository import SqlLaminatorRepositor
 from backend.storage.equipment.spiral_binder_repository import SqlSpiralBinderRepository
 from backend.storage.equipment.staple_binder_repository import SqlStapleBinderRepository
 from backend.storage.equipment.printer_repository import SqlPrinterRepository
-from backend.storage.coating.coating_repository import SqlCoatingRepository
+from backend.storage.coating import SqlCoatingRepository
 from backend.storage.materials.film_repository import SqlFilmRepository
 from backend.storage.materials.glue_repository import SqlGlueRepository
 from backend.storage.materials.staple_repository import SqlStapleRepository

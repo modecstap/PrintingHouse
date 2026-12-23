@@ -13,7 +13,7 @@ from backend.new_core.materials.film import Film, FilmID, PacketFilm, RollFilm
 from backend.new_core.materials.film import FilmIdOccupied, FilmNotFound
 from backend.new_core.materials.film import FilmDensity, LaminateKind
 from backend.new_core.values import Money
-from backend.storage.coating.coating_repository import SqlCoatingRepository
+from backend.storage.coating import SqlCoatingRepository
 from backend.storage.materials.tables import FilmRow
 
 

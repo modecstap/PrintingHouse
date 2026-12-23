@@ -18,9 +18,9 @@ from backend.new_core.personal.staple_operator import StapleOperator, StapleOper
 from backend.new_core.product import BindingSide, Product, StapleBinding
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
-from backend.storage.chroma.chroma_repository import SqlChromaRepository
-from backend.storage.coating.coating_repository import SqlCoatingRepository
-from backend.storage.edges.edges_repository import SqlEdgesRepository
+from backend.storage.chroma import SqlChromaRepository
+from backend.storage.coating import SqlCoatingRepository
+from backend.storage.edges import SqlEdgesRepository
 from backend.storage.equipment.cutter_repository import SqlCutterRepository
 from backend.storage.equipment.laminator_repository import SqlLaminatorRepository
 from backend.storage.equipment.printer_repository import SqlPrinterRepository

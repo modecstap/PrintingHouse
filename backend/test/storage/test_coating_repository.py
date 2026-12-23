@@ -9,8 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.new_core.coating import Coating, CoatingInUse
-from backend.storage.coating.coating_repository import SqlCoatingRepository
-from backend.storage.coating.tables import CoatingRow
+from backend.storage.coating import CoatingRow, SqlCoatingRepository
 from backend.storage.materials.tables import FilmRow
 
 

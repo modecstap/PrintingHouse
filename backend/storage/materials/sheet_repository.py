@@ -16,7 +16,7 @@ from backend.new_core.materials.sheet import (
     SheetNotFound,
 )
 from backend.new_core.values import Money
-from backend.storage.format.format_repository import SqlFormatRepository
+from backend.storage.format import SqlFormatRepository
 from backend.storage.materials.tables import SheetRow
 
 

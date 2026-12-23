@@ -73,10 +73,10 @@ from backend.new_core.order import OrderFactory, OrderService
 from backend.new_core.base_markup import BaseMarkupService
 from backend.new_core.reference import ReferenceOrderService
 from backend.storage.database import Database
-from backend.storage.chroma.chroma_repository import SqlChromaRepository
-from backend.storage.edges.edges_repository import SqlEdgesRepository
-from backend.storage.format.format_repository import SqlFormatRepository
-from backend.storage.coating.coating_repository import SqlCoatingRepository
+from backend.storage.chroma import SqlChromaRepository
+from backend.storage.edges import SqlEdgesRepository
+from backend.storage.format import SqlFormatRepository
+from backend.storage.coating import SqlCoatingRepository
 from backend.storage.materials.film_repository import SqlFilmRepository
 from backend.storage.materials.glue_repository import SqlGlueRepository
 from backend.storage.materials.staple_repository import SqlStapleRepository

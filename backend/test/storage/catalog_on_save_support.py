@@ -12,9 +12,9 @@ from backend.new_core.format import Format
 from backend.new_core.materials.sheet import SheetCatalog
 from backend.new_core.materials.sheet.factory import SheetFactory
 from backend.new_core.values.percent import Percent
-from backend.storage.chroma.chroma_repository import SqlChromaRepository
-from backend.storage.edges.edges_repository import SqlEdgesRepository
-from backend.storage.format.format_repository import SqlFormatRepository
+from backend.storage.chroma import SqlChromaRepository
+from backend.storage.edges import SqlEdgesRepository
+from backend.storage.format import SqlFormatRepository
 from backend.storage.materials.sheet_repository import SqlSheetRepository
 from backend.test.new_core.test_print_run import _RunPricingFixtures, build_worked_run
 from backend.test.storage.catalog_insert import (
@@ -60,7 +60,7 @@ EMPTY_NAME_FORMAT = Format("", 88, 99)
 def persist_ctx_without_sheets(session: Session, ctx: _RunPricingFixtures) -> None:
     """Mirrors worked-run catalogs into SQL except press sheets."""
     from backend.new_core.coating import CoatingAlreadyExists
-    from backend.storage.coating.coating_repository import SqlCoatingRepository
+    from backend.storage.coating import SqlCoatingRepository
 
     _insert_catalog_map(session, ctx.printers, insert_printer)
     _insert_catalog_map(session, ctx.press_operators, insert_press_operator)

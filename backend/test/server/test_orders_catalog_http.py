@@ -10,9 +10,9 @@ from backend.auth.config import AuthConfig
 from backend.auth.passwords import hash_password
 from backend.auth.roles import ENGINEER, SALES_MANAGER
 from backend.auth.tokens import create_access_token
-from backend.storage.chroma.chroma_repository import SqlChromaRepository
-from backend.storage.edges.edges_repository import SqlEdgesRepository
-from backend.storage.format.format_repository import SqlFormatRepository
+from backend.storage.chroma import SqlChromaRepository
+from backend.storage.edges import SqlEdgesRepository
+from backend.storage.format import SqlFormatRepository
 from backend.server import dependencies
 from backend.server.app import create_app
 from backend.server.mapping import product_to_dto

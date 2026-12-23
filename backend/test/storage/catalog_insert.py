@@ -26,10 +26,10 @@ from backend.new_core.chroma import Chroma
 from backend.new_core.coating import Coating, CoatingAlreadyExists, CoatingNotFound
 from backend.new_core.edges import Edges
 from backend.new_core.values.percent import Percent
-from backend.storage.chroma.chroma_repository import SqlChromaRepository
-from backend.storage.coating.coating_repository import SqlCoatingRepository
-from backend.storage.edges.edges_repository import SqlEdgesRepository
-from backend.storage.format.format_repository import SqlFormatRepository
+from backend.storage.chroma import SqlChromaRepository
+from backend.storage.coating import SqlCoatingRepository
+from backend.storage.edges import SqlEdgesRepository
+from backend.storage.format import SqlFormatRepository
 from backend.storage.materials.tables import FilmRow, SheetRow
 from backend.storage.personal.tables import (
     CutterOperatorRow,
