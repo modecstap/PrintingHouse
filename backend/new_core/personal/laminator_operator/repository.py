@@ -81,7 +81,6 @@ class LaminatorOperatorRepository(
         :param operator_id: id of the operator.
 
         :raises LaminatorOperatorNotFound: if there is no operator.
-        :raises LaminatorOperatorInUse: if another row still references this laminator operator.
 """
         ...
 

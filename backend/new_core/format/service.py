@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from backend.new_core.format.format import Format
-from backend.new_core.format.repository import FormatRepository, FormatInUse
+from backend.new_core.format.repository import FormatRepository
 
 
 __all__ = ["FormatCatalog"]

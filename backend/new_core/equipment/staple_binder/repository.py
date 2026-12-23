@@ -80,7 +80,6 @@ class StapleBinderRepository(EntityRepository[StapleBinder, StapleBinderID], Pro
         :param entity_id: id of the entity.
 
         :raises StapleBinderNotFound: if there is no row.
-        :raises StapleBinderInUse: if another row still references this staple binder.
 """
         ...
 

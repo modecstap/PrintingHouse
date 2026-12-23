@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from backend.new_core.edges.edges import Edges
-from backend.new_core.edges.repository import EdgesRepository, EdgesInUse
+from backend.new_core.edges.repository import EdgesRepository
 
 
 __all__ = ["EdgesCatalog"]

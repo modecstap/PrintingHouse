@@ -80,7 +80,6 @@ class FilmRepository(EntityRepository[Film, FilmID], Protocol):
         :param film_id: id of the film.
 
         :raises FilmNotFound: if there is no film.
-        :raises FilmInUse: if another row still references this film.
 """
         ...
 

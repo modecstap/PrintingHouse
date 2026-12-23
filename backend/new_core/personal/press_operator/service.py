@@ -7,10 +7,7 @@ from backend.new_core.personal.press_operator.press_operator import (
     PressOperator,
     PressOperatorID,
 )
-from backend.new_core.personal.press_operator.repository import (
-    PressOperatorRepository,
-    PressOperatorInUse,
-)
+from backend.new_core.personal.press_operator.repository import PressOperatorRepository
 from backend.new_core.values import Money
 
 

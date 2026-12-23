@@ -7,10 +7,7 @@ from backend.new_core.personal.cutter_operator.cutter_operator import (
     CutterOperatorID,
 )
 from backend.new_core.personal.cutter_operator.factory import CutterOperatorFactory
-from backend.new_core.personal.cutter_operator.repository import (
-    CutterOperatorRepository,
-    CutterOperatorInUse,
-)
+from backend.new_core.personal.cutter_operator.repository import CutterOperatorRepository
 from backend.new_core.values import Money
 
 

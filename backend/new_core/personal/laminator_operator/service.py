@@ -9,10 +9,7 @@ from backend.new_core.personal.laminator_operator.laminator_operator import (
     LaminatorOperator,
     LaminatorOperatorID,
 )
-from backend.new_core.personal.laminator_operator.repository import (
-    LaminatorOperatorRepository,
-    LaminatorOperatorInUse,
-)
+from backend.new_core.personal.laminator_operator.repository import LaminatorOperatorRepository
 from backend.new_core.values import Money
 
 

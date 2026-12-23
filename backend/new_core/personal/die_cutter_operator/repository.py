@@ -81,7 +81,6 @@ class DieCutterOperatorRepository(
         :param operator_id: id of the operator.
 
         :raises DieCutterOperatorNotFound: if there is no operator.
-        :raises DieCutterOperatorInUse: if another row still references this die-cut operator.
 """
         ...
 

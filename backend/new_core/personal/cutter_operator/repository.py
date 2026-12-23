@@ -81,7 +81,6 @@ class CutterOperatorRepository(
         :param operator_id: id of the operator.
 
         :raises CutterOperatorNotFound: if there is no operator.
-        :raises CutterOperatorInUse: if another row still references this cutter operator.
 """
         ...
 

@@ -81,7 +81,6 @@ class PressOperatorRepository(
         :param operator_id: id of the operator.
 
         :raises PressOperatorNotFound: if there is no operator.
-        :raises PressOperatorInUse: if another row still references this press operator.
 """
         ...
 

@@ -8,7 +8,7 @@ from backend.new_core.errors import InvalidInput
 from backend.new_core.materials.film.factory import FilmFactory
 from backend.new_core.format import Format
 from backend.new_core.materials.film.film import Film, FilmID, LaminateKind
-from backend.new_core.materials.film.repository import FilmRepository, FilmInUse
+from backend.new_core.materials.film.repository import FilmRepository
 from backend.new_core.values import Money
 
 

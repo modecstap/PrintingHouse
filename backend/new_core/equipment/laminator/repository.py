@@ -75,7 +75,6 @@ class LaminatorRepository(EntityRepository[Laminator, LaminatorID], Protocol):
         :param laminator_id: id of the laminator.
 
         :raises LaminatorNotFound: if there is no laminator.
-        :raises LaminatorInUse: if another row still references this laminator.
 """
         ...
 

@@ -80,7 +80,6 @@ class GlueBinderRepository(EntityRepository[GlueBinder, GlueBinderID], Protocol)
         :param entity_id: id of the entity.
 
         :raises GlueBinderNotFound: if there is no row.
-        :raises GlueBinderInUse: if another row still references this glue binder.
 """
         ...
 

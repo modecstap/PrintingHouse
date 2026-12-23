@@ -80,7 +80,6 @@ class StapleRepository(EntityRepository[Staple, StapleID], Protocol):
         :param entity_id: id of the entity.
 
         :raises StapleNotFound: if there is no row.
-        :raises StapleInUse: if another row still references this staple.
 """
         ...
 

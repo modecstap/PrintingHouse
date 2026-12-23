@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from backend.new_core.equipment.staple_binder.factory import StapleBinderFactory
 from backend.new_core.equipment.staple_binder.staple_binder import StapleBinder, StapleBinderID
-from backend.new_core.equipment.staple_binder.repository import StapleBinderRepository, StapleBinderInUse
+from backend.new_core.equipment.staple_binder.repository import StapleBinderRepository
 from backend.new_core.values import Money
 
 

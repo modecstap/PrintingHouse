@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from backend.new_core.chroma.chroma import Chroma
-from backend.new_core.chroma.repository import ChromaRepository, ChromaInUse
+from backend.new_core.chroma.repository import ChromaRepository
 
 
 __all__ = ["ChromaCatalog"]

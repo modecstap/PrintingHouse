@@ -80,7 +80,6 @@ class GlueRepository(EntityRepository[Glue, GlueID], Protocol):
         :param entity_id: id of the entity.
 
         :raises GlueNotFound: if there is no row.
-        :raises GlueInUse: if another row still references this glue.
 """
         ...
 

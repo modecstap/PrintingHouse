@@ -80,7 +80,6 @@ class SpiralOperatorRepository(EntityRepository[SpiralOperator, SpiralOperatorID
         :param entity_id: id of the entity.
 
         :raises SpiralOperatorNotFound: if there is no row.
-        :raises SpiralOperatorInUse: if another row still references this spiral operator.
 """
         ...
 

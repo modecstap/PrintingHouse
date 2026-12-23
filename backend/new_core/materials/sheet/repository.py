@@ -82,7 +82,6 @@ class SheetRepository(EntityRepository[Sheet, SheetID], Protocol):
         :param sheet_id: id of the sheet.
 
         :raises SheetNotFound: if there is no sheet.
-        :raises SheetInUse: if another row still references this sheet.
 """
         ...
 

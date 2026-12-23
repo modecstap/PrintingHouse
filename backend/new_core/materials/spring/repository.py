@@ -85,7 +85,6 @@ class SpringRepository(EntityRepository[Spring, SpringID], Protocol):
         :param spring_id: id of the spring.
 
         :raises SpringNotFound: if there is no spring.
-        :raises SpringInUse: if another row still references this spring.
         """
         ...
 

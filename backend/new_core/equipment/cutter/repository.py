@@ -75,7 +75,6 @@ class CutterRepository(EntityRepository[Cutter, CutterID], Protocol):
         :param cutter_id: id of the cutter.
 
         :raises CutterNotFound: if there is no cutter.
-        :raises CutterInUse: if another row still references this cutter.
 """
         ...
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from backend.new_core.materials.staple.factory import StapleFactory
 from backend.new_core.materials.staple.staple import Staple, StapleID
-from backend.new_core.materials.staple.repository import StapleRepository, StapleInUse
+from backend.new_core.materials.staple.repository import StapleRepository
 from backend.new_core.values import Money
 
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from backend.new_core.equipment.printer.factory import PrinterFactory
 from backend.new_core.equipment.printer.printer import Printer, PrinterID, PrinterPrices
-from backend.new_core.equipment.printer.repository import PrinterRepository, PrinterInUse
+from backend.new_core.equipment.printer.repository import PrinterRepository
 
 
 __all__ = ["PrinterCatalog"]

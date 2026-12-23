@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from backend.new_core.equipment.cutter.cutter import Cutter, CutterID
 from backend.new_core.equipment.cutter.factory import CutterFactory
-from backend.new_core.equipment.cutter.repository import CutterRepository, CutterInUse
+from backend.new_core.equipment.cutter.repository import CutterRepository
 
 
 __all__ = ["CutterCatalog"]

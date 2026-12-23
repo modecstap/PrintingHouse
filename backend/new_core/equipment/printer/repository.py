@@ -79,7 +79,6 @@ class PrinterRepository(EntityRepository[Printer, PrinterID], Protocol):
         :param printer_id: id of the printer.
 
         :raises PrinterNotFound: if there is no printer.
-        :raises PrinterInUse: if another row still references this printer.
 """
         ...
 

@@ -11,7 +11,6 @@ from backend.new_core.personal.die_cutter_operator.factory import (
 )
 from backend.new_core.personal.die_cutter_operator.repository import (
     DieCutterOperatorRepository,
-    DieCutterOperatorInUse,
 )
 from backend.new_core.values import Money
 

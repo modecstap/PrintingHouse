@@ -80,7 +80,6 @@ class SpiralBinderRepository(EntityRepository[SpiralBinder, SpiralBinderID], Pro
         :param entity_id: id of the entity.
 
         :raises SpiralBinderNotFound: if there is no row.
-        :raises SpiralBinderInUse: if another row still references this spiral binder.
 """
         ...
 

@@ -80,7 +80,6 @@ class StapleOperatorRepository(EntityRepository[StapleOperator, StapleOperatorID
         :param entity_id: id of the entity.
 
         :raises StapleOperatorNotFound: if there is no row.
-        :raises StapleOperatorInUse: if another row still references this staple operator.
 """
         ...
 

@@ -80,7 +80,6 @@ class GlueOperatorRepository(EntityRepository[GlueOperator, GlueOperatorID], Pro
         :param entity_id: id of the entity.
 
         :raises GlueOperatorNotFound: if there is no row.
-        :raises GlueOperatorInUse: if another row still references this glue operator.
 """
         ...
 
