@@ -19,6 +19,12 @@ from backend.server.base_markup.dto import BaseMarkupsDto
 from backend.server.chroma.dto import ChromaDto
 from backend.server.coating.dto import CoatingDto
 from backend.server.edges.dto import EdgesDto
+from backend.server.equipment.cutter.dto import CutterDto, CutterWriteDto
+from backend.server.equipment.glue_binder.dto import GlueBinderDto, GlueBinderWriteDto
+from backend.server.equipment.laminator.dto import LaminatorDto, LaminatorWriteDto
+from backend.server.equipment.printer.dto import PrinterDto, PrinterWriteDto
+from backend.server.equipment.spiral_binder.dto import SpiralBinderDto, SpiralBinderWriteDto
+from backend.server.equipment.staple_binder.dto import StapleBinderDto, StapleBinderWriteDto
 from backend.server.format.dto import FormatDto
 
 
@@ -199,57 +205,6 @@ class GlueReadDto(BaseModel):
     id: int
     name: str
     price: str
-
-
-class StapleBinderDto(BaseModel):
-    """Staple Binder Dto."""
-    model_config = ConfigDict(extra="ignore")
-
-    id: int
-    name: str
-    startup: str
-
-
-class StapleBinderWriteDto(BaseModel):
-    """Staple Binder Write Dto."""
-    model_config = ConfigDict(extra="ignore")
-
-    name: str
-    startup: str
-
-
-class GlueBinderDto(BaseModel):
-    """Glue Binder Dto."""
-    model_config = ConfigDict(extra="ignore")
-
-    id: int
-    name: str
-    startup: str
-
-
-class GlueBinderWriteDto(BaseModel):
-    """Glue Binder Write Dto."""
-    model_config = ConfigDict(extra="ignore")
-
-    name: str
-    startup: str
-
-
-class SpiralBinderDto(BaseModel):
-    """Spiral Binder Dto."""
-    model_config = ConfigDict(extra="ignore")
-
-    id: int
-    name: str
-    startup: str
-
-
-class SpiralBinderWriteDto(BaseModel):
-    """Spiral Binder Write Dto."""
-    model_config = ConfigDict(extra="ignore")
-
-    name: str
-    startup: str
 
 
 class SpringBobbinDto(BaseModel):
@@ -559,41 +514,6 @@ class ReferenceDto(BaseModel):
     order_id: int
 
 
-class PrinterDto(BaseModel):
-    """Printer Dto.
-    """
-    model_config = ConfigDict(extra="ignore")
-
-    id: int
-    name: str
-    startup: str
-    cyan: str
-    magenta: str
-    yellow: str
-    black: str
-
-
-class LaminatorDto(BaseModel):
-    """Laminator Dto.
-    """
-    model_config = ConfigDict(extra="ignore")
-
-    id: int
-    name: str
-    startup: str
-    kind: Literal["ROLL", "PACKET"]
-
-
-class CutterDto(BaseModel):
-    """Cutter Dto.
-    """
-    model_config = ConfigDict(extra="ignore")
-
-    id: int
-    name: str
-    max_stack: int
-
-
 class OperatorDto(BaseModel):
     """Operator Dto.
     """
@@ -602,38 +522,6 @@ class OperatorDto(BaseModel):
     id: int
     name: str
     salary_by_operation: str
-
-
-class PrinterWriteDto(BaseModel):
-    """Printer Write Dto.
-    """
-    model_config = ConfigDict(extra="ignore")
-
-    name: str
-    startup: str
-    cyan: str
-    magenta: str
-    yellow: str
-    black: str
-
-
-class LaminatorWriteDto(BaseModel):
-    """Laminator Write Dto.
-    """
-    model_config = ConfigDict(extra="ignore")
-
-    name: str
-    startup: str
-    kind: Literal["ROLL", "PACKET"]
-
-
-class CutterWriteDto(BaseModel):
-    """Cutter Write Dto.
-    """
-    model_config = ConfigDict(extra="ignore")
-
-    name: str
-    max_stack: int
 
 
 class OperatorWriteDto(BaseModel):

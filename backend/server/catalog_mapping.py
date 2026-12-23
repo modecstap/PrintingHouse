@@ -6,9 +6,6 @@ from dataclasses import replace
 from decimal import Decimal
 
 from backend.new_core.format import Format
-from backend.new_core.equipment.cutter import Cutter, CutterID
-from backend.new_core.equipment.laminator import Laminator, LaminatorID
-from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
 from backend.new_core.personal.cutter_operator import (
     CutterOperator,
     CutterOperatorID,
@@ -32,9 +29,6 @@ from backend.new_core.materials.film import (
 )
 from backend.new_core.materials.glue import Glue, GlueID
 from backend.new_core.materials.staple import Staple, StapleID
-from backend.new_core.equipment.glue_binder import GlueBinder, GlueBinderID
-from backend.new_core.equipment.spiral_binder import SpiralBinder, SpiralBinderID
-from backend.new_core.equipment.staple_binder import StapleBinder, StapleBinderID
 from backend.new_core.personal.glue_operator import GlueOperator, GlueOperatorID
 from backend.new_core.personal.spiral_operator import SpiralOperator, SpiralOperatorID
 from backend.new_core.personal.staple_operator import StapleOperator, StapleOperatorID
@@ -60,9 +54,43 @@ from backend.server.coating.mapping import coating_from_dto, coating_to_dto
 from backend.server.edges.mapping import edges_from_dto, edges_to_dto
 from backend.server.format.dto import FormatDto
 from backend.server.format.mapping import format_from_dto, format_to_dto
+from backend.server.equipment.cutter.mapping import (
+    cutter_from_dto,
+    cutter_from_write_dto,
+    cutter_replace_from_dto,
+    cutter_to_dto,
+)
+from backend.server.equipment.glue_binder.mapping import (
+    glue_binder_from_dto,
+    glue_binder_from_write_dto,
+    glue_binder_replace_from_dto,
+    glue_binder_to_dto,
+)
+from backend.server.equipment.laminator.mapping import (
+    laminator_from_dto,
+    laminator_from_write_dto,
+    laminator_replace_from_dto,
+    laminator_to_dto,
+)
+from backend.server.equipment.printer.mapping import (
+    printer_from_dto,
+    printer_from_write_dto,
+    printer_replace_from_dto,
+    printer_to_dto,
+)
+from backend.server.equipment.spiral_binder.mapping import (
+    spiral_binder_from_dto,
+    spiral_binder_from_write_dto,
+    spiral_binder_replace_from_dto,
+    spiral_binder_to_dto,
+)
+from backend.server.equipment.staple_binder.mapping import (
+    staple_binder_from_dto,
+    staple_binder_from_write_dto,
+    staple_binder_replace_from_dto,
+    staple_binder_to_dto,
+)
 from backend.server.schemas import (
-    CutterDto,
-    CutterWriteDto,
     FilmPacketDto,
     FilmReadDto,
     FilmRollDto,
@@ -70,25 +98,15 @@ from backend.server.schemas import (
     SpringDto,
     SpringReadDto,
     SpringStripDto,
-    LaminatorDto,
-    LaminatorWriteDto,
     OperatorDto,
     OperatorWriteDto,
     PaperDto,
-    PrinterDto,
-    PrinterWriteDto,
     SheetDto,
     SheetReadDto,
     StapleReadDto,
     StapleWriteDto,
     GlueReadDto,
     GlueWriteDto,
-    StapleBinderDto,
-    StapleBinderWriteDto,
-    GlueBinderDto,
-    GlueBinderWriteDto,
-    SpiralBinderDto,
-    SpiralBinderWriteDto,
 )
 from backend.server.decimal_input import decimal_from_amount_str
 
@@ -170,140 +188,6 @@ def _money(amount: str) -> Money:
     return Money(decimal_from_amount_str(amount))
 
 
-def printer_to_dto(printer: Printer) -> PrinterDto:
-    """Handles printer to dto.
-
-    :param printer: the printer.
-
-    :return: the PrinterDto result.
-    """
-    return PrinterDto(
-        id=printer.id.value,
-        name=printer.name,
-        startup=str(printer.prices.startup.amount),
-        cyan=str(printer.prices.cyan.amount),
-        magenta=str(printer.prices.magenta.amount),
-        yellow=str(printer.prices.yellow.amount),
-        black=str(printer.prices.black.amount),
-    )
-
-
-def printer_from_dto(dto: PrinterDto) -> Printer:
-    """Handles printer from dto.
-
-    :param dto: the dto.
-
-    :return: the Printer result.
-    """
-    return Printer(
-        id=PrinterID(dto.id),
-        name=dto.name,
-        prices=PrinterPrices(
-            startup=_money(dto.startup),
-            cyan=_money(dto.cyan),
-            magenta=_money(dto.magenta),
-            yellow=_money(dto.yellow),
-            black=_money(dto.black),
-        ),
-    )
-
-
-def printer_from_write_dto(
-    dto: PrinterWriteDto,
-) -> tuple[str, PrinterPrices]:
-    """Handles printer from write dto.
-
-    :param dto: the dto.
-
-    :return: the tuple[str, PrinterPrices] result.
-    """
-    return (
-        dto.name,
-        PrinterPrices(
-            startup=_money(dto.startup),
-            cyan=_money(dto.cyan),
-            magenta=_money(dto.magenta),
-            yellow=_money(dto.yellow),
-            black=_money(dto.black),
-        ),
-    )
-
-
-def laminator_to_dto(laminator: Laminator) -> LaminatorDto:
-    """Handles laminator to dto.
-
-    :param laminator: the laminator.
-
-    :return: the LaminatorDto result.
-    """
-    return LaminatorDto(
-        id=laminator.id.value,
-        name=laminator.name,
-        startup=str(laminator.startup.amount),
-        kind=laminator.kind.value,
-    )
-
-
-def laminator_from_dto(dto: LaminatorDto) -> Laminator:
-    """Handles laminator from dto.
-
-    :param dto: the dto.
-
-    :return: the Laminator result.
-    """
-    return Laminator(
-        id=LaminatorID(dto.id),
-        name=dto.name,
-        startup=_money(dto.startup),
-        kind=LaminateKind(dto.kind),
-    )
-
-
-def laminator_from_write_dto(
-    dto: LaminatorWriteDto,
-) -> tuple[str, Money, LaminateKind]:
-    """Handles laminator from write dto.
-
-    :param dto: the dto.
-
-    :return: name, startup, and kind from the DTO.
-    """
-    return dto.name, _money(dto.startup), LaminateKind(dto.kind)
-
-
-def cutter_to_dto(cutter: Cutter) -> CutterDto:
-    """Handles cutter to dto.
-
-    :param cutter: the cutter.
-
-    :return: the CutterDto result.
-    """
-    return CutterDto(
-        id=cutter.id.value,
-        name=cutter.name,
-        max_stack=cutter.max_stack)
-
-
-def cutter_from_dto(dto: CutterDto) -> Cutter:
-    """Handles cutter from dto.
-
-    :param dto: the dto.
-
-    :return: the Cutter result.
-    """
-    return Cutter(id=CutterID(dto.id), name=dto.name, max_stack=dto.max_stack)
-
-
-def cutter_from_write_dto(dto: CutterWriteDto) -> tuple[str, int]:
-    """Handles cutter from write dto.
-
-    :param dto: the dto.
-
-    :return: the tuple[str, int] result.
-    """
-    return dto.name, dto.max_stack
-
-
 def operator_to_dto(operator: PressOperator | LaminatorOperator |
                     CutterOperator | DieCutterOperator) -> OperatorDto:
     """Handles operator to dto.
@@ -383,44 +267,6 @@ def die_cut_operator_from_dto(dto: OperatorDto) -> DieCutterOperator:
         name=dto.name,
         salary_by_operation=_money(dto.salary_by_operation),
     )
-
-
-def printer_replace_from_dto(printer_id: int, dto: PrinterDto) -> Printer:
-    """Handles printer replace from dto.
-
-    :param printer_id: id of the printer.
-    :param dto: the dto.
-
-    :return: the Printer result.
-    """
-    parsed = printer_from_dto(dto)
-    return replace(parsed, id=PrinterID(printer_id))
-
-
-def laminator_replace_from_dto(
-        laminator_id: int,
-        dto: LaminatorDto) -> Laminator:
-    """Handles laminator replace from dto.
-
-    :param laminator_id: id of the laminator.
-    :param dto: the dto.
-
-    :return: the Laminator result.
-    """
-    parsed = laminator_from_dto(dto)
-    return replace(parsed, id=LaminatorID(laminator_id))
-
-
-def cutter_replace_from_dto(cutter_id: int, dto: CutterDto) -> Cutter:
-    """Handles cutter replace from dto.
-
-    :param cutter_id: id of the cutter.
-    :param dto: the dto.
-
-    :return: the Cutter result.
-    """
-    parsed = cutter_from_dto(dto)
-    return replace(parsed, id=CutterID(cutter_id))
 
 
 def press_operator_replace_from_dto(
@@ -723,103 +569,6 @@ def glue_replace_from_dto(glue_id: int, dto: GlueWriteDto) -> Glue:
     """Builds glue for replace."""
     name, price = glue_from_write_dto(dto)
     return Glue(id=GlueID(glue_id), name=name, price=price)
-
-
-def staple_binder_to_dto(binder: StapleBinder) -> StapleBinderDto:
-    """Maps staple binder to DTO."""
-    return StapleBinderDto(
-        id=binder.id.value,
-        name=binder.name,
-        startup=str(binder.startup.amount),
-    )
-
-
-def staple_binder_from_dto(dto: StapleBinderDto) -> StapleBinder:
-    """Parses staple binder DTO."""
-    return StapleBinder(
-        id=StapleBinderID(dto.id),
-        name=dto.name,
-        startup=_money(dto.startup),
-    )
-
-
-def staple_binder_from_write_dto(
-    dto: StapleBinderWriteDto,
-) -> tuple[str, Money]:
-    """Parses staple binder write DTO."""
-    return dto.name, _money(dto.startup)
-
-
-def staple_binder_replace_from_dto(
-    binder_id: int,
-    dto: StapleBinderDto,
-) -> StapleBinder:
-    """Builds staple binder for replace."""
-    parsed = staple_binder_from_dto(dto)
-    return replace(parsed, id=StapleBinderID(binder_id))
-
-
-def glue_binder_to_dto(binder: GlueBinder) -> GlueBinderDto:
-    """Maps glue binder to DTO."""
-    return GlueBinderDto(
-        id=binder.id.value,
-        name=binder.name,
-        startup=str(binder.startup.amount),
-    )
-
-
-def glue_binder_from_dto(dto: GlueBinderDto) -> GlueBinder:
-    """Parses glue binder DTO."""
-    return GlueBinder(
-        id=GlueBinderID(dto.id),
-        name=dto.name,
-        startup=_money(dto.startup),
-    )
-
-
-def glue_binder_from_write_dto(dto: GlueBinderWriteDto) -> tuple[str, Money]:
-    """Parses glue binder write DTO."""
-    return dto.name, _money(dto.startup)
-
-
-def glue_binder_replace_from_dto(binder_id: int, dto: GlueBinderDto) -> GlueBinder:
-    """Builds glue binder for replace."""
-    parsed = glue_binder_from_dto(dto)
-    return replace(parsed, id=GlueBinderID(binder_id))
-
-
-def spiral_binder_to_dto(binder: SpiralBinder) -> SpiralBinderDto:
-    """Maps spiral binder to DTO."""
-    return SpiralBinderDto(
-        id=binder.id.value,
-        name=binder.name,
-        startup=str(binder.startup.amount),
-    )
-
-
-def spiral_binder_from_dto(dto: SpiralBinderDto) -> SpiralBinder:
-    """Parses spiral binder DTO."""
-    return SpiralBinder(
-        id=SpiralBinderID(dto.id),
-        name=dto.name,
-        startup=_money(dto.startup),
-    )
-
-
-def spiral_binder_from_write_dto(
-    dto: SpiralBinderWriteDto,
-) -> tuple[str, Money]:
-    """Parses spiral binder write DTO."""
-    return dto.name, _money(dto.startup)
-
-
-def spiral_binder_replace_from_dto(
-    binder_id: int,
-    dto: SpiralBinderDto,
-) -> SpiralBinder:
-    """Builds spiral binder for replace."""
-    parsed = spiral_binder_from_dto(dto)
-    return replace(parsed, id=SpiralBinderID(binder_id))
 
 
 def staple_operator_from_dto(dto: OperatorDto) -> StapleOperator:
