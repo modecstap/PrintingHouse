@@ -6,14 +6,37 @@ from sqlalchemy.orm import Session
 
 from backend.new_core.errors import InvalidInput
 from backend.new_core.materials.staple import StapleNotFound
+from backend.new_core.order import OrderFactory, OrderService
 from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.test.new_core.test_print_run import print_run_factory
 from backend.new_core.order.print_run.print_run import PrintRunID
 from backend.new_core.order.repository import OrderNotFound
+from backend.new_core.pricing import BindingEstimateFactory, PricingStrategyFactory
 from backend.new_core.product import Product
-from backend.server.dependencies import get_order_service
 from backend.storage.database import Database
+from backend.storage.equipment.cutter_repository import SqlCutterRepository
+from backend.storage.equipment.laminator_repository import SqlLaminatorRepository
+from backend.storage.equipment.printer_repository import SqlPrinterRepository
+from backend.storage.equipment.glue_binder_repository import SqlGlueBinderRepository
+from backend.storage.equipment.spiral_binder_repository import SqlSpiralBinderRepository
+from backend.storage.equipment.staple_binder_repository import SqlStapleBinderRepository
+from backend.storage.materials.film_repository import SqlFilmRepository
+from backend.storage.materials.glue_repository import SqlGlueRepository
+from backend.storage.materials.spring_repository import SqlSpringRepository
+from backend.storage.materials.staple_repository import SqlStapleRepository
 from backend.storage.order.repository import SqlOrderRepository
+from backend.storage.personal.cutter_operator_repository import SqlCutterOperatorRepository
+from backend.storage.personal.die_cutter_operator_repository import (
+    SqlDieCutterOperatorRepository,
+)
+from backend.storage.personal.glue_operator_repository import SqlGlueOperatorRepository
+from backend.storage.personal.laminator_operator_repository import (
+    SqlLaminatorOperatorRepository,
+)
+from backend.storage.personal.press_operator_repository import SqlPressOperatorRepository
+from backend.storage.personal.spiral_operator_repository import SqlSpiralOperatorRepository
+from backend.storage.personal.staple_operator_repository import SqlStapleOperatorRepository
+from backend.storage.reference.repository import SqlReferenceRepository
 from backend.test.new_core.test_print_run import build_worked_run
 from backend.test.repository_contracts.order_seed import (
     CONTRACT_STAPLE_BINDING,
@@ -36,6 +59,48 @@ __all__ = [
     "test_missing_catalog_does_not_leave_an_order_row",
     "test_save_retries_when_order_id_is_occupied",
 ]
+
+
+def _order_service(session: Session) -> OrderService:
+    """Builds :class:`OrderService` with the same wiring as HTTP DI.
+
+    :param session: database session.
+
+    :return: the OrderService result.
+    """
+    orders = SqlOrderRepository(session)
+    cutters = SqlCutterRepository(session)
+    films = SqlFilmRepository(session)
+    laminators = SqlLaminatorRepository(session)
+    return OrderService(
+        orders,
+        OrderFactory(orders),
+        PricingStrategyFactory(
+            SqlPrinterRepository(session),
+            SqlPressOperatorRepository(session),
+            laminators,
+            SqlLaminatorOperatorRepository(session),
+            cutters,
+            SqlCutterOperatorRepository(session),
+            SqlDieCutterOperatorRepository(session),
+            films,
+        ),
+        BindingEstimateFactory(
+            SqlStapleRepository(session),
+            SqlStapleOperatorRepository(session),
+            SqlStapleBinderRepository(session),
+            SqlGlueRepository(session),
+            SqlGlueOperatorRepository(session),
+            SqlGlueBinderRepository(session),
+            SqlSpringRepository(session),
+            SqlSpiralOperatorRepository(session),
+            SqlSpiralBinderRepository(session),
+        ),
+        SqlReferenceRepository(session),
+        cutters,
+        films,
+        laminators,
+    )
 
 
 def _take_on_new_session(ph_database: Database, order_id: OrderID) -> Order:
@@ -180,7 +245,7 @@ def test_save_with_staple_binding_is_visible_after_commit(
     persist_ctx_catalogs(db_session, ctx)
     persist_staple_binding_catalogs(db_session)
     prepared = product_from_run(run, spec)
-    order_id = get_order_service(db_session).save(
+    order_id = _order_service(db_session).save(
         _staple_bound(prepared),
         prepared.productions,
         count=1,
@@ -205,7 +270,7 @@ def test_replace_with_staple_binding_is_visible_after_commit(
     persist_ctx_catalogs(db_session, ctx)
     persist_staple_binding_catalogs(db_session)
     prepared = product_from_run(run, spec)
-    service = get_order_service(db_session)
+    service = _order_service(db_session)
     order_id = service.save(prepared.product, prepared.productions, count=1)
     db_session.commit()
 
@@ -236,7 +301,7 @@ def test_save_without_binding_through_order_service_persists(
     run, _, _, _, ctx, spec = build_worked_run()
     persist_ctx_catalogs(db_session, ctx)
     prepared = product_from_run(run, spec)
-    order_id = get_order_service(db_session).save(
+    order_id = _order_service(db_session).save(
         prepared.product,
         prepared.productions,
         count=1,
@@ -262,7 +327,7 @@ def test_invalid_count_does_not_leave_an_order_row(
     prepared = product_from_run(run, spec)
 
     with pytest.raises(InvalidInput):
-        get_order_service(db_session).save(
+        _order_service(db_session).save(
             prepared.product,
             prepared.productions,
             count=0,
@@ -289,7 +354,7 @@ def test_missing_catalog_does_not_leave_an_order_row(
     prepared = product_from_run(run, spec)
 
     with pytest.raises(StapleNotFound):
-        get_order_service(db_session).save(
+        _order_service(db_session).save(
             _staple_bound(prepared),
             prepared.productions,
             count=1,
@@ -314,7 +379,7 @@ def test_save_retries_when_order_id_is_occupied(
     run, _, _, _, ctx, spec = build_worked_run()
     persist_ctx_catalogs(db_session, ctx)
     prepared = product_from_run(run, spec)
-    service = get_order_service(db_session)
+    service = _order_service(db_session)
     first_id = service.save(prepared.product, prepared.productions, count=1)
     db_session.commit()
     assert first_id == OrderID(0)
