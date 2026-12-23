@@ -3,14 +3,15 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, Response
+
 from backend.new_core.coating import CoatingCatalog
-from backend.server.catalog_mapping import coating_from_dto, coating_to_dto
+from backend.server.coating.dto import CoatingDto
+from backend.server.coating.mapping import coating_from_dto, coating_to_dto
 from backend.server.dependencies import (
     get_coating_catalog,
     require_engineer,
     require_sales_or_engineer,
 )
-from backend.server.schemas import CoatingDto
 
 __all__ = [
     "list_coatings",

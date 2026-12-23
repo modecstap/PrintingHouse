@@ -3,14 +3,15 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, Response
+
 from backend.new_core.edges import EdgesCatalog
-from backend.server.catalog_mapping import edges_from_dto, edges_to_dto
 from backend.server.dependencies import (
     get_edges_catalog,
     require_engineer,
     require_sales_or_engineer,
 )
-from backend.server.schemas import EdgesDto
+from backend.server.edges.dto import EdgesDto
+from backend.server.edges.mapping import edges_from_dto, edges_to_dto
 
 __all__ = [
     "list_edges",

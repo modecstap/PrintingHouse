@@ -21,9 +21,7 @@ from backend.new_core.personal.laminator_operator import (
     LaminatorOperator,
     LaminatorOperatorID,
 )
-from backend.new_core.chroma import Chroma
 from backend.new_core.coating import Coating
-from backend.new_core.edges import Edges
 from backend.new_core.values import Percent
 from backend.new_core.materials.film import (
     Film,
@@ -57,12 +55,14 @@ from backend.new_core.personal.press_operator import (
     PressOperatorID,
 )
 from backend.new_core.values import Money
+from backend.server.chroma.mapping import chroma_from_dto, chroma_to_dto
+from backend.server.coating.mapping import coating_from_dto, coating_to_dto
+from backend.server.edges.mapping import edges_from_dto, edges_to_dto
+from backend.server.format.dto import FormatDto
+from backend.server.format.mapping import format_from_dto, format_to_dto
 from backend.server.schemas import (
     CutterDto,
     CutterWriteDto,
-    ChromaDto,
-    CoatingDto,
-    EdgesDto,
     FilmPacketDto,
     FilmReadDto,
     FilmRollDto,
@@ -70,7 +70,6 @@ from backend.server.schemas import (
     SpringDto,
     SpringReadDto,
     SpringStripDto,
-    FormatDto,
     LaminatorDto,
     LaminatorWriteDto,
     OperatorDto,
@@ -626,26 +625,6 @@ def spring_replace_from_dto(
     return StripSpring(sid, name, price, length=length, diameter=diameter)
 
 
-def format_from_dto(dto: FormatDto) -> Format:
-    """Handles format from dto.
-
-    :param dto: the dto.
-
-    :return: the Format result.
-    """
-    return Format(name=dto.name, height=dto.height, width=dto.width)
-
-
-def format_to_dto(fmt: Format) -> FormatDto:
-    """Handles format to dto.
-
-    :param fmt: the fmt.
-
-    :return: the FormatDto result.
-    """
-    return FormatDto(name=fmt.name, height=fmt.height, width=fmt.width)
-
-
 def sheet_to_read_dto(sheet: Sheet) -> SheetReadDto:
     """Handles sheet to read dto.
 
@@ -704,82 +683,6 @@ def sheet_from_read_dto(dto: SheetReadDto) -> Sheet:
         SheetDto(paper=dto.paper, format=dto.format),
     )
     return Sheet(id=SheetID(dto.id), paper=paper, format=sheet_format)
-
-
-def edges_from_dto(dto: EdgesDto) -> Edges:
-    """Handles edges from dto.
-
-    :param dto: the dto.
-
-    :return: the Edges result.
-    """
-    return Edges(name=dto.name, bleeds=dto.bleeds, spacing=dto.spacing)
-
-
-def edges_to_dto(edges: Edges) -> EdgesDto:
-    """Handles edges to dto.
-
-    :param edges: the edges row.
-
-    :return: the EdgesDto result.
-    """
-    return EdgesDto(
-        name=edges.name,
-        bleeds=edges.bleeds,
-        spacing=edges.spacing,
-    )
-
-
-def chroma_from_dto(dto: ChromaDto) -> Chroma:
-    """Handles chroma from dto.
-
-    :param dto: the dto.
-
-    :return: the Chroma result.
-    """
-    return Chroma(
-        name=dto.name,
-        cyan=Percent(dto.cyan),
-        magenta=Percent(dto.magenta),
-        yellow=Percent(dto.yellow),
-        black=Percent(dto.black),
-    )
-
-
-def chroma_to_dto(chroma: Chroma) -> ChromaDto:
-    """Maps a domain chroma row to a catalog DTO.
-
-    :param chroma: the chroma row.
-
-    :return: the ChromaDto result.
-    """
-    return ChromaDto(
-        name=chroma.name,
-        cyan=chroma.cyan.value,
-        magenta=chroma.magenta.value,
-        yellow=chroma.yellow.value,
-        black=chroma.black.value,
-    )
-
-
-def coating_from_dto(dto: CoatingDto) -> Coating:
-    """Handles coating from dto.
-
-    :param dto: the dto.
-
-    :return: the Coating result.
-    """
-    return Coating(name=dto.name)
-
-
-def coating_to_dto(coating: Coating) -> CoatingDto:
-    """Maps a domain coating row to a catalog DTO.
-
-    :param coating: the coating row.
-
-    :return: the CoatingDto result.
-    """
-    return CoatingDto(name=coating.name)
 
 
 def staple_to_read_dto(staple: Staple) -> StapleReadDto:

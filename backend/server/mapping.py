@@ -6,7 +6,6 @@ from decimal import Decimal
 
 from backend.new_core.order.pricing import OrderPriceReport
 from backend.new_core.errors import InvalidInput
-from backend.new_core.format import Format
 from backend.new_core.materials.film import FilmID
 from backend.new_core.materials import PaperDensity
 from backend.new_core.materials import PaperType
@@ -38,7 +37,6 @@ from backend.new_core.product import (
     SpiralBinding,
     StapleBinding,
 )
-from backend.new_core.base_markup import BaseMarkups
 from backend.new_core.reference import Reference
 from backend.new_core.values import Money, Percent
 from backend.new_core.equipment.cutter import CutterID
@@ -48,20 +46,22 @@ from backend.new_core.personal.cutter_operator import CutterOperatorID
 from backend.new_core.personal.die_cutter_operator import DieCutterOperatorID
 from backend.new_core.personal.laminator_operator import LaminatorOperatorID
 from backend.new_core.personal.press_operator import PressOperatorID
+from backend.server.base_markup.mapping import (
+    base_markups_from_dto,
+    base_markups_to_dto,
+)
 from backend.server.catalog_mapping import (
-    chroma_from_dto,
-    chroma_to_dto,
-    edges_from_dto,
-    edges_to_dto,
     sheet_from_read_dto,
     sheet_to_read_dto,
 )
+from backend.server.chroma.mapping import chroma_from_dto, chroma_to_dto
+from backend.server.edges.mapping import edges_from_dto, edges_to_dto
+from backend.server.format.mapping import format_from_dto, format_to_dto
 from backend.server.schemas import (
     AdditionalWorkDto,
     BindingDto,
     CutOpDto,
     DieCutOpDto,
-    FormatDto,
     LaminateOpDto,
     OrderDto,
     OrderReportDto,
@@ -69,7 +69,6 @@ from backend.server.schemas import (
     PageSpecificationDto,
     PrintOpDto,
     ProductDto,
-    BaseMarkupsDto,
     ReferenceDto,
 )
 from backend.server.decimal_input import decimal_from_amount_str
@@ -106,16 +105,6 @@ def _money_to_str(value: Money) -> str:
     return format(value.amount, "f")
 
 
-def _format_from_dto(dto: FormatDto) -> Format:
-    """Handles format from dto.
-
-    :param dto: the dto.
-
-    :return: the Format result.
-    """
-    return Format(name=dto.name, height=dto.height, width=dto.width)
-
-
 def _specification_from_dto(dto: PageSpecificationDto) -> PageSpecification:
     """Handles specification from dto.
 
@@ -125,7 +114,7 @@ def _specification_from_dto(dto: PageSpecificationDto) -> PageSpecification:
     """
     film_id = FilmID(dto.film_id) if dto.film_id is not None else None
     return PageSpecification(
-        target=_format_from_dto(dto.target),
+        target=format_from_dto(dto.target),
         paper_type=PaperType(dto.paper_type),
         paper_density=PaperDensity(dto.paper_density),
         chroma=chroma_from_dto(dto.chroma),
@@ -320,16 +309,6 @@ def product_from_dto(
     return product, productions
 
 
-def _format_to_dto(fmt: Format) -> FormatDto:
-    """Handles format to dto.
-
-    :param fmt: the fmt.
-
-    :return: the FormatDto result.
-    """
-    return FormatDto(name=fmt.name, height=fmt.height, width=fmt.width)
-
-
 def _specification_to_dto(specification: PageSpecification) -> PageSpecificationDto:
     """Handles specification to dto.
 
@@ -341,7 +320,7 @@ def _specification_to_dto(specification: PageSpecification) -> PageSpecification
         specification.film_id.value if specification.film_id is not None else None
     )
     return PageSpecificationDto(
-        target=_format_to_dto(specification.target),
+        target=format_to_dto(specification.target),
         paper_type=specification.paper_type.value,
         paper_density=specification.paper_density.value,
         chroma=chroma_to_dto(specification.chroma),
@@ -601,29 +580,3 @@ def reference_to_dto(reference: Reference) -> ReferenceDto:
     )
 
 
-def base_markups_from_dto(dto: BaseMarkupsDto) -> BaseMarkups:
-    """Builds domain base markups from JSON.
-
-    :param dto: the dto.
-
-    :return: the BaseMarkups result.
-    """
-    return BaseMarkups(
-        parts=Percent(dto.parts_markup),
-        binding=Percent(dto.binding_markup),
-        additional_work=Percent(dto.additional_work_markup),
-    )
-
-
-def base_markups_to_dto(markups: BaseMarkups) -> BaseMarkupsDto:
-    """Serializes company-wide default markups.
-
-    :param markups: the markups.
-
-    :return: the BaseMarkupsDto result.
-    """
-    return BaseMarkupsDto(
-        parts_markup=markups.parts.value,
-        binding_markup=markups.binding.value,
-        additional_work_markup=markups.additional_work.value,
-    )

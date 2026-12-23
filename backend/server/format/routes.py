@@ -3,14 +3,15 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, Response
+
 from backend.new_core.format import FormatCatalog
-from backend.server.catalog_mapping import format_from_dto, format_to_dto
 from backend.server.dependencies import (
     get_format_catalog,
     require_engineer,
     require_sales_or_engineer,
 )
-from backend.server.schemas import FormatDto
+from backend.server.format.dto import FormatDto
+from backend.server.format.mapping import format_from_dto, format_to_dto
 
 __all__ = [
     "list_formats",

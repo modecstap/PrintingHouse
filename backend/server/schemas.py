@@ -15,6 +15,12 @@ from pydantic import (
     model_validator,
 )
 
+from backend.server.base_markup.dto import BaseMarkupsDto
+from backend.server.chroma.dto import ChromaDto
+from backend.server.coating.dto import CoatingDto
+from backend.server.edges.dto import EdgesDto
+from backend.server.format.dto import FormatDto
+
 
 __all__ = [
     "FormatDto",
@@ -67,24 +73,6 @@ __all__ = [
     "SpiralBinderWriteDto",
 ]
 
-class FormatDto(BaseModel):
-    """Format Dto.
-    """
-    model_config = ConfigDict(extra="ignore")
-
-    name: str
-    height: int
-    width: int
-
-
-class CoatingDto(BaseModel):
-    """Coating Dto.
-    """
-    model_config = ConfigDict(extra="ignore")
-
-    name: str
-
-
 class PaperDto(BaseModel):
     """Paper Dto.
     """
@@ -125,28 +113,6 @@ class SheetDto(BaseModel):
 
     paper: PaperDto
     format: FormatDto
-
-
-class EdgesDto(BaseModel):
-    """Edges Dto.
-    """
-    model_config = ConfigDict(extra="ignore")
-
-    name: str
-    bleeds: int
-    spacing: int
-
-
-class ChromaDto(BaseModel):
-    """Chroma Dto.
-    """
-    model_config = ConfigDict(extra="ignore")
-
-    name: str
-    cyan: int
-    magenta: int
-    yellow: int
-    black: int
 
 
 class PrintOpDto(BaseModel):
@@ -591,16 +557,6 @@ class ReferenceDto(BaseModel):
     name: str
     description: str
     order_id: int
-
-
-class BaseMarkupsDto(BaseModel):
-    """Company-wide default markup percents."""
-
-    model_config = ConfigDict(extra="ignore")
-
-    parts_markup: int
-    binding_markup: int
-    additional_work_markup: int
 
 
 class PrinterDto(BaseModel):

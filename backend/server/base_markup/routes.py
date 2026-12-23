@@ -3,14 +3,18 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response
+
 from backend.new_core.base_markup import BaseMarkupService
+from backend.server.base_markup.dto import BaseMarkupsDto
+from backend.server.base_markup.mapping import (
+    base_markups_from_dto,
+    base_markups_to_dto,
+)
 from backend.server.dependencies import (
     get_base_markup_service,
     require_engineer,
     require_sales_or_engineer,
 )
-from backend.server.mapping import base_markups_from_dto, base_markups_to_dto
-from backend.server.schemas import BaseMarkupsDto
 
 __all__ = [
     "get_base_markups",
