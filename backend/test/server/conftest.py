@@ -13,6 +13,8 @@ from backend.auth.users import StoredUser
 from backend.server.app import create_app
 
 
+from backend.test.storage.conftest import db_session, ph_database
+
 __all__ = [
     "InMemoryUserStore",
     "auth_config",
@@ -20,6 +22,8 @@ __all__ = [
     "api_client",
     "bearer_token",
     "auth_headers",
+    "db_session",
+    "ph_database",
 ]
 
 class _DummySession:
