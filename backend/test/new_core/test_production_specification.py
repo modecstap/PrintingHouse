@@ -9,8 +9,11 @@ from backend.new_core.errors import InvalidInput
 from backend.new_core.format import Format
 from backend.new_core.imposition import Imposition, Spread
 from backend.new_core.materials import Paper, PaperDensity, PaperType
-from backend.new_core.operations import Cut, Laminate, PageOperations, Print
-from backend.new_core.operations.die_cut.die_cut import DieCut
+from backend.new_core.operations import PageOperations
+from backend.new_core.operations.cut import Cut
+from backend.new_core.operations.die_cut import DieCut
+from backend.new_core.operations.laminate import Laminate
+from backend.new_core.operations.print import Print
 from backend.new_core.product import PageSpecification
 from backend.new_core.chroma import Chroma
 from backend.new_core.edges import Edges

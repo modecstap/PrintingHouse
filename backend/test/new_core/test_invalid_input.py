@@ -24,7 +24,7 @@ from backend.new_core.format import Format
 from backend.new_core.imposition import Imposition
 from backend.new_core.equipment.cutter import Cutter
 from backend.new_core.materials import Paper
-from backend.new_core.operations import Print
+from backend.new_core.operations.print import Print
 from backend.new_core.order.order import Order
 from backend.new_core.order.print_run.print_run import PrintRun
 from backend.new_core.product import PageSpecification, Product

@@ -15,10 +15,8 @@ from backend.new_core.materials.film import (
     PacketFilm,
     RollFilm,
 )
-from backend.new_core.operations import Laminate, PageOperations
-from backend.new_core.operations.laminate.compatibility import (
-    reject_incompatible_lamination,
-)
+from backend.new_core.operations import PageOperations
+from backend.new_core.operations.laminate import Laminate, reject_incompatible_lamination
 from backend.new_core.personal.laminator_operator import LaminatorOperatorID
 from backend.new_core.product import Lamination, PageSpecification
 from backend.new_core.values.money import Money

@@ -6,7 +6,7 @@ from decimal import Decimal
 
 import pytest
 
-from backend.new_core.operations.die_cut.die_cut import DieCut
+from backend.new_core.operations.die_cut import DieCut
 from backend.new_core.product import Lamination, PageSpecification
 from backend.new_core.personal.die_cutter_operator import (
     DieCutterOperator,
@@ -16,7 +16,7 @@ from backend.new_core.materials.film import FilmID
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
 from backend.new_core.errors import InvalidInput
-from backend.new_core.operations import Print
+from backend.new_core.operations.print import Print
 from backend.new_core.order.print_run.print_run import PrintRun
 from backend.new_core.pricing import Accountant, BindingEstimate
 from backend.test.new_core.test_print_run import (
