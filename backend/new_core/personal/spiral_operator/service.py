@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from backend.new_core.personal.spiral_operator.factory import SpiralOperatorFactory
 from backend.new_core.personal.spiral_operator.spiral_operator import SpiralOperator, SpiralOperatorID
-from backend.new_core.personal.spiral_operator.repository import SpiralOperatorRepository
+from backend.new_core.personal.spiral_operator.repository import SpiralOperatorRepository, SpiralOperatorInUse
 from backend.new_core.values import Money
 
 
@@ -82,5 +82,6 @@ class SpiralOperatorCatalog:
         :param entity_id:
 
         :raises SpiralOperatorNotFound: if there is no row.
+        :raises SpiralOperatorInUse: if another row still references this spiral operator.
         """
         self._store.delete(entity_id)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal, Protocol
 
-from backend.new_core.errors import CatalogIdOccupied, CatalogNotFound, CatalogStoreOperation
+from backend.new_core.errors import CatalogIdOccupied, CatalogNotFound, CatalogStoreOperation, StillReferenced
 from backend.new_core.store import EntityRepository
 from backend.new_core.personal.cutter_operator.cutter_operator import (
     CutterOperator,
@@ -14,6 +14,7 @@ from backend.new_core.personal.cutter_operator.cutter_operator import (
 __all__ = [
     "CutterOperatorIdOccupied",
     "CutterOperatorNotFound",
+    "CutterOperatorInUse",
     "CutterOperatorRepository",
 ]
 
@@ -55,6 +56,19 @@ class CutterOperatorNotFound(CatalogNotFound):
         """
         super().__init__(f"{operation}: оператора резки нет, id={operator_id.value}")
 
+
+
+class CutterOperatorInUse(StillReferenced):
+    """Reports that another row still references this cutter operator."""
+
+    def __init__(self, operator_id: CutterOperatorID) -> None:
+        """Builds the repository error text.
+
+        :param operator_id: the row still referenced elsewhere.
+        """
+        super().__init__(f"delete: оператор резки используется, id={operator_id.value}")
+
+
 class CutterOperatorRepository(
     EntityRepository[CutterOperator, CutterOperatorID],
     Protocol,
@@ -67,6 +81,7 @@ class CutterOperatorRepository(
         :param operator_id: id of the operator.
 
         :raises CutterOperatorNotFound: if there is no operator.
+        :raises CutterOperatorInUse: if another row still references this cutter operator.
 """
         ...
 
@@ -104,5 +119,6 @@ class CutterOperatorRepository(
         :param operator_id:
 
         :raises CutterOperatorNotFound: if there is no operator.
+        :raises CutterOperatorInUse: if another row still references this catalog row.
         """
         ...

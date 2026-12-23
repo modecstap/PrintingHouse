@@ -5,6 +5,7 @@ from backend.new_core.personal.staple_operator.staple_operator import StapleOper
 from backend.new_core.personal.staple_operator.repository import (
     StapleOperatorIdOccupied,
     StapleOperatorNotFound,
+    StapleOperatorInUse,
     StapleOperatorRepository,
 )
 from backend.new_core.personal.staple_operator.service import StapleOperatorCatalog
@@ -17,5 +18,6 @@ __all__ = [
     "StapleOperatorID",
     "StapleOperatorIdOccupied",
     "StapleOperatorNotFound",
+    "StapleOperatorInUse",
     "StapleOperatorRepository",
 ]

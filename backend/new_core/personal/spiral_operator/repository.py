@@ -8,6 +8,7 @@ from backend.new_core.errors import (
     CatalogIdOccupied,
     CatalogNotFound,
     CatalogStoreOperation,
+    StillReferenced,
 )
 from backend.new_core.store import EntityRepository
 from backend.new_core.personal.spiral_operator.spiral_operator import SpiralOperator, SpiralOperatorID
@@ -16,6 +17,7 @@ from backend.new_core.personal.spiral_operator.spiral_operator import SpiralOper
 __all__ = [
     "SpiralOperatorIdOccupied",
     "SpiralOperatorNotFound",
+    "SpiralOperatorInUse",
     "SpiralOperatorRepository",
 ]
 
@@ -56,6 +58,19 @@ class SpiralOperatorNotFound(CatalogNotFound):
         super().__init__(f"{operation}: оператора пружины нет, id={entity_id.value}")
 
 
+
+
+class SpiralOperatorInUse(StillReferenced):
+    """Reports that another row still references this spiral operator."""
+
+    def __init__(self, entity_id: SpiralOperatorID) -> None:
+        """Builds the repository error text.
+
+        :param entity_id: the row still referenced elsewhere.
+        """
+        super().__init__(f"delete: оператор пружины используется, id={entity_id.value}")
+
+
 class SpiralOperatorRepository(EntityRepository[SpiralOperator, SpiralOperatorID], Protocol):
     """Entity repository. Loads and stores spiral_operators by identity."""
 
@@ -65,6 +80,7 @@ class SpiralOperatorRepository(EntityRepository[SpiralOperator, SpiralOperatorID
         :param entity_id: id of the entity.
 
         :raises SpiralOperatorNotFound: if there is no row.
+        :raises SpiralOperatorInUse: if another row still references this spiral operator.
 """
         ...
 
@@ -102,5 +118,6 @@ class SpiralOperatorRepository(EntityRepository[SpiralOperator, SpiralOperatorID
         :param entity_id:
 
         :raises SpiralOperatorNotFound: if there is no row.
+        :raises SpiralOperatorInUse: if another row still references this catalog row.
         """
         ...

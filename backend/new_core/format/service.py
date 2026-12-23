@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from backend.new_core.format.format import Format
-from backend.new_core.format.repository import FormatRepository
+from backend.new_core.format.repository import FormatRepository, FormatInUse
 
 
 __all__ = ["FormatCatalog"]
@@ -41,5 +41,6 @@ class FormatCatalog:
         :param format:
 
         :raises FormatNotFound: if there is no matching row.
+        :raises FormatInUse: if another row still references this format.
         """
         self._formats.delete(format)

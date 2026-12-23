@@ -8,6 +8,7 @@ from backend.new_core.personal.press_operator.press_operator import (
 from backend.new_core.personal.press_operator.repository import (
     PressOperatorIdOccupied,
     PressOperatorNotFound,
+    PressOperatorInUse,
     PressOperatorRepository,
 )
 from backend.new_core.personal.press_operator.service import PressOperatorCatalog
@@ -20,5 +21,6 @@ __all__ = [
     "PressOperatorID",
     "PressOperatorIdOccupied",
     "PressOperatorNotFound",
+    "PressOperatorInUse",
     "PressOperatorRepository",
 ]

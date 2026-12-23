@@ -8,6 +8,7 @@ from backend.new_core.errors import (
     CatalogIdOccupied,
     CatalogNotFound,
     CatalogStoreOperation,
+    StillReferenced,
 )
 from backend.new_core.store import EntityRepository
 from backend.new_core.materials.staple.staple import Staple, StapleID
@@ -16,6 +17,7 @@ from backend.new_core.materials.staple.staple import Staple, StapleID
 __all__ = [
     "StapleIdOccupied",
     "StapleNotFound",
+    "StapleInUse",
     "StapleRepository",
 ]
 
@@ -56,6 +58,19 @@ class StapleNotFound(CatalogNotFound):
         super().__init__(f"{operation}: скобы нет, id={entity_id.value}")
 
 
+
+
+class StapleInUse(StillReferenced):
+    """Reports that another row still references this staple."""
+
+    def __init__(self, entity_id: StapleID) -> None:
+        """Builds the repository error text.
+
+        :param entity_id: the row still referenced elsewhere.
+        """
+        super().__init__(f"delete: скоба используется, id={entity_id.value}")
+
+
 class StapleRepository(EntityRepository[Staple, StapleID], Protocol):
     """Entity repository. Loads and stores staples by identity."""
 
@@ -65,6 +80,7 @@ class StapleRepository(EntityRepository[Staple, StapleID], Protocol):
         :param entity_id: id of the entity.
 
         :raises StapleNotFound: if there is no row.
+        :raises StapleInUse: if another row still references this staple.
 """
         ...
 
@@ -102,5 +118,6 @@ class StapleRepository(EntityRepository[Staple, StapleID], Protocol):
         :param entity_id:
 
         :raises StapleNotFound: if there is no row.
+        :raises StapleInUse: if another row still references this catalog row.
         """
         ...

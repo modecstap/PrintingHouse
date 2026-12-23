@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal, Protocol
 
-from backend.new_core.errors import CatalogIdOccupied, CatalogNotFound, CatalogStoreOperation
+from backend.new_core.errors import CatalogIdOccupied, CatalogNotFound, CatalogStoreOperation, StillReferenced
 from backend.new_core.store import EntityRepository
 from backend.new_core.personal.press_operator.press_operator import (
     PressOperator,
@@ -14,6 +14,7 @@ from backend.new_core.personal.press_operator.press_operator import (
 __all__ = [
     "PressOperatorIdOccupied",
     "PressOperatorNotFound",
+    "PressOperatorInUse",
     "PressOperatorRepository",
 ]
 
@@ -55,6 +56,19 @@ class PressOperatorNotFound(CatalogNotFound):
         """
         super().__init__(f"{operation}: оператора печати нет, id={operator_id.value}")
 
+
+
+class PressOperatorInUse(StillReferenced):
+    """Reports that another row still references this press operator."""
+
+    def __init__(self, operator_id: PressOperatorID) -> None:
+        """Builds the repository error text.
+
+        :param operator_id: the row still referenced elsewhere.
+        """
+        super().__init__(f"delete: оператор печати используется, id={operator_id.value}")
+
+
 class PressOperatorRepository(
     EntityRepository[PressOperator, PressOperatorID],
     Protocol,
@@ -67,6 +81,7 @@ class PressOperatorRepository(
         :param operator_id: id of the operator.
 
         :raises PressOperatorNotFound: if there is no operator.
+        :raises PressOperatorInUse: if another row still references this press operator.
 """
         ...
 
@@ -104,5 +119,6 @@ class PressOperatorRepository(
         :param operator_id:
 
         :raises PressOperatorNotFound: if there is no operator.
+        :raises PressOperatorInUse: if another row still references this catalog row.
         """
         ...

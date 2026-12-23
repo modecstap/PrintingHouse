@@ -8,6 +8,7 @@ from backend.new_core.errors import (
     CatalogIdOccupied,
     CatalogNotFound,
     CatalogStoreOperation,
+    StillReferenced,
 )
 from backend.new_core.store import EntityRepository
 from backend.new_core.materials.spring.spring import (
@@ -21,6 +22,7 @@ from backend.new_core.materials.spring.spring import (
 __all__ = [
     "SpringIdOccupied",
     "SpringNotFound",
+    "SpringInUse",
     "SpringRepository",
 ]
 
@@ -61,6 +63,19 @@ class SpringNotFound(CatalogNotFound):
         super().__init__(f"{operation}: пружины нет, id={spring_id.value}")
 
 
+
+
+class SpringInUse(StillReferenced):
+    """Reports that another row still references this spring."""
+
+    def __init__(self, spring_id: SpringID) -> None:
+        """Builds the repository error text.
+
+        :param spring_id: the row still referenced elsewhere.
+        """
+        super().__init__(f"delete: пружина используется, id={spring_id.value}")
+
+
 class SpringRepository(EntityRepository[Spring, SpringID], Protocol):
     """Entity repository. Loads springs by identity."""
 
@@ -70,6 +85,7 @@ class SpringRepository(EntityRepository[Spring, SpringID], Protocol):
         :param spring_id: id of the spring.
 
         :raises SpringNotFound: if there is no spring.
+        :raises SpringInUse: if another row still references this spring.
         """
         ...
 
@@ -105,5 +121,6 @@ class SpringRepository(EntityRepository[Spring, SpringID], Protocol):
         :param spring_id:
 
         :raises SpringNotFound: if there is no spring.
+        :raises SpringInUse: if another row still references this catalog row.
         """
         ...

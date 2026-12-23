@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from backend.new_core.equipment.cutter.cutter import Cutter, CutterID
 from backend.new_core.equipment.cutter.factory import CutterFactory
-from backend.new_core.equipment.cutter.repository import CutterRepository
+from backend.new_core.equipment.cutter.repository import CutterRepository, CutterInUse
 
 
 __all__ = ["CutterCatalog"]
@@ -78,5 +78,6 @@ class CutterCatalog:
         :param cutter_id:
 
         :raises CutterNotFound: if there is no cutter.
+        :raises CutterInUse: if another row still references this cutter.
         """
         self._cutters.delete(cutter_id)

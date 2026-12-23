@@ -12,6 +12,7 @@ from backend.new_core.materials.film.film_density import FilmDensity
 from backend.new_core.materials.film.repository import (
     FilmIdOccupied,
     FilmNotFound,
+    FilmInUse,
     FilmRepository,
 )
 from backend.new_core.materials.film.service import FilmCatalog
@@ -28,5 +29,6 @@ __all__ = [
     "FilmID",
     "FilmIdOccupied",
     "FilmNotFound",
+    "FilmInUse",
     "FilmRepository",
 ]

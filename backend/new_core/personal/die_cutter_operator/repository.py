@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal, Protocol
 
-from backend.new_core.errors import CatalogIdOccupied, CatalogNotFound, CatalogStoreOperation
+from backend.new_core.errors import CatalogIdOccupied, CatalogNotFound, CatalogStoreOperation, StillReferenced
 from backend.new_core.store import EntityRepository
 from backend.new_core.personal.die_cutter_operator.die_cutter_operator import (
     DieCutterOperator,
@@ -14,6 +14,7 @@ from backend.new_core.personal.die_cutter_operator.die_cutter_operator import (
 __all__ = [
     "DieCutterOperatorIdOccupied",
     "DieCutterOperatorNotFound",
+    "DieCutterOperatorInUse",
     "DieCutterOperatorRepository",
 ]
 
@@ -55,6 +56,19 @@ class DieCutterOperatorNotFound(CatalogNotFound):
         """
         super().__init__(f"{operation}: оператора вырубки нет, id={operator_id.value}")
 
+
+
+class DieCutterOperatorInUse(StillReferenced):
+    """Reports that another row still references this die-cut operator."""
+
+    def __init__(self, operator_id: DieCutterOperatorID) -> None:
+        """Builds the repository error text.
+
+        :param operator_id: the row still referenced elsewhere.
+        """
+        super().__init__(f"delete: оператор вырубки используется, id={operator_id.value}")
+
+
 class DieCutterOperatorRepository(
     EntityRepository[DieCutterOperator, DieCutterOperatorID],
     Protocol,
@@ -67,6 +81,7 @@ class DieCutterOperatorRepository(
         :param operator_id: id of the operator.
 
         :raises DieCutterOperatorNotFound: if there is no operator.
+        :raises DieCutterOperatorInUse: if another row still references this die-cut operator.
 """
         ...
 
@@ -104,5 +119,6 @@ class DieCutterOperatorRepository(
         :param operator_id:
 
         :raises DieCutterOperatorNotFound: if there is no operator.
+        :raises DieCutterOperatorInUse: if another row still references this catalog row.
         """
         ...

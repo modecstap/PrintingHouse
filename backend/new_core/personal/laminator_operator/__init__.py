@@ -10,6 +10,7 @@ from backend.new_core.personal.laminator_operator.laminator_operator import (
 from backend.new_core.personal.laminator_operator.repository import (
     LaminatorOperatorIdOccupied,
     LaminatorOperatorNotFound,
+    LaminatorOperatorInUse,
     LaminatorOperatorRepository,
 )
 from backend.new_core.personal.laminator_operator.service import (
@@ -24,5 +25,6 @@ __all__ = [
     "LaminatorOperatorID",
     "LaminatorOperatorIdOccupied",
     "LaminatorOperatorNotFound",
+    "LaminatorOperatorInUse",
     "LaminatorOperatorRepository",
 ]

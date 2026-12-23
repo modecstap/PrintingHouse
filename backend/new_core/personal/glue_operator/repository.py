@@ -8,6 +8,7 @@ from backend.new_core.errors import (
     CatalogIdOccupied,
     CatalogNotFound,
     CatalogStoreOperation,
+    StillReferenced,
 )
 from backend.new_core.store import EntityRepository
 from backend.new_core.personal.glue_operator.glue_operator import GlueOperator, GlueOperatorID
@@ -16,6 +17,7 @@ from backend.new_core.personal.glue_operator.glue_operator import GlueOperator, 
 __all__ = [
     "GlueOperatorIdOccupied",
     "GlueOperatorNotFound",
+    "GlueOperatorInUse",
     "GlueOperatorRepository",
 ]
 
@@ -56,6 +58,19 @@ class GlueOperatorNotFound(CatalogNotFound):
         super().__init__(f"{operation}: оператора клея нет, id={entity_id.value}")
 
 
+
+
+class GlueOperatorInUse(StillReferenced):
+    """Reports that another row still references this glue operator."""
+
+    def __init__(self, entity_id: GlueOperatorID) -> None:
+        """Builds the repository error text.
+
+        :param entity_id: the row still referenced elsewhere.
+        """
+        super().__init__(f"delete: оператор клея используется, id={entity_id.value}")
+
+
 class GlueOperatorRepository(EntityRepository[GlueOperator, GlueOperatorID], Protocol):
     """Entity repository. Loads and stores glue_operators by identity."""
 
@@ -65,6 +80,7 @@ class GlueOperatorRepository(EntityRepository[GlueOperator, GlueOperatorID], Pro
         :param entity_id: id of the entity.
 
         :raises GlueOperatorNotFound: if there is no row.
+        :raises GlueOperatorInUse: if another row still references this glue operator.
 """
         ...
 
@@ -102,5 +118,6 @@ class GlueOperatorRepository(EntityRepository[GlueOperator, GlueOperatorID], Pro
         :param entity_id:
 
         :raises GlueOperatorNotFound: if there is no row.
+        :raises GlueOperatorInUse: if another row still references this catalog row.
         """
         ...

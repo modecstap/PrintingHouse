@@ -5,6 +5,7 @@ from backend.new_core.equipment.laminator.laminator import Laminator, LaminatorI
 from backend.new_core.equipment.laminator.repository import (
     LaminatorIdOccupied,
     LaminatorNotFound,
+    LaminatorInUse,
     LaminatorRepository,
 )
 from backend.new_core.equipment.laminator.service import LaminatorCatalog
@@ -17,5 +18,6 @@ __all__ = [
     "LaminatorID",
     "LaminatorIdOccupied",
     "LaminatorNotFound",
+    "LaminatorInUse",
     "LaminatorRepository",
 ]

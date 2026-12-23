@@ -8,6 +8,7 @@ from backend.new_core.errors import (
     CatalogIdOccupied,
     CatalogNotFound,
     CatalogStoreOperation,
+    StillReferenced,
 )
 from backend.new_core.value import ValueRepository
 from backend.new_core.chroma.chroma import Chroma
@@ -16,6 +17,7 @@ from backend.new_core.chroma.chroma import Chroma
 __all__ = [
     "ChromaAlreadyExists",
     "ChromaNotFound",
+    "ChromaInUse",
     "ChromaRepository",
 ]
 
@@ -55,6 +57,19 @@ class ChromaNotFound(CatalogNotFound):
         )
 
 
+
+
+class ChromaInUse(StillReferenced):
+    """Reports that another row still references this chroma."""
+
+    def __init__(self, chroma: Chroma) -> None:
+        """Builds the repository error text.
+
+        :param chroma: the value still referenced elsewhere.
+        """
+        super().__init__(f"delete: хрома используется, name={chroma.name}, C={chroma.cyan.value}, M={chroma.magenta.value}, Y={chroma.yellow.value}, K={chroma.black.value}")
+
+
 class ChromaRepository(ValueRepository[Chroma], Protocol):
     """Value catalog. Loads chroma values; matching is by name and CMYK fills."""
 
@@ -72,4 +87,5 @@ class ChromaRepository(ValueRepository[Chroma], Protocol):
         :param chroma:
 
         :raises ChromaNotFound: if there is no matching row.
+        :raises ChromaInUse: if another row still references this chroma.
         """

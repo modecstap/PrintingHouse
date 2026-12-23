@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from typing import Literal, Protocol
 
-from backend.new_core.errors import CatalogIdOccupied, CatalogNotFound, CatalogStoreOperation
+from backend.new_core.errors import CatalogIdOccupied, CatalogNotFound, CatalogStoreOperation, StillReferenced
 from backend.new_core.store import EntityRepository
 from backend.new_core.equipment.cutter.cutter import Cutter, CutterID
 
 __all__ = [
     "CutterIdOccupied",
     "CutterNotFound",
+    "CutterInUse",
     "CutterRepository",
 ]
 
@@ -52,6 +53,19 @@ class CutterNotFound(CatalogNotFound):
         """
         super().__init__(f"{operation}: резака нет, id={cutter_id.value}")
 
+
+
+class CutterInUse(StillReferenced):
+    """Reports that another row still references this cutter."""
+
+    def __init__(self, cutter_id: CutterID) -> None:
+        """Builds the repository error text.
+
+        :param cutter_id: the row still referenced elsewhere.
+        """
+        super().__init__(f"delete: резак используется, id={cutter_id.value}")
+
+
 class CutterRepository(EntityRepository[Cutter, CutterID], Protocol):
     """Entity repository. Loads and stores cutters by identity."""
 
@@ -61,6 +75,7 @@ class CutterRepository(EntityRepository[Cutter, CutterID], Protocol):
         :param cutter_id: id of the cutter.
 
         :raises CutterNotFound: if there is no cutter.
+        :raises CutterInUse: if another row still references this cutter.
 """
         ...
 
@@ -98,5 +113,6 @@ class CutterRepository(EntityRepository[Cutter, CutterID], Protocol):
         :param cutter_id:
 
         :raises CutterNotFound: if there is no cutter.
+        :raises CutterInUse: if another row still references this catalog row.
         """
         ...

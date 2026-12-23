@@ -8,6 +8,7 @@ from backend.new_core.errors import (
     CatalogIdOccupied,
     CatalogNotFound,
     CatalogStoreOperation,
+    StillReferenced,
 )
 from backend.new_core.value import ValueRepository
 from backend.new_core.edges.edges import Edges
@@ -15,6 +16,7 @@ from backend.new_core.edges.edges import Edges
 
 __all__ = [
     "EdgesNotFound",
+    "EdgesInUse",
     "EdgesRepository",
     "EdgesTripleExists",
 ]
@@ -53,6 +55,19 @@ class EdgesNotFound(CatalogNotFound):
         )
 
 
+
+
+class EdgesInUse(StillReferenced):
+    """Reports that another row still references this edges."""
+
+    def __init__(self, edges: Edges) -> None:
+        """Builds the repository error text.
+
+        :param edges: the value still referenced elsewhere.
+        """
+        super().__init__(f"delete: вылеты используются, name={edges.name}, bleeds={edges.bleeds}, spacing={edges.spacing}")
+
+
 class EdgesRepository(ValueRepository[Edges], Protocol):
     """Value catalog. Loads edges values; matching is by name, bleeds, and spacing."""
 
@@ -70,4 +85,5 @@ class EdgesRepository(ValueRepository[Edges], Protocol):
         :param edges:
 
         :raises EdgesNotFound: if there is no matching row.
+        :raises EdgesInUse: if another row still references this edges.
         """

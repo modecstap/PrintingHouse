@@ -3,6 +3,7 @@
 from backend.new_core.edges.edges import Edges
 from backend.new_core.edges.repository import (
     EdgesNotFound,
+    EdgesInUse,
     EdgesRepository,
     EdgesTripleExists,
 )
@@ -13,6 +14,7 @@ __all__ = [
     "Edges",
     "EdgesCatalog",
     "EdgesNotFound",
+    "EdgesInUse",
     "EdgesRepository",
     "EdgesTripleExists",
 ]

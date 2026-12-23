@@ -9,6 +9,7 @@ from backend.new_core.personal.cutter_operator.cutter_operator import (
 from backend.new_core.personal.cutter_operator.factory import CutterOperatorFactory
 from backend.new_core.personal.cutter_operator.repository import (
     CutterOperatorRepository,
+    CutterOperatorInUse,
 )
 from backend.new_core.values import Money
 
@@ -89,5 +90,6 @@ class CutterOperatorCatalog:
         :param operator_id:
 
         :raises CutterOperatorNotFound: if there is no operator.
+        :raises CutterOperatorInUse: if another row still references this cutter operator.
         """
         self._cutter_operators.delete(operator_id)

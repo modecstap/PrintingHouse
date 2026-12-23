@@ -8,6 +8,7 @@ from backend.new_core.errors import (
     CatalogIdOccupied,
     CatalogNotFound,
     CatalogStoreOperation,
+    StillReferenced,
 )
 from backend.new_core.store import EntityRepository
 from backend.new_core.personal.staple_operator.staple_operator import StapleOperator, StapleOperatorID
@@ -16,6 +17,7 @@ from backend.new_core.personal.staple_operator.staple_operator import StapleOper
 __all__ = [
     "StapleOperatorIdOccupied",
     "StapleOperatorNotFound",
+    "StapleOperatorInUse",
     "StapleOperatorRepository",
 ]
 
@@ -56,6 +58,19 @@ class StapleOperatorNotFound(CatalogNotFound):
         super().__init__(f"{operation}: оператора скобы нет, id={entity_id.value}")
 
 
+
+
+class StapleOperatorInUse(StillReferenced):
+    """Reports that another row still references this staple operator."""
+
+    def __init__(self, entity_id: StapleOperatorID) -> None:
+        """Builds the repository error text.
+
+        :param entity_id: the row still referenced elsewhere.
+        """
+        super().__init__(f"delete: оператор скобы используется, id={entity_id.value}")
+
+
 class StapleOperatorRepository(EntityRepository[StapleOperator, StapleOperatorID], Protocol):
     """Entity repository. Loads and stores staple_operators by identity."""
 
@@ -65,6 +80,7 @@ class StapleOperatorRepository(EntityRepository[StapleOperator, StapleOperatorID
         :param entity_id: id of the entity.
 
         :raises StapleOperatorNotFound: if there is no row.
+        :raises StapleOperatorInUse: if another row still references this staple operator.
 """
         ...
 
@@ -102,5 +118,6 @@ class StapleOperatorRepository(EntityRepository[StapleOperator, StapleOperatorID
         :param entity_id:
 
         :raises StapleOperatorNotFound: if there is no row.
+        :raises StapleOperatorInUse: if another row still references this catalog row.
         """
         ...

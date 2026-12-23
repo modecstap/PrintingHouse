@@ -10,6 +10,7 @@ from backend.new_core.personal.die_cutter_operator.factory import (
 from backend.new_core.personal.die_cutter_operator.repository import (
     DieCutterOperatorIdOccupied,
     DieCutterOperatorNotFound,
+    DieCutterOperatorInUse,
     DieCutterOperatorRepository,
 )
 from backend.new_core.personal.die_cutter_operator.service import (
@@ -24,5 +25,6 @@ __all__ = [
     "DieCutterOperatorID",
     "DieCutterOperatorIdOccupied",
     "DieCutterOperatorNotFound",
+    "DieCutterOperatorInUse",
     "DieCutterOperatorRepository",
 ]

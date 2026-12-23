@@ -5,6 +5,7 @@ from backend.new_core.equipment.staple_binder.staple_binder import StapleBinder,
 from backend.new_core.equipment.staple_binder.repository import (
     StapleBinderIdOccupied,
     StapleBinderNotFound,
+    StapleBinderInUse,
     StapleBinderRepository,
 )
 from backend.new_core.equipment.staple_binder.service import StapleBinderCatalog
@@ -17,5 +18,6 @@ __all__ = [
     "StapleBinderID",
     "StapleBinderIdOccupied",
     "StapleBinderNotFound",
+    "StapleBinderInUse",
     "StapleBinderRepository",
 ]

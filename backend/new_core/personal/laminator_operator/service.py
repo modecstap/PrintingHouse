@@ -11,6 +11,7 @@ from backend.new_core.personal.laminator_operator.laminator_operator import (
 )
 from backend.new_core.personal.laminator_operator.repository import (
     LaminatorOperatorRepository,
+    LaminatorOperatorInUse,
 )
 from backend.new_core.values import Money
 
@@ -97,5 +98,6 @@ class LaminatorOperatorCatalog:
         :param operator_id:
 
         :raises LaminatorOperatorNotFound: if there is no operator.
+        :raises LaminatorOperatorInUse: if another row still references this laminator operator.
         """
         self._laminator_operators.delete(operator_id)

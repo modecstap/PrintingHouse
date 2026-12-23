@@ -5,6 +5,7 @@ from backend.new_core.equipment.printer.printer import Printer, PrinterID, Print
 from backend.new_core.equipment.printer.repository import (
     PrinterIdOccupied,
     PrinterNotFound,
+    PrinterInUse,
     PrinterRepository,
 )
 from backend.new_core.equipment.printer.service import PrinterCatalog
@@ -17,6 +18,7 @@ __all__ = [
     "PrinterID",
     "PrinterIdOccupied",
     "PrinterNotFound",
+    "PrinterInUse",
     "PrinterPrices",
     "PrinterRepository",
 ]

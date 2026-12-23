@@ -11,6 +11,7 @@ from backend.new_core.personal.die_cutter_operator.factory import (
 )
 from backend.new_core.personal.die_cutter_operator.repository import (
     DieCutterOperatorRepository,
+    DieCutterOperatorInUse,
 )
 from backend.new_core.values import Money
 
@@ -97,5 +98,6 @@ class DieCutterOperatorCatalog:
         :param operator_id:
 
         :raises DieCutterOperatorNotFound: if there is no operator.
+        :raises DieCutterOperatorInUse: if another row still references this die-cut operator.
         """
         self._die_cut_operators.delete(operator_id)

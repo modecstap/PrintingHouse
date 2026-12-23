@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from backend.new_core.equipment.printer.factory import PrinterFactory
 from backend.new_core.equipment.printer.printer import Printer, PrinterID, PrinterPrices
-from backend.new_core.equipment.printer.repository import PrinterRepository
+from backend.new_core.equipment.printer.repository import PrinterRepository, PrinterInUse
 
 
 __all__ = ["PrinterCatalog"]
@@ -85,5 +85,6 @@ class PrinterCatalog:
         :param printer_id:
 
         :raises PrinterNotFound: if there is no printer.
+        :raises PrinterInUse: if another row still references this printer.
         """
         self._printers.delete(printer_id)

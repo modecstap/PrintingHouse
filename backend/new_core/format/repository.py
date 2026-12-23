@@ -8,12 +8,13 @@ from backend.new_core.errors import (
     CatalogIdOccupied,
     CatalogNotFound,
     CatalogStoreOperation,
+    StillReferenced,
 )
 from backend.new_core.value import ValueRepository
 from backend.new_core.format.format import Format
 
 
-__all__ = ["FormatNotFound", "FormatRepository", "FormatTripleExists"]
+__all__ = ["FormatInUse", "FormatNotFound", "FormatRepository", "FormatTripleExists"]
 
 
 class FormatTripleExists(CatalogIdOccupied):
@@ -49,6 +50,19 @@ class FormatNotFound(CatalogNotFound):
         )
 
 
+
+
+class FormatInUse(StillReferenced):
+    """Reports that another row still references this format."""
+
+    def __init__(self, format: Format) -> None:
+        """Builds the repository error text.
+
+        :param format: the value still referenced elsewhere.
+        """
+        super().__init__(f"delete: формат используется, name={format.name}, height={format.height}, width={format.width}")
+
+
 class FormatRepository(ValueRepository[Format], Protocol):
     """Value catalog. Loads format values; matching is by name, height, and width."""
 
@@ -66,4 +80,5 @@ class FormatRepository(ValueRepository[Format], Protocol):
         :param format:
 
         :raises FormatNotFound: if there is no matching row.
+        :raises FormatInUse: if another row still references this format.
         """

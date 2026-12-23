@@ -5,6 +5,7 @@ from backend.new_core.equipment.glue_binder.glue_binder import GlueBinder, GlueB
 from backend.new_core.equipment.glue_binder.repository import (
     GlueBinderIdOccupied,
     GlueBinderNotFound,
+    GlueBinderInUse,
     GlueBinderRepository,
 )
 from backend.new_core.equipment.glue_binder.service import GlueBinderCatalog
@@ -17,5 +18,6 @@ __all__ = [
     "GlueBinderID",
     "GlueBinderIdOccupied",
     "GlueBinderNotFound",
+    "GlueBinderInUse",
     "GlueBinderRepository",
 ]

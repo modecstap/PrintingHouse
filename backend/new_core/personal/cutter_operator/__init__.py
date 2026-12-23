@@ -8,6 +8,7 @@ from backend.new_core.personal.cutter_operator.factory import CutterOperatorFact
 from backend.new_core.personal.cutter_operator.repository import (
     CutterOperatorIdOccupied,
     CutterOperatorNotFound,
+    CutterOperatorInUse,
     CutterOperatorRepository,
 )
 from backend.new_core.personal.cutter_operator.service import CutterOperatorCatalog
@@ -20,5 +21,6 @@ __all__ = [
     "CutterOperatorID",
     "CutterOperatorIdOccupied",
     "CutterOperatorNotFound",
+    "CutterOperatorInUse",
     "CutterOperatorRepository",
 ]

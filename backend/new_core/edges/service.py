@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from backend.new_core.edges.edges import Edges
-from backend.new_core.edges.repository import EdgesRepository
+from backend.new_core.edges.repository import EdgesRepository, EdgesInUse
 
 
 __all__ = ["EdgesCatalog"]
@@ -45,5 +45,6 @@ class EdgesCatalog:
         :param edges:
 
         :raises EdgesNotFound: if there is no matching row.
+        :raises EdgesInUse: if another row still references this edges.
         """
         self._edges.delete(edges)

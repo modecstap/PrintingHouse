@@ -5,7 +5,7 @@ from __future__ import annotations
 from backend.new_core.format import Format
 from backend.new_core.materials.paper import Paper
 from backend.new_core.materials.sheet.factory import SheetFactory
-from backend.new_core.materials.sheet.repository import SheetRepository
+from backend.new_core.materials.sheet.repository import SheetRepository, SheetInUse
 from backend.new_core.materials.sheet.sheet import Sheet, SheetID
 
 
@@ -73,6 +73,7 @@ class SheetCatalog:
         :param sheet_id:
 
         :raises SheetNotFound: if there is no sheet.
+        :raises SheetInUse: if another row still references this sheet.
         """
         self._sheets.delete(sheet_id)
 

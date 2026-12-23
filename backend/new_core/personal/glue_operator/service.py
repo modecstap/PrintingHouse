@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from backend.new_core.personal.glue_operator.factory import GlueOperatorFactory
 from backend.new_core.personal.glue_operator.glue_operator import GlueOperator, GlueOperatorID
-from backend.new_core.personal.glue_operator.repository import GlueOperatorRepository
+from backend.new_core.personal.glue_operator.repository import GlueOperatorRepository, GlueOperatorInUse
 from backend.new_core.values import Money
 
 
@@ -82,5 +82,6 @@ class GlueOperatorCatalog:
         :param entity_id:
 
         :raises GlueOperatorNotFound: if there is no row.
+        :raises GlueOperatorInUse: if another row still references this glue operator.
         """
         self._store.delete(entity_id)

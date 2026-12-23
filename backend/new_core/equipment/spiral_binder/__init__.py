@@ -5,6 +5,7 @@ from backend.new_core.equipment.spiral_binder.spiral_binder import SpiralBinder,
 from backend.new_core.equipment.spiral_binder.repository import (
     SpiralBinderIdOccupied,
     SpiralBinderNotFound,
+    SpiralBinderInUse,
     SpiralBinderRepository,
 )
 from backend.new_core.equipment.spiral_binder.service import SpiralBinderCatalog
@@ -17,5 +18,6 @@ __all__ = [
     "SpiralBinderID",
     "SpiralBinderIdOccupied",
     "SpiralBinderNotFound",
+    "SpiralBinderInUse",
     "SpiralBinderRepository",
 ]

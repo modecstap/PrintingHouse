@@ -8,6 +8,7 @@ from backend.new_core.errors import (
     CatalogIdOccupied,
     CatalogNotFound,
     CatalogStoreOperation,
+    StillReferenced,
 )
 from backend.new_core.store import EntityRepository
 from backend.new_core.equipment.spiral_binder.spiral_binder import SpiralBinder, SpiralBinderID
@@ -16,6 +17,7 @@ from backend.new_core.equipment.spiral_binder.spiral_binder import SpiralBinder,
 __all__ = [
     "SpiralBinderIdOccupied",
     "SpiralBinderNotFound",
+    "SpiralBinderInUse",
     "SpiralBinderRepository",
 ]
 
@@ -56,6 +58,19 @@ class SpiralBinderNotFound(CatalogNotFound):
         super().__init__(f"{operation}: брошюровщика нет, id={entity_id.value}")
 
 
+
+
+class SpiralBinderInUse(StillReferenced):
+    """Reports that another row still references this spiral binder."""
+
+    def __init__(self, entity_id: SpiralBinderID) -> None:
+        """Builds the repository error text.
+
+        :param entity_id: the row still referenced elsewhere.
+        """
+        super().__init__(f"delete: брошюровщик используется, id={entity_id.value}")
+
+
 class SpiralBinderRepository(EntityRepository[SpiralBinder, SpiralBinderID], Protocol):
     """Entity repository. Loads and stores spiral_binders by identity."""
 
@@ -65,6 +80,7 @@ class SpiralBinderRepository(EntityRepository[SpiralBinder, SpiralBinderID], Pro
         :param entity_id: id of the entity.
 
         :raises SpiralBinderNotFound: if there is no row.
+        :raises SpiralBinderInUse: if another row still references this spiral binder.
 """
         ...
 
@@ -102,5 +118,6 @@ class SpiralBinderRepository(EntityRepository[SpiralBinder, SpiralBinderID], Pro
         :param entity_id:
 
         :raises SpiralBinderNotFound: if there is no row.
+        :raises SpiralBinderInUse: if another row still references this catalog row.
         """
         ...

@@ -8,6 +8,7 @@ from backend.new_core.errors import (
     CatalogIdOccupied,
     CatalogNotFound,
     CatalogStoreOperation,
+    StillReferenced,
 )
 
 from backend.new_core.store import EntityRepository
@@ -17,6 +18,7 @@ from backend.new_core.materials.film.film import Film, FilmID
 __all__ = [
     "FilmIdOccupied",
     "FilmNotFound",
+    "FilmInUse",
     "FilmRepository",
 ]
 
@@ -56,6 +58,19 @@ class FilmNotFound(CatalogNotFound):
         """
         super().__init__(f"{operation}: плёнки нет, id={film_id.value}")
 
+
+
+class FilmInUse(StillReferenced):
+    """Reports that another row still references this film."""
+
+    def __init__(self, film_id: FilmID) -> None:
+        """Builds the repository error text.
+
+        :param film_id: the row still referenced elsewhere.
+        """
+        super().__init__(f"delete: плёнка используется, id={film_id.value}")
+
+
 class FilmRepository(EntityRepository[Film, FilmID], Protocol):
     """Entity repository. Loads films by identity."""
 
@@ -65,6 +80,7 @@ class FilmRepository(EntityRepository[Film, FilmID], Protocol):
         :param film_id: id of the film.
 
         :raises FilmNotFound: if there is no film.
+        :raises FilmInUse: if another row still references this film.
 """
         ...
 
@@ -102,6 +118,7 @@ class FilmRepository(EntityRepository[Film, FilmID], Protocol):
         :param film_id:
 
         :raises FilmNotFound: if there is no film.
+        :raises FilmInUse: if another row still references this catalog row.
         """
         ...
 

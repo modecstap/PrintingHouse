@@ -4,6 +4,7 @@ from backend.new_core.materials.sheet.factory import SheetFactory
 from backend.new_core.materials.sheet.repository import (
     SheetIdOccupied,
     SheetNotFound,
+    SheetInUse,
     SheetRepository,
 )
 from backend.new_core.materials.sheet.service import SheetCatalog
@@ -17,5 +18,6 @@ __all__ = [
     "SheetID",
     "SheetIdOccupied",
     "SheetNotFound",
+    "SheetInUse",
     "SheetRepository",
 ]

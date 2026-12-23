@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from backend.new_core.materials.glue.factory import GlueFactory
 from backend.new_core.materials.glue.glue import Glue, GlueID
-from backend.new_core.materials.glue.repository import GlueRepository
+from backend.new_core.materials.glue.repository import GlueRepository, GlueInUse
 from backend.new_core.values import Money
 
 
@@ -82,5 +82,6 @@ class GlueCatalog:
         :param entity_id:
 
         :raises GlueNotFound: if there is no row.
+        :raises GlueInUse: if another row still references this glue.
         """
         self._store.delete(entity_id)

@@ -8,6 +8,7 @@ from backend.new_core.errors import (
     CatalogIdOccupied,
     CatalogNotFound,
     CatalogStoreOperation,
+    StillReferenced,
 )
 from backend.new_core.store import EntityRepository
 from backend.new_core.equipment.printer.printer import Printer, PrinterID
@@ -15,6 +16,7 @@ from backend.new_core.equipment.printer.printer import Printer, PrinterID
 __all__ = [
     "PrinterIdOccupied",
     "PrinterNotFound",
+    "PrinterInUse",
     "PrinterRepository",
 ]
 
@@ -55,6 +57,19 @@ class PrinterNotFound(CatalogNotFound):
         super().__init__(f"{operation}: принтера нет, id={printer_id.value}")
 
 
+
+
+class PrinterInUse(StillReferenced):
+    """Reports that another row still references this printer."""
+
+    def __init__(self, printer_id: PrinterID) -> None:
+        """Builds the repository error text.
+
+        :param printer_id: the row still referenced elsewhere.
+        """
+        super().__init__(f"delete: принтер используется, id={printer_id.value}")
+
+
 class PrinterRepository(EntityRepository[Printer, PrinterID], Protocol):
     """Entity repository. Loads and stores printers by identity."""
 
@@ -64,6 +79,7 @@ class PrinterRepository(EntityRepository[Printer, PrinterID], Protocol):
         :param printer_id: id of the printer.
 
         :raises PrinterNotFound: if there is no printer.
+        :raises PrinterInUse: if another row still references this printer.
 """
         ...
 
@@ -101,5 +117,6 @@ class PrinterRepository(EntityRepository[Printer, PrinterID], Protocol):
         :param printer_id:
 
         :raises PrinterNotFound: if there is no printer.
+        :raises PrinterInUse: if another row still references this catalog row.
         """
         ...

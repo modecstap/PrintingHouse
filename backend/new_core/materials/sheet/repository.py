@@ -8,6 +8,7 @@ from backend.new_core.errors import (
     CatalogIdOccupied,
     CatalogNotFound,
     CatalogStoreOperation,
+    StillReferenced,
 )
 
 from backend.new_core.store import EntityRepository
@@ -19,6 +20,7 @@ from backend.new_core.materials.sheet.sheet import Sheet, SheetID
 __all__ = [
     "SheetIdOccupied",
     "SheetNotFound",
+    "SheetInUse",
     "SheetRepository",
 ]
 
@@ -58,6 +60,19 @@ class SheetNotFound(CatalogNotFound):
         """
         super().__init__(f"{operation}: листа нет, id={sheet_id.value}")
 
+
+
+class SheetInUse(StillReferenced):
+    """Reports that another row still references this sheet."""
+
+    def __init__(self, sheet_id: SheetID) -> None:
+        """Builds the repository error text.
+
+        :param sheet_id: the row still referenced elsewhere.
+        """
+        super().__init__(f"delete: лист используется, id={sheet_id.value}")
+
+
 class SheetRepository(EntityRepository[Sheet, SheetID], Protocol):
     """Entity repository. Loads sheets by identity."""
 
@@ -67,6 +82,7 @@ class SheetRepository(EntityRepository[Sheet, SheetID], Protocol):
         :param sheet_id: id of the sheet.
 
         :raises SheetNotFound: if there is no sheet.
+        :raises SheetInUse: if another row still references this sheet.
 """
         ...
 
@@ -104,6 +120,7 @@ class SheetRepository(EntityRepository[Sheet, SheetID], Protocol):
         :param sheet_id:
 
         :raises SheetNotFound: if there is no sheet.
+        :raises SheetInUse: if another row still references this catalog row.
         """
         ...
 

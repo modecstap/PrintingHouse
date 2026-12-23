@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from backend.new_core.chroma.chroma import Chroma
-from backend.new_core.chroma.repository import ChromaRepository
+from backend.new_core.chroma.repository import ChromaRepository, ChromaInUse
 
 
 __all__ = ["ChromaCatalog"]
@@ -45,5 +45,6 @@ class ChromaCatalog:
         :param chroma:
 
         :raises ChromaNotFound: if there is no matching row.
+        :raises ChromaInUse: if another row still references this chroma.
         """
         self._chroma.delete(chroma)

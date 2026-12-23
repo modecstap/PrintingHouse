@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from backend.new_core.materials.spring.factory import SpringFactory
-from backend.new_core.materials.spring.repository import SpringRepository
+from backend.new_core.materials.spring.repository import SpringRepository, SpringInUse
 from backend.new_core.materials.spring.spring import (
     BobbinSpring,
     Spring,
@@ -90,5 +90,6 @@ class SpringCatalog:
         :param spring_id:
 
         :raises SpringNotFound: if there is no spring.
+        :raises SpringInUse: if another row still references this spring.
         """
         self._springs.delete(spring_id)

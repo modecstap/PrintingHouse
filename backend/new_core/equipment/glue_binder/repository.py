@@ -8,6 +8,7 @@ from backend.new_core.errors import (
     CatalogIdOccupied,
     CatalogNotFound,
     CatalogStoreOperation,
+    StillReferenced,
 )
 from backend.new_core.store import EntityRepository
 from backend.new_core.equipment.glue_binder.glue_binder import GlueBinder, GlueBinderID
@@ -16,6 +17,7 @@ from backend.new_core.equipment.glue_binder.glue_binder import GlueBinder, GlueB
 __all__ = [
     "GlueBinderIdOccupied",
     "GlueBinderNotFound",
+    "GlueBinderInUse",
     "GlueBinderRepository",
 ]
 
@@ -56,6 +58,19 @@ class GlueBinderNotFound(CatalogNotFound):
         super().__init__(f"{operation}: клеевой машины нет, id={entity_id.value}")
 
 
+
+
+class GlueBinderInUse(StillReferenced):
+    """Reports that another row still references this glue binder."""
+
+    def __init__(self, entity_id: GlueBinderID) -> None:
+        """Builds the repository error text.
+
+        :param entity_id: the row still referenced elsewhere.
+        """
+        super().__init__(f"delete: клеевая машина используется, id={entity_id.value}")
+
+
 class GlueBinderRepository(EntityRepository[GlueBinder, GlueBinderID], Protocol):
     """Entity repository. Loads and stores glue_binders by identity."""
 
@@ -65,6 +80,7 @@ class GlueBinderRepository(EntityRepository[GlueBinder, GlueBinderID], Protocol)
         :param entity_id: id of the entity.
 
         :raises GlueBinderNotFound: if there is no row.
+        :raises GlueBinderInUse: if another row still references this glue binder.
 """
         ...
 
@@ -102,5 +118,6 @@ class GlueBinderRepository(EntityRepository[GlueBinder, GlueBinderID], Protocol)
         :param entity_id:
 
         :raises GlueBinderNotFound: if there is no row.
+        :raises GlueBinderInUse: if another row still references this catalog row.
         """
         ...

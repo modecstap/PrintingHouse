@@ -9,6 +9,7 @@ from backend.new_core.personal.press_operator.press_operator import (
 )
 from backend.new_core.personal.press_operator.repository import (
     PressOperatorRepository,
+    PressOperatorInUse,
 )
 from backend.new_core.values import Money
 
@@ -89,5 +90,6 @@ class PressOperatorCatalog:
         :param operator_id:
 
         :raises PressOperatorNotFound: if there is no operator.
+        :raises PressOperatorInUse: if another row still references this press operator.
         """
         self._press_operators.delete(operator_id)

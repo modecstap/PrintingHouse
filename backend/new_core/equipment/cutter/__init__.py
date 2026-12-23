@@ -5,6 +5,7 @@ from backend.new_core.equipment.cutter.factory import CutterFactory
 from backend.new_core.equipment.cutter.repository import (
     CutterIdOccupied,
     CutterNotFound,
+    CutterInUse,
     CutterRepository,
 )
 from backend.new_core.equipment.cutter.service import CutterCatalog
@@ -17,5 +18,6 @@ __all__ = [
     "CutterID",
     "CutterIdOccupied",
     "CutterNotFound",
+    "CutterInUse",
     "CutterRepository",
 ]

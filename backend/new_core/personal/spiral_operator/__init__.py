@@ -5,6 +5,7 @@ from backend.new_core.personal.spiral_operator.spiral_operator import SpiralOper
 from backend.new_core.personal.spiral_operator.repository import (
     SpiralOperatorIdOccupied,
     SpiralOperatorNotFound,
+    SpiralOperatorInUse,
     SpiralOperatorRepository,
 )
 from backend.new_core.personal.spiral_operator.service import SpiralOperatorCatalog
@@ -17,5 +18,6 @@ __all__ = [
     "SpiralOperatorID",
     "SpiralOperatorIdOccupied",
     "SpiralOperatorNotFound",
+    "SpiralOperatorInUse",
     "SpiralOperatorRepository",
 ]

@@ -8,6 +8,7 @@ from backend.new_core.errors import (
     CatalogIdOccupied,
     CatalogNotFound,
     CatalogStoreOperation,
+    StillReferenced,
 )
 from backend.new_core.store import EntityRepository
 from backend.new_core.materials.glue.glue import Glue, GlueID
@@ -16,6 +17,7 @@ from backend.new_core.materials.glue.glue import Glue, GlueID
 __all__ = [
     "GlueIdOccupied",
     "GlueNotFound",
+    "GlueInUse",
     "GlueRepository",
 ]
 
@@ -56,6 +58,19 @@ class GlueNotFound(CatalogNotFound):
         super().__init__(f"{operation}: клея нет, id={entity_id.value}")
 
 
+
+
+class GlueInUse(StillReferenced):
+    """Reports that another row still references this glue."""
+
+    def __init__(self, entity_id: GlueID) -> None:
+        """Builds the repository error text.
+
+        :param entity_id: the row still referenced elsewhere.
+        """
+        super().__init__(f"delete: клей используется, id={entity_id.value}")
+
+
 class GlueRepository(EntityRepository[Glue, GlueID], Protocol):
     """Entity repository. Loads and stores glues by identity."""
 
@@ -65,6 +80,7 @@ class GlueRepository(EntityRepository[Glue, GlueID], Protocol):
         :param entity_id: id of the entity.
 
         :raises GlueNotFound: if there is no row.
+        :raises GlueInUse: if another row still references this glue.
 """
         ...
 
@@ -102,5 +118,6 @@ class GlueRepository(EntityRepository[Glue, GlueID], Protocol):
         :param entity_id:
 
         :raises GlueNotFound: if there is no row.
+        :raises GlueInUse: if another row still references this catalog row.
         """
         ...
