@@ -110,6 +110,12 @@ storage    ->  domain ports
 domain     ->  (not transport or storage)
 ```
 
+## server and storage subject packages
+
+`backend.server` and `backend.storage` use the same subject packages and required nests as `new_core`. A subject's HTTP routes (when they exist), DTO, and mapping live in that subject's `server` package; its SQL `tables.py` and `repository.py` live in that subject's `storage` package. Parents do not re-export nested entity packages.
+
+One-job transport helpers stay at `server` root (`created_id.py`, `decimal_input.py`) — not a `common` / `utils` package. `Paper` / `PaperType` / `PaperDensity` HTTP types live on `server.materials`; `FilmDensity` on `server.materials.film`. File roles in a `server` subject package: `routes.py`, `dto.py`, `mapping.py`. File roles in a `storage` entity package: `repository.py`, `tables.py`.
+
 ## Shared Code
 
 * A shared module is created only when there are actual consumers and a clearly defined responsibility. A module is not created "for the future."
