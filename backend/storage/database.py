@@ -23,6 +23,37 @@ def _config_error_text(exc: BaseException) -> str:
     return "database configuration rejected: " + str(origin)
 
 
+def _connection_error_should_retry(dbapi: BaseException) -> bool:
+    sqlstate = getattr(dbapi, "sqlstate", None)
+    if sqlstate:
+        return sqlstate.startswith("08") or sqlstate == "57P03"
+
+    if isinstance(dbapi, (ConnectionRefusedError, TimeoutError)):
+        return True
+
+    message = str(dbapi).casefold()
+    if "fatal:" in message:
+        fatal_config_markers = (
+            "password authentication failed",
+            "does not exist",
+            "no pg_hba.conf entry",
+            "invalid authorization specification",
+        )
+        if any(marker in message for marker in fatal_config_markers):
+            return False
+
+    transient_markers = (
+        "connection refused",
+        "failed to resolve host",
+        "name or service not known",
+        "timeout",
+        "timed out",
+        "network is unreachable",
+        "connection reset",
+    )
+    return any(marker in message for marker in transient_markers)
+
+
 class Database:
     """Holds a sync engine and session factory for one ``DBConfig``."""
 
@@ -49,6 +80,9 @@ class Database:
 
         Uses ``asyncio.to_thread`` for the blocking probe and waits one second
         between failures. Does not log credentials or connection URLs.
+
+        :raises DatabaseConfigError: if PostgreSQL rejects the configured
+            database name or credentials.
         """
         while True:
             try:
@@ -56,13 +90,7 @@ class Database:
                 return
             except Exception as exc:
                 dbapi = getattr(exc, "orig", None) or exc
-                sqlstate = getattr(dbapi, "sqlstate", None)
-                retry = (
-                    sqlstate is None
-                    or sqlstate.startswith("08")
-                    or sqlstate == "57P03"
-                )
-                if retry:
+                if _connection_error_should_retry(dbapi):
                     await asyncio.sleep(1)
                     continue
                 try:
