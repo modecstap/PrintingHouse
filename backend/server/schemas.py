@@ -26,6 +26,23 @@ from backend.server.equipment.printer.dto import PrinterDto, PrinterWriteDto
 from backend.server.equipment.spiral_binder.dto import SpiralBinderDto, SpiralBinderWriteDto
 from backend.server.equipment.staple_binder.dto import StapleBinderDto, StapleBinderWriteDto
 from backend.server.format.dto import FormatDto
+from backend.server.materials.dto import PaperDto
+from backend.server.materials.film.dto import (
+    FilmDto,
+    FilmPacketDto,
+    FilmReadDto,
+    FilmRollDto,
+)
+from backend.server.materials.glue.dto import GlueReadDto, GlueWriteDto
+from backend.server.materials.sheet.dto import SheetDto, SheetReadDto
+from backend.server.materials.spring.dto import (
+    SpringBobbinDto,
+    SpringDto,
+    SpringReadDto,
+    SpringStripDto,
+)
+from backend.server.materials.staple.dto import StapleReadDto, StapleWriteDto
+
 
 
 __all__ = [
@@ -78,48 +95,6 @@ __all__ = [
     "SpiralBinderDto",
     "SpiralBinderWriteDto",
 ]
-
-class PaperDto(BaseModel):
-    """Paper Dto.
-    """
-    model_config = ConfigDict(extra="ignore")
-
-    density: int
-    thickness: Decimal
-    name: str
-    price_per_kilo: str
-
-    @field_validator("thickness")
-    @classmethod
-    def validate_thickness(cls, value: Decimal) -> Decimal:
-        """Validates thickness.
-
-        :param value: the value.
-
-        :raises ValueError: when the operation fails.
-
-        :return: the Decimal result.
-        """
-        if value <= 0:
-            msg = f"толщина бумаги меньше или равна 0, толщина={value} мм"
-            raise ValueError(msg)
-        if value != value.quantize(Decimal("0.01")):
-            msg = (
-                f"толщина бумаги имеет более 2 знаков после запятой, "
-                f"толщина={value} мм"
-            )
-            raise ValueError(msg)
-        return value
-
-
-class SheetDto(BaseModel):
-    """Sheet Dto.
-    """
-    model_config = ConfigDict(extra="ignore")
-
-    paper: PaperDto
-    format: FormatDto
-
 
 class PrintOpDto(BaseModel):
     """Print Op Dto.
