@@ -6,6 +6,7 @@ from backend.new_core.pricing.cut_pricing import CutPricing
 from backend.new_core.pricing.die_cut_pricing import DieCutPricing
 from backend.new_core.pricing.factory import PricingStrategyFactory
 from backend.new_core.pricing.laminate_pricing import LaminatePricing
+from backend.new_core.pricing.order_pricing import OrderPricing
 from backend.new_core.pricing.order_report import OrderReport
 from backend.new_core.pricing.print_pricing import PrintPricing
 from backend.new_core.pricing.run_estimate import RunEstimate
@@ -25,6 +26,7 @@ __all__ = [
     "CutPricing",
     "DieCutPricing",
     "LaminatePricing",
+    "OrderPricing",
     "OrderReport",
     "PrintPricing",
     "PricingStrategy",

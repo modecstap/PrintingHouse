@@ -11,7 +11,11 @@ from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.test.new_core.test_print_run import print_run_factory
 from backend.new_core.order.print_run.print_run import PrintRunID
 from backend.new_core.order.repository import OrderNotFound
-from backend.new_core.pricing import BindingEstimateFactory, PricingStrategyFactory
+from backend.new_core.pricing import (
+    BindingEstimateFactory,
+    OrderPricing,
+    PricingStrategyFactory,
+)
 from backend.new_core.product import Product
 from backend.storage.database import Database
 from backend.storage.equipment.cutter_repository import SqlCutterRepository
@@ -75,26 +79,28 @@ def _order_service(session: Session) -> OrderService:
     return OrderService(
         orders,
         OrderFactory(orders),
-        PricingStrategyFactory(
-            SqlPrinterRepository(session),
-            SqlPressOperatorRepository(session),
-            laminators,
-            SqlLaminatorOperatorRepository(session),
-            cutters,
-            SqlCutterOperatorRepository(session),
-            SqlDieCutterOperatorRepository(session),
-            films,
-        ),
-        BindingEstimateFactory(
-            SqlStapleRepository(session),
-            SqlStapleOperatorRepository(session),
-            SqlStapleBinderRepository(session),
-            SqlGlueRepository(session),
-            SqlGlueOperatorRepository(session),
-            SqlGlueBinderRepository(session),
-            SqlSpringRepository(session),
-            SqlSpiralOperatorRepository(session),
-            SqlSpiralBinderRepository(session),
+        OrderPricing(
+            PricingStrategyFactory(
+                SqlPrinterRepository(session),
+                SqlPressOperatorRepository(session),
+                laminators,
+                SqlLaminatorOperatorRepository(session),
+                cutters,
+                SqlCutterOperatorRepository(session),
+                SqlDieCutterOperatorRepository(session),
+                films,
+            ),
+            BindingEstimateFactory(
+                SqlStapleRepository(session),
+                SqlStapleOperatorRepository(session),
+                SqlStapleBinderRepository(session),
+                SqlGlueRepository(session),
+                SqlGlueOperatorRepository(session),
+                SqlGlueBinderRepository(session),
+                SqlSpringRepository(session),
+                SqlSpiralOperatorRepository(session),
+                SqlSpiralBinderRepository(session),
+            ),
         ),
         SqlReferenceRepository(session),
         cutters,

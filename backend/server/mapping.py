@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from backend.new_core.pricing import OrderReport
+from backend.new_core.order.pricing import OrderPriceReport
 from backend.new_core.errors import InvalidInput
 from backend.new_core.format import Format
 from backend.new_core.materials.film import FilmID
@@ -558,7 +558,7 @@ def order_to_dto(order: Order) -> OrderDto:
     )
 
 
-def report_to_dto(report: OrderReport) -> OrderReportDto:
+def report_to_dto(report: OrderPriceReport) -> OrderReportDto:
     """Serializes an order price report.
 
     :param report: the report.

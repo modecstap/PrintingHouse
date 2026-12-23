@@ -12,7 +12,11 @@ from sqlalchemy.orm import Session
 from backend.auth import AuthConfig, CredentialsError, UserStore, username_from_token
 from backend.auth.errors import UnknownRole
 from backend.auth.roles import ENGINEER, SALES_MANAGER, parse_user_role
-from backend.new_core.pricing import BindingEstimateFactory, PricingStrategyFactory
+from backend.new_core.pricing import (
+    BindingEstimateFactory,
+    OrderPricing,
+    PricingStrategyFactory,
+)
 from backend.new_core.equipment.cutter import CutterCatalog
 from backend.new_core.equipment.laminator import LaminatorCatalog
 from backend.new_core.equipment.printer import PrinterCatalog
@@ -217,26 +221,28 @@ def get_order_service(
     return OrderService(
         orders,
         OrderFactory(orders),
-        PricingStrategyFactory(
-            SqlPrinterRepository(session),
-            SqlPressOperatorRepository(session),
-            laminators,
-            SqlLaminatorOperatorRepository(session),
-            cutters,
-            SqlCutterOperatorRepository(session),
-            SqlDieCutterOperatorRepository(session),
-            films,
-        ),
-        BindingEstimateFactory(
-            SqlStapleRepository(session),
-            SqlStapleOperatorRepository(session),
-            SqlStapleBinderRepository(session),
-            SqlGlueRepository(session),
-            SqlGlueOperatorRepository(session),
-            SqlGlueBinderRepository(session),
-            SqlSpringRepository(session),
-            SqlSpiralOperatorRepository(session),
-            SqlSpiralBinderRepository(session),
+        OrderPricing(
+            PricingStrategyFactory(
+                SqlPrinterRepository(session),
+                SqlPressOperatorRepository(session),
+                laminators,
+                SqlLaminatorOperatorRepository(session),
+                cutters,
+                SqlCutterOperatorRepository(session),
+                SqlDieCutterOperatorRepository(session),
+                films,
+            ),
+            BindingEstimateFactory(
+                SqlStapleRepository(session),
+                SqlStapleOperatorRepository(session),
+                SqlStapleBinderRepository(session),
+                SqlGlueRepository(session),
+                SqlGlueOperatorRepository(session),
+                SqlGlueBinderRepository(session),
+                SqlSpringRepository(session),
+                SqlSpiralOperatorRepository(session),
+                SqlSpiralBinderRepository(session),
+            ),
         ),
         SqlReferenceRepository(session),
         cutters,

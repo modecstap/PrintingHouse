@@ -2,20 +2,13 @@
 
 from __future__ import annotations
 
-from backend.new_core.pricing import (
-    Accountant,
-    BindingEstimateFactory,
-    OrderReport,
-    PricingStrategyFactory,
-    RunEstimate,
-)
 from backend.new_core.order.factory import OrderFactory
 from backend.new_core.order.order import (
     Order,
     OrderContent,
     OrderID,
-    require_order_count,
 )
+from backend.new_core.order.pricing import OrderPriceReport, OrderPricing
 from backend.new_core.equipment.cutter import CutterRepository
 from backend.new_core.equipment.laminator import LaminatorRepository
 from backend.new_core.materials.film import FilmRepository
@@ -28,8 +21,6 @@ from backend.new_core.order.repository import (
     OrderRepository,
 )
 from backend.new_core.reference import ReferenceRepository
-from backend.new_core.order.print_run import PrintRun
-from backend.new_core.values import Percent
 
 __all__ = [
     "OrderIdAllocationFailed",
@@ -74,8 +65,7 @@ class OrderService:
         self,
         orders: OrderRepository,
         order_factory: OrderFactory,
-        pricing_factory: PricingStrategyFactory,
-        binding_factory: BindingEstimateFactory,
+        pricing: OrderPricing,
         references: ReferenceRepository,
         cutters: CutterRepository,
         films: FilmRepository,
@@ -84,8 +74,7 @@ class OrderService:
         """:param orders: the orders.
 
         :param order_factory: the order factory.
-        :param pricing_factory: the pricing factory.
-        :param binding_factory: binding estimate factory for the product.
+        :param pricing: prices orders and validates binding before persist.
         :param references: reference catalog for delete guard checks.
         :param cutters: cutter catalog for cut stack height on assembly.
         :param films: film catalog for lamination compatibility on assembly.
@@ -93,10 +82,8 @@ class OrderService:
         """
         self._orders = orders
         self._order_factory = order_factory
-        self._pricing_factory = pricing_factory
-        self._binding_factory = binding_factory
+        self._pricing = pricing
         self._references = references
-        self._cutters = cutters
         self._print_run_factory = PrintRunFactory(cutters, films, laminators)
 
     def get_orders(self, limit: int) -> tuple[Order, ...]:
@@ -119,7 +106,7 @@ class OrderService:
         """
         return self._orders.take(order_id)
 
-    def order_report(self, order_id: OrderID) -> OrderReport:
+    def order_report(self, order_id: OrderID) -> OrderPriceReport:
         """Prices the order after tax compensation.
 
         :param order_id: id of the order.
@@ -128,27 +115,17 @@ class OrderService:
         :raises CatalogNotFound: if a catalog id from a run or binding is missing.
         :raises InvalidInput: if a strip spring is shorter than the binding.
 
-        :return: the OrderReport result.
+        :return: the price report.
         """
         order = self._orders.take(order_id)
-        binding_estimate = self._binding_factory.for_product(
-            order.product, order.count
-        )
-        parts_markup = order.product.parts_markup
-        estimates = tuple(
-            self._run_estimate(run, parts_markup)
-            for run in order.print_runs
-        )
-        return Accountant().order_report(
-            order, estimates, binding_estimate=binding_estimate
-        )
+        return self._pricing.report(order)
 
     def quote(
             self,
             product: Product,
             productions: dict[PageSpecification, PageOperations],
             count: int,
-    ) -> OrderReport:
+    ) -> OrderPriceReport:
         """Prices the product without persisting an order.
 
         :param product: the product.
@@ -160,20 +137,11 @@ class OrderService:
         :raises InvalidInput: if the product or run data is invalid,
             including a strip spring shorter than the binding.
 
-        :return: the OrderReport result.
+        :return: the price report.
         """
         order = self._order_factory.create(product, count)
         self._assemble(order, productions)
-        binding_estimate = self._binding_factory.for_product(
-            order.product, order.count
-        )
-        parts_markup = order.product.parts_markup
-        estimates = tuple(
-            self._run_estimate(run, parts_markup) for run in order.print_runs
-        )
-        return Accountant().order_report(
-            order, estimates, binding_estimate=binding_estimate
-        )
+        return self._pricing.report(order)
 
     def save(
             self,
@@ -197,7 +165,7 @@ class OrderService:
 
         :return: the OrderID result.
         """
-        self._binding_factory.for_product(product, count)
+        self._pricing.check_binding(product, count)
         last_occupied: OrderIdOccupied | None = None
         for _ in range(_MAX_ORDER_ID_ATTEMPTS):
             try:
@@ -229,8 +197,7 @@ class OrderService:
 
         :return: the OrderID result.
         """
-        require_order_count(content.count)
-        self._binding_factory.for_product(content.product, content.count)
+        self._pricing.check_binding(content.product, content.count)
         existing = self._orders.take(order_id)
         existing.product = content.product
         existing.count = content.count
@@ -264,24 +231,3 @@ class OrderService:
         """
         runs = self._print_run_factory.assemble_print_runs(order, productions)
         order.adopt_print_runs(runs)
-
-    def _run_estimate(
-            self,
-            run: PrintRun,
-            parts_markup: Percent) -> RunEstimate:
-        """Turns run operations into one run estimate.
-
-        :param run: the run.
-        :param parts_markup: the parts markup.
-
-        :raises CatalogNotFound: if a catalog id from an operation is missing.
-        :raises UnsupportedRunOperation: if an operation type is not supported.
-
-        :return: the RunEstimate result.
-        """
-        strategies = [
-            self._pricing_factory.create(operation, run)
-            for operation in run.operations
-        ]
-        return RunEstimate.create(
-            strategies, run=run, parts_markup=parts_markup)

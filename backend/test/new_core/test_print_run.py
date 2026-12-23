@@ -9,6 +9,7 @@ from backend.new_core.order import OrderService
 from backend.new_core.order.print_run import PrintRunFactory
 from backend.new_core.pricing import (
     BindingEstimateFactory,
+    OrderPricing,
     PricingStrategyFactory,
     RunEstimate,
 )
@@ -316,13 +317,16 @@ def order_service(
     :return: the OrderService result.
     """
     film_repo = films or InMemoryFilmRepository(items=dict(ctx.films))
-    pricing_factory = pricing_strategy_factory(ctx, films=films)
     return OrderService(
         orders,
         OrderFactory(orders),
-        pricing_factory,
-        binding_factory
-        or binding_estimate_factory(springs=springs or InMemorySpringRepository()),
+        OrderPricing(
+            pricing_strategy_factory(ctx, films=films),
+            binding_factory
+            or binding_estimate_factory(
+                springs=springs or InMemorySpringRepository()
+            ),
+        ),
         references or InMemoryReferenceRepository(),
         InMemoryCutterRepository(items=dict(ctx.cutters)),
         film_repo,
