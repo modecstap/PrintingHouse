@@ -11,7 +11,17 @@ from sqlalchemy.orm import Session, sessionmaker
 from backend.storage.db_config import DBConfig
 
 
-__all__ = ["Database"]
+__all__ = ["Database", "DatabaseConfigError"]
+
+
+class DatabaseConfigError(Exception):
+    """PostgreSQL rejected the configured database name or credentials."""
+
+
+def _config_error_text(exc: BaseException) -> str:
+    origin = getattr(exc, "orig", None) or exc
+    return "database configuration rejected: " + str(origin)
+
 
 class Database:
     """Holds a sync engine and session factory for one ``DBConfig``."""
@@ -44,5 +54,19 @@ class Database:
             try:
                 await asyncio.to_thread(self._ping)
                 return
-            except Exception:
-                await asyncio.sleep(1)
+            except Exception as exc:
+                dbapi = getattr(exc, "orig", None) or exc
+                sqlstate = getattr(dbapi, "sqlstate", None)
+                retry = (
+                    sqlstate is None
+                    or sqlstate.startswith("08")
+                    or sqlstate == "57P03"
+                )
+                if retry:
+                    await asyncio.sleep(1)
+                    continue
+                try:
+                    self.engine.dispose()
+                except Exception:
+                    pass
+                raise DatabaseConfigError(_config_error_text(exc)) from exc

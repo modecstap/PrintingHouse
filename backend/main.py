@@ -13,7 +13,7 @@ from backend.auth import (
 )
 from backend.server.app import serve
 from backend.server.server_config import ServerConfig
-from backend.storage.database import Database
+from backend.storage.database import Database, DatabaseConfigError
 from backend.storage.db_config import DBConfig
 from backend.storage.user.repository import SqlUserRepository
 
@@ -28,26 +28,30 @@ async def main() -> None:
     """Handles main.
     """
     try:
-        await wait_for_database()
-        await start_server()
-    except (MissingJwtSecret, AdminSeedConfigError) as exc:
+        database = await wait_for_database()
+        await start_server(database)
+    except (MissingJwtSecret, AdminSeedConfigError, DatabaseConfigError) as exc:
         print(exc, file=sys.stderr)
         sys.exit(1)
 
 
-async def wait_for_database() -> None:
-    """Handles wait for database.
+async def wait_for_database() -> Database:
+    """Waits until Postgres accepts connections and returns the shared ``Database``.
+
+    :return: the connected database handle used for seeding and the API.
     """
     config = DBConfig.from_env()
-    await Database(config).wait_for_connection()
+    database = Database(config)
+    await database.wait_for_connection()
+    return database
 
 
-async def start_server() -> None:
+async def start_server(database: Database) -> None:
     """Handles start server.
+
+    :param database: engine and session factory built during the wait step.
     """
     auth_config = AuthConfig.from_env()
-    db_config = DBConfig.from_env()
-    database = Database(db_config)
     with database.session_factory() as session:
         seed_admin_if_empty(
             SqlUserRepository(session),
