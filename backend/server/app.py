@@ -17,7 +17,7 @@ from starlette.responses import Response
 
 from backend.auth import AuthConfig
 from backend.new_core.order import OrderIdAllocationFailed
-from backend.new_core.errors import CatalogIdOccupied, CatalogNotFound
+from backend.new_core.errors import CatalogIdOccupied, CatalogNotFound, StillReferenced
 from backend.new_core.order.print_run import UnsupportedRunOperation
 from backend.new_core.errors import InvalidInput, InvalidPriceException
 from backend.new_core.order import OrderNotFound
@@ -157,9 +157,22 @@ def _register_api_exception_handlers(app: FastAPI) -> None:
         _request: Request,
         exc: CatalogIdOccupied,
     ) -> JSONResponse:
-        """Maps duplicate catalog ids to HTTP 409.
+        """Maps duplicate catalog ids to HTTP 409, not in-use conflicts.
 
         :param exc: the occupied-id error.
+
+        :return: JSON body with a ``detail`` field.
+        """
+        return JSONResponse(status_code=409, content={"detail": str(exc)})
+
+    @app.exception_handler(StillReferenced)
+    async def still_referenced_conflict(
+        _request: Request,
+        exc: StillReferenced,
+    ) -> JSONResponse:
+        """Maps delete refused because of live references to HTTP 409.
+
+        :param exc: the still-referenced error.
 
         :return: JSON body with a ``detail`` field.
         """

@@ -9,6 +9,7 @@ from backend.new_core.errors import (
     CatalogIdOccupied,
     CatalogNotFound,
     CatalogStoreOperation,
+    StillReferenced,
 )
 from backend.new_core.value import ValueRepository
 
@@ -48,7 +49,7 @@ class CoatingNotFound(CatalogNotFound):
         super().__init__(f"{operation}: покрытия нет, name={coating.name}")
 
 
-class CoatingInUse(CatalogIdOccupied):
+class CoatingInUse(StillReferenced):
     """Reports that a film still references this coating row."""
 
     def __init__(self, coating: Coating) -> None:

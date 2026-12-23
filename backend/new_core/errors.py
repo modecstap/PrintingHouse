@@ -11,6 +11,7 @@ __all__ = [
     "InvalidPriceException",
     "InvalidInput",
     "CatalogIdOccupied",
+    "StillReferenced",
     "CatalogNotFound",
     "CatalogStoreOperation",
 ]
@@ -46,3 +47,7 @@ class CatalogNotFound(Exception):
 
 class CatalogIdOccupied(Exception):
     """Reports that a catalog id is already stored."""
+
+
+class StillReferenced(Exception):
+    """delete refused because another row still references this object"""

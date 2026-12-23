@@ -20,6 +20,7 @@ from backend.new_core.order.repository import (
     OrderNotFound,
     OrderRepository,
 )
+from backend.new_core.errors import StillReferenced
 from backend.new_core.reference import ReferenceRepository
 
 __all__ = [
@@ -46,7 +47,7 @@ class OrderIdAllocationFailed(Exception):
         self.last_occupied = last_occupied
 
 
-class OrderReferenced(Exception):
+class OrderReferenced(StillReferenced):
     """Reports that delete was refused because a reference points at the order."""
 
     def __init__(self, order_id: OrderID) -> None:

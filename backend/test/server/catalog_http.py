@@ -170,13 +170,20 @@ class FakeChromaCatalog(FakeValueCatalog[Chroma]):
 class FakeCoatingCatalog(FakeValueCatalog[Coating]):
     """Fake CoatingCatalog for HTTP tests."""
 
+    create_error: Exception | None = None
+    delete_error: Exception | None = None
+
     def coatings(self) -> tuple[Coating, ...]:
         return self.record_list()
 
     def create_coating(self, coating: Coating) -> None:
+        if self.create_error:
+            raise self.create_error
         self.record_create(coating)
 
     def delete_coating(self, coating: Coating) -> None:
+        if self.delete_error:
+            raise self.delete_error
         self.record_delete(coating)
 
 

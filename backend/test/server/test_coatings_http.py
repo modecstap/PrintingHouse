@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from backend.new_core.coating.coating import Coating
+from backend.new_core.coating.repository import CoatingAlreadyExists, CoatingInUse
 from backend.server import dependencies
 from backend.test.server.catalog_http import (
     FakeCoatingCatalog,
@@ -14,6 +15,8 @@ __all__ = [
     "test_list_coatings_returns_field_dtos",
     "test_create_coating_204_records_value",
     "test_delete_coating_204_records_value",
+    "test_delete_coating_in_use_returns_409",
+    "test_create_coating_duplicate_returns_409",
     "test_should_not_serve_id_routes",
 ]
 
@@ -66,6 +69,38 @@ def test_delete_coating_204_records_value() -> None:
     )
     assert response.status_code == 204
     assert fake.last_delete == Coating("Матовая")
+
+
+def test_delete_coating_in_use_returns_409() -> None:
+    """DELETE /api/coatings for a referenced coating returns 409."""
+    coating = Coating("Матовая")
+    fake = FakeCoatingCatalog(delete_error=CoatingInUse(coating))
+    client, headers = _client_with_fake(fake)
+    response = client.request(
+        "DELETE",
+        "/api/coatings",
+        headers=headers,
+        json={"name": "Матовая"},
+    )
+    assert response.status_code == 409
+    assert response.json() == {
+        "detail": "delete: покрытие используется, name=Матовая",
+    }
+
+
+def test_create_coating_duplicate_returns_409() -> None:
+    """POST /api/coatings for a duplicate name returns 409."""
+    fake = FakeCoatingCatalog(
+        create_error=CoatingAlreadyExists(Coating("Матовая")),
+    )
+    client, headers = _client_with_fake(fake)
+    response = client.post(
+        "/api/coatings",
+        headers=headers,
+        json={"name": "Матовая"},
+    )
+    assert response.status_code == 409
+    assert response.json() == {"detail": "new: покрытие уже есть, name=Матовая"}
 
 
 def test_should_not_serve_id_routes() -> None:
