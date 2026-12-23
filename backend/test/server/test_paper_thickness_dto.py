@@ -10,11 +10,12 @@ from backend.new_core.materials import Paper, PaperDensity, PaperType
 from backend.new_core.materials.sheet import Sheet
 from backend.new_core.materials.sheet import SheetID
 from backend.new_core.values.money import Money
-from backend.server.catalog_mapping import (
+from backend.server.materials import PaperDto
+from backend.server.materials.sheet.dto import SheetDto
+from backend.server.materials.sheet.mapping import (
     sheet_from_write_dto,
     sheet_to_read_dto,
 )
-from backend.server.schemas import PaperDto, SheetDto
 
 
 __all__ = [

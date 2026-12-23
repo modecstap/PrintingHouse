@@ -19,14 +19,18 @@ from backend.new_core.order.order import OrderContent
 from backend.new_core.values.percent import Percent
 from backend.new_core.personal.die_cutter_operator import DieCutterOperatorID
 from backend.new_core.errors import InvalidInput
-from backend.server.mapping import (
-    order_to_dto,
+from backend.server.order.mapping import order_to_dto
+from backend.server.product import (
+    BindingDto,
+    ProductDto,
     product_from_dto,
     product_to_dto,
+)
+from backend.server.reference import (
+    ReferenceDto,
     reference_from_dto,
     reference_to_dto,
 )
-from backend.server.schemas import BindingDto, ProductDto, ReferenceDto
 from backend.test.new_core.test_print_run import build_worked_run, chroma_four_zero
 from backend.test.storage.helpers import (
     TEST_ORDER_CREATED_AT,

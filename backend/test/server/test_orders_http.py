@@ -207,7 +207,7 @@ def _product_payload() -> dict:
     """
     run, _, _, _, _, spec = build_worked_run()
     prepared = product_from_run(run, spec)
-    from backend.server.mapping import product_to_dto
+    from backend.server.product import product_to_dto
 
     return {
         "product": product_to_dto(

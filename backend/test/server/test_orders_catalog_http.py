@@ -15,7 +15,7 @@ from backend.storage.edges import SqlEdgesRepository
 from backend.storage.format import SqlFormatRepository
 from backend.server import dependencies
 from backend.server.app import create_app
-from backend.server.mapping import product_to_dto
+from backend.server.product import product_to_dto
 from backend.storage.database import Database
 from backend.test.new_core.test_print_run import build_worked_run
 from backend.test.repository_contracts.order_seed import persist_ctx_catalogs
