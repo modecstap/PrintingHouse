@@ -1,0 +1,1 @@
+"""HTTP types for page operations (print, laminate, cut, die cut)."""
