@@ -15,7 +15,7 @@ from backend.new_core.values.percent import Percent
 from backend.storage.chroma import SqlChromaRepository
 from backend.storage.edges import SqlEdgesRepository
 from backend.storage.format import SqlFormatRepository
-from backend.storage.materials.sheet_repository import SqlSheetRepository
+from backend.storage.materials.sheet import SqlSheetRepository
 from backend.test.new_core.test_print_run import _RunPricingFixtures, build_worked_run
 from backend.test.storage.catalog_insert import (
     DEFAULT_CHROMA,

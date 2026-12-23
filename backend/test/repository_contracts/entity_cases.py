@@ -74,25 +74,25 @@ from backend.new_core.personal.staple_operator import (
     StapleOperatorNotFound,
 )
 from backend.new_core.values.money import Money
-from backend.storage.equipment.cutter_repository import SqlCutterRepository
-from backend.storage.equipment.glue_binder_repository import SqlGlueBinderRepository
-from backend.storage.equipment.laminator_repository import SqlLaminatorRepository
-from backend.storage.equipment.spiral_binder_repository import SqlSpiralBinderRepository
-from backend.storage.equipment.staple_binder_repository import SqlStapleBinderRepository
-from backend.storage.equipment.printer_repository import SqlPrinterRepository
+from backend.storage.equipment.cutter import SqlCutterRepository
+from backend.storage.equipment.glue_binder import SqlGlueBinderRepository
+from backend.storage.equipment.laminator import SqlLaminatorRepository
+from backend.storage.equipment.spiral_binder import SqlSpiralBinderRepository
+from backend.storage.equipment.staple_binder import SqlStapleBinderRepository
+from backend.storage.equipment.printer import SqlPrinterRepository
 from backend.storage.coating import SqlCoatingRepository
-from backend.storage.materials.film_repository import SqlFilmRepository
-from backend.storage.materials.glue_repository import SqlGlueRepository
-from backend.storage.materials.staple_repository import SqlStapleRepository
-from backend.storage.materials.sheet_repository import SqlSheetRepository
-from backend.storage.materials.spring_repository import SqlSpringRepository
-from backend.storage.personal.cutter_operator_repository import SqlCutterOperatorRepository
-from backend.storage.personal.die_cutter_operator_repository import SqlDieCutterOperatorRepository
-from backend.storage.personal.laminator_operator_repository import SqlLaminatorOperatorRepository
-from backend.storage.personal.glue_operator_repository import SqlGlueOperatorRepository
-from backend.storage.personal.press_operator_repository import SqlPressOperatorRepository
-from backend.storage.personal.spiral_operator_repository import SqlSpiralOperatorRepository
-from backend.storage.personal.staple_operator_repository import SqlStapleOperatorRepository
+from backend.storage.materials.film import SqlFilmRepository
+from backend.storage.materials.glue import SqlGlueRepository
+from backend.storage.materials.staple import SqlStapleRepository
+from backend.storage.materials.sheet import SqlSheetRepository
+from backend.storage.materials.spring import SqlSpringRepository
+from backend.storage.personal.cutter_operator import SqlCutterOperatorRepository
+from backend.storage.personal.die_cutter_operator import SqlDieCutterOperatorRepository
+from backend.storage.personal.laminator_operator import SqlLaminatorOperatorRepository
+from backend.storage.personal.glue_operator import SqlGlueOperatorRepository
+from backend.storage.personal.press_operator import SqlPressOperatorRepository
+from backend.storage.personal.spiral_operator import SqlSpiralOperatorRepository
+from backend.storage.personal.staple_operator import SqlStapleOperatorRepository
 from backend.test.new_core.in_memory_repositories import (
     InMemoryCutterOperatorRepository,
     InMemoryCutterRepository,

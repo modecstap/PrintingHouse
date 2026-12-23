@@ -1,1 +1,1 @@
-"""Equipment catalog tables."""
+"""Equipment catalogs."""

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from backend.new_core.coating import Coating, CoatingInUse
 from backend.storage.coating import CoatingRow, SqlCoatingRepository
-from backend.storage.materials.tables import FilmRow
+from backend.storage.materials.film import FilmRow
 
 
 def test_delete_coating_in_use_by_film_raises_coating_in_use(

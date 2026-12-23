@@ -17,11 +17,9 @@ from backend.new_core.personal.die_cutter_operator import DieCutterOperator
 from backend.new_core.personal.laminator_operator import LaminatorOperator
 from backend.new_core.personal.press_operator import PressOperator
 from backend.storage.order.tables import OrderRow
-from backend.storage.equipment.printer_row import new_printer_row
-from backend.storage.equipment.tables import (
-    CutterRow,
-    LaminatorRow,
-)
+from backend.storage.equipment.printer import new_printer_row
+from backend.storage.equipment.cutter import CutterRow
+from backend.storage.equipment.laminator import LaminatorRow
 from backend.new_core.chroma import Chroma
 from backend.new_core.coating import Coating, CoatingAlreadyExists, CoatingNotFound
 from backend.new_core.edges import Edges
@@ -30,13 +28,12 @@ from backend.storage.chroma import SqlChromaRepository
 from backend.storage.coating import SqlCoatingRepository
 from backend.storage.edges import SqlEdgesRepository
 from backend.storage.format import SqlFormatRepository
-from backend.storage.materials.tables import FilmRow, SheetRow
-from backend.storage.personal.tables import (
-    CutterOperatorRow,
-    DieCutterOperatorRow,
-    LaminatorOperatorRow,
-    PressOperatorRow,
-)
+from backend.storage.materials.film import FilmRow
+from backend.storage.materials.sheet import SheetRow
+from backend.storage.personal.cutter_operator import CutterOperatorRow
+from backend.storage.personal.die_cutter_operator import DieCutterOperatorRow
+from backend.storage.personal.laminator_operator import LaminatorOperatorRow
+from backend.storage.personal.press_operator import PressOperatorRow
 from backend.test.new_core.test_print_run import _RunPricingFixtures
 from backend.test.storage.helpers import TEST_ORDER_CREATED_AT
 

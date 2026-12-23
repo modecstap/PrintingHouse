@@ -12,7 +12,7 @@ from backend.new_core.order.order import OrderID
 from backend.new_core.order.print_run.print_run import PrintRunID
 from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
 from backend.new_core.values.percent import Percent
-from backend.storage.equipment.cutter_repository import SqlCutterRepository
+from backend.storage.equipment.cutter import SqlCutterRepository
 from backend.storage.order.repository import SqlOrderRepository
 from backend.test.new_core.in_memory_repositories import (
     InMemoryCutterRepository,
