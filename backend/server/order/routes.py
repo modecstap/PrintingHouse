@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from backend.new_core.order import OrderService
 from backend.new_core.order import OrderContent, OrderID
 from backend.server.dependencies import (
@@ -25,6 +25,7 @@ __all__ = [
     "quote_order",
     "save_order",
     "replace_order",
+    "delete_order",
 ]
 
 router = APIRouter(prefix="/api/orders", tags=["orders"])
@@ -137,3 +138,23 @@ def replace_order(
         ),
     )
     return SaveOrderResponseDto(id=stored_id.value)
+
+
+@router.delete("/{order_id}", status_code=204, response_class=Response)
+def delete_order(
+    order_id: int,
+    _user: Annotated[str, Depends(require_sales_or_engineer)],
+    service: Annotated[OrderService, Depends(get_order_service)],
+) -> Response:
+    """Removes an order when no reference points at it.
+
+    :param order_id: id of the order.
+    :param service: the service.
+
+    :raises OrderReferenced: if a reference uses this order id.
+    :raises OrderNotFound: if the order does not exist.
+
+    :return: empty 204 response.
+    """
+    service.delete(OrderID(order_id))
+    return Response(status_code=204)

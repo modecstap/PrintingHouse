@@ -21,6 +21,7 @@ from backend.new_core.personal.spiral_operator import SpiralOperatorID
 from backend.new_core.personal.staple_operator import StapleOperatorID
 from backend.new_core.product import BindingSide, Product, SpiralBinding, StapleBinding
 from backend.new_core.order.order import Order, OrderContent, OrderID
+from backend.new_core.order import OrderReferenced
 from backend.new_core.order.repository import OrderNotFound
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
@@ -61,6 +62,10 @@ __all__ = [
     "test_duplicate_page_spec_replace_is_422_and_does_not_replace",
     "test_save_and_replace_invoke_order_service",
     "test_quote_list_get_and_report_do_not_save_or_replace",
+    "test_delete_order_204",
+    "test_delete_order_409_when_referenced",
+    "test_delete_order_404_when_missing",
+    "test_delete_order_missing_token_401",
 ]
 
 @dataclass
@@ -75,6 +80,7 @@ class _FakeOrderService:
     save_error: Exception | None = None
     replace_error: Exception | None = None
     get_error: Exception | None = None
+    delete_error: Exception | None = None
 
     def get_orders(self, limit: int) -> tuple[Order, ...]:
         """Returns the orders.
@@ -176,6 +182,18 @@ class _FakeOrderService:
         if self.replace_error:
             raise self.replace_error
         return order_id
+
+    def delete(self, order_id: OrderID) -> None:
+        """Removes the order.
+
+        :param order_id: id of the order.
+
+        :raises OrderReferenced: when delete is refused.
+        :raises OrderNotFound: when the order is missing.
+        """
+        self.calls.append(f"delete:{order_id.value}")
+        if self.delete_error:
+            raise self.delete_error
 
 
 _AUTH = AuthConfig("unit-test-secret", "HS256", 60)
@@ -651,6 +669,45 @@ def test_save_and_replace_invoke_order_service():
     replace = client.put("/api/orders/17", headers=headers, json=payload)
     assert replace.status_code == 200
     assert any(call.startswith("replace:") for call in fake.calls)
+
+
+def test_delete_order_204():
+    """DELETE without reference conflict returns 204 and calls service.delete."""
+    fake = _FakeOrderService()
+    client, headers = _client_with_fake(fake)
+    response = client.delete("/api/orders/3", headers=headers)
+    assert response.status_code == 204
+    assert response.content == b""
+    assert fake.calls == ["delete:3"]
+
+
+def test_delete_order_409_when_referenced():
+    """DELETE when OrderReferenced is raised returns 409 with detail."""
+    fake = _FakeOrderService(
+        delete_error=OrderReferenced(OrderID(7)),
+    )
+    client, headers = _client_with_fake(fake)
+    response = client.delete("/api/orders/7", headers=headers)
+    assert response.status_code == 409
+    assert response.json()["detail"] == "delete: заказ указан в эталоне, id=7"
+
+
+def test_delete_order_404_when_missing():
+    """DELETE when the order is missing returns 404."""
+    fake = _FakeOrderService(
+        delete_error=OrderNotFound("delete", OrderID(99)),
+    )
+    client, headers = _client_with_fake(fake)
+    response = client.delete("/api/orders/99", headers=headers)
+    assert response.status_code == 404
+
+
+def test_delete_order_missing_token_401():
+    """DELETE without Authorization returns 401."""
+    fake = _FakeOrderService()
+    client, _ = _client_with_fake(fake)
+    response = client.delete("/api/orders/1")
+    assert response.status_code == 401
 
 
 def test_quote_list_get_and_report_do_not_save_or_replace():
