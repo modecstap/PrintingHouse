@@ -292,12 +292,12 @@ def product_from_dto(
 ) -> tuple[Product, dict[PageSpecification, PageOperations]]:
     """Builds a domain product and the page operations of each block.
 
+    Does not check that operations match the specification; assembly on
+    ``OrderService`` performs that.
+
     :param dto: the dto.
 
-    :raises InvalidInput: if a block has laminate without a film on the
-        specification, or if the product pages are invalid.
-        Whether each operation bag fits its specification is checked when
-        the order is assembled.
+    :raises InvalidInput: if the product pages are invalid.
 
     :return: the product and the page operations, in block order.
     """
