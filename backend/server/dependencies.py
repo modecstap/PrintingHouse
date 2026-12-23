@@ -121,27 +121,13 @@ __all__ = [
     "get_spring_catalog",
     "get_sheet_catalog",
     "get_edges_catalog",
-    "get_edges_catalog_and_session",
     "get_chroma_catalog",
-    "get_chroma_catalog_and_session",
     "get_coating_catalog",
-    "get_coating_catalog_and_session",
     "get_format_catalog",
-    "get_format_catalog_and_session",
     "get_press_operator_catalog",
     "get_laminator_operator_catalog",
     "get_cutter_operator_catalog",
     "get_die_cut_operator_catalog",
-    "get_printer_catalog_and_session",
-    "get_laminator_catalog_and_session",
-    "get_cutter_catalog_and_session",
-    "get_film_catalog_and_session",
-    "get_spring_catalog_and_session",
-    "get_sheet_catalog_and_session",
-    "get_press_operator_catalog_and_session",
-    "get_laminator_operator_catalog_and_session",
-    "get_cutter_operator_catalog_and_session",
-    "get_die_cut_operator_catalog_and_session",
     "get_staple_catalog",
     "get_glue_catalog",
     "get_staple_binder_catalog",
@@ -150,14 +136,6 @@ __all__ = [
     "get_staple_operator_catalog",
     "get_glue_operator_catalog",
     "get_spiral_operator_catalog",
-    "get_staple_catalog_and_session",
-    "get_glue_catalog_and_session",
-    "get_staple_binder_catalog_and_session",
-    "get_glue_binder_catalog_and_session",
-    "get_spiral_binder_catalog_and_session",
-    "get_staple_operator_catalog_and_session",
-    "get_glue_operator_catalog_and_session",
-    "get_spiral_operator_catalog_and_session",
     "require_user",
     "stored_user_role",
     "require_roles",
@@ -485,212 +463,18 @@ def get_die_cut_operator_catalog(
     )
 
 
-def get_printer_catalog_and_session(
-    catalog: Annotated[PrinterCatalog, Depends(get_printer_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
-) -> tuple[PrinterCatalog, Session]:
-    """Returns printer catalog and request session for replace routes.
-
-    :param catalog: the catalog.
-    :param session: database session.
-
-    :return: the tuple[PrinterCatalog, Session] result.
-    """
-    return catalog, session
 
 
-def get_laminator_catalog_and_session(
-    catalog: Annotated[LaminatorCatalog, Depends(get_laminator_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
-) -> tuple[LaminatorCatalog, Session]:
-    """Returns laminator catalog and request session for replace routes.
-
-    :param catalog: the catalog.
-    :param session: database session.
-
-    :return: the tuple[LaminatorCatalog, Session] result.
-    """
-    return catalog, session
 
 
-def get_cutter_catalog_and_session(
-    catalog: Annotated[CutterCatalog, Depends(get_cutter_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
-) -> tuple[CutterCatalog, Session]:
-    """Returns cutter catalog and request session for replace routes.
-
-    :param catalog: the catalog.
-    :param session: database session.
-
-    :return: the tuple[CutterCatalog, Session] result.
-    """
-    return catalog, session
 
 
-def get_film_catalog_and_session(
-    catalog: Annotated[FilmCatalog, Depends(get_film_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
-) -> tuple[FilmCatalog, Session]:
-    """Returns film catalog and request session for replace routes.
-
-    :param catalog: the catalog.
-    :param session: database session.
-
-    :return: the tuple[FilmCatalog, Session] result.
-    """
-    return catalog, session
 
 
-def get_spring_catalog_and_session(
-    catalog: Annotated[SpringCatalog, Depends(get_spring_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
-) -> tuple[SpringCatalog, Session]:
-    """Returns spring catalog and request session for replace routes.
-
-    :param catalog: the catalog.
-    :param session: database session.
-
-    :return: the tuple[SpringCatalog, Session] result.
-    """
-    return catalog, session
 
 
-def get_edges_catalog_and_session(
-    catalog: Annotated[EdgesCatalog, Depends(get_edges_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
-) -> tuple[EdgesCatalog, Session]:
-    """Returns edges catalog and request session for delete routes.
-
-    :param catalog: the catalog.
-    :param session: database session.
-
-    :return: the tuple[EdgesCatalog, Session] result.
-    """
-    return catalog, session
 
 
-def get_chroma_catalog_and_session(
-    catalog: Annotated[ChromaCatalog, Depends(get_chroma_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
-) -> tuple[ChromaCatalog, Session]:
-    """Returns chroma catalog and request session for delete routes.
-
-    :param catalog: the catalog.
-    :param session: database session.
-
-    :return: the tuple[ChromaCatalog, Session] result.
-    """
-    return catalog, session
-
-
-def get_coating_catalog_and_session(
-    catalog: Annotated[CoatingCatalog, Depends(get_coating_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
-) -> tuple[CoatingCatalog, Session]:
-    """Returns coating catalog and request session for delete routes.
-
-    :param catalog: the catalog.
-    :param session: database session.
-
-    :return: the tuple[CoatingCatalog, Session] result.
-    """
-    return catalog, session
-
-
-def get_format_catalog_and_session(
-    catalog: Annotated[FormatCatalog, Depends(get_format_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
-) -> tuple[FormatCatalog, Session]:
-    """Returns format catalog and request session for mutating routes.
-
-    :param catalog: the catalog.
-    :param session: database session.
-
-    :return: the tuple[FormatCatalog, Session] result.
-    """
-    return catalog, session
-
-
-def get_sheet_catalog_and_session(
-    catalog: Annotated[SheetCatalog, Depends(get_sheet_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
-) -> tuple[SheetCatalog, Session]:
-    """Returns sheet catalog and request session for replace routes.
-
-    :param catalog: the catalog.
-    :param session: database session.
-
-    :return: the tuple[SheetCatalog, Session] result.
-    """
-    return catalog, session
-
-
-def get_press_operator_catalog_and_session(
-    catalog: Annotated[
-        PressOperatorCatalog,
-        Depends(get_press_operator_catalog),
-    ],
-    session: Annotated[Session, Depends(get_db_session)],
-) -> tuple[PressOperatorCatalog, Session]:
-    """Returns press operator catalog and session for replace routes.
-
-    :param catalog: the catalog.
-    :param session: database session.
-
-    :return: the tuple[PressOperatorCatalog, Session] result.
-    """
-    return catalog, session
-
-
-def get_laminator_operator_catalog_and_session(
-    catalog: Annotated[
-        LaminatorOperatorCatalog,
-        Depends(get_laminator_operator_catalog),
-    ],
-    session: Annotated[Session, Depends(get_db_session)],
-) -> tuple[LaminatorOperatorCatalog, Session]:
-    """Returns laminator operator catalog and session for replace routes.
-
-    :param catalog: the catalog.
-    :param session: database session.
-
-    :return: the tuple[LaminatorOperatorCatalog, Session] result.
-    """
-    return catalog, session
-
-
-def get_cutter_operator_catalog_and_session(
-    catalog: Annotated[
-        CutterOperatorCatalog,
-        Depends(get_cutter_operator_catalog),
-    ],
-    session: Annotated[Session, Depends(get_db_session)],
-) -> tuple[CutterOperatorCatalog, Session]:
-    """Returns cutter operator catalog and session for replace routes.
-
-    :param catalog: the catalog.
-    :param session: database session.
-
-    :return: the tuple[CutterOperatorCatalog, Session] result.
-    """
-    return catalog, session
-
-
-def get_die_cut_operator_catalog_and_session(
-    catalog: Annotated[
-        DieCutterOperatorCatalog,
-        Depends(get_die_cut_operator_catalog),
-    ],
-    session: Annotated[Session, Depends(get_db_session)],
-) -> tuple[DieCutterOperatorCatalog, Session]:
-    """Returns die-cut operator catalog and session for replace routes.
-
-    :param catalog: the catalog.
-    :param session: database session.
-
-    :return: the tuple[DieCutterOperatorCatalog, Session] result.
-    """
-    return catalog, session
 
 
 def get_staple_catalog(
@@ -757,68 +541,12 @@ def get_spiral_operator_catalog(
     return SpiralOperatorCatalog(operators, SpiralOperatorFactory(operators))
 
 
-def get_staple_catalog_and_session(
-    catalog: Annotated[StapleCatalog, Depends(get_staple_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
-) -> tuple[StapleCatalog, Session]:
-    """Returns staple catalog and session for replace routes."""
-    return catalog, session
 
 
-def get_glue_catalog_and_session(
-    catalog: Annotated[GlueCatalog, Depends(get_glue_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
-) -> tuple[GlueCatalog, Session]:
-    """Returns glue catalog and session for replace routes."""
-    return catalog, session
 
 
-def get_staple_binder_catalog_and_session(
-    catalog: Annotated[StapleBinderCatalog, Depends(get_staple_binder_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
-) -> tuple[StapleBinderCatalog, Session]:
-    """Returns staple binder catalog and session for replace routes."""
-    return catalog, session
 
 
-def get_glue_binder_catalog_and_session(
-    catalog: Annotated[GlueBinderCatalog, Depends(get_glue_binder_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
-) -> tuple[GlueBinderCatalog, Session]:
-    """Returns glue binder catalog and session for replace routes."""
-    return catalog, session
-
-
-def get_spiral_binder_catalog_and_session(
-    catalog: Annotated[SpiralBinderCatalog, Depends(get_spiral_binder_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
-) -> tuple[SpiralBinderCatalog, Session]:
-    """Returns spiral binder catalog and session for replace routes."""
-    return catalog, session
-
-
-def get_staple_operator_catalog_and_session(
-    catalog: Annotated[StapleOperatorCatalog, Depends(get_staple_operator_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
-) -> tuple[StapleOperatorCatalog, Session]:
-    """Returns staple operator catalog and session for replace routes."""
-    return catalog, session
-
-
-def get_glue_operator_catalog_and_session(
-    catalog: Annotated[GlueOperatorCatalog, Depends(get_glue_operator_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
-) -> tuple[GlueOperatorCatalog, Session]:
-    """Returns glue operator catalog and session for replace routes."""
-    return catalog, session
-
-
-def get_spiral_operator_catalog_and_session(
-    catalog: Annotated[SpiralOperatorCatalog, Depends(get_spiral_operator_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
-) -> tuple[SpiralOperatorCatalog, Session]:
-    """Returns spiral operator catalog and session for replace routes."""
-    return catalog, session
 
 
 def require_user(

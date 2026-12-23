@@ -3,8 +3,6 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response
-from sqlalchemy.orm import Session
-
 from backend.new_core.materials.film import FilmCatalog
 
 from backend.new_core.materials.glue import GlueCatalog, GlueID
@@ -33,17 +31,11 @@ from backend.server.catalog_mapping import (
     staple_to_read_dto,
 )
 from backend.server.dependencies import (
-    get_db_session,
     get_film_catalog,
-    get_film_catalog_and_session,
     get_sheet_catalog,
-    get_sheet_catalog_and_session,
     get_spring_catalog,
-    get_spring_catalog_and_session,
     get_glue_catalog,
-    get_glue_catalog_and_session,
     get_staple_catalog,
-    get_staple_catalog_and_session,
     require_engineer,
     require_sales_or_engineer,
 )
@@ -130,14 +122,11 @@ def create_film(
     body: FilmDto,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[FilmCatalog, Depends(get_film_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
     """Inserts a new film and returns its assigned id.
 
     :param body: request body payload.
     :param service: the service.
-    :param session: database session.
-
     :return: the CreatedIdDto result.
     """
     name, price, density, coating, kind, packet_format = film_from_write_dto(body)
@@ -149,7 +138,6 @@ def create_film(
         kind,
         packet_format,
     )
-    session.commit()
     return CreatedIdDto(id=new_id.value)
 
 
@@ -158,22 +146,16 @@ def replace_film(
     film_id: int,
     body: FilmDto,
     _user: Annotated[str, Depends(require_engineer)],
-    deps: Annotated[
-        tuple[FilmCatalog, Session],
-        Depends(get_film_catalog_and_session),
-    ],
+    service: Annotated[FilmCatalog, Depends(get_film_catalog)],
+
 ) -> Response:
     """Replaces non-id fields of an existing film.
 
     :param film_id: id of the film.
     :param body: request body payload.
-    :param deps: the deps.
-
     :return: the Response result.
     """
-    service, session = deps
     service.replace_film(film_replace_from_dto(film_id, body))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -182,18 +164,14 @@ def delete_film(
     film_id: int,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[FilmCatalog, Depends(get_film_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
     """Removes a film.
 
     :param film_id: id of the film.
     :param service: the service.
-    :param session: database session.
-
     :return: the Response result.
     """
     service.delete_film(FilmID(film_id))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -232,19 +210,15 @@ def create_spring(
     body: SpringDto,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[SpringCatalog, Depends(get_spring_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
     """Inserts a new spring and returns its assigned id.
 
     :param body: request body payload.
     :param service: the service.
-    :param session: database session.
-
     :return: the CreatedIdDto result.
     """
     name, price, kind, length, diameter = spring_from_write_dto(body)
     new_id = service.create_spring(name, price, kind, length, diameter)
-    session.commit()
     return CreatedIdDto(id=new_id.value)
 
 
@@ -253,22 +227,16 @@ def replace_spring(
     spring_id: int,
     body: SpringDto,
     _user: Annotated[str, Depends(require_engineer)],
-    deps: Annotated[
-        tuple[SpringCatalog, Session],
-        Depends(get_spring_catalog_and_session),
-    ],
+    service: Annotated[SpringCatalog, Depends(get_spring_catalog)],
+
 ) -> Response:
     """Replaces non-id fields of an existing spring.
 
     :param spring_id: id of the spring.
     :param body: request body payload.
-    :param deps: the deps.
-
     :return: the Response result.
     """
-    service, session = deps
     service.replace_spring(spring_replace_from_dto(spring_id, body))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -277,18 +245,14 @@ def delete_spring(
     spring_id: int,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[SpringCatalog, Depends(get_spring_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
     """Removes a spring.
 
     :param spring_id: id of the spring.
     :param service: the service.
-    :param session: database session.
-
     :return: the Response result.
     """
     service.delete_spring(SpringID(spring_id))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -369,19 +333,15 @@ def create_sheet(
     body: SheetDto,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[SheetCatalog, Depends(get_sheet_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
     """Inserts a new sheet and returns its assigned id.
 
     :param body: request body payload.
     :param service: the service.
-    :param session: database session.
-
     :return: the CreatedIdDto result.
     """
     paper, sheet_format = sheet_from_write_dto(body)
     new_id = service.create_sheet(paper, sheet_format)
-    session.commit()
     return CreatedIdDto(id=new_id.value)
 
 
@@ -390,22 +350,16 @@ def replace_sheet(
     sheet_id: int,
     body: SheetDto,
     _user: Annotated[str, Depends(require_engineer)],
-    deps: Annotated[
-        tuple[SheetCatalog, Session],
-        Depends(get_sheet_catalog_and_session),
-    ],
+    service: Annotated[SheetCatalog, Depends(get_sheet_catalog)],
+
 ) -> Response:
     """Replaces non-id fields of an existing sheet.
 
     :param sheet_id: id of the sheet.
     :param body: request body payload.
-    :param deps: the deps.
-
     :return: the Response result.
     """
-    service, session = deps
     service.replace_sheet(sheet_replace_from_dto(sheet_id, body))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -414,18 +368,14 @@ def delete_sheet(
     sheet_id: int,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[SheetCatalog, Depends(get_sheet_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
     """Removes a sheet.
 
     :param sheet_id: id of the sheet.
     :param service: the service.
-    :param session: database session.
-
     :return: the Response result.
     """
     service.delete_sheet(SheetID(sheet_id))
-    session.commit()
     return Response(status_code=204)
 
 @router.get("/staples", response_model=list[StapleReadDto])
@@ -450,11 +400,9 @@ def create_staple(
     body: StapleWriteDto,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[StapleCatalog, Depends(get_staple_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
     name, price = staple_from_write_dto(body)
     new_id = service.create_staple(name, price)
-    session.commit()
     return CreatedIdDto(id=new_id.value)
 
 
@@ -463,14 +411,10 @@ def replace_staple(
     staple_id: int,
     body: StapleWriteDto,
     _user: Annotated[str, Depends(require_engineer)],
-    deps: Annotated[
-        tuple[StapleCatalog, Session],
-        Depends(get_staple_catalog_and_session),
-    ],
+    service: Annotated[StapleCatalog, Depends(get_staple_catalog)],
+
 ) -> Response:
-    service, session = deps
     service.replace_staple(staple_replace_from_dto(staple_id, body))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -479,10 +423,8 @@ def delete_staple(
     staple_id: int,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[StapleCatalog, Depends(get_staple_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
     service.delete_staple(StapleID(staple_id))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -508,11 +450,9 @@ def create_glue(
     body: GlueWriteDto,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[GlueCatalog, Depends(get_glue_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
     name, price = glue_from_write_dto(body)
     new_id = service.create_glue(name, price)
-    session.commit()
     return CreatedIdDto(id=new_id.value)
 
 
@@ -521,14 +461,10 @@ def replace_glue(
     glue_id: int,
     body: GlueWriteDto,
     _user: Annotated[str, Depends(require_engineer)],
-    deps: Annotated[
-        tuple[GlueCatalog, Session],
-        Depends(get_glue_catalog_and_session),
-    ],
+    service: Annotated[GlueCatalog, Depends(get_glue_catalog)],
+
 ) -> Response:
-    service, session = deps
     service.replace_glue(glue_replace_from_dto(glue_id, body))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -537,8 +473,6 @@ def delete_glue(
     glue_id: int,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[GlueCatalog, Depends(get_glue_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
     service.delete_glue(GlueID(glue_id))
-    session.commit()
     return Response(status_code=204)

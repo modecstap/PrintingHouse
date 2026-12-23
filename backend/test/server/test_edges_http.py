@@ -20,11 +20,7 @@ __all__ = [
 
 def _client_with_fake(fake: FakeEdgesCatalog | None = None):
     catalog = fake if fake is not None else FakeEdgesCatalog()
-    return value_catalog_http_client(
-        catalog,
-        dependencies.get_edges_catalog,
-        dependencies.get_edges_catalog_and_session,
-    )
+    return value_catalog_http_client(catalog, dependencies.get_edges_catalog)
 
 
 def test_edges_require_token() -> None:

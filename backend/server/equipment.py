@@ -3,8 +3,6 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from sqlalchemy.orm import Session
-
 from backend.new_core.equipment.cutter import CutterCatalog
 
 from backend.new_core.equipment.glue_binder import GlueBinderCatalog, GlueBinderID
@@ -37,19 +35,11 @@ from backend.server.catalog_mapping import (
 )
 from backend.server.dependencies import (
     get_cutter_catalog,
-    get_cutter_catalog_and_session,
-    get_db_session,
     get_laminator_catalog,
-    get_laminator_catalog_and_session,
     get_printer_catalog,
-
     get_glue_binder_catalog,
-    get_glue_binder_catalog_and_session,
     get_spiral_binder_catalog,
-    get_spiral_binder_catalog_and_session,
     get_staple_binder_catalog,
-    get_staple_binder_catalog_and_session,
-    get_printer_catalog_and_session,
     require_engineer,
     require_sales_or_engineer,
 )
@@ -141,19 +131,15 @@ def create_printer(
     body: PrinterWriteDto,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[PrinterCatalog, Depends(get_printer_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
     """Inserts a new printer and returns its assigned id.
 
     :param body: request body payload.
     :param service: the service.
-    :param session: database session.
-
     :return: the CreatedIdDto result.
     """
     name, prices = printer_from_write_dto(body)
     new_id = service.create_printer(name, prices)
-    session.commit()
     return CreatedIdDto(id=new_id.value)
 
 
@@ -162,23 +148,17 @@ def replace_printer(
     printer_id: int,
     body: PrinterDto,
     _user: Annotated[str, Depends(require_engineer)],
-    deps: Annotated[
-        tuple[PrinterCatalog, Session],
-        Depends(get_printer_catalog_and_session),
-    ],
+    service: Annotated[PrinterCatalog, Depends(get_printer_catalog)],
+
 ) -> Response:
     """Replaces non-id fields of an existing printer.
 
     :param printer_id: id of the printer.
     :param body: request body payload.
-    :param deps: the deps.
-
     :return: the Response result.
     """
-    service, session = deps
     _require_body_id_matches_path(printer_id, body.id)
     service.replace_printer(printer_replace_from_dto(printer_id, body))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -188,18 +168,14 @@ def delete_printer(
     printer_id: int,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[PrinterCatalog, Depends(get_printer_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
     """Removes a printer.
 
     :param printer_id: id of the printer.
     :param service: the service.
-    :param session: database session.
-
     :return: the Response result.
     """
     service.delete_printer(PrinterID(printer_id))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -238,19 +214,15 @@ def create_laminator(
     body: LaminatorWriteDto,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[LaminatorCatalog, Depends(get_laminator_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
     """Inserts a new laminator and returns its assigned id.
 
     :param body: request body payload.
     :param service: the service.
-    :param session: database session.
-
     :return: the CreatedIdDto result.
     """
     name, startup, kind = laminator_from_write_dto(body)
     new_id = service.create_laminator(name, startup, kind)
-    session.commit()
     return CreatedIdDto(id=new_id.value)
 
 
@@ -260,23 +232,17 @@ def replace_laminator(
     laminator_id: int,
     body: LaminatorDto,
     _user: Annotated[str, Depends(require_engineer)],
-    deps: Annotated[
-        tuple[LaminatorCatalog, Session],
-        Depends(get_laminator_catalog_and_session),
-    ],
+    service: Annotated[LaminatorCatalog, Depends(get_laminator_catalog)],
+
 ) -> Response:
     """Replaces non-id fields of an existing laminator.
 
     :param laminator_id: id of the laminator.
     :param body: request body payload.
-    :param deps: the deps.
-
     :return: the Response result.
     """
-    service, session = deps
     _require_body_id_matches_path(laminator_id, body.id)
     service.replace_laminator(laminator_replace_from_dto(laminator_id, body))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -286,18 +252,14 @@ def delete_laminator(
     laminator_id: int,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[LaminatorCatalog, Depends(get_laminator_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
     """Removes a laminator.
 
     :param laminator_id: id of the laminator.
     :param service: the service.
-    :param session: database session.
-
     :return: the Response result.
     """
     service.delete_laminator(LaminatorID(laminator_id))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -336,19 +298,15 @@ def create_cutter(
     body: CutterWriteDto,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[CutterCatalog, Depends(get_cutter_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
     """Inserts a new cutter and returns its assigned id.
 
     :param body: request body payload.
     :param service: the service.
-    :param session: database session.
-
     :return: the CreatedIdDto result.
     """
     name, max_stack = cutter_from_write_dto(body)
     new_id = service.create_cutter(name, max_stack)
-    session.commit()
     return CreatedIdDto(id=new_id.value)
 
 
@@ -357,23 +315,17 @@ def replace_cutter(
     cutter_id: int,
     body: CutterDto,
     _user: Annotated[str, Depends(require_engineer)],
-    deps: Annotated[
-        tuple[CutterCatalog, Session],
-        Depends(get_cutter_catalog_and_session),
-    ],
+    service: Annotated[CutterCatalog, Depends(get_cutter_catalog)],
+
 ) -> Response:
     """Replaces non-id fields of an existing cutter.
 
     :param cutter_id: id of the cutter.
     :param body: request body payload.
-    :param deps: the deps.
-
     :return: the Response result.
     """
-    service, session = deps
     _require_body_id_matches_path(cutter_id, body.id)
     service.replace_cutter(cutter_replace_from_dto(cutter_id, body))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -382,18 +334,14 @@ def delete_cutter(
     cutter_id: int,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[CutterCatalog, Depends(get_cutter_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
     """Removes a cutter.
 
     :param cutter_id: id of the cutter.
     :param service: the service.
-    :param session: database session.
-
     :return: the Response result.
     """
     service.delete_cutter(CutterID(cutter_id))
-    session.commit()
     return Response(status_code=204)
 
 @router.get("/staple-binders", response_model=list[StapleBinderDto])
@@ -418,11 +366,9 @@ def create_staple_binder(
     body: StapleBinderWriteDto,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[StapleBinderCatalog, Depends(get_staple_binder_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
     name, startup = staple_binder_from_write_dto(body)
     new_id = service.create_staple_binder(name, startup)
-    session.commit()
     return CreatedIdDto(id=new_id.value)
 
 
@@ -431,15 +377,11 @@ def replace_staple_binder(
     binder_id: int,
     body: StapleBinderDto,
     _user: Annotated[str, Depends(require_engineer)],
-    deps: Annotated[
-        tuple[StapleBinderCatalog, Session],
-        Depends(get_staple_binder_catalog_and_session),
-    ],
+    service: Annotated[StapleBinderCatalog, Depends(get_staple_binder_catalog)],
+
 ) -> Response:
-    service, session = deps
     _require_body_id_matches_path(binder_id, body.id)
     service.replace_staple_binder(staple_binder_replace_from_dto(binder_id, body))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -448,10 +390,8 @@ def delete_staple_binder(
     binder_id: int,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[StapleBinderCatalog, Depends(get_staple_binder_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
     service.delete_staple_binder(StapleBinderID(binder_id))
-    session.commit()
     return Response(status_code=204)
 
 @router.get("/glue-binders", response_model=list[GlueBinderDto])
@@ -476,11 +416,9 @@ def create_glue_binder(
     body: GlueBinderWriteDto,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[GlueBinderCatalog, Depends(get_glue_binder_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
     name, startup = glue_binder_from_write_dto(body)
     new_id = service.create_glue_binder(name, startup)
-    session.commit()
     return CreatedIdDto(id=new_id.value)
 
 
@@ -489,15 +427,11 @@ def replace_glue_binder(
     binder_id: int,
     body: GlueBinderDto,
     _user: Annotated[str, Depends(require_engineer)],
-    deps: Annotated[
-        tuple[GlueBinderCatalog, Session],
-        Depends(get_glue_binder_catalog_and_session),
-    ],
+    service: Annotated[GlueBinderCatalog, Depends(get_glue_binder_catalog)],
+
 ) -> Response:
-    service, session = deps
     _require_body_id_matches_path(binder_id, body.id)
     service.replace_glue_binder(glue_binder_replace_from_dto(binder_id, body))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -506,10 +440,8 @@ def delete_glue_binder(
     binder_id: int,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[GlueBinderCatalog, Depends(get_glue_binder_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
     service.delete_glue_binder(GlueBinderID(binder_id))
-    session.commit()
     return Response(status_code=204)
 
 @router.get("/spiral-binders", response_model=list[SpiralBinderDto])
@@ -534,11 +466,9 @@ def create_spiral_binder(
     body: SpiralBinderWriteDto,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[SpiralBinderCatalog, Depends(get_spiral_binder_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
     name, startup = spiral_binder_from_write_dto(body)
     new_id = service.create_spiral_binder(name, startup)
-    session.commit()
     return CreatedIdDto(id=new_id.value)
 
 
@@ -547,15 +477,11 @@ def replace_spiral_binder(
     binder_id: int,
     body: SpiralBinderDto,
     _user: Annotated[str, Depends(require_engineer)],
-    deps: Annotated[
-        tuple[SpiralBinderCatalog, Session],
-        Depends(get_spiral_binder_catalog_and_session),
-    ],
+    service: Annotated[SpiralBinderCatalog, Depends(get_spiral_binder_catalog)],
+
 ) -> Response:
-    service, session = deps
     _require_body_id_matches_path(binder_id, body.id)
     service.replace_spiral_binder(spiral_binder_replace_from_dto(binder_id, body))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -564,8 +490,6 @@ def delete_spiral_binder(
     binder_id: int,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[SpiralBinderCatalog, Depends(get_spiral_binder_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
     service.delete_spiral_binder(SpiralBinderID(binder_id))
-    session.commit()
     return Response(status_code=204)

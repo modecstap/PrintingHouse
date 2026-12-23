@@ -91,24 +91,15 @@ def catalog_http_client(
 def value_catalog_http_client(
     fake: object,
     catalog_dep: Any,
-    session_dep: Any,
 ) -> tuple[TestClient, dict[str, str]]:
-    """Like :func:`catalog_http_client` with catalog + session pair sharing one DB.
+    """Like :func:`catalog_http_client` with a single catalog override.
 
-    :param fake: catalog instance injected into both dependencies.
+    :param fake: catalog instance injected into ``catalog_dep``.
     :param catalog_dep: ``get_*_catalog`` dependency.
-    :param session_dep: ``get_*_catalog_and_session`` dependency.
 
     :return: Test client and bearer headers.
     """
-    database = _DummyDatabase()
-    catalog = fake
-    return catalog_http_client(
-        {
-            catalog_dep: lambda: catalog,
-            session_dep: lambda: (catalog, database.session_factory()),
-        },
-    )
+    return catalog_http_client({catalog_dep: lambda: fake})
 
 
 @dataclass

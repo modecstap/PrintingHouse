@@ -3,8 +3,6 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from sqlalchemy.orm import Session
-
 from backend.new_core.personal.cutter_operator import CutterOperatorCatalog
 from backend.new_core.personal.die_cutter_operator import DieCutterOperatorCatalog
 from backend.new_core.personal.laminator_operator import LaminatorOperatorCatalog
@@ -31,21 +29,12 @@ from backend.server.catalog_mapping import (
 )
 from backend.server.dependencies import (
     get_cutter_operator_catalog,
-    get_cutter_operator_catalog_and_session,
-    get_db_session,
     get_die_cut_operator_catalog,
-    get_die_cut_operator_catalog_and_session,
     get_laminator_operator_catalog,
-    get_laminator_operator_catalog_and_session,
     get_press_operator_catalog,
-
     get_glue_operator_catalog,
-    get_glue_operator_catalog_and_session,
     get_spiral_operator_catalog,
-    get_spiral_operator_catalog_and_session,
     get_staple_operator_catalog,
-    get_staple_operator_catalog_and_session,
-    get_press_operator_catalog_and_session,
     require_engineer,
     require_sales_or_engineer,
 )
@@ -136,19 +125,15 @@ def create_press_operator(
         PressOperatorCatalog,
         Depends(get_press_operator_catalog),
     ],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
     """Inserts a new press operator and returns its assigned id.
 
     :param body: request body payload.
     :param service: the service.
-    :param session: database session.
-
     :return: the CreatedIdDto result.
     """
     name, salary = operator_from_write_dto(body)
     new_id = service.create_press_operator(name, salary)
-    session.commit()
     return CreatedIdDto(id=new_id.value)
 
 
@@ -158,25 +143,19 @@ def replace_press_operator(
     operator_id: int,
     body: OperatorDto,
     _user: Annotated[str, Depends(require_engineer)],
-    deps: Annotated[
-        tuple[PressOperatorCatalog, Session],
-        Depends(get_press_operator_catalog_and_session),
-    ],
+    service: Annotated[PressOperatorCatalog, Depends(get_press_operator_catalog)],
+
 ) -> Response:
     """Replaces non-id fields of an existing press operator.
 
     :param operator_id: id of the operator.
     :param body: request body payload.
-    :param deps: the deps.
-
     :return: the Response result.
     """
-    service, session = deps
     _require_body_id_matches_path(operator_id, body.id)
     service.replace_press_operator(
         press_operator_replace_from_dto(
             operator_id, body))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -189,18 +168,14 @@ def delete_press_operator(
         PressOperatorCatalog,
         Depends(get_press_operator_catalog),
     ],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
     """Removes a press operator.
 
     :param operator_id: id of the operator.
     :param service: the service.
-    :param session: database session.
-
     :return: the Response result.
     """
     service.delete_press_operator(PressOperatorID(operator_id))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -250,19 +225,15 @@ def create_laminator_operator(
         LaminatorOperatorCatalog,
         Depends(get_laminator_operator_catalog),
     ],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
     """Inserts a new laminator operator and returns its assigned id.
 
     :param body: request body payload.
     :param service: the service.
-    :param session: database session.
-
     :return: the CreatedIdDto result.
     """
     name, salary = operator_from_write_dto(body)
     new_id = service.create_laminator_operator(name, salary)
-    session.commit()
     return CreatedIdDto(id=new_id.value)
 
 
@@ -275,25 +246,19 @@ def replace_laminator_operator(
     operator_id: int,
     body: OperatorDto,
     _user: Annotated[str, Depends(require_engineer)],
-    deps: Annotated[
-        tuple[LaminatorOperatorCatalog, Session],
-        Depends(get_laminator_operator_catalog_and_session),
-    ],
+    service: Annotated[LaminatorOperatorCatalog, Depends(get_laminator_operator_catalog)],
+
 ) -> Response:
     """Replaces non-id fields of an existing laminator operator.
 
     :param operator_id: id of the operator.
     :param body: request body payload.
-    :param deps: the deps.
-
     :return: the Response result.
     """
-    service, session = deps
     _require_body_id_matches_path(operator_id, body.id)
     service.replace_laminator_operator(
         laminator_operator_replace_from_dto(operator_id, body),
     )
-    session.commit()
     return Response(status_code=204)
 
 
@@ -309,18 +274,14 @@ def delete_laminator_operator(
         LaminatorOperatorCatalog,
         Depends(get_laminator_operator_catalog),
     ],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
     """Removes a laminator operator.
 
     :param operator_id: id of the operator.
     :param service: the service.
-    :param session: database session.
-
     :return: the Response result.
     """
     service.delete_laminator_operator(LaminatorOperatorID(operator_id))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -370,19 +331,15 @@ def create_cutter_operator(
         CutterOperatorCatalog,
         Depends(get_cutter_operator_catalog),
     ],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
     """Inserts a new cutter operator and returns its assigned id.
 
     :param body: request body payload.
     :param service: the service.
-    :param session: database session.
-
     :return: the CreatedIdDto result.
     """
     name, salary = operator_from_write_dto(body)
     new_id = service.create_cutter_operator(name, salary)
-    session.commit()
     return CreatedIdDto(id=new_id.value)
 
 
@@ -392,25 +349,19 @@ def replace_cutter_operator(
     operator_id: int,
     body: OperatorDto,
     _user: Annotated[str, Depends(require_engineer)],
-    deps: Annotated[
-        tuple[CutterOperatorCatalog, Session],
-        Depends(get_cutter_operator_catalog_and_session),
-    ],
+    service: Annotated[CutterOperatorCatalog, Depends(get_cutter_operator_catalog)],
+
 ) -> Response:
     """Replaces non-id fields of an existing cutter operator.
 
     :param operator_id: id of the operator.
     :param body: request body payload.
-    :param deps: the deps.
-
     :return: the Response result.
     """
-    service, session = deps
     _require_body_id_matches_path(operator_id, body.id)
     service.replace_cutter_operator(
         cutter_operator_replace_from_dto(
             operator_id, body))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -423,18 +374,14 @@ def delete_cutter_operator(
         CutterOperatorCatalog,
         Depends(get_cutter_operator_catalog),
     ],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
     """Removes a cutter operator.
 
     :param operator_id: id of the operator.
     :param service: the service.
-    :param session: database session.
-
     :return: the Response result.
     """
     service.delete_cutter_operator(CutterOperatorID(operator_id))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -484,19 +431,15 @@ def create_die_cut_operator(
         DieCutterOperatorCatalog,
         Depends(get_die_cut_operator_catalog),
     ],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
     """Inserts a new die-cut operator and returns its assigned id.
 
     :param body: request body payload.
     :param service: the service.
-    :param session: database session.
-
     :return: the CreatedIdDto result.
     """
     name, salary = operator_from_write_dto(body)
     new_id = service.create_die_cut_operator(name, salary)
-    session.commit()
     return CreatedIdDto(id=new_id.value)
 
 
@@ -509,25 +452,19 @@ def replace_die_cut_operator(
     operator_id: int,
     body: OperatorDto,
     _user: Annotated[str, Depends(require_engineer)],
-    deps: Annotated[
-        tuple[DieCutterOperatorCatalog, Session],
-        Depends(get_die_cut_operator_catalog_and_session),
-    ],
+    service: Annotated[DieCutterOperatorCatalog, Depends(get_die_cut_operator_catalog)],
+
 ) -> Response:
     """Replaces non-id fields of an existing die-cut operator.
 
     :param operator_id: id of the operator.
     :param body: request body payload.
-    :param deps: the deps.
-
     :return: the Response result.
     """
-    service, session = deps
     _require_body_id_matches_path(operator_id, body.id)
     service.replace_die_cut_operator(
         die_cut_operator_replace_from_dto(
             operator_id, body))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -543,18 +480,14 @@ def delete_die_cut_operator(
         DieCutterOperatorCatalog,
         Depends(get_die_cut_operator_catalog),
     ],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
     """Removes a die-cut operator.
 
     :param operator_id: id of the operator.
     :param service: the service.
-    :param session: database session.
-
     :return: the Response result.
     """
     service.delete_die_cut_operator(DieCutterOperatorID(operator_id))
-    session.commit()
     return Response(status_code=204)
 
 @router.get("/staple-operators", response_model=list[OperatorDto])
@@ -579,11 +512,9 @@ def create_staple_operator(
     body: OperatorWriteDto,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[StapleOperatorCatalog, Depends(get_staple_operator_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
     name, salary = operator_from_write_dto(body)
     new_id = service.create_staple_operator(name, salary)
-    session.commit()
     return CreatedIdDto(id=new_id.value)
 
 
@@ -592,15 +523,11 @@ def replace_staple_operator(
     operator_id: int,
     body: OperatorDto,
     _user: Annotated[str, Depends(require_engineer)],
-    deps: Annotated[
-        tuple[StapleOperatorCatalog, Session],
-        Depends(get_staple_operator_catalog_and_session),
-    ],
+    service: Annotated[StapleOperatorCatalog, Depends(get_staple_operator_catalog)],
+
 ) -> Response:
-    service, session = deps
     _require_body_id_matches_path(operator_id, body.id)
     service.replace_staple_operator(staple_operator_replace_from_dto(operator_id, body))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -609,10 +536,8 @@ def delete_staple_operator(
     operator_id: int,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[StapleOperatorCatalog, Depends(get_staple_operator_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
     service.delete_staple_operator(StapleOperatorID(operator_id))
-    session.commit()
     return Response(status_code=204)
 
 @router.get("/glue-operators", response_model=list[OperatorDto])
@@ -637,11 +562,9 @@ def create_glue_operator(
     body: OperatorWriteDto,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[GlueOperatorCatalog, Depends(get_glue_operator_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
     name, salary = operator_from_write_dto(body)
     new_id = service.create_glue_operator(name, salary)
-    session.commit()
     return CreatedIdDto(id=new_id.value)
 
 
@@ -650,15 +573,11 @@ def replace_glue_operator(
     operator_id: int,
     body: OperatorDto,
     _user: Annotated[str, Depends(require_engineer)],
-    deps: Annotated[
-        tuple[GlueOperatorCatalog, Session],
-        Depends(get_glue_operator_catalog_and_session),
-    ],
+    service: Annotated[GlueOperatorCatalog, Depends(get_glue_operator_catalog)],
+
 ) -> Response:
-    service, session = deps
     _require_body_id_matches_path(operator_id, body.id)
     service.replace_glue_operator(glue_operator_replace_from_dto(operator_id, body))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -667,10 +586,8 @@ def delete_glue_operator(
     operator_id: int,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[GlueOperatorCatalog, Depends(get_glue_operator_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
     service.delete_glue_operator(GlueOperatorID(operator_id))
-    session.commit()
     return Response(status_code=204)
 
 @router.get("/spiral-operators", response_model=list[OperatorDto])
@@ -695,11 +612,9 @@ def create_spiral_operator(
     body: OperatorWriteDto,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[SpiralOperatorCatalog, Depends(get_spiral_operator_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> CreatedIdDto:
     name, salary = operator_from_write_dto(body)
     new_id = service.create_spiral_operator(name, salary)
-    session.commit()
     return CreatedIdDto(id=new_id.value)
 
 
@@ -708,15 +623,11 @@ def replace_spiral_operator(
     operator_id: int,
     body: OperatorDto,
     _user: Annotated[str, Depends(require_engineer)],
-    deps: Annotated[
-        tuple[SpiralOperatorCatalog, Session],
-        Depends(get_spiral_operator_catalog_and_session),
-    ],
+    service: Annotated[SpiralOperatorCatalog, Depends(get_spiral_operator_catalog)],
+
 ) -> Response:
-    service, session = deps
     _require_body_id_matches_path(operator_id, body.id)
     service.replace_spiral_operator(spiral_operator_replace_from_dto(operator_id, body))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -725,8 +636,6 @@ def delete_spiral_operator(
     operator_id: int,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[SpiralOperatorCatalog, Depends(get_spiral_operator_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
     service.delete_spiral_operator(SpiralOperatorID(operator_id))
-    session.commit()
     return Response(status_code=204)

@@ -3,14 +3,10 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, Response
-from sqlalchemy.orm import Session
-
 from backend.new_core.format import FormatCatalog
 from backend.server.catalog_mapping import format_from_dto, format_to_dto
 from backend.server.dependencies import (
-    get_db_session,
     get_format_catalog,
-    get_format_catalog_and_session,
     require_engineer,
     require_sales_or_engineer,
 )
@@ -44,18 +40,14 @@ def create_format(
     body: FormatDto,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[FormatCatalog, Depends(get_format_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
     """Inserts a new format row identified by its field values.
 
     :param body: request body payload.
     :param service: the service.
-    :param session: database session.
-
     :return: the Response result.
     """
     service.create_format(format_from_dto(body))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -63,19 +55,14 @@ def create_format(
 def delete_format(
     body: Annotated[FormatDto, Body()],
     _user: Annotated[str, Depends(require_engineer)],
-    deps: Annotated[
-        tuple[FormatCatalog, Session],
-        Depends(get_format_catalog_and_session),
-    ],
+    service: Annotated[FormatCatalog, Depends(get_format_catalog)],
 ) -> Response:
     """Removes the catalog row matching this name, height, and width.
 
     :param body: the format triple to delete.
-    :param deps: catalog service and session.
+    :param service: the service.
 
     :return: the Response result.
     """
-    catalog, session = deps
-    catalog.delete_format(format_from_dto(body))
-    session.commit()
+    service.delete_format(format_from_dto(body))
     return Response(status_code=204)

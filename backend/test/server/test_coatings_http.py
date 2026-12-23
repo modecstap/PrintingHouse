@@ -20,11 +20,7 @@ __all__ = [
 
 def _client_with_fake(fake: FakeCoatingCatalog | None = None):
     catalog = fake if fake is not None else FakeCoatingCatalog()
-    return value_catalog_http_client(
-        catalog,
-        dependencies.get_coating_catalog,
-        dependencies.get_coating_catalog_and_session,
-    )
+    return value_catalog_http_client(catalog, dependencies.get_coating_catalog)
 
 
 def test_coatings_require_token() -> None:

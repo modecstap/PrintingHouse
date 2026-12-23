@@ -21,11 +21,7 @@ __all__ = [
 
 def _client_with_fake(fake: FakeChromaCatalog | None = None):
     catalog = fake if fake is not None else FakeChromaCatalog()
-    return value_catalog_http_client(
-        catalog,
-        dependencies.get_chroma_catalog,
-        dependencies.get_chroma_catalog_and_session,
-    )
+    return value_catalog_http_client(catalog, dependencies.get_chroma_catalog)
 
 
 def test_chroma_require_token() -> None:

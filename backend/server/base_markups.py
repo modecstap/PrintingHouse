@@ -3,12 +3,9 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response
-from sqlalchemy.orm import Session
-
 from backend.new_core.base_markup import BaseMarkupService
 from backend.server.dependencies import (
     get_base_markup_service,
-    get_db_session,
     require_engineer,
     require_sales_or_engineer,
 )
@@ -42,16 +39,12 @@ def save_base_markups(
     body: BaseMarkupsDto,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[BaseMarkupService, Depends(get_base_markup_service)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
     """Upserts the company-wide default markup triple.
 
     :param body: request body payload.
     :param service: the service.
-    :param session: database session.
-
     :return: the Response result.
     """
     service.save(base_markups_from_dto(body))
-    session.commit()
     return Response(status_code=204)

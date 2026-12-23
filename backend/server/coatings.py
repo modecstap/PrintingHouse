@@ -3,14 +3,10 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, Response
-from sqlalchemy.orm import Session
-
 from backend.new_core.coating import CoatingCatalog
 from backend.server.catalog_mapping import coating_from_dto, coating_to_dto
 from backend.server.dependencies import (
     get_coating_catalog,
-    get_coating_catalog_and_session,
-    get_db_session,
     require_engineer,
     require_sales_or_engineer,
 )
@@ -44,18 +40,14 @@ def create_coating(
     body: CoatingDto,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[CoatingCatalog, Depends(get_coating_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
     """Inserts a new coating row identified by its name.
 
     :param body: request body payload.
     :param service: the service.
-    :param session: database session.
-
     :return: the Response result.
     """
     service.create_coating(coating_from_dto(body))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -63,19 +55,14 @@ def create_coating(
 def delete_coating(
     body: Annotated[CoatingDto, Body()],
     _user: Annotated[str, Depends(require_engineer)],
-    deps: Annotated[
-        tuple[CoatingCatalog, Session],
-        Depends(get_coating_catalog_and_session),
-    ],
+    service: Annotated[CoatingCatalog, Depends(get_coating_catalog)],
 ) -> Response:
     """Removes the catalog row matching this coating name.
 
     :param body: the coating value to delete.
-    :param deps: catalog service and session.
+    :param service: the service.
 
     :return: the Response result.
     """
-    catalog, session = deps
-    catalog.delete_coating(coating_from_dto(body))
-    session.commit()
+    service.delete_coating(coating_from_dto(body))
     return Response(status_code=204)

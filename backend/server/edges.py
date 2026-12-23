@@ -3,14 +3,10 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, Response
-from sqlalchemy.orm import Session
-
 from backend.new_core.edges import EdgesCatalog
 from backend.server.catalog_mapping import edges_from_dto, edges_to_dto
 from backend.server.dependencies import (
-    get_db_session,
     get_edges_catalog,
-    get_edges_catalog_and_session,
     require_engineer,
     require_sales_or_engineer,
 )
@@ -44,18 +40,14 @@ def create_edges(
     body: EdgesDto,
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[EdgesCatalog, Depends(get_edges_catalog)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> Response:
     """Inserts a new edges row identified by its field values.
 
     :param body: request body payload.
     :param service: the service.
-    :param session: database session.
-
     :return: the Response result.
     """
     service.create_edges(edges_from_dto(body))
-    session.commit()
     return Response(status_code=204)
 
 
@@ -63,19 +55,14 @@ def create_edges(
 def delete_edges(
     body: Annotated[EdgesDto, Body()],
     _user: Annotated[str, Depends(require_engineer)],
-    deps: Annotated[
-        tuple[EdgesCatalog, Session],
-        Depends(get_edges_catalog_and_session),
-    ],
+    service: Annotated[EdgesCatalog, Depends(get_edges_catalog)],
 ) -> Response:
     """Removes the catalog row matching this name, bleeds, and spacing.
 
     :param body: the edges triple to delete.
-    :param deps: catalog service and session.
+    :param service: the service.
 
     :return: the Response result.
     """
-    catalog, session = deps
-    catalog.delete_edges(edges_from_dto(body))
-    session.commit()
+    service.delete_edges(edges_from_dto(body))
     return Response(status_code=204)

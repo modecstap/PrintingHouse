@@ -3,8 +3,6 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
-
 from backend.auth import (
     AuthConfig,
     InvalidCredentials,
@@ -17,7 +15,6 @@ from backend.auth.login import PasswordLogin
 from backend.auth.register import RegisterCredentials
 from backend.server.dependencies import (
     get_auth_config,
-    get_db_session,
     get_user_store,
     require_user,
     stored_user_role,
@@ -76,15 +73,12 @@ def register(
     body: RegisterRequest,
     store: Annotated[SqlUserRepository, Depends(get_user_store)],
     auth_config: Annotated[AuthConfig, Depends(get_auth_config)],
-    session: Annotated[Session, Depends(get_db_session)],
 ) -> TokenResponse:
     """Creates a new user and returns a JWT (role ``unassigned``).
 
     :param body: request body payload.
     :param store: user persistence store.
     :param auth_config: the auth config.
-    :param session: database session.
-
     :raises HTTPException: 409 when the username is already taken.
 
     :return: the TokenResponse result.
@@ -100,7 +94,6 @@ def register(
             status_code=409,
             detail="Пользователь с таким логином уже существует",
         ) from None
-    session.commit()
     return TokenResponse(access_token=token)
 
 
