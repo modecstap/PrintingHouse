@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from backend.new_core.errors import InvalidInput
+from backend.new_core.name import stripped_required_name
 
 
 __all__ = [
@@ -42,12 +43,7 @@ class Cutter:
         :raises InvalidInput: if the name is blank after strip, if max_stack
         is below zero, or if it is zero after a negative height is rejected.
         """
-        stripped = self.name.strip()
-        if not stripped:
-            raise InvalidInput(
-                subject="cutter",
-                reason="название не задано",
-            )
+        stripped = stripped_required_name(self.name, "cutter")
         if stripped != self.name:
             object.__setattr__(self, "name", stripped)
         if self.max_stack < 0:

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 from backend.new_core.errors import InvalidInput
-from backend.new_core.personal.name import stripped_required_name
+from backend.new_core.name import stripped_required_name
 from backend.new_core.values import Money
 
 

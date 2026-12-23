@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from backend.new_core.errors import InvalidInput
+from backend.new_core.name import stripped_required_name
 from backend.new_core.values import Money
 
 
@@ -54,11 +55,6 @@ class Printer:
 
         :raises InvalidInput: when the operation fails.
         """
-        stripped = self.name.strip()
-        if not stripped:
-            raise InvalidInput(
-                subject="printer",
-                reason="название не задано",
-            )
+        stripped = stripped_required_name(self.name, "printer")
         if stripped != self.name:
             object.__setattr__(self, "name", stripped)
