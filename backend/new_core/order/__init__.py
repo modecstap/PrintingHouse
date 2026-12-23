@@ -5,6 +5,7 @@ from backend.new_core.order.order import (
     Order,
     OrderContent,
     OrderID,
+    require_order_count,
 )
 from backend.new_core.order.repository import (
     OrderIdOccupied,
@@ -24,6 +25,7 @@ __all__ = [
     "OrderReferenced",
     "OrderRepository",
     "OrderService",
+    "require_order_count",
 ]
 
 
