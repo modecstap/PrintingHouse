@@ -14,10 +14,7 @@ from backend.new_core.personal.cutter_operator import (
     CutterOperatorNotFound,
 )
 from backend.new_core.values import Money
-from backend.storage.personal.operator_row import (
-    replace_operator_row,
-    save_operator_row,
-)
+from backend.storage.personal import save_operator_row, replace_operator_row
 from backend.storage.personal.cutter_operator.tables import CutterOperatorRow
 
 
