@@ -32,7 +32,7 @@ from backend.server.equipment import router as equipment_router
 from backend.server.materials import router as materials_router
 from backend.server.orders import router as orders_router
 from backend.server.references import router as references_router
-from backend.server.staff import router as staff_router
+from backend.server.personal import router as staff_router
 from backend.server.server_config import ServerConfig
 from backend.storage.database import Database
 from backend.storage.db_config import DBConfig

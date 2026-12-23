@@ -69,30 +69,34 @@ from backend.server.equipment.staple_binder.mapping import (
     staple_binder_replace_from_dto,
     staple_binder_to_dto,
 )
-from dataclasses import replace
-
-from backend.new_core.personal.cutter_operator import (
-    CutterOperator,
-    CutterOperatorID,
+from backend.server.personal.cutter_operator.mapping import (
+    cutter_operator_from_dto,
+    cutter_operator_replace_from_dto,
 )
-from backend.new_core.personal.die_cutter_operator import (
-    DieCutterOperator,
-    DieCutterOperatorID,
+from backend.server.personal.die_cutter_operator.mapping import (
+    die_cut_operator_from_dto,
+    die_cut_operator_replace_from_dto,
 )
-from backend.new_core.personal.laminator_operator import (
-    LaminatorOperator,
-    LaminatorOperatorID,
+from backend.server.personal.glue_operator.mapping import (
+    glue_operator_from_dto,
+    glue_operator_replace_from_dto,
 )
-from backend.new_core.personal.glue_operator import GlueOperator, GlueOperatorID
-from backend.new_core.personal.spiral_operator import SpiralOperator, SpiralOperatorID
-from backend.new_core.personal.staple_operator import StapleOperator, StapleOperatorID
-from backend.new_core.personal.press_operator import (
-    PressOperator,
-    PressOperatorID,
+from backend.server.personal.laminator_operator.mapping import (
+    laminator_operator_from_dto,
+    laminator_operator_replace_from_dto,
 )
-from backend.server.schemas import (
-    OperatorDto,
-    OperatorWriteDto,
+from backend.server.personal.mapping import operator_from_write_dto, operator_to_dto
+from backend.server.personal.press_operator.mapping import (
+    press_operator_from_dto,
+    press_operator_replace_from_dto,
+)
+from backend.server.personal.spiral_operator.mapping import (
+    spiral_operator_from_dto,
+    spiral_operator_replace_from_dto,
+)
+from backend.server.personal.staple_operator.mapping import (
+    staple_operator_from_dto,
+    staple_operator_replace_from_dto,
 )
 
 from backend.server.decimal_input import decimal_from_amount_str
@@ -173,197 +177,4 @@ def _money(amount: str) -> Money:
     :return: the Money result.
     """
     return Money(decimal_from_amount_str(amount))
-
-
-def operator_to_dto(operator: PressOperator | LaminatorOperator |
-                    CutterOperator | DieCutterOperator) -> OperatorDto:
-    """Handles operator to dto.
-
-    :param operator: the operator.
-
-    :return: the OperatorDto result.
-    """
-    return OperatorDto(
-        id=operator.id.value,
-        name=operator.name,
-        salary_by_operation=str(operator.salary_by_operation.amount),
-    )
-
-
-def press_operator_from_dto(dto: OperatorDto) -> PressOperator:
-    """Handles press operator from dto.
-
-    :param dto: the dto.
-
-    :return: the PressOperator result.
-    """
-    return PressOperator(
-        id=PressOperatorID(dto.id),
-        name=dto.name,
-        salary_by_operation=_money(dto.salary_by_operation),
-    )
-
-
-def operator_from_write_dto(dto: OperatorWriteDto) -> tuple[str, Money]:
-    """Handles operator from write dto.
-
-    :param dto: the dto.
-
-    :return: the tuple[str, Money] result.
-    """
-    return dto.name, _money(dto.salary_by_operation)
-
-
-def laminator_operator_from_dto(dto: OperatorDto) -> LaminatorOperator:
-    """Handles laminator operator from dto.
-
-    :param dto: the dto.
-
-    :return: the LaminatorOperator result.
-    """
-    return LaminatorOperator(
-        id=LaminatorOperatorID(dto.id),
-        name=dto.name,
-        salary_by_operation=_money(dto.salary_by_operation),
-    )
-
-
-def cutter_operator_from_dto(dto: OperatorDto) -> CutterOperator:
-    """Handles cutter operator from dto.
-
-    :param dto: the dto.
-
-    :return: the CutterOperator result.
-    """
-    return CutterOperator(
-        id=CutterOperatorID(dto.id),
-        name=dto.name,
-        salary_by_operation=_money(dto.salary_by_operation),
-    )
-
-
-def die_cut_operator_from_dto(dto: OperatorDto) -> DieCutterOperator:
-    """Handles die cut operator from dto.
-
-    :param dto: the dto.
-
-    :return: the DieCutterOperator result.
-    """
-    return DieCutterOperator(
-        id=DieCutterOperatorID(dto.id),
-        name=dto.name,
-        salary_by_operation=_money(dto.salary_by_operation),
-    )
-
-
-def press_operator_replace_from_dto(
-        operator_id: int,
-        dto: OperatorDto) -> PressOperator:
-    """Handles press operator replace from dto.
-
-    :param operator_id: id of the operator.
-    :param dto: the dto.
-
-    :return: the PressOperator result.
-    """
-    parsed = press_operator_from_dto(dto)
-    return replace(parsed, id=PressOperatorID(operator_id))
-
-
-def laminator_operator_replace_from_dto(
-    operator_id: int,
-    dto: OperatorDto,
-) -> LaminatorOperator:
-    """Handles laminator operator replace from dto.
-
-    :param operator_id: id of the operator.
-    :param dto: the dto.
-
-    :return: the LaminatorOperator result.
-    """
-    parsed = laminator_operator_from_dto(dto)
-    return replace(parsed, id=LaminatorOperatorID(operator_id))
-
-
-def cutter_operator_replace_from_dto(
-        operator_id: int,
-        dto: OperatorDto) -> CutterOperator:
-    """Handles cutter operator replace from dto.
-
-    :param operator_id: id of the operator.
-    :param dto: the dto.
-
-    :return: the CutterOperator result.
-    """
-    parsed = cutter_operator_from_dto(dto)
-    return replace(parsed, id=CutterOperatorID(operator_id))
-
-
-def die_cut_operator_replace_from_dto(
-    operator_id: int,
-    dto: OperatorDto,
-) -> DieCutterOperator:
-    """Handles die cut operator replace from dto.
-
-    :param operator_id: id of the operator.
-    :param dto: the dto.
-
-    :return: the DieCutterOperator result.
-    """
-    parsed = die_cut_operator_from_dto(dto)
-    return replace(parsed, id=DieCutterOperatorID(operator_id))
-
-
-def staple_operator_from_dto(dto: OperatorDto) -> StapleOperator:
-    """Parses staple operator DTO."""
-    return StapleOperator(
-        id=StapleOperatorID(dto.id),
-        name=dto.name,
-        salary_by_operation=_money(dto.salary_by_operation),
-    )
-
-
-def staple_operator_replace_from_dto(
-    operator_id: int,
-    dto: OperatorDto,
-) -> StapleOperator:
-    """Builds staple operator for replace."""
-    parsed = staple_operator_from_dto(dto)
-    return replace(parsed, id=StapleOperatorID(operator_id))
-
-
-def glue_operator_from_dto(dto: OperatorDto) -> GlueOperator:
-    """Parses glue operator DTO."""
-    return GlueOperator(
-        id=GlueOperatorID(dto.id),
-        name=dto.name,
-        salary_by_operation=_money(dto.salary_by_operation),
-    )
-
-
-def glue_operator_replace_from_dto(
-    operator_id: int,
-    dto: OperatorDto,
-) -> GlueOperator:
-    """Builds glue operator for replace."""
-    parsed = glue_operator_from_dto(dto)
-    return replace(parsed, id=GlueOperatorID(operator_id))
-
-
-def spiral_operator_from_dto(dto: OperatorDto) -> SpiralOperator:
-    """Parses spiral operator DTO."""
-    return SpiralOperator(
-        id=SpiralOperatorID(dto.id),
-        name=dto.name,
-        salary_by_operation=_money(dto.salary_by_operation),
-    )
-
-
-def spiral_operator_replace_from_dto(
-    operator_id: int,
-    dto: OperatorDto,
-) -> SpiralOperator:
-    """Builds spiral operator for replace."""
-    parsed = spiral_operator_from_dto(dto)
-    return replace(parsed, id=SpiralOperatorID(operator_id))
 

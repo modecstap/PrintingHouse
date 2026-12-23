@@ -42,6 +42,7 @@ from backend.server.materials.spring.dto import (
     SpringStripDto,
 )
 from backend.server.materials.staple.dto import StapleReadDto, StapleWriteDto
+from backend.server.personal.dto import OperatorDto, OperatorWriteDto
 
 
 
@@ -487,22 +488,3 @@ class ReferenceDto(BaseModel):
     name: str
     description: str
     order_id: int
-
-
-class OperatorDto(BaseModel):
-    """Operator Dto.
-    """
-    model_config = ConfigDict(extra="ignore")
-
-    id: int
-    name: str
-    salary_by_operation: str
-
-
-class OperatorWriteDto(BaseModel):
-    """Operator Write Dto.
-    """
-    model_config = ConfigDict(extra="ignore")
-
-    name: str
-    salary_by_operation: str
