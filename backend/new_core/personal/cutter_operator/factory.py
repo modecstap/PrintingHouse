@@ -6,7 +6,7 @@ from backend.new_core.personal.cutter_operator.cutter_operator import CutterOper
 from backend.new_core.personal.cutter_operator.repository import (
     CutterOperatorRepository,
 )
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 
 
 __all__ = ["CutterOperatorFactory"]

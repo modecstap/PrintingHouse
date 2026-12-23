@@ -6,9 +6,9 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from backend.new_core.errors import InvalidInput
-from backend.new_core.operations.page_operations import PageOperations
+from backend.new_core.operations import PageOperations
 from backend.new_core.product import PageSpecification, Product
-from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
+from backend.new_core.order.print_run import PrintRun, PrintRunID
 
 
 __all__ = [

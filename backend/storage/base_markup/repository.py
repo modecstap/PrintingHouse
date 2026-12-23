@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
-from backend.new_core.base_markup.base_markups import BaseMarkups
-from backend.new_core.values.percent import Percent
+from backend.new_core.base_markup import BaseMarkups
+from backend.new_core.values import Percent
 from backend.storage.base_markup.tables import BaseMarkupRow
 
 __all__ = ["SqlBaseMarkupRepository"]

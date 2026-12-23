@@ -5,7 +5,7 @@ from __future__ import annotations
 from backend.new_core.equipment.spiral_binder.factory import SpiralBinderFactory
 from backend.new_core.equipment.spiral_binder.spiral_binder import SpiralBinder, SpiralBinderID
 from backend.new_core.equipment.spiral_binder.repository import SpiralBinderRepository
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 
 
 __all__ = ["SpiralBinderCatalog"]

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from backend.new_core.equipment.glue_binder.glue_binder import GlueBinder
 from backend.new_core.equipment.glue_binder.repository import GlueBinderRepository
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 
 
 __all__ = ["GlueBinderFactory"]

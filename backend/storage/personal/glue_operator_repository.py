@@ -13,7 +13,7 @@ from backend.new_core.personal.glue_operator import (
     GlueOperatorIdOccupied,
     GlueOperatorNotFound,
 )
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 from backend.storage.personal.operator_row import (
     replace_operator_row,
     save_operator_row,

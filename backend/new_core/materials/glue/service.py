@@ -5,7 +5,7 @@ from __future__ import annotations
 from backend.new_core.materials.glue.factory import GlueFactory
 from backend.new_core.materials.glue.glue import Glue, GlueID
 from backend.new_core.materials.glue.repository import GlueRepository
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 
 
 __all__ = ["GlueCatalog"]

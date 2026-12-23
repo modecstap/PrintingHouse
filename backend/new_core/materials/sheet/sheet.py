@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from backend.new_core.errors import InvalidInput
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 from backend.new_core.materials.paper import Paper
 from backend.new_core.format import Format
 

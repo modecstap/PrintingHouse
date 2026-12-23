@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from backend.new_core.equipment.glue_binder import GlueBinder, GlueBinderID
 from backend.new_core.equipment.glue_binder import GlueBinderIdOccupied, GlueBinderNotFound
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 from backend.storage.equipment.tables import GlueBinderRow
 
 

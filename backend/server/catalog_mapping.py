@@ -22,9 +22,9 @@ from backend.new_core.personal.laminator_operator import (
     LaminatorOperatorID,
 )
 from backend.new_core.chroma import Chroma
-from backend.new_core.coating.coating import Coating
+from backend.new_core.coating import Coating
 from backend.new_core.edges import Edges
-from backend.new_core.values.percent import Percent
+from backend.new_core.values import Percent
 from backend.new_core.materials.film import (
     Film,
     FilmID,
@@ -48,15 +48,15 @@ from backend.new_core.materials.spring import (
     SpringKind,
     StripSpring,
 )
-from backend.new_core.materials.paper import Paper
-from backend.new_core.materials.paper_density import PaperDensity
-from backend.new_core.materials.paper_type import PaperType
+from backend.new_core.materials import Paper
+from backend.new_core.materials import PaperDensity
+from backend.new_core.materials import PaperType
 from backend.new_core.materials.sheet import Sheet, SheetID
 from backend.new_core.personal.press_operator import (
     PressOperator,
     PressOperatorID,
 )
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 from backend.server.schemas import (
     CutterDto,
     CutterWriteDto,

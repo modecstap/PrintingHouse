@@ -12,7 +12,7 @@ from backend.new_core.product import (
     SpiralBinding,
     StapleBinding,
 )
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 
 
 __all__ = ["material"]

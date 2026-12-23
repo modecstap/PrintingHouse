@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from backend.new_core.order.order import Order
-from backend.new_core.order.repository import OrderRepository
+from backend.new_core.order import Order
+from backend.new_core.order import OrderRepository
 from backend.new_core.reference.reference import Reference
 from backend.new_core.reference.repository import (
     ReferenceAlreadyExists,

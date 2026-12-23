@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-from backend.new_core.order.print_run.print_run import PrintRun
+from backend.new_core.order.print_run import PrintRun
 from backend.new_core.pricing.cost_report import CostReport
 
 

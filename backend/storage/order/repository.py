@@ -16,8 +16,8 @@ from backend.new_core.materials.staple import StapleID
 from backend.new_core.personal.glue_operator import GlueOperatorID
 from backend.new_core.personal.spiral_operator import SpiralOperatorID
 from backend.new_core.personal.staple_operator import StapleOperatorID
-from backend.new_core.order.order import Order, OrderID
-from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
+from backend.new_core.order import Order, OrderID
+from backend.new_core.order import OrderIdOccupied, OrderNotFound
 from backend.new_core.product import (
     AdditionalWork,
     Binding,
@@ -28,8 +28,7 @@ from backend.new_core.product import (
     SpiralBinding,
     StapleBinding,
 )
-from backend.new_core.values.money import Money
-from backend.new_core.values.percent import Percent
+from backend.new_core.values import Money, Percent
 from backend.storage.order.page_mapping import load_order_pages, persist_order_page
 from backend.storage.order.print_run.mapping import (
     delete_print_runs_for_order,

@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 from backend.new_core.order import OrderService
-from backend.new_core.order.order import OrderContent, OrderID
+from backend.new_core.order import OrderContent, OrderID
 from backend.server.dependencies import (
     get_order_service,
     require_sales_or_engineer,

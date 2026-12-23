@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from backend.new_core.values.percent import Percent
+from backend.new_core.values import Percent
 
 
 __all__ = ["BaseMarkups", "DEFAULT_BASE_MARKUPS"]

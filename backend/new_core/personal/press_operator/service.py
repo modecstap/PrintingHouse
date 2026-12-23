@@ -10,7 +10,7 @@ from backend.new_core.personal.press_operator.press_operator import (
 from backend.new_core.personal.press_operator.repository import (
     PressOperatorRepository,
 )
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 
 
 __all__ = ["PressOperatorCatalog"]

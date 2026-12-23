@@ -8,7 +8,7 @@ from backend.new_core.personal.laminator_operator.laminator_operator import (
 from backend.new_core.personal.laminator_operator.repository import (
     LaminatorOperatorRepository,
 )
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 
 
 __all__ = ["LaminatorOperatorFactory"]

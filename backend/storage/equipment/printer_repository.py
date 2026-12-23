@@ -11,7 +11,7 @@ from backend.new_core.equipment.printer import (
     PrinterIdOccupied,
     PrinterNotFound,
 )
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 from backend.storage.equipment.printer_row import new_printer_row
 from backend.storage.equipment.tables import PrinterRow
 

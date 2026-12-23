@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from backend.new_core.coating.coating import Coating
+from backend.new_core.coating import Coating
 from backend.new_core.errors import InvalidInput
-from backend.new_core.format.format import Format
+from backend.new_core.format import Format
 from backend.new_core.materials.film.film import (
     Film,
     LaminateKind,
@@ -13,7 +13,7 @@ from backend.new_core.materials.film.film import (
 )
 from backend.new_core.materials.film.film_density import FilmDensity
 from backend.new_core.materials.film.repository import FilmRepository
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 
 
 __all__ = ["FilmFactory"]

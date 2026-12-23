@@ -8,7 +8,7 @@ from backend.new_core.personal.die_cutter_operator.die_cutter_operator import (
 from backend.new_core.personal.die_cutter_operator.repository import (
     DieCutterOperatorRepository,
 )
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 
 
 __all__ = ["DieCutterOperatorFactory"]

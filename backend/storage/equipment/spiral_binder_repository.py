@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from backend.new_core.equipment.spiral_binder import SpiralBinder, SpiralBinderID
 from backend.new_core.equipment.spiral_binder import SpiralBinderIdOccupied, SpiralBinderNotFound
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 from backend.storage.equipment.tables import SpiralBinderRow
 
 

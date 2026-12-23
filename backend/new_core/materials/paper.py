@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 from backend.new_core.errors import InvalidInput
 
 

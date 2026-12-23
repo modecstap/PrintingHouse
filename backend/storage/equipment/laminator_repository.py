@@ -11,8 +11,8 @@ from backend.new_core.equipment.laminator import (
     LaminatorIdOccupied,
     LaminatorNotFound,
 )
-from backend.new_core.materials.film.film import LaminateKind
-from backend.new_core.values.money import Money
+from backend.new_core.materials.film import LaminateKind
+from backend.new_core.values import Money
 from backend.storage.equipment.tables import LaminatorRow
 
 

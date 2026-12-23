@@ -8,15 +8,15 @@ from typing import TypeVar
 
 from backend.new_core.chroma import Chroma
 from backend.new_core.errors import InvalidInput
-from backend.new_core.format.format import Format
+from backend.new_core.format import Format
 from backend.new_core.imposition import Imposition
-from backend.new_core.operations.cut.cut import Cut
-from backend.new_core.operations.die_cut.die_cut import DieCut
-from backend.new_core.operations.laminate.laminate import Laminate
-from backend.new_core.operations.print.print import Print
-from backend.new_core.operations.run_operation import RunOperation
+from backend.new_core.operations.cut import Cut
+from backend.new_core.operations.die_cut import DieCut
+from backend.new_core.operations.laminate import Laminate
+from backend.new_core.operations.print import Print
+from backend.new_core.operations import RunOperation
 from backend.new_core.product import Lamination
-from backend.new_core.values.percent import Percent
+from backend.new_core.values import Percent
 
 
 __all__ = [

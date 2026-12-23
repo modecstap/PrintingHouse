@@ -6,21 +6,21 @@ from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING
 
 from backend.new_core.errors import InvalidInput
-from backend.new_core.equipment.cutter.repository import CutterRepository
-from backend.new_core.equipment.laminator.repository import LaminatorRepository
+from backend.new_core.equipment.cutter import CutterRepository
+from backend.new_core.equipment.laminator import LaminatorRepository
 from backend.new_core.imposition import Imposition
-from backend.new_core.materials.film.repository import FilmRepository
-from backend.new_core.operations.laminate.compatibility import (
+from backend.new_core.materials.film import FilmRepository
+from backend.new_core.operations.laminate import (
     reject_incompatible_lamination,
 )
-from backend.new_core.operations.laminate.laminate import Laminate
-from backend.new_core.operations.page_operations import PageOperations
-from backend.new_core.operations.print.print import Print
-from backend.new_core.operations.run_operation import RunOperation
+from backend.new_core.operations.laminate import Laminate
+from backend.new_core.operations import PageOperations
+from backend.new_core.operations.print import Print
+from backend.new_core.operations import RunOperation
 from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
 
 if TYPE_CHECKING:
-    from backend.new_core.order.order import Order
+    from backend.new_core.order import Order
 from backend.new_core.product import Lamination, PageSpecification
 
 __all__ = ["PrintRunFactory"]

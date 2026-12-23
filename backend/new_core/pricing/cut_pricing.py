@@ -6,8 +6,8 @@ from dataclasses import dataclass
 
 from backend.new_core.pricing.cost_report import CostReport
 from backend.new_core.personal.cutter_operator import CutterOperator
-from backend.new_core.order.print_run.print_run import PrintRun
-from backend.new_core.values.money import Money
+from backend.new_core.order.print_run import PrintRun
+from backend.new_core.values import Money
 
 
 __all__ = ["CutPricing"]

@@ -16,10 +16,10 @@ from backend.new_core.order.order import (
     OrderID,
     require_order_count,
 )
-from backend.new_core.equipment.cutter.repository import CutterRepository
-from backend.new_core.equipment.laminator.repository import LaminatorRepository
-from backend.new_core.materials.film.repository import FilmRepository
-from backend.new_core.operations.page_operations import PageOperations
+from backend.new_core.equipment.cutter import CutterRepository
+from backend.new_core.equipment.laminator import LaminatorRepository
+from backend.new_core.materials.film import FilmRepository
+from backend.new_core.operations import PageOperations
 from backend.new_core.order.print_run import PrintRunFactory
 from backend.new_core.product import PageSpecification, Product
 from backend.new_core.order.repository import (
@@ -27,9 +27,9 @@ from backend.new_core.order.repository import (
     OrderNotFound,
     OrderRepository,
 )
-from backend.new_core.reference.repository import ReferenceRepository
-from backend.new_core.order.print_run.print_run import PrintRun
-from backend.new_core.values.percent import Percent
+from backend.new_core.reference import ReferenceRepository
+from backend.new_core.order.print_run import PrintRun
+from backend.new_core.values import Percent
 
 __all__ = [
     "OrderIdAllocationFailed",

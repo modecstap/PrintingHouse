@@ -7,11 +7,11 @@ from decimal import Decimal
 
 from backend.new_core.chroma import Chroma
 from backend.new_core.equipment.printer import Printer
-from backend.new_core.format.format import Format
-from backend.new_core.order.print_run.print_run import PrintRun
+from backend.new_core.format import Format
+from backend.new_core.order.print_run import PrintRun
 from backend.new_core.personal.press_operator import PressOperator
 from backend.new_core.pricing.cost_report import CostReport
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 
 
 __all__ = ["A4", "PrintPricing", "consumed_sheets"]

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from backend.new_core.equipment.laminator.laminator import Laminator
 from backend.new_core.errors import InvalidInput
-from backend.new_core.format.format import Format
-from backend.new_core.materials.film.film import Film, PacketFilm
+from backend.new_core.format import Format
+from backend.new_core.materials.film import Film, PacketFilm
 from backend.new_core.product import Lamination
 
 __all__ = ["reject_incompatible_lamination"]

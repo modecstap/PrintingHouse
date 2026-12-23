@@ -18,7 +18,7 @@ from backend.new_core.materials.spring import (
     SpringIdOccupied,
     SpringNotFound,
 )
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 from backend.storage.materials.tables import SpringRow
 
 

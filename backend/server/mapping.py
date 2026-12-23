@@ -8,12 +8,12 @@ from backend.new_core.pricing import OrderReport
 from backend.new_core.errors import InvalidInput
 from backend.new_core.format import Format
 from backend.new_core.materials.film import FilmID
-from backend.new_core.materials.paper_density import PaperDensity
-from backend.new_core.materials.paper_type import PaperType
-from backend.new_core.operations.cut.cut import Cut
-from backend.new_core.operations.die_cut.die_cut import DieCut
-from backend.new_core.operations.laminate.laminate import Laminate
-from backend.new_core.operations.print.print import Print
+from backend.new_core.materials import PaperDensity
+from backend.new_core.materials import PaperType
+from backend.new_core.operations.cut import Cut
+from backend.new_core.operations.die_cut import DieCut
+from backend.new_core.operations.laminate import Laminate
+from backend.new_core.operations.print import Print
 from backend.new_core.equipment.glue_binder import GlueBinderID
 from backend.new_core.equipment.spiral_binder import SpiralBinderID
 from backend.new_core.equipment.staple_binder import StapleBinderID
@@ -23,9 +23,9 @@ from backend.new_core.materials.staple import StapleID
 from backend.new_core.personal.glue_operator import GlueOperatorID
 from backend.new_core.personal.spiral_operator import SpiralOperatorID
 from backend.new_core.personal.staple_operator import StapleOperatorID
-from backend.new_core.order.order import Order, OrderID
-from backend.new_core.operations.page_operations import PageOperations
-from backend.new_core.order.print_run.print_run import PrintRun
+from backend.new_core.order import Order, OrderID
+from backend.new_core.operations import PageOperations
+from backend.new_core.order.print_run import PrintRun
 from backend.new_core.product import (
     AdditionalWork,
     Binding,
@@ -39,9 +39,8 @@ from backend.new_core.product import (
     StapleBinding,
 )
 from backend.new_core.base_markup import BaseMarkups
-from backend.new_core.reference.reference import Reference
-from backend.new_core.values.money import Money
-from backend.new_core.values.percent import Percent
+from backend.new_core.reference import Reference
+from backend.new_core.values import Money, Percent
 from backend.new_core.equipment.cutter import CutterID
 from backend.new_core.equipment.laminator import LaminatorID
 from backend.new_core.equipment.printer import PrinterID

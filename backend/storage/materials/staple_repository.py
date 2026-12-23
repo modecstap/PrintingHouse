@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from backend.new_core.materials.staple import Staple, StapleID
 from backend.new_core.materials.staple import StapleIdOccupied, StapleNotFound
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 from backend.storage.materials.tables import StapleRow
 
 

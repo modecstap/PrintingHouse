@@ -7,15 +7,15 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.format import Format
-from backend.new_core.materials.paper import Paper
-from backend.new_core.materials.paper_density import PaperDensity
-from backend.new_core.materials.paper_type import PaperType
+from backend.new_core.materials import Paper
+from backend.new_core.materials import PaperDensity
+from backend.new_core.materials import PaperType
 from backend.new_core.materials.sheet import Sheet, SheetID
 from backend.new_core.materials.sheet import (
     SheetIdOccupied,
     SheetNotFound,
 )
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 from backend.storage.format.format_repository import SqlFormatRepository
 from backend.storage.materials.tables import SheetRow
 

@@ -17,7 +17,7 @@ from backend.new_core.materials.staple import StapleID
 from backend.new_core.personal.glue_operator import GlueOperatorID
 from backend.new_core.personal.spiral_operator import SpiralOperatorID
 from backend.new_core.personal.staple_operator import StapleOperatorID
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 
 
 __all__ = [

@@ -9,8 +9,8 @@ from backend.new_core.edges import Edges
 from backend.new_core.errors import InvalidInput
 from backend.new_core.format import Format
 from backend.new_core.materials.film import FilmID
-from backend.new_core.materials.paper_density import PaperDensity
-from backend.new_core.materials.paper_type import PaperType
+from backend.new_core.materials import PaperDensity
+from backend.new_core.materials import PaperType
 from backend.new_core.product.lamination import Lamination
 
 

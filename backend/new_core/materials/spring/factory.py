@@ -9,7 +9,7 @@ from backend.new_core.materials.spring.spring import (
     SpringKind,
     StripSpring,
 )
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 
 
 __all__ = ["SpringFactory"]

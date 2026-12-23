@@ -11,10 +11,10 @@ from backend.new_core.equipment.cutter import CutterRepository
 from backend.new_core.equipment.laminator import LaminatorRepository
 from backend.new_core.equipment.printer import PrinterRepository
 from backend.new_core.materials.film import FilmRepository
-from backend.new_core.operations.cut.cut import Cut
-from backend.new_core.operations.die_cut.die_cut import DieCut
-from backend.new_core.operations.laminate.laminate import Laminate
-from backend.new_core.operations.print.print import Print
+from backend.new_core.operations.cut import Cut
+from backend.new_core.operations.die_cut import DieCut
+from backend.new_core.operations.laminate import Laminate
+from backend.new_core.operations.print import Print
 from backend.new_core.personal.cutter_operator import (
     CutterOperatorRepository,
 )
@@ -28,8 +28,8 @@ from backend.new_core.personal.press_operator import (
     PressOperatorRepository,
 )
 from backend.new_core.errors import CatalogNotFound, InvalidInput
-from backend.new_core.order.print_run.errors import UnsupportedRunOperation
-from backend.new_core.order.print_run.print_run import PrintRun
+from backend.new_core.order.print_run import UnsupportedRunOperation
+from backend.new_core.order.print_run import PrintRun
 
 
 __all__ = ["PricingStrategyFactory"]

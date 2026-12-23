@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from backend.new_core.equipment.staple_binder import StapleBinder, StapleBinderID
 from backend.new_core.equipment.staple_binder import StapleBinderIdOccupied, StapleBinderNotFound
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 from backend.storage.equipment.tables import StapleBinderRow
 
 

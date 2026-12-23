@@ -6,8 +6,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.new_core.materials.film import FilmID
-from backend.new_core.materials.paper_density import PaperDensity
-from backend.new_core.materials.paper_type import PaperType
+from backend.new_core.materials import PaperDensity
+from backend.new_core.materials import PaperType
 from backend.new_core.product import Lamination, PageSpecification
 from backend.storage.chroma.chroma_repository import SqlChromaRepository
 from backend.storage.edges.edges_repository import SqlEdgesRepository

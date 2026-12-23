@@ -2,8 +2,7 @@
 
 from dataclasses import dataclass
 
-from backend.new_core.values.money import Money
-from backend.new_core.values.percent import Percent
+from backend.new_core.values import Money, Percent
 
 
 __all__ = ["AdditionalWork"]

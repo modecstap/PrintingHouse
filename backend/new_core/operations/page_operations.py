@@ -5,10 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from backend.new_core.materials.sheet import Sheet
-from backend.new_core.operations.cut.cut import Cut
-from backend.new_core.operations.die_cut.die_cut import DieCut
-from backend.new_core.operations.laminate.laminate import Laminate
-from backend.new_core.operations.print.print import Print
+from backend.new_core.operations.cut import Cut
+from backend.new_core.operations.die_cut import DieCut
+from backend.new_core.operations.laminate import Laminate
+from backend.new_core.operations.print import Print
 
 
 __all__ = ["PageOperations"]

@@ -5,8 +5,8 @@ from __future__ import annotations
 from backend.new_core.equipment.laminator.factory import LaminatorFactory
 from backend.new_core.equipment.laminator.laminator import Laminator, LaminatorID
 from backend.new_core.equipment.laminator.repository import LaminatorRepository
-from backend.new_core.materials.film.film import LaminateKind
-from backend.new_core.values.money import Money
+from backend.new_core.materials.film import LaminateKind
+from backend.new_core.values import Money
 
 
 __all__ = ["LaminatorCatalog"]

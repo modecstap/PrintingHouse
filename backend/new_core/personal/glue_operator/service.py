@@ -5,7 +5,7 @@ from __future__ import annotations
 from backend.new_core.personal.glue_operator.factory import GlueOperatorFactory
 from backend.new_core.personal.glue_operator.glue_operator import GlueOperator, GlueOperatorID
 from backend.new_core.personal.glue_operator.repository import GlueOperatorRepository
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 
 
 __all__ = ["GlueOperatorCatalog"]

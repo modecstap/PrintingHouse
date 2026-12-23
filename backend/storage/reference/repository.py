@@ -5,9 +5,9 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.new_core.order.order import OrderID
-from backend.new_core.reference.reference import Reference
-from backend.new_core.reference.repository import (
+from backend.new_core.order import OrderID
+from backend.new_core.reference import Reference
+from backend.new_core.reference import (
     ReferenceAlreadyExists,
     ReferenceNotFound,
 )

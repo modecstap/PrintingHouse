@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.new_core.chroma import Chroma, ChromaAlreadyExists, ChromaNotFound
-from backend.new_core.values.percent import Percent
+from backend.new_core.values import Percent
 from backend.storage.chroma.tables import ChromaRow
 
 

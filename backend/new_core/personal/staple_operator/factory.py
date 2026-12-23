@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from backend.new_core.personal.staple_operator.staple_operator import StapleOperator
 from backend.new_core.personal.staple_operator.repository import StapleOperatorRepository
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 
 
 __all__ = ["StapleOperatorFactory"]

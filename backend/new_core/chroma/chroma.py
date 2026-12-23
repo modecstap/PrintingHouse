@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from backend.new_core.value import ValueObject
 from backend.new_core.errors import InvalidInput
-from backend.new_core.values.percent import Percent
+from backend.new_core.values import Percent
 
 
 __all__ = [

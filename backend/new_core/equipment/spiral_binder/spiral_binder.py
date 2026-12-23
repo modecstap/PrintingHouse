@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 
 from backend.new_core.errors import InvalidInput
-from backend.new_core.values.money import Money
+from backend.new_core.values import Money
 
 
 __all__ = [
