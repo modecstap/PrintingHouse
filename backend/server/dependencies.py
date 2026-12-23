@@ -193,6 +193,9 @@ def get_db_session(
 ) -> Generator[Session]:
     """Opens one SQLAlchemy session per request.
 
+    Commits after the handler returns successfully; rolls back and re-raises on
+    any exception (including :class:`fastapi.HTTPException`).
+
     :param database: the database.
 
     :return: the Generator[Session] result.
@@ -200,6 +203,10 @@ def get_db_session(
     session = database.session_factory()
     try:
         yield session
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
     finally:
         session.close()
 

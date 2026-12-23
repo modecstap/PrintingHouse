@@ -35,6 +35,11 @@ class _DummySession:
         """
         return None
 
+    def rollback(self) -> None:
+        """Handles rollback.
+        """
+        return None
+
 
 class _DummyDatabase:
     """Dummy Database.
