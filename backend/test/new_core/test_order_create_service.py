@@ -1,6 +1,11 @@
 """Behavior of order quote and save use cases."""
 
 from dataclasses import dataclass, field, replace
+
+from backend.new_core.equipment.laminator import LaminatorID
+from backend.new_core.operations.laminate import Laminate
+from backend.new_core.personal.laminator_operator import LaminatorOperatorID
+from backend.new_core.product import Lamination
 from decimal import Decimal
 
 import pytest
@@ -61,7 +66,12 @@ __all__ = [
     "test_replace_keeps_created_at_and_updates_description",
     "test_save_does_not_retry_on_invalid_input",
     "test_duplicate_page_specification_leaves_order_store_empty",
+    "test_laminate_on_dont_spec_quote_save_replace_leave_store_valid",
 ]
+
+_LAMINATE_ON_DONT_DETAIL = (
+    r"^print_run: при ламинации «Нет» операции ламинации нет$"
+)
 
 def _create_service(
     orders: InMemoryOrderRepository, ctx: _RunPricingFixtures
@@ -507,3 +517,65 @@ def test_duplicate_page_specification_leaves_order_store_empty():
         )
 
     assert not orders.orders
+
+
+def _product_laminate_on_dont_specification() -> tuple[
+    Product,
+    dict[PageSpecification, PageOperations],
+]:
+    """Product whose spec says no lamination but operations include laminate."""
+    run, _, _, _, _, spec = build_worked_run(
+        lamination=Lamination.DONT,
+        with_laminate=False,
+    )
+    ops = page_operations_from_run(run)
+    laminate = Laminate(
+        laminator_id=LaminatorID(1),
+        operator_id=LaminatorOperatorID(1),
+        film=FilmID(1),
+    )
+    ops = replace(ops, laminate=laminate)
+    product = Product(
+        parts_markup=Percent(0),
+        binding_markup=Percent(0),
+        pages={spec: WORKED_PAGE_COUNT},
+        operations=(),
+    )
+    return product, {spec: ops}
+
+
+def test_laminate_on_dont_spec_quote_save_replace_leave_store_valid():
+    """Laminate on DONT spec is rejected on quote, save, and replace."""
+    run, _, _, _, ctx, spec = build_worked_run(
+        lamination=Lamination.DONT,
+        with_laminate=False,
+    )
+    orders = InMemoryOrderRepository()
+    service = _create_service(orders, ctx)
+    invalid_product, invalid_productions = _product_laminate_on_dont_specification()
+
+    with pytest.raises(InvalidInput, match=_LAMINATE_ON_DONT_DETAIL):
+        service.quote(invalid_product, invalid_productions, count=4)
+    assert not orders.orders
+
+    with pytest.raises(InvalidInput, match=_LAMINATE_ON_DONT_DETAIL):
+        service.save(invalid_product, invalid_productions, count=4)
+    assert not orders.orders
+
+    prepared = product_from_run(run, spec)
+    order_id = service.save(
+        prepared.product,
+        prepared.productions,
+        count=3,
+        description="до замены",
+    )
+    with pytest.raises(InvalidInput, match=_LAMINATE_ON_DONT_DETAIL):
+        service.replace(
+            order_id,
+            OrderContent(
+                product=invalid_product,
+                count=9,
+                description="после замены",
+                productions=invalid_productions,
+            ),
+        )

@@ -146,8 +146,6 @@ def _page_from_dto(
 
     :param dto: the dto.
 
-    :raises InvalidInput: if laminate is set but the specification has no film.
-
     :return: the specification, count, and PageOperations.
     """
     specification = _specification_from_dto(dto.specification)
@@ -159,12 +157,11 @@ def _page_from_dto(
     )
     laminate: Laminate | None = None
     if dto.laminate is not None:
-        if specification.film_id is None:
-            raise InvalidInput("print_run", "нет плёнки")
         laminate = Laminate(
             laminator_id=LaminatorID(dto.laminate.laminator_id),
             operator_id=LaminatorOperatorID(dto.laminate.operator_id),
-            film=specification.film_id,
+            # PrintRunFactory.validate_page_operations rejects DONT + laminate first.
+            film=specification.film_id,  # type: ignore[arg-type]
         )
     die_cut: DieCut | None = None
     if dto.die_cut is not None:
