@@ -11,9 +11,10 @@ from backend.new_core.personal.laminator_operator import (
 )
 from backend.new_core.personal.laminator_operator import (
     LaminatorOperatorIdOccupied,
-    LaminatorOperatorNotFound,
+    LaminatorOperatorNotFound, LaminatorOperatorInUse
 )
 from backend.new_core.values import Money
+from backend.storage.foreign_key import flush_or_raise_in_use
 from backend.storage.personal import save_operator_row, replace_operator_row
 from backend.storage.personal.laminator_operator.tables import LaminatorOperatorRow
 
@@ -117,3 +118,4 @@ class SqlLaminatorOperatorRepository:
         if row is None:
             raise LaminatorOperatorNotFound("delete", operator_id)
         self._session.delete(row)
+        flush_or_raise_in_use(self._session, LaminatorOperatorInUse(operator_id))

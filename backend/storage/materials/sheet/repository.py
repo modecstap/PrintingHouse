@@ -13,9 +13,10 @@ from backend.new_core.materials import PaperType
 from backend.new_core.materials.sheet import Sheet, SheetID
 from backend.new_core.materials.sheet import (
     SheetIdOccupied,
-    SheetNotFound,
+    SheetNotFound, SheetInUse
 )
 from backend.new_core.values import Money
+from backend.storage.foreign_key import flush_or_raise_in_use
 from backend.storage.format import SqlFormatRepository
 from backend.storage.materials.sheet.tables import SheetRow
 
@@ -118,6 +119,7 @@ class SqlSheetRepository:
         if row is None:
             raise SheetNotFound("delete", sheet_id)
         self._session.delete(row)
+        flush_or_raise_in_use(self._session, SheetInUse(sheet_id))
 
     def distinct_paper_types(self) -> tuple[str, ...]:
         """Returns unique paper type names across stored sheets.

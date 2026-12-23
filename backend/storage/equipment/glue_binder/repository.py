@@ -7,8 +7,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.equipment.glue_binder import GlueBinder, GlueBinderID
-from backend.new_core.equipment.glue_binder import GlueBinderIdOccupied, GlueBinderNotFound
+from backend.new_core.equipment.glue_binder import GlueBinderIdOccupied, GlueBinderNotFound, GlueBinderInUse
 from backend.new_core.values import Money
+from backend.storage.foreign_key import flush_or_raise_in_use
 from backend.storage.equipment.glue_binder.tables import GlueBinderRow
 
 
@@ -113,3 +114,4 @@ class SqlGlueBinderRepository:
         if row is None:
             raise GlueBinderNotFound("delete", entity_id)
         self._session.delete(row)
+        flush_or_raise_in_use(self._session, GlueBinderInUse(entity_id))

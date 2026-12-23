@@ -7,8 +7,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.materials.glue import Glue, GlueID
-from backend.new_core.materials.glue import GlueIdOccupied, GlueNotFound
+from backend.new_core.materials.glue import GlueIdOccupied, GlueNotFound, GlueInUse
 from backend.new_core.values import Money
+from backend.storage.foreign_key import flush_or_raise_in_use
 from backend.storage.materials.glue.tables import GlueRow
 
 
@@ -102,6 +103,7 @@ class SqlGlueRepository:
         if row is None:
             raise GlueNotFound("delete", entity_id)
         self._session.delete(row)
+        flush_or_raise_in_use(self._session, GlueInUse(entity_id))
 
     @staticmethod
     def _from_row(entity_id: GlueID, row: GlueRow) -> Glue:

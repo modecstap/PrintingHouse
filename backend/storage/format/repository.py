@@ -5,7 +5,8 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.new_core.format import Format, FormatNotFound, FormatTripleExists
+from backend.new_core.format import Format, FormatNotFound, FormatTripleExists, FormatInUse
+from backend.storage.foreign_key import flush_or_raise_in_use
 from backend.storage.format.tables import FormatRow
 
 
@@ -62,6 +63,7 @@ class SqlFormatRepository:
         if row is None:
             raise FormatNotFound("delete", format)
         self._session.delete(row)
+        flush_or_raise_in_use(self._session, FormatInUse(format))
 
     def find_or_add(self, format: Format) -> int:
         """Returns an existing row matching the format or inserts one.

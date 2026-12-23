@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.coating import (
@@ -13,6 +12,7 @@ from backend.new_core.coating import (
     CoatingNotFound,
 )
 from backend.storage.coating.tables import CoatingRow
+from backend.storage.foreign_key import flush_or_raise_in_use
 
 
 __all__ = ["SqlCoatingRepository"]
@@ -62,10 +62,7 @@ class SqlCoatingRepository:
         if row is None:
             raise CoatingNotFound("delete", coating)
         self._session.delete(row)
-        try:
-            self._session.flush()
-        except IntegrityError as exc:
-            raise CoatingInUse(coating) from exc
+        flush_or_raise_in_use(self._session, CoatingInUse(coating))
 
     def coating_from_row_id(self, coating_id: int) -> Coating:
         """Loads a coating by catalog table id.

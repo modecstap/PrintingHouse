@@ -11,9 +11,10 @@ from backend.new_core.personal.cutter_operator import (
 )
 from backend.new_core.personal.cutter_operator import (
     CutterOperatorIdOccupied,
-    CutterOperatorNotFound,
+    CutterOperatorNotFound, CutterOperatorInUse
 )
 from backend.new_core.values import Money
+from backend.storage.foreign_key import flush_or_raise_in_use
 from backend.storage.personal import save_operator_row, replace_operator_row
 from backend.storage.personal.cutter_operator.tables import CutterOperatorRow
 
@@ -117,3 +118,4 @@ class SqlCutterOperatorRepository:
         if row is None:
             raise CutterOperatorNotFound("delete", operator_id)
         self._session.delete(row)
+        flush_or_raise_in_use(self._session, CutterOperatorInUse(operator_id))

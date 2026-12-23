@@ -7,8 +7,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.equipment.spiral_binder import SpiralBinder, SpiralBinderID
-from backend.new_core.equipment.spiral_binder import SpiralBinderIdOccupied, SpiralBinderNotFound
+from backend.new_core.equipment.spiral_binder import SpiralBinderIdOccupied, SpiralBinderNotFound, SpiralBinderInUse
 from backend.new_core.values import Money
+from backend.storage.foreign_key import flush_or_raise_in_use
 from backend.storage.equipment.spiral_binder.tables import SpiralBinderRow
 
 
@@ -113,3 +114,4 @@ class SqlSpiralBinderRepository:
         if row is None:
             raise SpiralBinderNotFound("delete", entity_id)
         self._session.delete(row)
+        flush_or_raise_in_use(self._session, SpiralBinderInUse(entity_id))

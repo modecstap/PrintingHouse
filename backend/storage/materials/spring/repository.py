@@ -16,9 +16,10 @@ from backend.new_core.materials.spring import (
 )
 from backend.new_core.materials.spring import (
     SpringIdOccupied,
-    SpringNotFound,
+    SpringNotFound, SpringInUse
 )
 from backend.new_core.values import Money
+from backend.storage.foreign_key import flush_or_raise_in_use
 from backend.storage.materials.spring.tables import SpringRow
 
 
@@ -133,6 +134,7 @@ class SqlSpringRepository:
         if row is None:
             raise SpringNotFound("delete", spring_id)
         self._session.delete(row)
+        flush_or_raise_in_use(self._session, SpringInUse(spring_id))
 
 
 def _spring_from_row(spring_id: SpringID, row: SpringRow) -> Spring:

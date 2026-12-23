@@ -5,7 +5,8 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.new_core.edges import Edges, EdgesNotFound, EdgesTripleExists
+from backend.new_core.edges import Edges, EdgesNotFound, EdgesTripleExists, EdgesInUse
+from backend.storage.foreign_key import flush_or_raise_in_use
 from backend.storage.edges.tables import EdgesRow
 
 
@@ -62,6 +63,7 @@ class SqlEdgesRepository:
         if row is None:
             raise EdgesNotFound("delete", edges)
         self._session.delete(row)
+        flush_or_raise_in_use(self._session, EdgesInUse(edges))
 
     def find_or_add(self, edges: Edges) -> int:
         """Returns an existing row matching this value or inserts one.

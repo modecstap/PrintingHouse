@@ -7,8 +7,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.equipment.staple_binder import StapleBinder, StapleBinderID
-from backend.new_core.equipment.staple_binder import StapleBinderIdOccupied, StapleBinderNotFound
+from backend.new_core.equipment.staple_binder import StapleBinderIdOccupied, StapleBinderNotFound, StapleBinderInUse
 from backend.new_core.values import Money
+from backend.storage.foreign_key import flush_or_raise_in_use
 from backend.storage.equipment.staple_binder.tables import StapleBinderRow
 
 
@@ -113,3 +114,4 @@ class SqlStapleBinderRepository:
         if row is None:
             raise StapleBinderNotFound("delete", entity_id)
         self._session.delete(row)
+        flush_or_raise_in_use(self._session, StapleBinderInUse(entity_id))

@@ -5,8 +5,9 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.new_core.chroma import Chroma, ChromaAlreadyExists, ChromaNotFound
+from backend.new_core.chroma import Chroma, ChromaAlreadyExists, ChromaNotFound, ChromaInUse
 from backend.new_core.values import Percent
+from backend.storage.foreign_key import flush_or_raise_in_use
 from backend.storage.chroma.tables import ChromaRow
 
 
@@ -62,6 +63,7 @@ class SqlChromaRepository:
         if row is None:
             raise ChromaNotFound("delete", chroma)
         self._session.delete(row)
+        flush_or_raise_in_use(self._session, ChromaInUse(chroma))
 
     def find_or_add(self, chroma: Chroma) -> int:
         """Returns an existing row matching this value or inserts one.

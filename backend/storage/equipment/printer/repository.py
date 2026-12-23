@@ -9,9 +9,10 @@ from sqlalchemy.orm import Session
 from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
 from backend.new_core.equipment.printer import (
     PrinterIdOccupied,
-    PrinterNotFound,
+    PrinterNotFound, PrinterInUse
 )
 from backend.new_core.values import Money
+from backend.storage.foreign_key import flush_or_raise_in_use
 from backend.storage.equipment.printer.row import new_printer_row
 from backend.storage.equipment.printer.tables import PrinterRow
 
@@ -105,6 +106,7 @@ class SqlPrinterRepository:
         if row is None:
             raise PrinterNotFound("delete", printer_id)
         self._session.delete(row)
+        flush_or_raise_in_use(self._session, PrinterInUse(printer_id))
 
     @staticmethod
     def _printer_from_row(printer_id: PrinterID, row: PrinterRow) -> Printer:

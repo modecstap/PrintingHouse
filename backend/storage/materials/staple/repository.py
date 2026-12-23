@@ -7,8 +7,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.materials.staple import Staple, StapleID
-from backend.new_core.materials.staple import StapleIdOccupied, StapleNotFound
+from backend.new_core.materials.staple import StapleIdOccupied, StapleNotFound, StapleInUse
 from backend.new_core.values import Money
+from backend.storage.foreign_key import flush_or_raise_in_use
 from backend.storage.materials.staple.tables import StapleRow
 
 
@@ -102,6 +103,7 @@ class SqlStapleRepository:
         if row is None:
             raise StapleNotFound("delete", entity_id)
         self._session.delete(row)
+        flush_or_raise_in_use(self._session, StapleInUse(entity_id))
 
     @staticmethod
     def _from_row(entity_id: StapleID, row: StapleRow) -> Staple:

@@ -9,8 +9,9 @@ from sqlalchemy.orm import Session
 from backend.new_core.equipment.cutter import Cutter, CutterID
 from backend.new_core.equipment.cutter import (
     CutterIdOccupied,
-    CutterNotFound,
+    CutterNotFound, CutterInUse
 )
+from backend.storage.foreign_key import flush_or_raise_in_use
 from backend.storage.equipment.cutter.tables import CutterRow
 
 
@@ -106,3 +107,4 @@ class SqlCutterRepository:
         if row is None:
             raise CutterNotFound("delete", cutter_id)
         self._session.delete(row)
+        flush_or_raise_in_use(self._session, CutterInUse(cutter_id))

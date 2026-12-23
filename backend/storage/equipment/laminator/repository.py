@@ -9,10 +9,11 @@ from sqlalchemy.orm import Session
 from backend.new_core.equipment.laminator import Laminator, LaminatorID
 from backend.new_core.equipment.laminator import (
     LaminatorIdOccupied,
-    LaminatorNotFound,
+    LaminatorNotFound, LaminatorInUse
 )
 from backend.new_core.materials.film import LaminateKind
 from backend.new_core.values import Money
+from backend.storage.foreign_key import flush_or_raise_in_use
 from backend.storage.equipment.laminator.tables import LaminatorRow
 
 
@@ -110,6 +111,7 @@ class SqlLaminatorRepository:
         if row is None:
             raise LaminatorNotFound("delete", laminator_id)
         self._session.delete(row)
+        flush_or_raise_in_use(self._session, LaminatorInUse(laminator_id))
 
 
 def _laminator_from_row(laminator_id: LaminatorID, row: LaminatorRow) -> Laminator:

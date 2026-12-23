@@ -11,9 +11,10 @@ from backend.new_core.personal.staple_operator import (
 )
 from backend.new_core.personal.staple_operator import (
     StapleOperatorIdOccupied,
-    StapleOperatorNotFound,
+    StapleOperatorNotFound, StapleOperatorInUse
 )
 from backend.new_core.values import Money
+from backend.storage.foreign_key import flush_or_raise_in_use
 from backend.storage.personal import save_operator_row, replace_operator_row
 from backend.storage.personal.staple_operator.tables import StapleOperatorRow
 
@@ -118,3 +119,4 @@ class SqlStapleOperatorRepository:
         if row is None:
             raise StapleOperatorNotFound("delete", operator_id)
         self._session.delete(row)
+        flush_or_raise_in_use(self._session, StapleOperatorInUse(operator_id))

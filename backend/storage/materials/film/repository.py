@@ -10,9 +10,10 @@ from backend.new_core.coating import CoatingNotFound
 from backend.new_core.errors import InvalidInput
 from backend.new_core.format import Format
 from backend.new_core.materials.film import Film, FilmID, PacketFilm, RollFilm
-from backend.new_core.materials.film import FilmIdOccupied, FilmNotFound
+from backend.new_core.materials.film import FilmIdOccupied, FilmInUse, FilmNotFound
 from backend.new_core.materials.film import FilmDensity, LaminateKind
 from backend.new_core.values import Money
+from backend.storage.foreign_key import flush_or_raise_in_use
 from backend.storage.coating import SqlCoatingRepository
 from backend.storage.materials.film.tables import FilmRow
 
@@ -119,6 +120,7 @@ class SqlFilmRepository:
         if row is None:
             raise FilmNotFound("delete", film_id)
         self._session.delete(row)
+        flush_or_raise_in_use(self._session, FilmInUse(film_id))
 
     def distinct_film_densities(self) -> tuple[int, ...]:
         """Returns unique film densities across stored films.

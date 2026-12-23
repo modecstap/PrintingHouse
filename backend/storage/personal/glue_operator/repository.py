@@ -11,9 +11,10 @@ from backend.new_core.personal.glue_operator import (
 )
 from backend.new_core.personal.glue_operator import (
     GlueOperatorIdOccupied,
-    GlueOperatorNotFound,
+    GlueOperatorNotFound, GlueOperatorInUse
 )
 from backend.new_core.values import Money
+from backend.storage.foreign_key import flush_or_raise_in_use
 from backend.storage.personal import save_operator_row, replace_operator_row
 from backend.storage.personal.glue_operator.tables import GlueOperatorRow
 
@@ -118,3 +119,4 @@ class SqlGlueOperatorRepository:
         if row is None:
             raise GlueOperatorNotFound("delete", operator_id)
         self._session.delete(row)
+        flush_or_raise_in_use(self._session, GlueOperatorInUse(operator_id))
