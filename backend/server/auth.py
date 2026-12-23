@@ -1,8 +1,9 @@
 """Login and registration routes."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from backend.auth import (
     AuthConfig,
     InvalidCredentials,
@@ -20,15 +21,37 @@ from backend.server.dependencies import (
     require_user,
     stored_user_role,
 )
-from backend.server.schemas import (
-    CurrentUserRoleResponse,
-    LoginRequest,
-    RegisterRequest,
-    TokenResponse,
-)
+
 __all__ = ["issue_token", "register", "current_user_role"]
 
 router = APIRouter()
+
+
+class LoginRequest(BaseModel):
+    """Login Request.
+    """
+    username: str
+    password: str
+
+
+class RegisterRequest(BaseModel):
+    """New user credentials."""
+
+    username: str
+    password: str
+
+
+class TokenResponse(BaseModel):
+    """Token Response.
+    """
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+
+
+class CurrentUserRoleResponse(BaseModel):
+    """Current user's role from the database."""
+
+    role: Literal["sales-manager", "engineer", "unassigned"]
 
 
 @router.post("/auth/token", response_model=TokenResponse)

@@ -34,7 +34,6 @@ __all__ = [
     "SpringDto",
     "SpringReadDto",
     "SheetReadDto",
-    "CreatedIdDto",
     "LaminateOpDto",
     "CutOpDto",
     "DieCutOpDto",
@@ -48,10 +47,6 @@ __all__ = [
     "SaveOrderResponseDto",
     "ReferenceDto",
     "BaseMarkupsDto",
-    "LoginRequest",
-    "RegisterRequest",
-    "TokenResponse",
-    "CurrentUserRoleResponse",
     "PrinterDto",
     "LaminatorDto",
     "CutterDto",
@@ -341,12 +336,6 @@ class SheetReadDto(BaseModel):
     format: FormatDto
 
 
-class CreatedIdDto(BaseModel):
-    """Created Id Dto.
-    """
-    id: int
-
-
 class LaminateOpDto(BaseModel):
     """Laminate Op Dto.
     """
@@ -612,33 +601,6 @@ class BaseMarkupsDto(BaseModel):
     parts_markup: int
     binding_markup: int
     additional_work_markup: int
-
-
-class LoginRequest(BaseModel):
-    """Login Request.
-    """
-    username: str
-    password: str
-
-
-class RegisterRequest(BaseModel):
-    """New user credentials."""
-
-    username: str
-    password: str
-
-
-class TokenResponse(BaseModel):
-    """Token Response.
-    """
-    access_token: str
-    token_type: Literal["bearer"] = "bearer"
-
-
-class CurrentUserRoleResponse(BaseModel):
-    """Current user's role from the database."""
-
-    role: Literal["sales-manager", "engineer", "unassigned"]
 
 
 class PrinterDto(BaseModel):

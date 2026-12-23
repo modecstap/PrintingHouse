@@ -38,7 +38,8 @@ from backend.server.dependencies import (
     require_engineer,
     require_sales_or_engineer,
 )
-from backend.server.schemas import CreatedIdDto, OperatorDto, OperatorWriteDto
+from backend.server.created_id import CreatedIdDto
+from backend.server.schemas import OperatorDto, OperatorWriteDto
 
 __all__ = [
     "list_press_operators",
