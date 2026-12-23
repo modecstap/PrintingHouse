@@ -7,6 +7,7 @@ from backend.auth import (
     AuthConfig,
     InvalidCredentials,
     UnknownRole,
+    UserStore,
     UsernameTaken,
     login,
     register_user,
@@ -25,8 +26,6 @@ from backend.server.schemas import (
     RegisterRequest,
     TokenResponse,
 )
-from backend.storage.user.repository import SqlUserRepository
-
 __all__ = ["issue_token", "register", "current_user_role"]
 
 router = APIRouter()
@@ -35,7 +34,7 @@ router = APIRouter()
 @router.post("/auth/token", response_model=TokenResponse)
 def issue_token(
     body: LoginRequest,
-    store: Annotated[SqlUserRepository, Depends(get_user_store)],
+    store: Annotated[UserStore, Depends(get_user_store)],
     auth_config: Annotated[AuthConfig, Depends(get_auth_config)],
 ) -> TokenResponse:
     """Exchanges username and password for a JWT.
@@ -71,7 +70,7 @@ def issue_token(
 @router.post("/auth/register", response_model=TokenResponse)
 def register(
     body: RegisterRequest,
-    store: Annotated[SqlUserRepository, Depends(get_user_store)],
+    store: Annotated[UserStore, Depends(get_user_store)],
     auth_config: Annotated[AuthConfig, Depends(get_auth_config)],
 ) -> TokenResponse:
     """Creates a new user and returns a JWT (role ``unassigned``).
@@ -100,7 +99,7 @@ def register(
 @router.get("/auth/me", response_model=CurrentUserRoleResponse)
 def current_user_role(
     username: Annotated[str, Depends(require_user)],
-    store: Annotated[SqlUserRepository, Depends(get_user_store)],
+    store: Annotated[UserStore, Depends(get_user_store)],
 ) -> CurrentUserRoleResponse:
     """Returns the stored role for the authenticated user.
 

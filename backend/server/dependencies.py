@@ -9,7 +9,7 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from backend.auth import AuthConfig, CredentialsError, username_from_token
+from backend.auth import AuthConfig, CredentialsError, UserStore, username_from_token
 from backend.auth.errors import UnknownRole
 from backend.auth.roles import ENGINEER, SALES_MANAGER, parse_user_role
 from backend.new_core.pricing import BindingEstimateFactory, PricingStrategyFactory
@@ -191,12 +191,12 @@ def get_db_session(
 
 def get_user_store(
     session: Annotated[Session, Depends(get_db_session)],
-) -> SqlUserRepository:
-    """Returns the SQL user repository for this request.
+) -> UserStore:
+    """Returns the user store for this request.
 
     :param session: database session.
 
-    :return: the SqlUserRepository result.
+    :return: the UserStore result.
     """
     return SqlUserRepository(session)
 
@@ -583,7 +583,7 @@ def require_user(
 
 def stored_user_role(
     username: str,
-    store: SqlUserRepository,
+    store: UserStore,
 ) -> str:
     """Resolves and validates the role stored for ``username``.
 
@@ -621,7 +621,7 @@ def require_roles(*allowed: str):
 
     def dependency(
         username: Annotated[str, Depends(require_user)],
-        store: Annotated[SqlUserRepository, Depends(get_user_store)],
+        store: Annotated[UserStore, Depends(get_user_store)],
     ) -> str:
         role = stored_user_role(username, store)
         if role not in allowed_set:
