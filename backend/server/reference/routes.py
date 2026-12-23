@@ -9,12 +9,10 @@ from backend.server.dependencies import (
     require_engineer,
     require_sales_or_engineer,
 )
-from backend.server.mapping import (
-    order_to_dto,
-    reference_from_dto,
-    reference_to_dto,
-)
-from backend.server.schemas import OrderDto, ReferenceDto
+from backend.server.order.dto import OrderDto
+from backend.server.order.mapping import order_to_dto
+from backend.server.reference.dto import ReferenceDto
+from backend.server.reference.mapping import reference_from_dto, reference_to_dto
 
 __all__ = [
     "list_references",

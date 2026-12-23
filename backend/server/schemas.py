@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Literal, Self, Union
 
@@ -47,6 +46,12 @@ from backend.server.operations.die_cut.dto import DieCutOpDto
 from backend.server.operations.laminate.dto import LaminateOpDto
 from backend.server.operations.print.dto import PrintOpDto
 from backend.server.personal.dto import OperatorDto, OperatorWriteDto
+from backend.server.order.dto import (
+    OrderDto,
+    OrderReportDto,
+    OrderWriteDto,
+    SaveOrderResponseDto,
+)
 from backend.server.product.dto import (
     AdditionalWorkDto,
     BindingDto,
@@ -54,6 +59,7 @@ from backend.server.product.dto import (
     PageSpecificationDto,
     ProductDto,
 )
+from backend.server.reference.dto import ReferenceDto
 
 
 __all__ = [
@@ -235,46 +241,3 @@ class SheetReadDto(BaseModel):
     format: FormatDto
 
 
-class OrderWriteDto(BaseModel):
-    """Order Write Dto.
-    """
-    model_config = ConfigDict(extra="ignore")
-
-    product: ProductDto
-    count: int
-    description: str = ""
-
-
-class OrderDto(BaseModel):
-    """Order Dto.
-    """
-    id: int
-    count: int
-    description: str
-    created_at: datetime
-    product: ProductDto
-
-
-class OrderReportDto(BaseModel):
-    """Order Report Dto.
-    """
-    product_price: str
-    order_price: str
-    income: str
-    impositions: tuple[int, ...]
-
-
-class SaveOrderResponseDto(BaseModel):
-    """Save Order Response Dto.
-    """
-    id: int
-
-
-class ReferenceDto(BaseModel):
-    """Reference Dto.
-    """
-    model_config = ConfigDict(extra="ignore")
-
-    name: str
-    description: str
-    order_id: int

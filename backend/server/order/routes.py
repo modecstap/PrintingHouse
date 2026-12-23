@@ -9,13 +9,14 @@ from backend.server.dependencies import (
     get_order_service,
     require_sales_or_engineer,
 )
-from backend.server.mapping import order_to_dto, product_from_dto, report_to_dto
-from backend.server.schemas import (
+from backend.server.order.dto import (
     OrderDto,
     OrderReportDto,
     OrderWriteDto,
     SaveOrderResponseDto,
 )
+from backend.server.order.mapping import order_to_dto, report_to_dto
+from backend.server.product.mapping import product_from_dto
 
 __all__ = [
     "list_orders",

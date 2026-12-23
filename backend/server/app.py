@@ -30,8 +30,8 @@ from backend.server.edges import router as edges_router
 from backend.server.format import router as formats_router
 from backend.server.equipment import router as equipment_router
 from backend.server.materials import router as materials_router
-from backend.server.orders import router as orders_router
-from backend.server.references import router as references_router
+from backend.server.order import router as orders_router
+from backend.server.reference import router as references_router
 from backend.server.personal import router as staff_router
 from backend.server.server_config import ServerConfig
 from backend.storage.database import Database
