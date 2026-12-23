@@ -26,6 +26,8 @@ from backend.test.storage.catalog_on_save_support import (
     NEW_CHROMA,
     NEW_EDGES,
     NEW_FORMAT,
+    count_matching_chroma,
+    count_matching_edges,
     count_matching_formats,
     persist_ctx_without_sheets,
 )
@@ -322,5 +324,7 @@ def test_failed_http_save_rolls_back_new_format(
     try:
         assert client.get("/api/orders", headers=headers).json() == []
         assert count_matching_formats(verify, NEW_FORMAT) == 0
+        assert count_matching_chroma(verify, NEW_CHROMA) == 0
+        assert count_matching_edges(verify, NEW_EDGES) == 0
     finally:
         verify.close()

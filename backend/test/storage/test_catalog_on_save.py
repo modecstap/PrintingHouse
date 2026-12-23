@@ -44,6 +44,7 @@ __all__ = [
     "test_failed_order_save_rolls_back_new_format",
     "test_failed_sheet_save_rolls_back_new_format",
     "test_failed_order_replace_rolls_back_new_catalog_value",
+    "test_failed_sheet_replace_rolls_back_new_catalog_value",
 ]
 
 
@@ -255,5 +256,33 @@ def test_failed_order_replace_rolls_back_new_catalog_value(
         assert count_matching_chroma(other, NEW_CHROMA) == 0
         stored = SqlOrderRepository(other).take(order_id)
         assert stored.product.pages[spec] == prepared.product.pages[spec]
+    finally:
+        other.close()
+
+
+def test_failed_sheet_replace_rolls_back_new_catalog_value(
+    db_session: Session,
+    ph_database: Database,
+) -> None:
+    """Rollback after sheet replace drops a format row only that replace would add."""
+    _, _, _, _, ctx, _ = build_worked_run()
+    persist_ctx_catalogs(db_session, ctx)
+    seed_sheet = next(iter(ctx.sheets.values()))
+    paper = seed_sheet.paper
+    original_format = seed_sheet.format
+    replacement = Format("sheet-replace-rollback", 333, 444)
+    catalog = sheet_catalog(db_session)
+    assert count_matching_formats(db_session, replacement) == 0
+
+    catalog.replace_sheet(
+        Sheet(id=seed_sheet.id, paper=paper, format=replacement),
+    )
+    db_session.rollback()
+
+    other = ph_database.session_factory()
+    try:
+        assert count_matching_formats(other, replacement) == 0
+        stored = SqlSheetRepository(other).take(seed_sheet.id)
+        assert stored.format == original_format
     finally:
         other.close()
