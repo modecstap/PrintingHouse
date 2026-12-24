@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from backend.new_core.value import ValueObject
 from backend.new_core.errors import InvalidInput
 from backend.new_core.values import Percent
 
@@ -14,7 +13,7 @@ __all__ = [
 
 
 @dataclass(frozen=True, slots=True)
-class Chroma(ValueObject):
+class Chroma:
     """Value Object. Name and CMYK fill percents."""
 
     name: str

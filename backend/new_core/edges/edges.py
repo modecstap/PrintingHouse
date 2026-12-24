@@ -2,7 +2,6 @@
 
 from dataclasses import dataclass
 
-from backend.new_core.value import ValueObject
 from backend.new_core.errors import InvalidInput
 
 
@@ -12,7 +11,7 @@ __all__ = [
 
 
 @dataclass(frozen=True, slots=True)
-class Edges(ValueObject):
+class Edges:
     """Value Object. Name, bleeds, and spacing in millimeters."""
 
     name: str

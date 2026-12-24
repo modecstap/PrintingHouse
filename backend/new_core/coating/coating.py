@@ -5,14 +5,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from backend.new_core.errors import InvalidInput
-from backend.new_core.value import ValueObject
 
 
 __all__ = ["Coating"]
 
 
 @dataclass(frozen=True, slots=True)
-class Coating(ValueObject):
+class Coating:
     """Value Object. Catalog coating identified only by name."""
 
     name: str

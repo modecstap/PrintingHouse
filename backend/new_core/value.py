@@ -9,8 +9,8 @@ __all__ = [
 ]
 
 
-class ValueObject:
-    """Plain base type for format, edges, chroma, coating, and reference catalog values."""
+class ValueObject(Protocol):
+    """Value: immutable, constructor-validated, equality by all fields."""
 
 
 T = TypeVar("T", bound=ValueObject)

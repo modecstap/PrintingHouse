@@ -4,14 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from backend.new_core.value import ValueObject
 from backend.new_core.order import OrderID
 
 
 __all__ = ["Reference"]
 
 @dataclass(frozen=True, slots=True)
-class Reference(ValueObject):
+class Reference:
     """Value Object. A named exemplar order for templates or comparison."""
 
     name: str
