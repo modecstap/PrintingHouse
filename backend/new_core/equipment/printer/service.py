@@ -44,13 +44,6 @@ class PrinterCatalog:
         """
         return self._printers.take(printer_id)
 
-    def save_printer(self, printer: Printer) -> None:
-        """Stores a new printer under its id.
-
-        :param printer: the printer.
-        """
-        self._printers.save(printer)
-
     def create_printer(
         self,
         name: str,
@@ -63,21 +56,30 @@ class PrinterCatalog:
 
         :return: the PrinterID result.
         """
-        printer = self._printer_factory.create(
+        printer = self._printer_factory.new(
             name,
             prices,
         )
         self._printers.save(printer)
         return printer.id
 
-    def replace_printer(self, printer: Printer) -> None:
-        """Overwrites non-id fields of an existing printer.
+    def replace_printer(
+        self,
+        printer_id: PrinterID,
+        name: str,
+        prices: PrinterPrices,
+    ) -> None:
+        """Overwrites non-id fields of an existing printer after take.
 
-        :param printer:
+        :param printer_id: id of the printer to update.
+        :param name: new display name.
+        :param prices: new ink prices.
 
         :raises PrinterNotFound: if there is no printer with this id.
         """
-        self._printers.replace(printer)
+        entity = self._printers.take(printer_id)
+        entity.replace(name, prices)
+        self._printers.replace(entity)
 
     def delete_printer(self, printer_id: PrinterID) -> None:
         """Removes a printer.

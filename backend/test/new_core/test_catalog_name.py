@@ -2,8 +2,9 @@
 
 import pytest
 
-from backend.new_core.equipment.printer import Printer, PrinterID
+from backend.new_core.equipment.printer import PrinterFactory
 from backend.new_core.errors import InvalidInput
+from backend.test.new_core.in_memory_repositories import InMemoryPrinterRepository
 from backend.test.storage.helpers import zero_printer_prices
 
 
@@ -13,10 +14,14 @@ __all__ = [
 
 
 def test_printer_rejects_blank_name():
-    """Whitespace-only name raises InvalidInput."""
+    """Whitespace-only name raises InvalidInput on new and replace."""
+    repo = InMemoryPrinterRepository()
+    factory = PrinterFactory(repo)
+    prices = zero_printer_prices()
+
     with pytest.raises(InvalidInput, match="printer: название не задано"):
-        Printer(
-            id=PrinterID(1),
-            name="   ",
-            prices=zero_printer_prices(),
-        )
+        factory.new(name="   ", prices=prices)
+
+    printer = factory.new(name="ok", prices=prices)
+    with pytest.raises(InvalidInput, match="printer: название не задано"):
+        printer.replace("   ", prices)

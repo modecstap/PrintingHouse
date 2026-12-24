@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
+from backend.new_core.equipment.printer.factory import PrinterFactory
 from backend.new_core.equipment.printer import (
     PrinterIdOccupied,
     PrinterNotFound, PrinterInUse
@@ -117,10 +118,10 @@ class SqlPrinterRepository:
 
         :return: the Printer result.
         """
-        return Printer(
-            id=printer_id,
-            name=row.name,
-            prices=PrinterPrices(
+        return PrinterFactory.rehydrate(
+            printer_id,
+            row.name,
+            PrinterPrices(
                 startup=Money(row.startup),
                 cyan=Money(row.cyan),
                 magenta=Money(row.magenta),

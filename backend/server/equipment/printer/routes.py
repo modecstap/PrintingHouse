@@ -14,7 +14,6 @@ from backend.server.dependencies import (
 from backend.server.equipment.printer.dto import PrinterDto, PrinterWriteDto
 from backend.server.equipment.printer.mapping import (
     printer_from_write_dto,
-    printer_replace_from_dto,
     printer_to_dto,
 )
 
@@ -98,7 +97,8 @@ def replace_printer(
     :return: the Response result.
     """
     _require_body_id_matches_path(printer_id, body.id)
-    service.replace_printer(printer_replace_from_dto(printer_id, body))
+    name, prices = printer_from_write_dto(body)
+    service.replace_printer(PrinterID(printer_id), name, prices)
     return Response(status_code=204)
 
 

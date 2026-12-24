@@ -5,7 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from backend.new_core.equipment.laminator import Laminator, LaminatorID
-from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
+from backend.new_core.equipment.printer import PrinterID, PrinterPrices
 from backend.new_core.materials.film import LaminateKind
 from backend.new_core.values.money import Money
 from backend.server import dependencies
@@ -97,10 +97,9 @@ def test_replace_printer_204():
     )
     assert response.status_code == 204
     assert fake.calls == ["replace:5"]
-    assert fake.last_replace_printer == Printer(
-        id=PrinterID(5),
-        name="Тест",
-        prices=PrinterPrices(
+    assert fake.last_replace_printer == (
+        "Тест",
+        PrinterPrices(
             startup=Money(Decimal("0")),
             cyan=Money(Decimal("0")),
             magenta=Money(Decimal("0")),

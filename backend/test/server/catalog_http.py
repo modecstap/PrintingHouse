@@ -337,7 +337,7 @@ class FakePrinterCatalog:
     printers_rows: tuple[Printer, ...] = ()
     missing_printer_ids: set[int] = field(default_factory=set)
     calls: list[str] = field(default_factory=list)
-    last_replace_printer: Printer | None = None
+    last_replace_printer: tuple[str, PrinterPrices] | None = None
 
     def printers(self) -> tuple[Printer, ...]:
         self.calls.append("list")
@@ -347,18 +347,20 @@ class FakePrinterCatalog:
         self.calls.append(f"get:{printer_id.value}")
         return self.printers_rows[0]
 
-    def save_printer(self, printer: Printer) -> None:
-        self.calls.append(f"save:{printer.id.value}")
-
     def create_printer(self, name: str, prices) -> PrinterID:
         self.calls.append("create_printer")
         return PrinterID(7)
 
-    def replace_printer(self, printer: Printer) -> None:
-        if printer.id.value in self.missing_printer_ids:
-            raise PrinterNotFound("replace", printer.id)
-        self.calls.append(f"replace:{printer.id.value}")
-        self.last_replace_printer = printer
+    def replace_printer(
+        self,
+        printer_id: PrinterID,
+        name: str,
+        prices: PrinterPrices,
+    ) -> None:
+        if printer_id.value in self.missing_printer_ids:
+            raise PrinterNotFound("replace", printer_id)
+        self.calls.append(f"replace:{printer_id.value}")
+        self.last_replace_printer = (name, prices)
 
     def delete_printer(self, printer_id: PrinterID) -> None:
         self.calls.append(f"delete:{printer_id.value}")

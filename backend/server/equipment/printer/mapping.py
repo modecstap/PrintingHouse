@@ -2,18 +2,14 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
-
-from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
+from backend.new_core.equipment.printer import Printer, PrinterPrices
 from backend.new_core.values import Money
 from backend.server.decimal_input import decimal_from_amount_str
 from backend.server.equipment.printer.dto import PrinterDto, PrinterWriteDto
 
 __all__ = [
     "printer_to_dto",
-    "printer_from_dto",
     "printer_from_write_dto",
-    "printer_replace_from_dto",
 ]
 
 
@@ -39,28 +35,8 @@ def printer_to_dto(printer: Printer) -> PrinterDto:
     )
 
 
-def printer_from_dto(dto: PrinterDto) -> Printer:
-    """Handles printer from dto.
-
-    :param dto: the dto.
-
-    :return: the Printer result.
-    """
-    return Printer(
-        id=PrinterID(dto.id),
-        name=dto.name,
-        prices=PrinterPrices(
-            startup=_money(dto.startup),
-            cyan=_money(dto.cyan),
-            magenta=_money(dto.magenta),
-            yellow=_money(dto.yellow),
-            black=_money(dto.black),
-        ),
-    )
-
-
 def printer_from_write_dto(
-    dto: PrinterWriteDto,
+    dto: PrinterWriteDto | PrinterDto,
 ) -> tuple[str, PrinterPrices]:
     """Handles printer from write dto.
 
@@ -78,15 +54,3 @@ def printer_from_write_dto(
             black=_money(dto.black),
         ),
     )
-
-
-def printer_replace_from_dto(printer_id: int, dto: PrinterDto) -> Printer:
-    """Handles printer replace from dto.
-
-    :param printer_id: id of the printer.
-    :param dto: the dto.
-
-    :return: the Printer result.
-    """
-    parsed = printer_from_dto(dto)
-    return replace(parsed, id=PrinterID(printer_id))
