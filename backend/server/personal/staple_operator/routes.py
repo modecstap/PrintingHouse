@@ -13,7 +13,6 @@ from backend.server.dependencies import (
 )
 from backend.server.personal.dto import OperatorDto, OperatorWriteDto
 from backend.server.personal.mapping import operator_from_write_dto, operator_to_dto
-from backend.server.personal.staple_operator.mapping import staple_operator_replace_from_dto
 
 router = APIRouter()
 
@@ -63,7 +62,13 @@ def replace_staple_operator(
 
 ) -> Response:
     _require_body_id_matches_path(operator_id, body.id)
-    service.replace_staple_operator(staple_operator_replace_from_dto(operator_id, body))
+    name, salary = operator_from_write_dto(
+        OperatorWriteDto(
+            name=body.name,
+            salary_by_operation=body.salary_by_operation,
+        ),
+    )
+    service.replace_staple_operator(StapleOperatorID(operator_id), name, salary)
     return Response(status_code=204)
 
 

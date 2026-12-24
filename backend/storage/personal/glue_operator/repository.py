@@ -9,6 +9,7 @@ from backend.new_core.personal.glue_operator import (
     GlueOperator,
     GlueOperatorID,
 )
+from backend.new_core.personal.glue_operator.factory import GlueOperatorFactory
 from backend.new_core.personal.glue_operator import (
     GlueOperatorIdOccupied,
     GlueOperatorNotFound, GlueOperatorInUse
@@ -44,11 +45,7 @@ class SqlGlueOperatorRepository:
         row = self._session.get(GlueOperatorRow, operator_id.value)
         if row is None:
             raise GlueOperatorNotFound("take", operator_id)
-        return GlueOperator(
-            id=operator_id,
-            name=row.name,
-            salary_by_operation=Money(row.salary_by_operation),
-        )
+        return SqlGlueOperatorRepository._from_row(operator_id, row)
 
     def take_all(self) -> tuple[GlueOperator, ...]:
         """Returns every stored operator.
@@ -58,11 +55,7 @@ class SqlGlueOperatorRepository:
         stmt = select(GlueOperatorRow).order_by(GlueOperatorRow.id)
         rows = self._session.execute(stmt).scalars().all()
         return tuple(
-            GlueOperator(
-                id=GlueOperatorID(row.id),
-                name=row.name,
-                salary_by_operation=Money(row.salary_by_operation),
-            )
+            SqlGlueOperatorRepository._from_row(GlueOperatorID(row.id), row)
             for row in rows
         )
 
@@ -120,3 +113,19 @@ class SqlGlueOperatorRepository:
             raise GlueOperatorNotFound("delete", operator_id)
         self._session.delete(row)
         flush_or_raise_in_use(self._session, GlueOperatorInUse(operator_id))
+
+    @staticmethod
+    def _from_row(operator_id: GlueOperatorID, row: GlueOperatorRow) -> GlueOperator:
+        """Maps a storage row to a domain entity.
+
+        :param operator_id: id of the row.
+        :param row: the row.
+
+        :return: the GlueOperator result.
+        """
+        return GlueOperatorFactory.rehydrate(
+            operator_id,
+            row.name,
+            Money(row.salary_by_operation),
+        )
+

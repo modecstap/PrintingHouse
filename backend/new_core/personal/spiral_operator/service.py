@@ -45,13 +45,6 @@ class SpiralOperatorCatalog:
         """
         return self._store.take(entity_id)
 
-    def save_spiral_operator(self, entity: SpiralOperator) -> None:
-        """Stores a new row under its id.
-
-        :param entity: the row.
-        """
-        self._store.save(entity)
-
     def create_spiral_operator(
         self,
         name: str, salary_by_operation: Money,
@@ -63,17 +56,26 @@ class SpiralOperatorCatalog:
 
         :return: the SpiralOperatorID result.
         """
-        entity = self._factory.create(name, salary_by_operation)
+        entity = self._factory.new(name, salary_by_operation)
         self._store.save(entity)
         return entity.id
 
-    def replace_spiral_operator(self, entity: SpiralOperator) -> None:
-        """Overwrites non-id fields of an existing row.
+    def replace_spiral_operator(
+        self,
+        entity_id: SpiralOperatorID,
+        name: str,
+        salary_by_operation: Money,
+    ) -> None:
+        """Overwrites non-id fields of an existing row after take.
 
-        :param entity:
+        :param entity_id: id of the row to update.
+        :param name: new name.
+        :param salary_by_operation: new salary for one operation.
 
         :raises SpiralOperatorNotFound: if there is no row with this id.
         """
+        entity = self._store.take(entity_id)
+        entity.replace(name, salary_by_operation)
         self._store.replace(entity)
 
     def delete_spiral_operator(self, entity_id: SpiralOperatorID) -> None:

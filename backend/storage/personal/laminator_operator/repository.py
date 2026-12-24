@@ -9,6 +9,7 @@ from backend.new_core.personal.laminator_operator import (
     LaminatorOperator,
     LaminatorOperatorID,
 )
+from backend.new_core.personal.laminator_operator.factory import LaminatorOperatorFactory
 from backend.new_core.personal.laminator_operator import (
     LaminatorOperatorIdOccupied,
     LaminatorOperatorNotFound, LaminatorOperatorInUse
@@ -43,11 +44,7 @@ class SqlLaminatorOperatorRepository:
         row = self._session.get(LaminatorOperatorRow, operator_id.value)
         if row is None:
             raise LaminatorOperatorNotFound("take", operator_id)
-        return LaminatorOperator(
-            id=operator_id,
-            name=row.name,
-            salary_by_operation=Money(row.salary_by_operation),
-        )
+        return SqlLaminatorOperatorRepository._from_row(operator_id, row)
 
     def take_all(self) -> tuple[LaminatorOperator, ...]:
         """Returns every stored laminator operator.
@@ -57,11 +54,7 @@ class SqlLaminatorOperatorRepository:
         stmt = select(LaminatorOperatorRow).order_by(LaminatorOperatorRow.id)
         rows = self._session.execute(stmt).scalars().all()
         return tuple(
-            LaminatorOperator(
-                id=LaminatorOperatorID(row.id),
-                name=row.name,
-                salary_by_operation=Money(row.salary_by_operation),
-            )
+            SqlLaminatorOperatorRepository._from_row(LaminatorOperatorID(row.id), row)
             for row in rows
         )
 
@@ -119,3 +112,19 @@ class SqlLaminatorOperatorRepository:
             raise LaminatorOperatorNotFound("delete", operator_id)
         self._session.delete(row)
         flush_or_raise_in_use(self._session, LaminatorOperatorInUse(operator_id))
+
+    @staticmethod
+    def _from_row(operator_id: LaminatorOperatorID, row: LaminatorOperatorRow) -> LaminatorOperator:
+        """Maps a storage row to a domain entity.
+
+        :param operator_id: id of the row.
+        :param row: the row.
+
+        :return: the LaminatorOperator result.
+        """
+        return LaminatorOperatorFactory.rehydrate(
+            operator_id,
+            row.name,
+            Money(row.salary_by_operation),
+        )
+

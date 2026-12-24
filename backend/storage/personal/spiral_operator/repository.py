@@ -9,6 +9,7 @@ from backend.new_core.personal.spiral_operator import (
     SpiralOperator,
     SpiralOperatorID,
 )
+from backend.new_core.personal.spiral_operator.factory import SpiralOperatorFactory
 from backend.new_core.personal.spiral_operator import (
     SpiralOperatorIdOccupied,
     SpiralOperatorNotFound, SpiralOperatorInUse
@@ -44,11 +45,7 @@ class SqlSpiralOperatorRepository:
         row = self._session.get(SpiralOperatorRow, operator_id.value)
         if row is None:
             raise SpiralOperatorNotFound("take", operator_id)
-        return SpiralOperator(
-            id=operator_id,
-            name=row.name,
-            salary_by_operation=Money(row.salary_by_operation),
-        )
+        return SqlSpiralOperatorRepository._from_row(operator_id, row)
 
     def take_all(self) -> tuple[SpiralOperator, ...]:
         """Returns every stored operator.
@@ -58,11 +55,7 @@ class SqlSpiralOperatorRepository:
         stmt = select(SpiralOperatorRow).order_by(SpiralOperatorRow.id)
         rows = self._session.execute(stmt).scalars().all()
         return tuple(
-            SpiralOperator(
-                id=SpiralOperatorID(row.id),
-                name=row.name,
-                salary_by_operation=Money(row.salary_by_operation),
-            )
+            SqlSpiralOperatorRepository._from_row(SpiralOperatorID(row.id), row)
             for row in rows
         )
 
@@ -120,3 +113,19 @@ class SqlSpiralOperatorRepository:
             raise SpiralOperatorNotFound("delete", operator_id)
         self._session.delete(row)
         flush_or_raise_in_use(self._session, SpiralOperatorInUse(operator_id))
+
+    @staticmethod
+    def _from_row(operator_id: SpiralOperatorID, row: SpiralOperatorRow) -> SpiralOperator:
+        """Maps a storage row to a domain entity.
+
+        :param operator_id: id of the row.
+        :param row: the row.
+
+        :return: the SpiralOperator result.
+        """
+        return SpiralOperatorFactory.rehydrate(
+            operator_id,
+            row.name,
+            Money(row.salary_by_operation),
+        )
+

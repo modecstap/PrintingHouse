@@ -48,13 +48,6 @@ class PressOperatorCatalog:
         """
         return self._press_operators.take(operator_id)
 
-    def save_press_operator(self, operator: PressOperator) -> None:
-        """Stores a new press operator under its id.
-
-        :param operator: the operator.
-        """
-        self._press_operators.save(operator)
-
     def create_press_operator(
         self,
         name: str,
@@ -67,19 +60,28 @@ class PressOperatorCatalog:
 
         :return: the PressOperatorID result.
         """
-        operator = self._press_operator_factory.create(
+        operator = self._press_operator_factory.new(
             name, salary_by_operation)
         self._press_operators.save(operator)
         return operator.id
 
-    def replace_press_operator(self, operator: PressOperator) -> None:
-        """Overwrites non-id fields of an existing press operator.
+    def replace_press_operator(
+        self,
+        operator_id: PressOperatorID,
+        name: str,
+        salary_by_operation: Money,
+    ) -> None:
+        """Overwrites non-id fields of an existing row after take.
 
-        :param operator:
+        :param operator_id: id of the row to update.
+        :param name: new name.
+        :param salary_by_operation: new salary for one operation.
 
-        :raises PressOperatorNotFound: if there is no operator with this id.
+        :raises PressOperatorNotFound: if there is no row with this id.
         """
-        self._press_operators.replace(operator)
+        entity = self._press_operators.take(operator_id)
+        entity.replace(name, salary_by_operation)
+        self._press_operators.replace(entity)
 
     def delete_press_operator(self, operator_id: PressOperatorID) -> None:
         """Removes a press operator.

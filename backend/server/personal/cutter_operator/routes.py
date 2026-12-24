@@ -11,7 +11,6 @@ from backend.server.dependencies import (
     require_engineer,
     require_sales_or_engineer,
 )
-from backend.server.personal.cutter_operator.mapping import cutter_operator_replace_from_dto
 from backend.server.personal.dto import OperatorDto, OperatorWriteDto
 from backend.server.personal.mapping import operator_from_write_dto, operator_to_dto
 
@@ -107,9 +106,13 @@ def replace_cutter_operator(
     :return: the Response result.
     """
     _require_body_id_matches_path(operator_id, body.id)
-    service.replace_cutter_operator(
-        cutter_operator_replace_from_dto(
-            operator_id, body))
+    name, salary = operator_from_write_dto(
+        OperatorWriteDto(
+            name=body.name,
+            salary_by_operation=body.salary_by_operation,
+        ),
+    )
+    service.replace_cutter_operator(CutterOperatorID(operator_id), name, salary)
     return Response(status_code=204)
 
 

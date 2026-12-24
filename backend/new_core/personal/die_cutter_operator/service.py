@@ -55,13 +55,6 @@ class DieCutterOperatorCatalog:
         """
         return self._die_cut_operators.take(operator_id)
 
-    def save_die_cut_operator(self, operator: DieCutterOperator) -> None:
-        """Stores a new die-cut operator under its id.
-
-        :param operator: the operator.
-        """
-        self._die_cut_operators.save(operator)
-
     def create_die_cut_operator(
         self,
         name: str,
@@ -74,19 +67,28 @@ class DieCutterOperatorCatalog:
 
         :return: the DieCutterOperatorID result.
         """
-        operator = self._die_cut_operator_factory.create(
+        operator = self._die_cut_operator_factory.new(
             name, salary_by_operation)
         self._die_cut_operators.save(operator)
         return operator.id
 
-    def replace_die_cut_operator(self, operator: DieCutterOperator) -> None:
-        """Overwrites non-id fields of an existing die-cut operator.
+    def replace_die_cut_operator(
+        self,
+        operator_id: DieCutterOperatorID,
+        name: str,
+        salary_by_operation: Money,
+    ) -> None:
+        """Overwrites non-id fields of an existing row after take.
 
-        :param operator:
+        :param operator_id: id of the row to update.
+        :param name: new name.
+        :param salary_by_operation: new salary for one operation.
 
-        :raises DieCutterOperatorNotFound: if there is no operator with this id.
+        :raises DieCutterOperatorNotFound: if there is no row with this id.
         """
-        self._die_cut_operators.replace(operator)
+        entity = self._die_cut_operators.take(operator_id)
+        entity.replace(name, salary_by_operation)
+        self._die_cut_operators.replace(entity)
 
     def delete_die_cut_operator(
         self,

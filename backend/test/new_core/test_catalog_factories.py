@@ -65,7 +65,7 @@ def test_press_operator_factory_assigns_id_from_repo() -> None:
     repo = InMemoryPressOperatorRepository()
     factory = PressOperatorFactory(repo)
 
-    operator = factory.create(
+    operator = factory.new(
         name="Op",
         salary_by_operation=Money(Decimal("100")),
     )

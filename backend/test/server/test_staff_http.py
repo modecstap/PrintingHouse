@@ -4,10 +4,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from backend.new_core.personal.press_operator import (
-    PressOperator,
-    PressOperatorID,
-)
+from backend.new_core.personal.press_operator import PressOperatorID
 from backend.new_core.values.money import Money
 from backend.server import dependencies
 from backend.test.server.catalog_http import (
@@ -72,11 +69,7 @@ def test_replace_press_operator_204():
     )
     assert response.status_code == 204
     assert fake.calls == ["replace:5"]
-    assert fake.last_replace_press_operator == PressOperator(
-        id=PressOperatorID(5),
-        name="Оператор",
-        salary_by_operation=Money(Decimal("100.50")),
-    )
+    assert fake.last_replace_press_operator == ("Оператор", Money(Decimal("100.50")))
 
 
 def test_replace_press_operator_404_when_missing():

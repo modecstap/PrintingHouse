@@ -48,13 +48,6 @@ class CutterOperatorCatalog:
         """
         return self._cutter_operators.take(operator_id)
 
-    def save_cutter_operator(self, operator: CutterOperator) -> None:
-        """Stores a new cutter operator under its id.
-
-        :param operator: the operator.
-        """
-        self._cutter_operators.save(operator)
-
     def create_cutter_operator(
         self,
         name: str,
@@ -67,19 +60,28 @@ class CutterOperatorCatalog:
 
         :return: the CutterOperatorID result.
         """
-        operator = self._cutter_operator_factory.create(
+        operator = self._cutter_operator_factory.new(
             name, salary_by_operation)
         self._cutter_operators.save(operator)
         return operator.id
 
-    def replace_cutter_operator(self, operator: CutterOperator) -> None:
-        """Overwrites non-id fields of an existing cutter operator.
+    def replace_cutter_operator(
+        self,
+        operator_id: CutterOperatorID,
+        name: str,
+        salary_by_operation: Money,
+    ) -> None:
+        """Overwrites non-id fields of an existing row after take.
 
-        :param operator:
+        :param operator_id: id of the row to update.
+        :param name: new name.
+        :param salary_by_operation: new salary for one operation.
 
-        :raises CutterOperatorNotFound: if there is no operator with this id.
+        :raises CutterOperatorNotFound: if there is no row with this id.
         """
-        self._cutter_operators.replace(operator)
+        entity = self._cutter_operators.take(operator_id)
+        entity.replace(name, salary_by_operation)
+        self._cutter_operators.replace(entity)
 
     def delete_cutter_operator(self, operator_id: CutterOperatorID) -> None:
         """Removes a cutter operator.

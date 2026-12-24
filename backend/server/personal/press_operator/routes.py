@@ -13,7 +13,6 @@ from backend.server.dependencies import (
 )
 from backend.server.personal.dto import OperatorDto, OperatorWriteDto
 from backend.server.personal.mapping import operator_from_write_dto, operator_to_dto
-from backend.server.personal.press_operator.mapping import press_operator_replace_from_dto
 
 router = APIRouter()
 
@@ -105,9 +104,13 @@ def replace_press_operator(
     :return: the Response result.
     """
     _require_body_id_matches_path(operator_id, body.id)
-    service.replace_press_operator(
-        press_operator_replace_from_dto(
-            operator_id, body))
+    name, salary = operator_from_write_dto(
+        OperatorWriteDto(
+            name=body.name,
+            salary_by_operation=body.salary_by_operation,
+        ),
+    )
+    service.replace_press_operator(PressOperatorID(operator_id), name, salary)
     return Response(status_code=204)
 
 

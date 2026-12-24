@@ -9,6 +9,7 @@ from backend.new_core.personal.cutter_operator import (
     CutterOperator,
     CutterOperatorID,
 )
+from backend.new_core.personal.cutter_operator.factory import CutterOperatorFactory
 from backend.new_core.personal.cutter_operator import (
     CutterOperatorIdOccupied,
     CutterOperatorNotFound, CutterOperatorInUse
@@ -43,11 +44,7 @@ class SqlCutterOperatorRepository:
         row = self._session.get(CutterOperatorRow, operator_id.value)
         if row is None:
             raise CutterOperatorNotFound("take", operator_id)
-        return CutterOperator(
-            id=operator_id,
-            name=row.name,
-            salary_by_operation=Money(row.salary_by_operation),
-        )
+        return SqlCutterOperatorRepository._from_row(operator_id, row)
 
     def take_all(self) -> tuple[CutterOperator, ...]:
         """Returns every stored cutter operator.
@@ -57,11 +54,7 @@ class SqlCutterOperatorRepository:
         stmt = select(CutterOperatorRow).order_by(CutterOperatorRow.id)
         rows = self._session.execute(stmt).scalars().all()
         return tuple(
-            CutterOperator(
-                id=CutterOperatorID(row.id),
-                name=row.name,
-                salary_by_operation=Money(row.salary_by_operation),
-            )
+            SqlCutterOperatorRepository._from_row(CutterOperatorID(row.id), row)
             for row in rows
         )
 
@@ -119,3 +112,19 @@ class SqlCutterOperatorRepository:
             raise CutterOperatorNotFound("delete", operator_id)
         self._session.delete(row)
         flush_or_raise_in_use(self._session, CutterOperatorInUse(operator_id))
+
+    @staticmethod
+    def _from_row(operator_id: CutterOperatorID, row: CutterOperatorRow) -> CutterOperator:
+        """Maps a storage row to a domain entity.
+
+        :param operator_id: id of the row.
+        :param row: the row.
+
+        :return: the CutterOperator result.
+        """
+        return CutterOperatorFactory.rehydrate(
+            operator_id,
+            row.name,
+            Money(row.salary_by_operation),
+        )
+

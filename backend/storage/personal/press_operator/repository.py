@@ -9,6 +9,7 @@ from backend.new_core.personal.press_operator import (
     PressOperator,
     PressOperatorID,
 )
+from backend.new_core.personal.press_operator.factory import PressOperatorFactory
 from backend.new_core.personal.press_operator import (
     PressOperatorIdOccupied,
     PressOperatorNotFound, PressOperatorInUse
@@ -43,11 +44,7 @@ class SqlPressOperatorRepository:
         row = self._session.get(PressOperatorRow, operator_id.value)
         if row is None:
             raise PressOperatorNotFound("take", operator_id)
-        return PressOperator(
-            id=operator_id,
-            name=row.name,
-            salary_by_operation=Money(row.salary_by_operation),
-        )
+        return SqlPressOperatorRepository._from_row(operator_id, row)
 
     def take_all(self) -> tuple[PressOperator, ...]:
         """Returns every stored press operator.
@@ -57,11 +54,7 @@ class SqlPressOperatorRepository:
         stmt = select(PressOperatorRow).order_by(PressOperatorRow.id)
         rows = self._session.execute(stmt).scalars().all()
         return tuple(
-            PressOperator(
-                id=PressOperatorID(row.id),
-                name=row.name,
-                salary_by_operation=Money(row.salary_by_operation),
-            )
+            SqlPressOperatorRepository._from_row(PressOperatorID(row.id), row)
             for row in rows
         )
 
@@ -119,3 +112,19 @@ class SqlPressOperatorRepository:
             raise PressOperatorNotFound("delete", operator_id)
         self._session.delete(row)
         flush_or_raise_in_use(self._session, PressOperatorInUse(operator_id))
+
+    @staticmethod
+    def _from_row(operator_id: PressOperatorID, row: PressOperatorRow) -> PressOperator:
+        """Maps a storage row to a domain entity.
+
+        :param operator_id: id of the row.
+        :param row: the row.
+
+        :return: the PressOperator result.
+        """
+        return PressOperatorFactory.rehydrate(
+            operator_id,
+            row.name,
+            Money(row.salary_by_operation),
+        )
+

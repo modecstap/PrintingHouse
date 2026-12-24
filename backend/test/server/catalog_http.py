@@ -417,7 +417,7 @@ class FakePressOperatorCatalog:
 
     missing_press_operator_ids: set[int] = field(default_factory=set)
     calls: list[str] = field(default_factory=list)
-    last_replace_press_operator: PressOperator | None = None
+    last_replace_press_operator: tuple[str, Money] | None = None
 
     def press_operators(self) -> tuple:
         return ()
@@ -425,8 +425,6 @@ class FakePressOperatorCatalog:
     def press_operator(self, operator_id: PressOperatorID) -> PressOperator:
         raise PressOperatorNotFound("take", operator_id)
 
-    def save_press_operator(self, operator: PressOperator) -> None:
-        return None
 
     def create_press_operator(
         self,
@@ -436,11 +434,16 @@ class FakePressOperatorCatalog:
         self.calls.append("create_press_operator")
         return PressOperatorID(3)
 
-    def replace_press_operator(self, operator: PressOperator) -> None:
-        if operator.id.value in self.missing_press_operator_ids:
-            raise PressOperatorNotFound("replace", operator.id)
-        self.calls.append(f"replace:{operator.id.value}")
-        self.last_replace_press_operator = operator
+    def replace_press_operator(
+        self,
+        operator_id: PressOperatorID,
+        name: str,
+        salary_by_operation: Money,
+    ) -> None:
+        if operator_id.value in self.missing_press_operator_ids:
+            raise PressOperatorNotFound("replace", operator_id)
+        self.calls.append(f"replace:{operator_id.value}")
+        self.last_replace_press_operator = (name, salary_by_operation)
 
     def delete_press_operator(self, operator_id: PressOperatorID) -> None:
         return None
