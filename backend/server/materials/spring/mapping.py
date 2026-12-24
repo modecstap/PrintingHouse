@@ -5,7 +5,6 @@ from __future__ import annotations
 from backend.new_core.materials.spring import (
     BobbinSpring,
     Spring,
-    SpringID,
     SpringKind,
     StripSpring,
 )
@@ -20,7 +19,6 @@ from backend.server.materials.spring.dto import (
 __all__ = [
     "spring_to_read_dto",
     "spring_from_write_dto",
-    "spring_replace_from_dto",
 ]
 
 
@@ -68,21 +66,3 @@ def spring_from_write_dto(
         return dto.name, _money(dto.price), SpringKind.BOBBIN, None, dto.diameter
     return dto.name, _money(dto.price), SpringKind.STRIP, dto.length, dto.diameter
 
-
-def spring_replace_from_dto(
-    spring_id: int,
-    dto: SpringBobbinDto | SpringStripDto,
-) -> BobbinSpring | StripSpring:
-    """Builds a full spring value for replace.
-
-    :param spring_id: id from the URL.
-    :param dto: the dto.
-
-    :return: ``BobbinSpring`` or ``StripSpring``.
-    """
-    name, price, kind, length, diameter = spring_from_write_dto(dto)
-    sid = SpringID(spring_id)
-    if kind is SpringKind.BOBBIN:
-        return BobbinSpring(sid, name, price, diameter)
-    assert length is not None
-    return StripSpring(sid, name, price, length=length, diameter=diameter)

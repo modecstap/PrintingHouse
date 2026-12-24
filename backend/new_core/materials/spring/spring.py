@@ -47,6 +47,73 @@ class SpringID:
 class Spring(ABC):
     """Catalog spring. Subclasses compute binding material from length in mm."""
 
+    kind: ClassVar[SpringKind]
+
+    def __init__(
+        self,
+        id: SpringID,
+        name: str,
+        price: Money,
+        diameter: int,
+    ) -> None:
+        """Builds spring from persisted or in-memory field values.
+
+        :param id: stable identity.
+        :param name: display name as stored.
+        :param price: catalog price.
+        :param diameter: spring diameter in millimeters.
+        """
+        self._id = id
+        self._name = name
+        self._price = price
+        self._diameter = diameter
+        self._corrupt = False
+
+    @property
+    def id(self) -> SpringID:
+        """Stable identifier of this spring."""
+        return self._id
+
+    @property
+    def name(self) -> str:
+        """Display name."""
+        return self._name
+
+    @property
+    def price(self) -> Money:
+        """Catalog price."""
+        return self._price
+
+    @property
+    def diameter(self) -> int:
+        """Spring diameter in millimeters."""
+        return self._diameter
+
+    @property
+    def is_corrupt(self) -> bool:
+        """Whether persisted data failed birth invariants on load."""
+        return self._corrupt
+
+    def mark_corrupt(self) -> None:
+        """Marks the row as failing birth invariants when rehydrated from a record."""
+        self._corrupt = True
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Spring):
+            return NotImplemented
+        return self.id == other.id
+
+    @abstractmethod
+    def replace(
+        self,
+        name: str,
+        price: Money,
+        kind: SpringKind,
+        length: int | None,
+        diameter: int,
+    ) -> None:
+        """Updates non-id fields while keeping subclass kind."""
+
     @abstractmethod
     def material_for_length(self, binding_length_mm: int) -> Money:
         """Returns material cost for one product at the given binding length.
@@ -95,26 +162,50 @@ def _require_positive_diameter(diameter: int, subject: str) -> None:
         )
 
 
-@dataclass(frozen=True, slots=True)
+def _require_positive_strip_length(length: int) -> None:
+    """Rejects non-positive strip length.
+
+    :param length: strip length in millimeters.
+
+    :raises InvalidInput: when length is not positive.
+    """
+    if length <= 0:
+        raise InvalidInput(
+            subject="StripSpring",
+            reason=(
+                f"длина должна быть положительной, длина={length} мм"
+            ),
+        )
+
+
 class BobbinSpring(Spring):
     """Spring sold by the meter; price is per meter."""
 
     kind: ClassVar[SpringKind] = SpringKind.BOBBIN
 
-    id: SpringID
-    name: str
-    price: Money
-    diameter: int
+    def replace(
+        self,
+        name: str,
+        price: Money,
+        kind: SpringKind,
+        length: int | None,
+        diameter: int,
+    ) -> None:
+        """Updates bobbin fields; kind must stay bobbin and length must be absent.
 
-    def __post_init__(self) -> None:
-        """Normalizes the name and checks diameter.
-
-        :raises InvalidInput: when the name is blank or diameter is not positive.
+        :raises InvalidInput: when kind or length disagree with bobbin spring.
         """
-        canonical = _canonical_spring_name(self.name, "BobbinSpring")
-        if canonical != self.name:
-            object.__setattr__(self, "name", canonical)
-        _require_positive_diameter(self.diameter, "BobbinSpring")
+        if kind is not SpringKind.BOBBIN:
+            raise InvalidInput("BobbinSpring", "нельзя сменить тип пружины")
+        if length is not None:
+            raise InvalidInput(
+                subject="BobbinSpring",
+                reason="у бабины не должно быть длины",
+            )
+        self._name = _canonical_spring_name(name, "BobbinSpring")
+        self._price = price
+        _require_positive_diameter(diameter, "BobbinSpring")
+        self._diameter = diameter
 
     def material_for_length(self, binding_length_mm: int) -> Money:
         """Charges price per meter for the binding length.
@@ -127,34 +218,56 @@ class BobbinSpring(Spring):
         return self.price * meters
 
 
-@dataclass(frozen=True, slots=True)
 class StripSpring(Spring):
     """Fixed-length strip; price is for the whole strip."""
 
     kind: ClassVar[SpringKind] = SpringKind.STRIP
 
-    id: SpringID
-    name: str
-    price: Money
-    length: int
-    diameter: int
+    def __init__(
+        self,
+        id: SpringID,
+        name: str,
+        price: Money,
+        length: int,
+        diameter: int,
+    ) -> None:
+        """Builds strip spring with a fixed strip length.
 
-    def __post_init__(self) -> None:
-        """Normalizes the name and checks strip length and diameter.
-
-        :raises InvalidInput: when the name is blank, length or diameter is not positive.
+        :param length: strip length in millimeters.
         """
-        canonical = _canonical_spring_name(self.name, "StripSpring")
-        if canonical != self.name:
-            object.__setattr__(self, "name", canonical)
-        if self.length <= 0:
+        super().__init__(id, name, price, diameter)
+        self._length = length
+
+    @property
+    def length(self) -> int:
+        """Fixed strip length in millimeters."""
+        return self._length
+
+    def replace(
+        self,
+        name: str,
+        price: Money,
+        kind: SpringKind,
+        length: int | None,
+        diameter: int,
+    ) -> None:
+        """Updates strip fields; kind must stay strip and length is required.
+
+        :raises InvalidInput: when kind is not strip or length is missing.
+        """
+        if kind is not SpringKind.STRIP:
+            raise InvalidInput("StripSpring", "нельзя сменить тип пружины")
+        if length is None:
             raise InvalidInput(
                 subject="StripSpring",
-                reason=(
-                    f"длина должна быть положительной, длина={self.length} мм"
-                ),
+                reason="у полоски должна быть длина",
             )
-        _require_positive_diameter(self.diameter, "StripSpring")
+        self._name = _canonical_spring_name(name, "StripSpring")
+        self._price = price
+        _require_positive_strip_length(length)
+        self._length = length
+        _require_positive_diameter(diameter, "StripSpring")
+        self._diameter = diameter
 
     def material_for_length(self, binding_length_mm: int) -> Money:
         """Splits the strip into whole pieces along the binding length.

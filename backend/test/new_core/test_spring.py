@@ -8,28 +8,37 @@ import pytest
 from backend.new_core.errors import InvalidInput
 from backend.new_core.materials.spring import (
     BobbinSpring,
+    SpringFactory,
     SpringID,
+    SpringKind,
     StripSpring,
 )
 from backend.new_core.values.money import Money
+from backend.test.new_core.in_memory_repositories import InMemorySpringRepository
 
 
 __all__ = [
     "test_spring_id_rejects_negative",
-    "test_bobbin_spring_rejects_blank_name",
-    "test_strip_spring_rejects_blank_name",
-    "test_spring_name_strips_surrounding_whitespace",
-    "test_strip_spring_rejects_non_positive_length",
-    "test_bobbin_spring_rejects_non_positive_diameter",
-    "test_strip_spring_rejects_non_positive_diameter",
+    "test_bobbin_spring_new_rejects_blank_name",
+    "test_strip_spring_new_rejects_blank_name",
+    "test_spring_new_strips_surrounding_whitespace",
+    "test_strip_spring_new_rejects_non_positive_length",
+    "test_bobbin_spring_new_rejects_non_positive_diameter",
+    "test_strip_spring_new_rejects_non_positive_diameter",
     "test_bobbin_material_for_length_per_meter",
     "test_strip_spring_material_two_pieces_from_ac",
     "test_strip_spring_rejects_shorter_than_binding",
+    "test_bobbin_spring_replace_rejects_kind_change",
+    "test_spring_rehydrate_strip_without_length_is_corrupt",
 ]
 
 
 def _spring_id() -> SpringID:
     return SpringID(1)
+
+
+def _spring_factory() -> SpringFactory:
+    return SpringFactory(InMemorySpringRepository())
 
 
 def test_spring_id_rejects_negative() -> None:
@@ -39,63 +48,65 @@ def test_spring_id_rejects_negative() -> None:
 
 
 @pytest.mark.parametrize("raw", ["", "   "])
-def test_bobbin_spring_rejects_blank_name(raw: str) -> None:
-    """Empty or whitespace-only bobbin names are rejected."""
+def test_bobbin_spring_new_rejects_blank_name(raw: str) -> None:
+    """Empty or whitespace-only bobbin names are rejected on new."""
     with pytest.raises(InvalidInput, match=r"^BobbinSpring: имя не задано$"):
-        BobbinSpring(_spring_id(), raw, Money(Decimal(1)), diameter=9)
+        _spring_factory().new(raw, Money(Decimal(1)), SpringKind.BOBBIN, None, 9)
 
 
 @pytest.mark.parametrize("raw", ["", "  \t  "])
-def test_strip_spring_rejects_blank_name(raw: str) -> None:
-    """Empty or whitespace-only strip names are rejected."""
+def test_strip_spring_new_rejects_blank_name(raw: str) -> None:
+    """Empty or whitespace-only strip names are rejected on new."""
     with pytest.raises(InvalidInput, match=r"^StripSpring: имя не задано$"):
-        StripSpring(
-            _spring_id(),
+        _spring_factory().new(
             raw,
             Money(Decimal(1)),
-            length=100,
-            diameter=9,
+            SpringKind.STRIP,
+            100,
+            9,
         )
 
 
-def test_spring_name_strips_surrounding_whitespace() -> None:
-    """Surrounding spaces are removed from the canonical name."""
-    bobbin = BobbinSpring(
-        _spring_id(),
+def test_spring_new_strips_surrounding_whitespace() -> None:
+    """Surrounding spaces are removed from the canonical name on new."""
+    factory = _spring_factory()
+    bobbin = factory.new(
         "  бабина  ",
         Money(Decimal(10)),
-        diameter=9,
+        SpringKind.BOBBIN,
+        None,
+        9,
     )
-    strip = StripSpring(
-        _spring_id(),
+    strip = factory.new(
         "  полоска ",
         Money(Decimal(10)),
-        length=500,
-        diameter=9,
+        SpringKind.STRIP,
+        500,
+        9,
     )
     assert bobbin.name == "бабина"
     assert strip.name == "полоска"
 
 
 @pytest.mark.parametrize("length", [0, -1])
-def test_strip_spring_rejects_non_positive_length(length: int) -> None:
-    """Strip length must be a positive integer."""
+def test_strip_spring_new_rejects_non_positive_length(length: int) -> None:
+    """Strip length must be a positive integer on new."""
     with pytest.raises(
         InvalidInput,
         match=rf"^StripSpring: длина должна быть положительной, длина={length} мм$",
     ):
-        StripSpring(
-            _spring_id(),
+        _spring_factory().new(
             "полоска",
             Money(Decimal(1)),
-            length=length,
-            diameter=9,
+            SpringKind.STRIP,
+            length,
+            9,
         )
 
 
 @pytest.mark.parametrize("diameter", [0, -1])
-def test_bobbin_spring_rejects_non_positive_diameter(diameter: int) -> None:
-    """Bobbin diameter must be a positive integer."""
+def test_bobbin_spring_new_rejects_non_positive_diameter(diameter: int) -> None:
+    """Bobbin diameter must be a positive integer on new."""
     with pytest.raises(
         InvalidInput,
         match=(
@@ -103,17 +114,18 @@ def test_bobbin_spring_rejects_non_positive_diameter(diameter: int) -> None:
             rf"диаметр={diameter} мм$"
         ),
     ):
-        BobbinSpring(
-            _spring_id(),
+        _spring_factory().new(
             "бабина",
             Money(Decimal(1)),
-            diameter=diameter,
+            SpringKind.BOBBIN,
+            None,
+            diameter,
         )
 
 
 @pytest.mark.parametrize("diameter", [0, -1])
-def test_strip_spring_rejects_non_positive_diameter(diameter: int) -> None:
-    """Strip diameter must be a positive integer."""
+def test_strip_spring_new_rejects_non_positive_diameter(diameter: int) -> None:
+    """Strip diameter must be a positive integer on new."""
     with pytest.raises(
         InvalidInput,
         match=(
@@ -121,12 +133,12 @@ def test_strip_spring_rejects_non_positive_diameter(diameter: int) -> None:
             rf"диаметр={diameter} мм$"
         ),
     ):
-        StripSpring(
-            _spring_id(),
+        _spring_factory().new(
             "полоска",
             Money(Decimal(1)),
-            length=100,
-            diameter=diameter,
+            SpringKind.STRIP,
+            100,
+            diameter,
         )
 
 
@@ -168,3 +180,35 @@ def test_strip_spring_rejects_shorter_than_binding() -> None:
     )
     with pytest.raises(InvalidInput, match=f"^{re.escape(message)}$"):
         strip.material_for_length(148)
+
+
+def test_bobbin_spring_replace_rejects_kind_change() -> None:
+    """Bobbin replace rejects switching to strip kind."""
+    bobbin = BobbinSpring(
+        _spring_id(),
+        "бабина",
+        Money(Decimal(1)),
+        diameter=9,
+    )
+    with pytest.raises(InvalidInput, match="нельзя сменить тип"):
+        bobbin.replace(
+            "бабина",
+            Money(Decimal("1")),
+            SpringKind.STRIP,
+            500,
+            9,
+        )
+
+
+def test_spring_rehydrate_strip_without_length_is_corrupt() -> None:
+    """Strip row without length loads as corrupt, not an exception."""
+    spring = SpringFactory.rehydrate(
+        _spring_id(),
+        "полоска",
+        Money(Decimal("1")),
+        SpringKind.STRIP,
+        None,
+        9,
+    )
+    assert isinstance(spring, StripSpring)
+    assert spring.is_corrupt

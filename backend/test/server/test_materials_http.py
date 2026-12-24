@@ -66,6 +66,7 @@ __all__ = [
     "test_create_bobbin_spring_200_returns_assigned_id",
     "test_create_strip_spring_200_returns_assigned_id",
     "test_replace_spring_204",
+    "test_replace_bobbin_spring_rejects_kind_change",
     "test_get_spring_404_when_missing",
     "test_delete_spring_204",
     "test_create_bobbin_with_length_422",
@@ -88,6 +89,11 @@ def _film_catalog() -> FilmCatalog:
         FilmFactory(films),
         InMemoryCoatingRepository((_DEFAULT_COATING,)),
     )
+
+
+def _spring_catalog() -> SpringCatalog:
+    springs = InMemorySpringRepository()
+    return SpringCatalog(springs, SpringFactory(springs))
 
 
 def _client_with_fakes(
@@ -517,13 +523,46 @@ def test_replace_spring_204():
     )
     assert response.status_code == 204
     assert fake.calls == ["replace:5"]
-    assert fake.last_replace_spring == StripSpring(
-        SpringID(5),
+    assert fake.last_replace_spring == (
         "s2",
         Money(Decimal("2")),
-        length=300,
-        diameter=9,
+        SpringKind.STRIP,
+        300,
+        9,
     )
+
+
+def test_replace_bobbin_spring_rejects_kind_change():
+    """PUT cannot change bobbin spring to strip; stored row stays bobbin."""
+    catalog = _spring_catalog()
+    client, headers = _client_with_fakes(spring_catalog=catalog)
+    create = client.post(
+        "/api/materials/springs",
+        headers=headers,
+        json={
+            "kind": "BOBBIN",
+            "name": "bob",
+            "price": "1",
+            "diameter": 9,
+        },
+    )
+    assert create.status_code == 200
+    spring_id = create.json()["id"]
+
+    response = client.put(
+        f"/api/materials/springs/{spring_id}",
+        headers=headers,
+        json={
+            "kind": "STRIP",
+            "name": "bob",
+            "price": "1",
+            "length": 500,
+            "diameter": 9,
+        },
+    )
+    assert response.status_code == 422
+    assert "нельзя сменить тип" in response.json()["detail"]
+    assert isinstance(catalog.spring(SpringID(spring_id)), BobbinSpring)
 
 
 def test_get_spring_404_when_missing():

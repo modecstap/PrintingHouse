@@ -6,7 +6,6 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.new_core.errors import InvalidInput
 from backend.new_core.materials.spring import (
     BobbinSpring,
     Spring,
@@ -14,6 +13,7 @@ from backend.new_core.materials.spring import (
     SpringKind,
     StripSpring,
 )
+from backend.new_core.materials.spring.factory import SpringFactory
 from backend.new_core.materials.spring import (
     SpringIdOccupied,
     SpringNotFound, SpringInUse
@@ -146,17 +146,16 @@ def _spring_from_row(spring_id: SpringID, row: SpringRow) -> Spring:
     :return: ``BobbinSpring`` or ``StripSpring``.
     """
     price = Money(row.price)
-    if row.kind == SpringKind.BOBBIN.value:
-        return BobbinSpring(spring_id, row.name, price, row.diameter)
-    if row.length is None:
-        raise InvalidInput(
-            subject="StripSpring",
-            reason="у полоски должна быть длина",
-        )
-    return StripSpring(
+    kind = (
+        SpringKind.BOBBIN
+        if row.kind == SpringKind.BOBBIN.value
+        else SpringKind.STRIP
+    )
+    return SpringFactory.rehydrate(
         spring_id,
         row.name,
         price,
-        length=row.length,
-        diameter=row.diameter,
+        kind,
+        row.length,
+        row.diameter,
     )

@@ -300,7 +300,7 @@ class FakeSpringCatalog:
     missing_spring_ids: set[int] = field(default_factory=set)
     created_spring_id: int = 3
     last_create_spring: tuple[str, Money, SpringKind, int | None, int] | None = None
-    last_replace_spring: BobbinSpring | StripSpring | None = None
+    last_replace_spring: tuple[str, Money, SpringKind, int | None, int] | None = None
 
     def springs(self) -> tuple[Spring, ...]:
         self.calls.append("list_springs")
@@ -324,9 +324,17 @@ class FakeSpringCatalog:
         self.last_create_spring = (name, price, kind, length, diameter)
         return SpringID(self.created_spring_id)
 
-    def replace_spring(self, spring: BobbinSpring | StripSpring) -> None:
-        self.calls.append(f"replace:{spring.id.value}")
-        self.last_replace_spring = spring
+    def replace_spring(
+        self,
+        spring_id: SpringID,
+        name: str,
+        price: Money,
+        kind: SpringKind,
+        length: int | None,
+        diameter: int,
+    ) -> None:
+        self.calls.append(f"replace:{spring_id.value}")
+        self.last_replace_spring = (name, price, kind, length, diameter)
 
     def delete_spring(self, spring_id: SpringID) -> None:
         if spring_id.value in self.missing_spring_ids:

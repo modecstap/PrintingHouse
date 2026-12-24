@@ -14,7 +14,6 @@ from backend.server.dependencies import (
 from backend.server.materials.spring.dto import SpringDto, SpringReadDto
 from backend.server.materials.spring.mapping import (
     spring_from_write_dto,
-    spring_replace_from_dto,
     spring_to_read_dto,
 )
 
@@ -82,7 +81,15 @@ def replace_spring(
     :param body: request body payload.
     :return: the Response result.
     """
-    service.replace_spring(spring_replace_from_dto(spring_id, body))
+    name, price, kind, length, diameter = spring_from_write_dto(body)
+    service.replace_spring(
+        SpringID(spring_id),
+        name,
+        price,
+        kind,
+        length,
+        diameter,
+    )
     return Response(status_code=204)
 
 

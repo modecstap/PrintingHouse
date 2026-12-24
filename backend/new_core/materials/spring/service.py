@@ -4,13 +4,7 @@ from __future__ import annotations
 
 from backend.new_core.materials.spring.factory import SpringFactory
 from backend.new_core.materials.spring.repository import SpringRepository
-from backend.new_core.materials.spring.spring import (
-    BobbinSpring,
-    Spring,
-    SpringID,
-    SpringKind,
-    StripSpring,
-)
+from backend.new_core.materials.spring.spring import Spring, SpringID, SpringKind
 from backend.new_core.values import Money
 
 
@@ -71,17 +65,33 @@ class SpringCatalog:
 
         :return: the SpringID result.
         """
-        spring = self._spring_factory.create(name, price, kind, length, diameter)
+        spring = self._spring_factory.new(name, price, kind, length, diameter)
         self._springs.save(spring)
         return spring.id
 
-    def replace_spring(self, spring: BobbinSpring | StripSpring) -> None:
-        """Overwrites non-id fields of an existing spring.
+    def replace_spring(
+        self,
+        spring_id: SpringID,
+        name: str,
+        price: Money,
+        kind: SpringKind,
+        length: int | None,
+        diameter: int,
+    ) -> None:
+        """Overwrites non-id fields of an existing spring after loading it.
 
-        :param spring:
+        :param spring_id: id of the spring to update.
+        :param name: new display name.
+        :param price: new price.
+        :param kind: bobbin or strip discriminator from the write payload.
+        :param length: strip length when ``kind`` is strip.
+        :param diameter: spring diameter in mm.
 
         :raises SpringNotFound: if there is no spring with this id.
+        :raises InvalidInput: when fields disagree with ``kind`` or name is blank.
         """
+        spring = self._springs.take(spring_id)
+        spring.replace(name, price, kind, length, diameter)
         self._springs.replace(spring)
 
     def delete_spring(self, spring_id: SpringID) -> None:

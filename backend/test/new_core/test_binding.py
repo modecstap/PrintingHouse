@@ -846,7 +846,7 @@ def test_quote_compensates_bobbin_binding_material() -> None:
     """Bobbin material 21 is grossed up like staple material."""
     spec, production, ctx = _long_side_zero_print()
     springs = InMemorySpringRepository()
-    spring = SpringFactory(springs).create(
+    spring = SpringFactory(springs).new(
         "бабина",
         Money(Decimal(100)),
         SpringKind.BOBBIN,
@@ -883,7 +883,7 @@ def test_quote_and_save_reject_strip_shorter_than_binding() -> None:
     """Quote and save reject a 100 mm strip on a 148 mm binding; save stores nothing."""
     spec, production, ctx = _long_side_zero_print()
     springs = InMemorySpringRepository()
-    spring = SpringFactory(springs).create(
+    spring = SpringFactory(springs).new(
         "полоска",
         Money(Decimal(40)),
         SpringKind.STRIP,

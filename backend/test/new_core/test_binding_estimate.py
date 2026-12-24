@@ -88,7 +88,7 @@ def test_binding_estimate_factory_returns_zero_without_binding() -> None:
 def test_binding_estimate_factory_prices_bobbin_on_longest_block() -> None:
     """Two LONG blocks 148×210 and 210×297 yield material 29.70."""
     springs = InMemorySpringRepository()
-    spring = SpringFactory(springs).create(
+    spring = SpringFactory(springs).new(
         "бабина",
         Money(Decimal(100)),
         SpringKind.BOBBIN,
@@ -116,7 +116,7 @@ def test_binding_estimate_factory_prices_bobbin_on_longest_block() -> None:
 def test_binding_estimate_factory_scales_spiral_work_by_spring_count() -> None:
     """spring_count=3 triples material and operator work; startup stays once per product."""
     springs = InMemorySpringRepository()
-    spring = SpringFactory(springs).create(
+    spring = SpringFactory(springs).new(
         "бабина",
         Money(Decimal(100)),
         SpringKind.BOBBIN,

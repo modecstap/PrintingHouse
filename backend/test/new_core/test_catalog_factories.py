@@ -112,13 +112,13 @@ def test_spring_factory_assigns_sequential_ids() -> None:
     factory = SpringFactory(repo)
     price = Money(Decimal("1"))
 
-    first = factory.create("бабина", price, SpringKind.BOBBIN, None, 9)
-    second = factory.create(
+    first = factory.new("бабина", price, SpringKind.BOBBIN, None, 9)
+    second = factory.new(
         "полоска",
         price,
         SpringKind.STRIP,
-        length=500,
-        diameter=9,
+        500,
+        9,
     )
 
     assert first.id == SpringID(0)

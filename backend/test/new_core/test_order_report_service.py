@@ -6,8 +6,7 @@ from decimal import Decimal
 import pytest
 
 from backend.new_core.materials.film import LaminateKind
-from backend.new_core.materials.spring import SpringFactory
-from backend.new_core.materials.spring import SpringKind
+from backend.new_core.materials.spring import BobbinSpring, SpringFactory, SpringKind
 from backend.new_core.equipment.spiral_binder import SpiralBinderID
 from backend.new_core.personal.spiral_operator import SpiralOperatorID
 from backend.new_core.product import BindingSide, Product, SpiralBinding
@@ -192,7 +191,7 @@ def test_order_report_reflects_catalog_spring_replace_after_save():
         press_height=420,
     )
     springs = InMemorySpringRepository()
-    spring = SpringFactory(springs).create(
+    spring = SpringFactory(springs).new(
         "бабина",
         Money(Decimal(100)),
         SpringKind.BOBBIN,
@@ -227,7 +226,15 @@ def test_order_report_reflects_catalog_spring_replace_after_save():
     )
     before = service.order_report(order_id)
     bobbin = springs.take(spring_id)
-    springs.replace(replace(bobbin, price=Money(Decimal(500))))
+    assert isinstance(bobbin, BobbinSpring)
+    bobbin.replace(
+        bobbin.name,
+        Money(Decimal(500)),
+        SpringKind.BOBBIN,
+        None,
+        bobbin.diameter,
+    )
+    springs.replace(bobbin)
     after = service.order_report(order_id)
     assert after.order_price.amount > before.order_price.amount
 
