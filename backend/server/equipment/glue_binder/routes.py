@@ -12,9 +12,9 @@ from backend.server.dependencies import (
     require_sales_or_engineer,
 )
 from backend.server.equipment.glue_binder.dto import GlueBinderDto, GlueBinderWriteDto
+from backend.server.equipment.glue_binder.dto import GlueBinderWriteDto
 from backend.server.equipment.glue_binder.mapping import (
     glue_binder_from_write_dto,
-    glue_binder_replace_from_dto,
     glue_binder_to_dto,
 )
 
@@ -73,7 +73,10 @@ def replace_glue_binder(
 
 ) -> Response:
     _require_body_id_matches_path(binder_id, body.id)
-    service.replace_glue_binder(glue_binder_replace_from_dto(binder_id, body))
+    name, startup = glue_binder_from_write_dto(
+        GlueBinderWriteDto(name=body.name, startup=body.startup),
+    )
+    service.replace_glue_binder(GlueBinderID(binder_id), name, startup)
     return Response(status_code=204)
 
 

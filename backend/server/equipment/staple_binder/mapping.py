@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
-
-from backend.new_core.equipment.staple_binder import StapleBinder, StapleBinderID
+from backend.new_core.equipment.staple_binder import StapleBinder
 from backend.new_core.values import Money
 from backend.server.decimal_input import decimal_from_amount_str
 from backend.server.equipment.staple_binder.dto import (
@@ -14,9 +12,7 @@ from backend.server.equipment.staple_binder.dto import (
 
 __all__ = [
     "staple_binder_to_dto",
-    "staple_binder_from_dto",
     "staple_binder_from_write_dto",
-    "staple_binder_replace_from_dto",
 ]
 
 
@@ -33,26 +29,8 @@ def staple_binder_to_dto(binder: StapleBinder) -> StapleBinderDto:
     )
 
 
-def staple_binder_from_dto(dto: StapleBinderDto) -> StapleBinder:
-    """Parses staple binder DTO."""
-    return StapleBinder(
-        id=StapleBinderID(dto.id),
-        name=dto.name,
-        startup=_money(dto.startup),
-    )
-
-
 def staple_binder_from_write_dto(
     dto: StapleBinderWriteDto,
 ) -> tuple[str, Money]:
     """Parses staple binder write DTO."""
     return dto.name, _money(dto.startup)
-
-
-def staple_binder_replace_from_dto(
-    binder_id: int,
-    dto: StapleBinderDto,
-) -> StapleBinder:
-    """Builds staple binder for replace."""
-    parsed = staple_binder_from_dto(dto)
-    return replace(parsed, id=StapleBinderID(binder_id))

@@ -20,7 +20,6 @@ from backend.server.equipment.staple_binder.dto import (
 )
 from backend.server.equipment.staple_binder.mapping import (
     staple_binder_from_write_dto,
-    staple_binder_replace_from_dto,
     staple_binder_to_dto,
 )
 
@@ -79,7 +78,10 @@ def replace_staple_binder(
 
 ) -> Response:
     _require_body_id_matches_path(binder_id, body.id)
-    service.replace_staple_binder(staple_binder_replace_from_dto(binder_id, body))
+    name, startup = staple_binder_from_write_dto(
+        StapleBinderWriteDto(name=body.name, startup=body.startup),
+    )
+    service.replace_staple_binder(StapleBinderID(binder_id), name, startup)
     return Response(status_code=204)
 
 

@@ -20,7 +20,6 @@ from backend.server.equipment.spiral_binder.dto import (
 )
 from backend.server.equipment.spiral_binder.mapping import (
     spiral_binder_from_write_dto,
-    spiral_binder_replace_from_dto,
     spiral_binder_to_dto,
 )
 
@@ -79,7 +78,10 @@ def replace_spiral_binder(
 
 ) -> Response:
     _require_body_id_matches_path(binder_id, body.id)
-    service.replace_spiral_binder(spiral_binder_replace_from_dto(binder_id, body))
+    name, startup = spiral_binder_from_write_dto(
+        SpiralBinderWriteDto(name=body.name, startup=body.startup),
+    )
+    service.replace_spiral_binder(SpiralBinderID(binder_id), name, startup)
     return Response(status_code=204)
 
 

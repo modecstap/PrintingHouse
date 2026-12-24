@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.equipment.staple_binder import StapleBinder, StapleBinderID
+from backend.new_core.equipment.staple_binder.factory import StapleBinderFactory
 from backend.new_core.equipment.staple_binder import StapleBinderIdOccupied, StapleBinderNotFound, StapleBinderInUse
 from backend.new_core.values import Money
 from backend.storage.foreign_key import flush_or_raise_in_use
@@ -38,11 +39,7 @@ class SqlStapleBinderRepository:
         row = self._session.get(StapleBinderRow, entity_id.value)
         if row is None:
             raise StapleBinderNotFound("take", entity_id)
-        return StapleBinder(
-            id=entity_id,
-            name=row.name,
-            startup=Money(row.startup),
-        )
+        return self._from_row(entity_id, row)
 
     def take_all(self) -> tuple[StapleBinder, ...]:
         """Returns every stored row.
@@ -52,11 +49,7 @@ class SqlStapleBinderRepository:
         stmt = select(StapleBinderRow).order_by(StapleBinderRow.id)
         rows = self._session.execute(stmt).scalars().all()
         return tuple(
-            StapleBinder(
-                id=StapleBinderID(row.id),
-                name=row.name,
-                startup=Money(row.startup),
-            )
+            self._from_row(StapleBinderID(row.id), row)
             for row in rows
         )
 
@@ -115,3 +108,18 @@ class SqlStapleBinderRepository:
             raise StapleBinderNotFound("delete", entity_id)
         self._session.delete(row)
         flush_or_raise_in_use(self._session, StapleBinderInUse(entity_id))
+
+    @staticmethod
+    def _from_row(entity_id: StapleBinderID, row: StapleBinderRow) -> StapleBinder:
+        """Maps a storage row to a domain entity.
+
+        :param entity_id: id of the row.
+        :param row: the row.
+
+        :return: the StapleBinder result.
+        """
+        return StapleBinderFactory.rehydrate(
+            entity_id,
+            row.name,
+            Money(row.startup),
+        )

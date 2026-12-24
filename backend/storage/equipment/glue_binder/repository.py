@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.equipment.glue_binder import GlueBinder, GlueBinderID
+from backend.new_core.equipment.glue_binder.factory import GlueBinderFactory
 from backend.new_core.equipment.glue_binder import GlueBinderIdOccupied, GlueBinderNotFound, GlueBinderInUse
 from backend.new_core.values import Money
 from backend.storage.foreign_key import flush_or_raise_in_use
@@ -38,11 +39,7 @@ class SqlGlueBinderRepository:
         row = self._session.get(GlueBinderRow, entity_id.value)
         if row is None:
             raise GlueBinderNotFound("take", entity_id)
-        return GlueBinder(
-            id=entity_id,
-            name=row.name,
-            startup=Money(row.startup),
-        )
+        return self._from_row(entity_id, row)
 
     def take_all(self) -> tuple[GlueBinder, ...]:
         """Returns every stored row.
@@ -52,11 +49,7 @@ class SqlGlueBinderRepository:
         stmt = select(GlueBinderRow).order_by(GlueBinderRow.id)
         rows = self._session.execute(stmt).scalars().all()
         return tuple(
-            GlueBinder(
-                id=GlueBinderID(row.id),
-                name=row.name,
-                startup=Money(row.startup),
-            )
+            self._from_row(GlueBinderID(row.id), row)
             for row in rows
         )
 
@@ -115,3 +108,18 @@ class SqlGlueBinderRepository:
             raise GlueBinderNotFound("delete", entity_id)
         self._session.delete(row)
         flush_or_raise_in_use(self._session, GlueBinderInUse(entity_id))
+
+    @staticmethod
+    def _from_row(entity_id: GlueBinderID, row: GlueBinderRow) -> GlueBinder:
+        """Maps a storage row to a domain entity.
+
+        :param entity_id: id of the row.
+        :param row: the row.
+
+        :return: the GlueBinder result.
+        """
+        return GlueBinderFactory.rehydrate(
+            entity_id,
+            row.name,
+            Money(row.startup),
+        )

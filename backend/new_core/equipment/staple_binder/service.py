@@ -45,13 +45,6 @@ class StapleBinderCatalog:
         """
         return self._store.take(entity_id)
 
-    def save_staple_binder(self, entity: StapleBinder) -> None:
-        """Stores a new row under its id.
-
-        :param entity: the row.
-        """
-        self._store.save(entity)
-
     def create_staple_binder(
         self,
         name: str, startup: Money,
@@ -63,17 +56,26 @@ class StapleBinderCatalog:
 
         :return: the StapleBinderID result.
         """
-        entity = self._factory.create(name, startup)
+        entity = self._factory.new(name, startup)
         self._store.save(entity)
         return entity.id
 
-    def replace_staple_binder(self, entity: StapleBinder) -> None:
-        """Overwrites non-id fields of an existing row.
+    def replace_staple_binder(
+        self,
+        entity_id: StapleBinderID,
+        name: str,
+        startup: Money,
+    ) -> None:
+        """Overwrites non-id fields of an existing row after take.
 
-        :param entity:
+        :param entity_id: id of the row to update.
+        :param name: new name.
+        :param startup: new startup price.
 
         :raises StapleBinderNotFound: if there is no row with this id.
         """
+        entity = self._store.take(entity_id)
+        entity.replace(name, startup)
         self._store.replace(entity)
 
     def delete_staple_binder(self, entity_id: StapleBinderID) -> None:
