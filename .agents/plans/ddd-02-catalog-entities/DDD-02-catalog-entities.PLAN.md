@@ -327,7 +327,7 @@ When a settled decision deviates from or extends this plan, append one line — 
   - *Satisfies* AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-9 (sheet)
   - *Commit* `refactor(sheet): close Sheet as entity with new and rehydrate`
 
-- [ ] **3.2 Close Cutter** — step 3 (Cutter)
+- [x] **3.2 Close Cutter** — step 3 (Cutter)
   - *Done when* `python -m pytest backend/test` зелёный; проверки стопы в `new`/`replace`/`rehydrate`, не в конструкторе
   - *Satisfies* AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9 (cutter)
   - *Commit* `refactor(cutter): close Cutter as entity with new and rehydrate`

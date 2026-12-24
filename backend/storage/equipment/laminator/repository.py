@@ -6,7 +6,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.new_core.equipment.laminator import Laminator, LaminatorID
+from backend.new_core.equipment.laminator import Laminator, LaminatorFactory, LaminatorID
 from backend.new_core.equipment.laminator import (
     LaminatorIdOccupied,
     LaminatorNotFound, LaminatorInUse
@@ -116,9 +116,9 @@ class SqlLaminatorRepository:
 
 def _laminator_from_row(laminator_id: LaminatorID, row: LaminatorRow) -> Laminator:
     """Maps a storage row to a domain laminator."""
-    return Laminator(
-        id=laminator_id,
-        name=row.name,
-        startup=Money(row.startup),
-        kind=LaminateKind(row.kind),
+    return LaminatorFactory.rehydrate(
+        laminator_id,
+        row.name,
+        Money(row.startup),
+        LaminateKind(row.kind),
     )

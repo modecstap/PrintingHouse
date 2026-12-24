@@ -14,7 +14,6 @@ from backend.server.dependencies import (
 from backend.server.equipment.laminator.dto import LaminatorDto, LaminatorWriteDto
 from backend.server.equipment.laminator.mapping import (
     laminator_from_write_dto,
-    laminator_replace_from_dto,
     laminator_to_dto,
 )
 
@@ -99,7 +98,8 @@ def replace_laminator(
     :return: the Response result.
     """
     _require_body_id_matches_path(laminator_id, body.id)
-    service.replace_laminator(laminator_replace_from_dto(laminator_id, body))
+    name, startup, kind = laminator_from_write_dto(body)
+    service.replace_laminator(LaminatorID(laminator_id), name, startup, kind)
     return Response(status_code=204)
 
 

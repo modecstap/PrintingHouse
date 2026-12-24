@@ -192,11 +192,10 @@ def test_replace_laminator_includes_kind():
         json={"id": 3, "name": "L-1", "startup": "10", "kind": "ROLL"},
     )
     assert response.status_code == 204
-    assert fake.last_replace_laminator == Laminator(
-        id=LaminatorID(3),
-        name="L-1",
-        startup=Money(Decimal("10")),
-        kind=LaminateKind.ROLL,
+    assert fake.last_replace_laminator == (
+        "L-1",
+        Money(Decimal("10")),
+        LaminateKind.ROLL,
     )
 
 

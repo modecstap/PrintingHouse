@@ -374,7 +374,7 @@ class FakeLaminatorCatalog:
     calls: list[str] = field(default_factory=list)
     created_laminator_id: int = 4
     last_create_laminator: tuple[str, Money, LaminateKind] | None = None
-    last_replace_laminator: Laminator | None = None
+    last_replace_laminator: tuple[str, Money, LaminateKind] | None = None
 
     def laminators(self) -> tuple[Laminator, ...]:
         self.calls.append("list_laminators")
@@ -394,9 +394,15 @@ class FakeLaminatorCatalog:
         self.last_create_laminator = (name, startup, kind)
         return LaminatorID(self.created_laminator_id)
 
-    def replace_laminator(self, laminator: Laminator) -> None:
-        self.calls.append(f"replace:{laminator.id.value}")
-        self.last_replace_laminator = laminator
+    def replace_laminator(
+        self,
+        laminator_id: LaminatorID,
+        name: str,
+        startup: Money,
+        kind: LaminateKind,
+    ) -> None:
+        self.calls.append(f"replace:{laminator_id.value}")
+        self.last_replace_laminator = (name, startup, kind)
 
 
 @dataclass

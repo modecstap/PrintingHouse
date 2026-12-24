@@ -46,13 +46,6 @@ class LaminatorCatalog:
         """
         return self._laminators.take(laminator_id)
 
-    def save_laminator(self, laminator: Laminator) -> None:
-        """Stores a new laminator under its id.
-
-        :param laminator: the laminator.
-        """
-        self._laminators.save(laminator)
-
     def create_laminator(
         self,
         name: str,
@@ -67,18 +60,29 @@ class LaminatorCatalog:
 
         :return: the LaminatorID result.
         """
-        laminator = self._laminator_factory.create(name, startup, kind)
+        laminator = self._laminator_factory.new(name, startup, kind)
         self._laminators.save(laminator)
         return laminator.id
 
-    def replace_laminator(self, laminator: Laminator) -> None:
-        """Overwrites non-id fields of an existing laminator.
+    def replace_laminator(
+        self,
+        laminator_id: LaminatorID,
+        name: str,
+        startup: Money,
+        kind: LaminateKind,
+    ) -> None:
+        """Overwrites non-id fields of an existing laminator after take.
 
-        :param laminator:
+        :param laminator_id: id of the laminator to update.
+        :param name: new display name.
+        :param startup: new startup price.
+        :param kind: new roll or packet kind.
 
         :raises LaminatorNotFound: if there is no laminator with this id.
         """
-        self._laminators.replace(laminator)
+        entity = self._laminators.take(laminator_id)
+        entity.replace(name, startup, kind)
+        self._laminators.replace(entity)
 
     def delete_laminator(self, laminator_id: LaminatorID) -> None:
         """Removes a laminator.
