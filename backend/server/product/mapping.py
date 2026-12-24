@@ -9,6 +9,7 @@ from backend.new_core.errors import InvalidInput
 from backend.new_core.materials import PaperDensity
 from backend.new_core.materials import PaperType
 from backend.new_core.materials.film import FilmID
+from backend.new_core.materials.sheet import SheetID, SheetRepository
 from backend.new_core.materials.glue import GlueID
 from backend.new_core.materials.spring import SpringID
 from backend.new_core.materials.staple import StapleID
@@ -123,8 +124,8 @@ def _page_from_dto(
     :return: the specification, count, and PageOperations.
     """
     specification = page_specification_from_dto(dto.specification)
-    press_sheet = sheet_from_read_dto(dto.press_sheet)
-    printing = print_from_dto(dto.print, press_sheet)
+    press_sheet_id = SheetID(dto.press_sheet.id)
+    printing = print_from_dto(dto.print, press_sheet_id)
     laminate: Laminate | None = None
     if dto.laminate is not None:
         laminate = laminate_from_dto(dto.laminate, specification.film_id)
@@ -135,7 +136,7 @@ def _page_from_dto(
     if dto.cut is not None:
         cut = cut_from_dto(dto.cut)
     operations = PageOperations(
-        press_sheet=press_sheet,
+        press_sheet=press_sheet_id,
         print=printing,
         laminate=laminate,
         die_cut=die_cut,
@@ -283,9 +284,10 @@ def product_from_dto(
 
 
 def _page_to_dto_from_operations(
-        specification: PageSpecification,
-        count: int,
-        operations: PageOperations,
+    specification: PageSpecification,
+    count: int,
+    operations: PageOperations,
+    sheets: SheetRepository,
 ) -> PageDto:
     """Serializes one product page from page operations without a stored run.
 
@@ -306,10 +308,11 @@ def _page_to_dto_from_operations(
         die_cut_to_dto(operations.die_cut) if operations.die_cut is not None else None
     )
     cut_dto = cut_to_dto(operations.cut) if operations.cut is not None else None
+    press_sheet = sheets.take(operations.press_sheet)
     return PageDto(
         specification=page_specification_to_dto(specification),
         count=count,
-        press_sheet=sheet_to_read_dto(operations.press_sheet),
+        press_sheet=sheet_to_read_dto(press_sheet),
         print=print_to_dto(operations.print),
         laminate=laminate_dto,
         die_cut=die_cut_dto,
@@ -335,11 +338,13 @@ def additional_work_to_dto(work: AdditionalWork) -> AdditionalWorkDto:
 def product_to_dto(
         product: Product,
         productions: dict[PageSpecification, PageOperations],
+        sheets: SheetRepository,
 ) -> ProductDto:
     """Serializes a domain product to JSON.
 
     :param product: the product.
     :param productions: operations for each page specification.
+    :param sheets: catalog used to embed press sheets in the response.
 
     :return: the ProductDto result.
     """
@@ -350,7 +355,12 @@ def product_to_dto(
         parts_markup=product.parts_markup.value,
         binding_markup=product.binding_markup.value,
         blocks=tuple(
-            _page_to_dto_from_operations(spec, count, productions[spec])
+            _page_to_dto_from_operations(
+                spec,
+                count,
+                productions[spec],
+                sheets,
+            )
             for spec, count in product.pages.items()
         ),
         operations=tuple(

@@ -101,7 +101,7 @@ def _with_spacing(
 
     :return: the specification and page operations.
     """
-    sheet = ctx.sheets[run.imposition.press_sheet.id]
+    sheet = ctx.sheets[run.imposition.press_sheet]
     updated_spec = replace(
         spec,
         edges=replace(spec.edges, spacing=spacing),
@@ -111,8 +111,8 @@ def _with_spacing(
     assert printing is not None
     ops = replace(
         ops,
-        press_sheet=sheet,
-        print=replace(printing, sheet=sheet),
+        press_sheet=sheet.id,
+        print=replace(printing, sheet=sheet.id),
     )
     return updated_spec, ops
 
@@ -132,7 +132,12 @@ def test_save_persists_imposition_spacing_from_product():
     productions = {spec: setup}
 
     order = OrderFactory(orders).create(product, count=1)
-    runs = print_run_factory(ctx).assemble_print_runs(order, productions)
+    runs, _ = print_run_factory(ctx).assemble_print_runs(
+        product,
+        1,
+        productions,
+        starting_run_id=0,
+    )
     order.adopt_print_runs(runs)
     assert order.print_runs[0].imposition.spacing == 5
 
@@ -236,7 +241,12 @@ def test_quote_applies_product_parts_markup_to_each_block():
         operations=(),
     )
     order = OrderFactory(orders).create(product, count=4)
-    assembled = print_run_factory(ctx).assemble_print_runs(order, productions)
+    assembled, _ = print_run_factory(ctx).assemble_print_runs(
+        product,
+        4,
+        productions,
+        starting_run_id=0,
+    )
     expected_markup = Money(Decimal("4.32"))
     for item in assembled:
         sheet = _estimate(item, ctx, parts_markup=Percent(10)).sheet_report()
@@ -342,8 +352,8 @@ def test_save_maps_each_block_to_one_run_in_order():
     runs = orders.take(order_id).print_runs
 
     assert len(runs) == 2
-    assert runs[0].imposition.press_sheet.id == run.imposition.press_sheet.id
-    assert runs[1].imposition.press_sheet.id == run2.imposition.press_sheet.id
+    assert runs[0].imposition.press_sheet == run.imposition.press_sheet
+    assert runs[1].imposition.press_sheet == run2.imposition.press_sheet
     assert runs[0].page_needed == order_count * WORKED_PAGE_COUNT
     assert runs[1].page_needed == order_count * WORKED_PAGE_COUNT
 
@@ -391,7 +401,11 @@ def test_save_retries_on_occupied_order_id():
     """
     run, _, _, _, ctx, spec = build_worked_run()
     prepared = product_from_run(run, spec)
-    existing = make_order(1, content_from_run(run, spec, count=1))
+    existing = make_order(
+        1,
+        content_from_run(run, spec, count=1),
+        sheets=ctx.sheets,
+    )
     orders = _SeededOrderRepository(
         orders={OrderID(1): existing},
         preset=[1, 2],
@@ -424,7 +438,11 @@ def test_save_raises_after_three_occupied_ids():
     the seed."""
     run, _, _, _, ctx, spec = build_worked_run()
     prepared = product_from_run(run, spec)
-    seed = make_order(1, content_from_run(run, spec, count=1))
+    seed = make_order(
+        1,
+        content_from_run(run, spec, count=1),
+        sheets=ctx.sheets,
+    )
     orders = _AlwaysOccupiedOrderRepository(
         orders={OrderID(1): seed},
         fixed_id=1,

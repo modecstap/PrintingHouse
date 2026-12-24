@@ -53,7 +53,7 @@ def test_laminate_pricing_packet_ignores_meterage_and_sides():
     sheet = imposition_test_sheet(200, 300)
     imposition = Imposition(
         spread=Spread.from_format(target, 1),
-        press_sheet=sheet,
+        press_sheet=sheet.id,
         edges=Edges(name="", bleeds=0, spacing=0),
     )
     run = PrintRun(PrintRunID(1), imposition, page_needed=10, page_target=target)
@@ -83,6 +83,7 @@ def test_laminate_pricing_packet_ignores_meterage_and_sides():
         film=film,
         print_run=run,
         times=3,
+        sheet=sheet,
     )
 
     report = pricing.report()

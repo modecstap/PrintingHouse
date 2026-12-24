@@ -15,6 +15,7 @@ from backend.new_core.reference.reference import Reference
 from backend.new_core.reference.repository import ReferenceAlreadyExists
 from backend.server import dependencies
 from backend.server.app import create_app
+from backend.test.new_core.in_memory_repositories import InMemorySheetRepository
 from backend.test.new_core.test_print_run import build_worked_run
 from backend.test.server.conftest import InMemoryUserStore, _DummyDatabase
 from backend.test.storage.helpers import content_from_run, make_order
@@ -67,7 +68,9 @@ _AUTH = AuthConfig("unit-test-secret", "HS256", 60)
 
 
 def _client_with_fake(
-        fake: _FakeReferenceService) -> tuple[TestClient, dict[str, str]]:
+        fake: _FakeReferenceService,
+        sheets: InMemorySheetRepository | None = None,
+) -> tuple[TestClient, dict[str, str]]:
     """Handles client with fake.
 
     :param fake: the fake.
@@ -76,7 +79,9 @@ def _client_with_fake(
     """
     store = InMemoryUserStore({"tester": hash_password("pass")})
     app = create_app(_AUTH, _DummyDatabase())
+    sheet_repo = sheets or InMemorySheetRepository()
     app.dependency_overrides[dependencies.get_reference_service] = lambda: fake
+    app.dependency_overrides[dependencies.get_sheet_repository] = lambda: sheet_repo
     app.dependency_overrides[dependencies.get_user_store] = lambda: store
     app.dependency_overrides[dependencies.get_auth_config] = lambda: _AUTH
     token = create_access_token("tester", _AUTH)
@@ -95,11 +100,12 @@ def test_references_without_token_401():
 def test_list_and_orders_happy_path():
     """Handles test list and orders happy path.
     """
-    run, _, _, _, _, spec = build_worked_run()
-    order = make_order(1, content_from_run(run, spec, count=1))
+    run, _, _, _, ctx, spec = build_worked_run()
+    order = make_order(1, content_from_run(run, spec, count=1), sheets=ctx.sheets)
     ref = Reference(name="r1", description="d", order_id=order.id)
     fake = _FakeReferenceService(references_rows=(ref,), orders_rows=(order,))
-    client, headers = _client_with_fake(fake)
+    sheets = InMemorySheetRepository(items=dict(ctx.sheets))
+    client, headers = _client_with_fake(fake, sheets)
     assert client.get("/api/references", headers=headers).json() == [
         {"name": "r1", "description": "d", "order_id": 1},
     ]

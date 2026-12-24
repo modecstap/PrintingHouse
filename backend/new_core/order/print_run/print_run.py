@@ -10,6 +10,7 @@ from backend.new_core.chroma import Chroma
 from backend.new_core.errors import InvalidInput
 from backend.new_core.format import Format
 from backend.new_core.imposition import Imposition
+from backend.new_core.materials.sheet import Sheet
 from backend.new_core.operations.cut import Cut
 from backend.new_core.operations.die_cut import DieCut
 from backend.new_core.operations.laminate import Laminate
@@ -144,13 +145,6 @@ class PrintRun:
                     self.page_needed}",
             )
 
-        if self.imposition_count() <= 0:
-            raise InvalidInput(
-                "print_run",
-                "печатных листов 0, "
-                f"необходимое количество={self.page_needed}",
-            )
-
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, PrintRun):
             return NotImplemented
@@ -164,24 +158,28 @@ class PrintRun:
             and self.lamination == other.lamination
         )
 
-    def production_count(self) -> int:
+    def production_count(self, sheet: Sheet) -> int:
         """Returns how many block sheets the run produces.
+
+        :param sheet: catalog press sheet for imposition layout.
 
         :return: the int result.
         """
-        return self.imposition_count() * self.imposition.page_on_count()
+        return self.imposition_count(sheet) * self.imposition.page_on_count(sheet)
 
-    def imposition_count(self) -> int:
+    def imposition_count(self, sheet: Sheet) -> int:
         """Returns how many press sheets the run prints.
+
+        :param sheet: catalog press sheet for imposition layout.
 
         :return: the int result.
         """
         return press_sheet_count(
             self.page_needed,
-            self.imposition.page_on_count(),
+            self.imposition.page_on_count(sheet),
         )
 
-    def print(self, printing: Print, chroma: Chroma) -> None:
+    def print(self, printing: Print, chroma: Chroma, *, sheet: Sheet) -> None:
         """Adds print; spread count is the current imposition count.
 
         :param printing: printer, operator, and press sheet.
@@ -195,12 +193,14 @@ class PrintRun:
                 "печатный лист не совпадает со сборкой",
             )
         self.chroma = chroma
-        self._add(printing, self.imposition_count())
+        self._add(printing, self.imposition_count(sheet))
 
     def laminate(
             self,
             laminate: Laminate,
             lamination: Lamination,
+            *,
+            sheet: Sheet,
     ) -> None:
         """Adds lamination for every press spread.
 
@@ -210,18 +210,18 @@ class PrintRun:
         :raises InvalidInput: if lamination was already added.
         """
         self.lamination = lamination
-        self._add(laminate, self.imposition_count())
+        self._add(laminate, self.imposition_count(sheet))
 
-    def die_cut(self, die_cut: DieCut) -> None:
+    def die_cut(self, die_cut: DieCut, *, sheet: Sheet) -> None:
         """Adds die cut for every press spread.
 
         :param die_cut: die-cut operator.
 
         :raises InvalidInput: if die cut was already added.
         """
-        self._add(die_cut, self.imposition_count())
+        self._add(die_cut, self.imposition_count(sheet))
 
-    def cut(self, cut: Cut, cutter_stack: int) -> None:
+    def cut(self, cut: Cut, cutter_stack: int, *, sheet: Sheet) -> None:
         """Adds cutting from stack height and imposition cuts.
 
         :param cut: cutter and operator.
@@ -230,10 +230,10 @@ class PrintRun:
         :raises InvalidInput: if cut was already added.
         """
         times = cut_times(
-            self.imposition_count(),
+            self.imposition_count(sheet),
             cutter_stack,
-            self.imposition.thickness(),
-            self.imposition.cuts(),
+            self.imposition.thickness(sheet),
+            self.imposition.cuts(sheet),
         )
         self._add(cut, times)
 

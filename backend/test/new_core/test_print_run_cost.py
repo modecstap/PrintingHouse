@@ -45,9 +45,10 @@ def test_cost_report_prices_the_worked_run():
     sheets, so the block report is the target report times 3.
     """
     run, _, _, _, ctx, _ = build_worked_run()
+    sheet = ctx.sheets[run.imposition.press_sheet]
 
-    assert run.production_count() == 12
-    assert run.imposition_count() == 2
+    assert run.production_count(sheet) == 12
+    assert run.imposition_count(sheet) == 2
     estimate = _estimate(run, ctx)
     sheet = estimate.sheet_report()
     per_item = estimate.page_report()
@@ -191,13 +192,14 @@ def test_list_report_divides_by_the_imposition_count():
         with_cut=False,
     )
 
+    press_sheet = ctx.sheets[run.imposition.press_sheet]
     estimate = _estimate(run, ctx)
     sheet = estimate.sheet_report()
     per_item = estimate.page_report()
     report = per_item * 3
 
-    assert run.imposition_count() == 1
-    assert run.imposition.count() == 6
+    assert run.imposition_count(press_sheet) == 1
+    assert run.imposition.count(press_sheet) == 6
     assert sheet.material == Money(Decimal("9.84"))
     assert sheet.startup == Money(Decimal(10))
     assert sheet.work == Money(Decimal(5))
@@ -223,7 +225,8 @@ def test_cost_report_is_zero_without_operations():
     run, printing, _, _, ctx, _ = build_run_without_block_operations()
 
     assert tuple(run.operations) == (printing,)
-    assert run.production_count() == 12
+    sheet = ctx.sheets[run.imposition.press_sheet]
+    assert run.production_count(sheet) == 12
     report = _estimate(run, ctx).page_report()
 
     assert report.material == Money.zero()

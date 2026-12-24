@@ -7,11 +7,15 @@ from backend.new_core.materials.sheet import SheetID
 from backend.new_core.edges import Edges
 from backend.new_core.format import Format
 from backend.new_core.imposition import Imposition
+from backend.new_core.imposition.factory import ImpositionFactory
 from backend.new_core.materials import Paper
 from backend.new_core.materials.sheet import Sheet
 from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
 from backend.new_core.imposition import Spread
+from backend.new_core.errors import InvalidInput
+
+import pytest
 
 
 __all__ = [
@@ -20,6 +24,7 @@ __all__ = [
     "test_imposition_counts_twelve_and_cuts_fourteen_on_the_turned_grid",
     "test_imposition_counts_six_and_cuts_ten_with_bleeds_and_spacing",
     "test_imposition_page_on_count_multiplies_cells_by_spread_sheets",
+    "test_for_sheet_rejects_layout_when_nothing_fits",
 ]
 
 def imposition_test_sheet(
@@ -58,12 +63,12 @@ def test_imposition_counts_six_and_cuts_ten_on_the_straight_grid():
             width=10,
             sheet_count=1,
         ),
-        press_sheet=press_sheet,
+        press_sheet=press_sheet.id,
         edges=Edges(name="", bleeds=0, spacing=0),
     )
 
-    assert imposition.count() == 6
-    assert imposition.cuts() == 10
+    assert imposition.count(press_sheet) == 6
+    assert imposition.cuts(press_sheet) == 10
 
 
 def test_imposition_counts_twelve_and_cuts_fourteen_on_the_turned_grid():
@@ -76,12 +81,12 @@ def test_imposition_counts_twelve_and_cuts_fourteen_on_the_turned_grid():
             width=10,
             sheet_count=1,
         ),
-        press_sheet=press_sheet,
+        press_sheet=press_sheet.id,
         edges=Edges(name="", bleeds=0, spacing=0),
     )
 
-    assert imposition.count() == 12
-    assert imposition.cuts() == 14
+    assert imposition.count(press_sheet) == 12
+    assert imposition.cuts(press_sheet) == 14
 
 
 def test_imposition_counts_six_and_cuts_ten_with_bleeds_and_spacing():
@@ -97,12 +102,12 @@ def test_imposition_counts_six_and_cuts_ten_with_bleeds_and_spacing():
             width=100,
             sheet_count=1,
         ),
-        press_sheet=press_sheet,
+        press_sheet=press_sheet.id,
         edges=Edges(name="", bleeds=5, spacing=11),
     )
 
-    assert imposition.count() == 6
-    assert imposition.cuts() == 10
+    assert imposition.count(press_sheet) == 6
+    assert imposition.cuts(press_sheet) == 10
 
 
 def test_imposition_page_on_count_multiplies_cells_by_spread_sheets():
@@ -115,10 +120,19 @@ def test_imposition_page_on_count_multiplies_cells_by_spread_sheets():
             width=20,
             sheet_count=2,
         ),
-        press_sheet=press_sheet,
+        press_sheet=press_sheet.id,
         edges=Edges(name="", bleeds=0, spacing=0),
     )
 
-    assert imposition.count() == 4
-    assert imposition.page_on_count() == 8
-    assert imposition.cuts() == 8
+    assert imposition.count(press_sheet) == 4
+    assert imposition.page_on_count(press_sheet) == 8
+    assert imposition.cuts(press_sheet) == 8
+
+
+def test_for_sheet_rejects_layout_when_nothing_fits():
+    """Birth path rejects a spread that fits no targets on the sheet."""
+    press_sheet = imposition_test_sheet(50, 50)
+    spread = Spread(name="t", height=100, width=100, sheet_count=1)
+    edges = Edges(name="", bleeds=0, spacing=0)
+    with pytest.raises(InvalidInput, match="влезает 0 целевых"):
+        ImpositionFactory.for_sheet(press_sheet, spread, edges)

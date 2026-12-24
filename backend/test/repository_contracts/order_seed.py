@@ -142,6 +142,7 @@ def build_contract_order(
             description=description,
             parts_markup=Percent(17),
         ),
+        sheets=ctx.sheets,
     )
     return order, ctx
 
@@ -185,5 +186,6 @@ def build_order_with_staple_binding(
             description="staple-bound",
             productions=prepared.productions,
         ),
+        sheets=ctx.sheets,
     )
     return order, ctx

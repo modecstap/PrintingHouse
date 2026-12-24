@@ -198,7 +198,9 @@ def test_failed_order_save_rolls_back_new_format(
     persist_ctx_without_sheets(db_session, ctx)
     service = _order_service(db_session)
 
-    with pytest.raises(IntegrityError):
+    from backend.new_core.materials.sheet import SheetNotFound
+
+    with pytest.raises(SheetNotFound):
         service.save(prepared.product, prepared.productions, count=1)
 
     db_session.rollback()

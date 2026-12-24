@@ -195,6 +195,18 @@ def get_user_store(
     return SqlUserRepository(session)
 
 
+def get_sheet_repository(
+    session: Annotated[Session, Depends(get_db_session)],
+) -> SqlSheetRepository:
+    """Returns the sheet catalog repository for this request.
+
+    :param session: database session.
+
+    :return: the SqlSheetRepository result.
+    """
+    return SqlSheetRepository(session)
+
+
 def get_order_service(
     session: Annotated[Session, Depends(get_db_session)],
 ) -> OrderService:
@@ -208,6 +220,7 @@ def get_order_service(
     cutters = SqlCutterRepository(session)
     films = SqlFilmRepository(session)
     laminators = SqlLaminatorRepository(session)
+    sheets = SqlSheetRepository(session)
     return OrderService(
         orders,
         OrderFactory(orders),
@@ -221,6 +234,7 @@ def get_order_service(
                 SqlCutterOperatorRepository(session),
                 SqlDieCutterOperatorRepository(session),
                 films,
+                sheets,
             ),
             BindingEstimateFactory(
                 SqlStapleRepository(session),
@@ -238,6 +252,7 @@ def get_order_service(
         cutters,
         films,
         laminators,
+        sheets,
     )
 
 

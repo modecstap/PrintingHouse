@@ -11,6 +11,7 @@ from backend.new_core.equipment.cutter import CutterRepository
 from backend.new_core.equipment.laminator import LaminatorRepository
 from backend.new_core.equipment.printer import PrinterRepository
 from backend.new_core.materials.film import FilmRepository
+from backend.new_core.materials.sheet import Sheet, SheetRepository
 from backend.new_core.operations.cut import Cut
 from backend.new_core.operations.die_cut import DieCut
 from backend.new_core.operations.laminate import Laminate
@@ -47,8 +48,9 @@ class PricingStrategyFactory:  # pylint: disable=too-many-instance-attributes
         cutter_operators: CutterOperatorRepository,
         die_cut_operators: DieCutterOperatorRepository,
         films: FilmRepository,
+        sheets: SheetRepository,
     ) -> None:
-        # Eight independent catalog repositories, one per priced resource.
+        # Nine independent catalog repositories, one per priced resource.
         """Initializes this instance.
 
         :param printers: the printers.
@@ -59,6 +61,7 @@ class PricingStrategyFactory:  # pylint: disable=too-many-instance-attributes
         :param cutter_operators: the cutter operators.
         :param die_cut_operators: the die cut operators.
         :param films: the films.
+        :param sheets: the press sheets.
         """
         self._printers = printers
         self._press_operators = press_operators
@@ -68,6 +71,16 @@ class PricingStrategyFactory:  # pylint: disable=too-many-instance-attributes
         self._cutter_operators = cutter_operators
         self._die_cut_operators = die_cut_operators
         self._films = films
+        self._sheets = sheets
+
+    def press_sheet_for(self, print_run: PrintRun) -> Sheet:
+        """Returns the catalog press sheet for one run's imposition.
+
+        :param print_run: the print run.
+
+        :raises SheetNotFound: if the sheet id is missing.
+        """
+        return self._sheets.take(print_run.imposition.press_sheet)
 
     def create(self, operation: object, print_run: PrintRun) -> PricingStrategy:
         """Builds the pricing strategy for one run operation.
@@ -104,12 +117,14 @@ class PricingStrategyFactory:  # pylint: disable=too-many-instance-attributes
         chroma = print_run.chroma
         if chroma is None:
             raise InvalidInput("print_run", "нет хромы для печати")
+        sheet = self._sheets.take(operation.sheet)
         return PrintPricing(
             printer=self._printers.take(operation.printer_id),
             operator=self._press_operators.take(operation.operator_id),
             chroma=chroma,
             print_run=print_run,
             times=print_run.operations[operation],
+            sheet=sheet,
         )
 
     def _laminate_pricing(
@@ -127,6 +142,7 @@ class PricingStrategyFactory:  # pylint: disable=too-many-instance-attributes
         lamination = print_run.lamination
         if lamination is None:
             raise InvalidInput("print_run", "нет режима ламинации")
+        sheet = self._sheets.take(print_run.imposition.press_sheet)
         return LaminatePricing(
             laminator=self._laminators.take(operation.laminator_id),
             operator=self._laminator_operators.take(operation.operator_id),
@@ -134,6 +150,7 @@ class PricingStrategyFactory:  # pylint: disable=too-many-instance-attributes
             film=self._films.take(operation.film),
             print_run=print_run,
             times=print_run.operations[operation],
+            sheet=sheet,
         )
 
     def _cut_pricing(self, operation: Cut, print_run: PrintRun) -> CutPricing:

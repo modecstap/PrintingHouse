@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
-from typing import TYPE_CHECKING
+from collections.abc import Mapping
 
 from backend.new_core.errors import InvalidInput
 from backend.new_core.equipment.cutter import CutterRepository
 from backend.new_core.equipment.laminator import LaminatorRepository
 from backend.new_core.imposition import Imposition
 from backend.new_core.materials.film import FilmRepository
+from backend.new_core.materials.sheet import SheetRepository
 from backend.new_core.operations.laminate import (
     reject_incompatible_lamination,
 )
@@ -17,11 +17,12 @@ from backend.new_core.operations.laminate import Laminate
 from backend.new_core.operations import PageOperations
 from backend.new_core.operations.print import Print
 from backend.new_core.operations import RunOperation
-from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
-
-if TYPE_CHECKING:
-    from backend.new_core.order import Order
-from backend.new_core.product import Lamination, PageSpecification
+from backend.new_core.order.print_run.print_run import (
+    PrintRun,
+    PrintRunID,
+    press_sheet_count,
+)
+from backend.new_core.product import Lamination, PageSpecification, Product
 
 __all__ = ["PrintRunFactory"]
 
@@ -34,16 +35,19 @@ class PrintRunFactory:
         cutters: CutterRepository,
         films: FilmRepository,
         laminators: LaminatorRepository,
+        sheets: SheetRepository,
     ) -> None:
         """Initializes this instance.
 
         :param cutters: cutter catalog for cut stack height on live assembly.
         :param films: film catalog for lamination compatibility checks.
         :param laminators: laminator catalog for lamination compatibility checks.
+        :param sheets: press sheet catalog for layout and validation.
         """
         self._cutters = cutters
         self._films = films
         self._laminators = laminators
+        self._sheets = sheets
 
     def validate_page_operations(
         self,
@@ -56,9 +60,10 @@ class PrintRunFactory:
         :param specification: the page specification.
 
         :raises InvalidInput: if paper or finishing does not match the specification.
+        :raises SheetNotFound: if the press sheet id is missing.
         """
+        sheet = self._sheets.take(operations.press_sheet)
         reasons: list[str] = []
-        sheet = operations.press_sheet
         sheet_type = sheet.paper.type
         spec_type = specification.paper_type
         if sheet_type != spec_type:
@@ -120,6 +125,27 @@ class PrintRunFactory:
         :return: the assembled print run.
         """
         self.validate_page_operations(operations, specification)
+        sheet = self._sheets.take(imposition.press_sheet)
+        if page_needed < 0:
+            raise InvalidInput(
+                "print_run",
+                f"необходимое количество меньше 0, количество={page_needed}",
+            )
+        page_on_count = imposition.page_on_count(sheet)
+        if page_on_count <= 0:
+            raise InvalidInput(
+                subject="Imposition",
+                reason=(
+                    "на печатный лист влезает "
+                    f"{imposition.count(sheet)} целевых листов"
+                ),
+            )
+        if press_sheet_count(page_needed, page_on_count) <= 0:
+            raise InvalidInput(
+                "print_run",
+                "печатных листов 0, "
+                f"необходимое количество={page_needed}",
+            )
         run = PrintRun(
             run_id,
             imposition,
@@ -127,14 +153,18 @@ class PrintRunFactory:
             page_target=specification.target,
         )
         if operations.print is not None:
-            run.print(operations.print, specification.chroma)
+            run.print(operations.print, specification.chroma, sheet=sheet)
         if operations.laminate is not None:
-            run.laminate(operations.laminate, specification.lamination)
+            run.laminate(
+                operations.laminate,
+                specification.lamination,
+                sheet=sheet,
+            )
         if operations.die_cut is not None:
-            run.die_cut(operations.die_cut)
+            run.die_cut(operations.die_cut, sheet=sheet)
         if operations.cut is not None:
             cutter = self._cutters.take(operations.cut.cutter_id)
-            run.cut(operations.cut, cutter.max_stack)
+            run.cut(operations.cut, cutter.max_stack, sheet=sheet)
         return run
 
     def restore_from_stored_operations(
@@ -182,49 +212,69 @@ class PrintRunFactory:
 
     def assemble_print_runs(
         self,
-        order: Order,
+        product: Product,
+        count: int,
         productions: Mapping[PageSpecification, PageOperations],
-        *,
-        allocate_print_run_id: Callable[[], PrintRunID] | None = None,
-    ) -> list[PrintRun]:
+        starting_run_id: int,
+    ) -> tuple[tuple[PrintRun, ...], int]:
         """Builds one print run per product page and returns them in page order.
 
-        :param order: the order being assembled.
+        :param product: the product being assembled.
+        :param count: order copy count.
         :param productions: page operations keyed by specification.
-        :param allocate_print_run_id: optional id allocator; defaults to order counter.
+        :param starting_run_id: first local print run id to assign.
 
         :raises InvalidInput: if production keys do not match product pages or
             operations do not match a page specification.
 
-        :return: assembled print runs in product page order.
+        :return: assembled print runs in product page order and the next free id.
         """
-        if set(productions) != set(order.product.pages):
+        if set(productions) != set(product.pages):
             raise InvalidInput(
                 subject="order",
                 reason="настройки производства не совпадают со страницами",
             )
 
-        def next_id() -> PrintRunID:
-            if allocate_print_run_id is not None:
-                return allocate_print_run_id()
-            return order.allocate_print_run_id()
-
+        next_id = starting_run_id
         runs: list[PrintRun] = []
-        for spec in order.product.pages:
+        for spec in product.pages:
             ops = productions[spec]
-            spread = order.product.press_spread(spec)
+            spread = product.press_spread(spec)
             imposition = Imposition(
                 spread=spread,
                 press_sheet=ops.press_sheet,
                 edges=spec.edges,
             )
-            page_needed = order.count * order.product.printed_pieces(spec)
+            sheet = self._sheets.take(ops.press_sheet)
+            page_needed = count * product.printed_pieces(spec)
+            if page_needed < 0:
+                raise InvalidInput(
+                    "print_run",
+                    f"необходимое количество меньше 0, количество={page_needed}",
+                )
+            page_on_count = imposition.page_on_count(sheet)
+            if page_on_count <= 0:
+                raise InvalidInput(
+                    subject="Imposition",
+                    reason=(
+                        "на печатный лист влезает "
+                        f"{imposition.count(sheet)} целевых листов"
+                    ),
+                )
+            if press_sheet_count(page_needed, page_on_count) <= 0:
+                raise InvalidInput(
+                    "print_run",
+                    "печатных листов 0, "
+                    f"необходимое количество={page_needed}",
+                )
+            run_id = PrintRunID(next_id)
+            next_id += 1
             run = self.create_from_page_operations(
-                next_id(),
+                run_id,
                 imposition,
                 page_needed,
                 spec,
                 ops,
             )
             runs.append(run)
-        return runs
+        return tuple(runs), next_id

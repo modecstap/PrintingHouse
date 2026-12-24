@@ -22,6 +22,7 @@ from backend.new_core.values.money import Money
 from backend.new_core.errors import InvalidInput
 from backend.new_core.format import Format
 from backend.new_core.imposition import Imposition
+from backend.new_core.imposition.factory import ImpositionFactory
 from backend.new_core.equipment.cutter import Cutter
 from backend.new_core.materials import Paper
 from backend.new_core.operations.print import Print
@@ -53,12 +54,14 @@ _ZERO_CELL = (
 )
 
 
+_FITTING_SHEET = imposition_test_sheet(200, 300)
+
+
 def _fitting_imposition() -> Imposition:
     """Handles fitting imposition.
 
     :return: the Imposition result.
     """
-    press_sheet = imposition_test_sheet(200, 300)
     return Imposition(
         spread=Spread(
             name="t",
@@ -66,7 +69,7 @@ def _fitting_imposition() -> Imposition:
             width=100,
             sheet_count=1,
         ),
-        press_sheet=press_sheet,
+        press_sheet=_FITTING_SHEET.id,
         edges=Edges(name="", bleeds=0, spacing=0),
     )
 
@@ -83,8 +86,8 @@ def _fitting_spec() -> PageSpecification:
             height=imposition.spread.height,
             width=imposition.spread.width,
         ),
-        paper_type=imposition.press_sheet.paper.type,
-        paper_density=imposition.press_sheet.paper.density,
+        paper_type=_FITTING_SHEET.paper.type,
+        paper_density=_FITTING_SHEET.paper.density,
         chroma=Chroma(
             name="0+0",
             cyan=Percent(0),
@@ -108,7 +111,7 @@ def _fitting_print() -> Print:
     return Print(
         printer_id=PrinterID(1),
         operator_id=PressOperatorID(1),
-        sheet=imposition.press_sheet,
+        sheet=_FITTING_SHEET.id,
     )
 
 
@@ -133,15 +136,16 @@ def test_imposition_rejects_count_when_nothing_fits():
         """Handles build.
         """
         press_sheet = imposition_test_sheet(50, 50)
-        Imposition(
-            spread=Spread(
-                name="t",
-                height=100,
-                width=100,
-                sheet_count=1,
-            ),
-            press_sheet=press_sheet,
-            edges=Edges(name="", bleeds=0, spacing=0),
+        spread = Spread(
+            name="t",
+            height=100,
+            width=100,
+            sheet_count=1,
+        )
+        ImpositionFactory.for_sheet(
+            press_sheet,
+            spread,
+            Edges(name="", bleeds=0, spacing=0),
         )
 
     _rejects(message, _build)
@@ -208,7 +212,7 @@ def test_cutter_rejects_a_stack_height_of_zero():
                     width=10,
                     sheet_count=1,
                 ),
-                press_sheet=imposition_test_sheet(30, 40),
+                press_sheet=imposition_test_sheet(30, 40).id,
                 edges=Edges(name="", bleeds=-1, spacing=0),
             ),
             id="bleeds",
@@ -222,7 +226,7 @@ def test_cutter_rejects_a_stack_height_of_zero():
                     width=10,
                     sheet_count=1,
                 ),
-                press_sheet=imposition_test_sheet(30, 40),
+                press_sheet=imposition_test_sheet(30, 40).id,
                 edges=Edges(name="", bleeds=0, spacing=-1),
             ),
             id="spacing",
@@ -315,7 +319,7 @@ def test_negative_measure_is_rejected(message: str, build: bool):
                     width=10,
                     sheet_count=1,
                 ),
-                press_sheet=imposition_test_sheet(30, 40),
+                press_sheet=imposition_test_sheet(30, 40).id,
                 edges=Edges(name="", bleeds=-1, spacing=-1),
             ),
             id="imposition",

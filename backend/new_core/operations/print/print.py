@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from backend.new_core.equipment.printer import PrinterID
-from backend.new_core.materials.sheet import Sheet
+from backend.new_core.materials.sheet import SheetID
 from backend.new_core.personal.press_operator import PressOperatorID
 
 
@@ -19,7 +19,7 @@ class Print:
 
     printer_id: PrinterID
     operator_id: PressOperatorID
-    sheet: Sheet
+    sheet: SheetID
 
     def __hash__(self) -> int:
-        return hash((self.printer_id, self.operator_id, self.sheet.id))
+        return hash((self.printer_id, self.operator_id, self.sheet))

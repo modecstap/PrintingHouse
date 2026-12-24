@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 """Binding press format and printed-piece rules."""
 
 from dataclasses import replace
@@ -36,6 +37,7 @@ from backend.new_core.product import (
 )
 from backend.new_core.imposition import SpreadFactory
 from backend.new_core.pricing import Accountant, CostReport, OrderReport
+from backend.new_core.materials.sheet import Sheet, SheetID
 from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.new_core.operations import PageOperations
 from backend.new_core.values.money import Money
@@ -43,6 +45,7 @@ from backend.new_core.values.percent import Percent
 from backend.test.new_core.in_memory_repositories import (
     InMemorySpringRepository,
     InMemoryOrderRepository,
+    InMemorySheetRepository,
 )
 from backend.test.new_core.test_print_run import (
     _RunPricingFixtures,
@@ -202,8 +205,8 @@ def _page_spec(
     )
 
 
-def _long_side_run() -> tuple[PageSpecification, PageOperations]:
-    run, _, _, _, _, spec = build_worked_run(
+def _long_side_run() -> tuple[PageSpecification, PageOperations, Mapping[SheetID, Sheet]]:
+    run, _, _, _, ctx, spec = build_worked_run(
         target_width=148,
         target_height=210,
         press_width=296,
@@ -213,13 +216,18 @@ def _long_side_run() -> tuple[PageSpecification, PageOperations]:
         lamination=Lamination.DONT,
         page_needed=1,
     )
-    return spec, page_operations_from_run(run)
+    return spec, page_operations_from_run(run), ctx.sheets
+
+
+def _sheet_for_run(run: PrintRun, sheets: Mapping[SheetID, Sheet]) -> Sheet:
+    return sheets[run.imposition.press_sheet]
 
 
 def _make_bound_order(
     spec: PageSpecification,
     production: PageOperations,
     *,
+    sheets: Mapping[SheetID, Sheet],
     sheet_count: int,
     count: int = 1,
     binding: Binding | None = None,
@@ -238,6 +246,7 @@ def _make_bound_order(
             count=count,
             productions={spec: production},
         ),
+        sheets=sheets,
     )
 
 
@@ -333,11 +342,12 @@ def test_product_keeps_the_sheet_count_it_was_given():
 
 def test_staple_long_side_imposes_count_two_not_four():
     """Long-side staple uses spread imposition count 2, not 4 pages."""
-    spec, production = _long_side_run()
+    spec, production, sheets = _long_side_run()
     staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
     order = _make_bound_order(
         spec,
         production,
+        sheets=sheets,
         sheet_count=1,
         binding=staple,
     )
@@ -347,17 +357,23 @@ def test_staple_long_side_imposes_count_two_not_four():
     assert spread.width == expected.width
     assert spread.height == expected.height
     assert spread.sheet_count == 2
-    assert run.imposition.count() == 2
+    assert run.imposition.count(_sheet_for_run(run, sheets)) == 2
     assert run.page_needed == 2
 
-    plain = _make_bound_order(spec, production, sheet_count=1, binding=None)
-    assert plain.print_runs[0].imposition.count() == 4
+    plain = _make_bound_order(
+        spec,
+        production,
+        sheets=sheets,
+        sheet_count=1,
+        binding=None,
+    )
+    assert plain.print_runs[0].imposition.count(_sheet_for_run(plain.print_runs[0], sheets)) == 4
 
 
 def test_bleeds_go_around_the_spread_and_not_across_the_fold():
     """Bleeds wrap the spread cell; a fold bleed would reject this sheet."""
     edges = Edges(name="", bleeds=10, spacing=0)
-    run, _, _, _, _, spec = build_worked_run(
+    run, _, _, _, ctx, spec = build_worked_run(
         target_width=100,
         target_height=100,
         press_width=220,
@@ -373,16 +389,17 @@ def test_bleeds_go_around_the_spread_and_not_across_the_fold():
     order = _make_bound_order(
         spec,
         production,
+        sheets=ctx.sheets,
         sheet_count=1,
         binding=staple,
     )
     run = order.print_runs[0]
-    assert run.imposition.count() == 1
+    assert run.imposition.count(_sheet_for_run(run, ctx.sheets)) == 1
 
 
 def test_spread_that_does_not_fit_is_rejected():
     """A spread that does not fit is rejected like an oversized page."""
-    spec, production = _long_side_run()
+    spec, production, sheets = _long_side_run()
     run_tight, _, _, _, ctx, tight_spec = build_worked_run(
         target_width=148,
         target_height=210,
@@ -411,57 +428,60 @@ def test_spread_that_does_not_fit_is_rejected():
 
 def test_staple_of_eight_sheets_prints_three_runs():
     """Eight sheets at two spreads per sheet need three press sheets."""
-    spec, production = _long_side_run()
+    spec, production, sheets = _long_side_run()
     staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
     order = _make_bound_order(
         spec,
         production,
+        sheets=sheets,
         sheet_count=8,
         binding=staple,
     )
     run = order.print_runs[0]
     assert run.page_needed == 8
-    assert run.imposition_count() == 3
+    assert run.imposition_count(_sheet_for_run(run, sheets)) == 3
     assert order.product.pages[spec] == 8
 
 
 def test_staple_of_seven_sheets_prints_three_runs_then_five():
     """Seven stored sheets round to eight block sheets at tirage 1."""
-    spec, production = _long_side_run()
+    spec, production, sheets = _long_side_run()
     staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
     order = _make_bound_order(
         spec,
         production,
+        sheets=sheets,
         sheet_count=7,
         count=1,
         binding=staple,
     )
     run = order.print_runs[0]
     assert run.page_needed == 8
-    assert run.imposition_count() == 3
+    assert run.imposition_count(_sheet_for_run(run, sheets)) == 3
     assert order.product.pages[spec] == 7
 
 
 def test_staple_of_seven_sheets_and_count_two_prints_five_runs():
     """Seven sheets at tirage 2 need sixteen pages and five press sheets."""
-    spec, production = _long_side_run()
+    spec, production, sheets = _long_side_run()
     staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
     order = _make_bound_order(
         spec,
         production,
+        sheets=sheets,
         sheet_count=7,
         count=2,
         binding=staple,
     )
     run = order.print_runs[0]
     assert run.page_needed == 16
-    assert run.imposition_count() == 5
+    assert run.imposition_count(_sheet_for_run(run, sheets)) == 5
     assert order.product.pages[spec] == 7
 
 
 def test_two_blocks_get_eight_sheets_and_two_sheets():
     """Two blocks share one staple; each block rounds sheets to the spread."""
-    spec_a, production = _long_side_run()
+    spec_a, production, sheets = _long_side_run()
     spec_b = _second_block_spec(spec_a)
     staple = _zero_binding(BindingType.STAPLE, BindingSide.LONG)
     product = Product(
@@ -478,6 +498,7 @@ def test_two_blocks_get_eight_sheets_and_two_sheets():
             count=1,
             productions={spec_a: production, spec_b: production},
         ),
+        sheets=sheets,
     )
     assert order.print_runs[0].page_needed == 8
     assert order.print_runs[1].page_needed == 2
@@ -485,11 +506,12 @@ def test_two_blocks_get_eight_sheets_and_two_sheets():
 
 def test_glue_keeps_page_imposition_for_an_odd_block():
     """Glue binding keeps page imposition for seven sheets."""
-    spec, production = _long_side_run()
+    spec, production, sheets = _long_side_run()
     binding = _zero_binding(BindingType.GLUE, BindingSide.LONG)
     order = _make_bound_order(
         spec,
         production,
+        sheets=sheets,
         sheet_count=7,
         binding=binding,
     )
@@ -498,16 +520,17 @@ def test_glue_keeps_page_imposition_for_an_odd_block():
     assert run.imposition.spread.width == 148
     assert run.imposition.spread.height == 210
     assert run.imposition.spread.sheet_count == 1
-    assert run.imposition.count() == 4
+    assert run.imposition.count(_sheet_for_run(run, sheets)) == 4
 
 
 def test_spiral_keeps_page_imposition_for_an_odd_block():
     """Spiral binding keeps page imposition for seven sheets."""
-    spec, production = _long_side_run()
+    spec, production, sheets = _long_side_run()
     binding = _zero_binding(BindingType.SPIRAL, BindingSide.LONG)
     order = _make_bound_order(
         spec,
         production,
+        sheets=sheets,
         sheet_count=7,
         binding=binding,
     )
@@ -516,16 +539,17 @@ def test_spiral_keeps_page_imposition_for_an_odd_block():
     assert run.imposition.spread.width == 148
     assert run.imposition.spread.height == 210
     assert run.imposition.spread.sheet_count == 1
-    assert run.imposition.count() == 4
+    assert run.imposition.count(_sheet_for_run(run, sheets)) == 4
 
 
 def test_hardcover_keeps_page_imposition_for_an_odd_block():
     """Hardcover binding keeps page imposition for seven sheets."""
-    spec, production = _long_side_run()
+    spec, production, sheets = _long_side_run()
     binding = _zero_binding(BindingType.HARDCOVER, BindingSide.LONG)
     order = _make_bound_order(
         spec,
         production,
+        sheets=sheets,
         sheet_count=7,
         binding=binding,
     )
@@ -534,7 +558,7 @@ def test_hardcover_keeps_page_imposition_for_an_odd_block():
     assert run.imposition.spread.width == 148
     assert run.imposition.spread.height == 210
     assert run.imposition.spread.sheet_count == 1
-    assert run.imposition.count() == 4
+    assert run.imposition.count(_sheet_for_run(run, sheets)) == 4
 
 
 def test_eight_sheets_contribute_sheet_price_over_two_times_four():
@@ -555,10 +579,11 @@ def test_eight_sheets_contribute_sheet_price_over_two_times_four():
             count=1,
             productions={spec: production},
         ),
+        sheets=ctx.sheets,
     )
     run = order.print_runs[0]
-    assert run.imposition.count() == 2
-    assert run.imposition_count() == 3
+    assert run.imposition.count(_sheet_for_run(run, ctx.sheets)) == 2
+    assert run.imposition_count(_sheet_for_run(run, ctx.sheets)) == 3
 
     estimate = _estimate(run, ctx, parts_markup=product.parts_markup)
     sheet = estimate.sheet_report()
@@ -587,6 +612,7 @@ def test_seven_sheets_are_priced_as_eight_block_sheets():
     order = make_order(
         1,
         OrderContent(product=product, count=1, productions={spec: production}),
+        sheets=ctx.sheets,
     )
     assert order.product.pages[spec] == 7
 
@@ -626,6 +652,7 @@ def test_binding_is_added_once_for_two_blocks():
             count=1,
             productions={spec_a: production, spec_b: production},
         ),
+        sheets=ctx.sheets,
     )
     factory = binding_estimate_factory(
         staple_price=Money(Decimal("10")),
@@ -719,10 +746,12 @@ def test_binding_markup_applies_only_to_binding_slice():
     base_order = make_order(
         1,
         OrderContent(product=base_product, count=1, productions={spec: production}),
+        sheets=ctx.sheets,
     )
     marked_order = make_order(
         2,
         OrderContent(product=marked_product, count=1, productions={spec: production}),
+        sheets=ctx.sheets,
     )
     base_report = _product_cost_report(base_order, ctx, binding_factory=factory)
     marked_report = _product_cost_report(
@@ -759,6 +788,7 @@ def test_parts_markup_does_not_change_binding():
     order = make_order(
         1,
         OrderContent(product=product, count=1, productions={spec: production}),
+        sheets=ctx.sheets,
     )
     report = _product_cost_report(order, ctx, binding_factory=factory)
     assert report.material == Money(Decimal("93"))

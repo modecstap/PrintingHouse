@@ -25,6 +25,7 @@ from backend.storage.equipment.glue_binder import SqlGlueBinderRepository
 from backend.storage.equipment.spiral_binder import SqlSpiralBinderRepository
 from backend.storage.equipment.staple_binder import SqlStapleBinderRepository
 from backend.storage.materials.film import SqlFilmRepository
+from backend.storage.materials.sheet import SqlSheetRepository
 from backend.storage.materials.glue import SqlGlueRepository
 from backend.storage.materials.spring import SqlSpringRepository
 from backend.storage.materials.staple import SqlStapleRepository
@@ -76,6 +77,7 @@ def _order_service(session: Session) -> OrderService:
     cutters = SqlCutterRepository(session)
     films = SqlFilmRepository(session)
     laminators = SqlLaminatorRepository(session)
+    sheets = SqlSheetRepository(session)
     return OrderService(
         orders,
         OrderFactory(orders),
@@ -89,6 +91,7 @@ def _order_service(session: Session) -> OrderService:
                 SqlCutterOperatorRepository(session),
                 SqlDieCutterOperatorRepository(session),
                 films,
+                sheets,
             ),
             BindingEstimateFactory(
                 SqlStapleRepository(session),
@@ -106,6 +109,7 @@ def _order_service(session: Session) -> OrderService:
         cutters,
         films,
         laminators,
+        sheets,
     )
 
 
@@ -151,7 +155,11 @@ def test_committed_save_is_visible_on_a_new_session(
     """
     run, _, _, _, ctx, spec = build_worked_run()
     insert_catalogs_from_ctx(db_session, ctx)
-    order = make_order(8, content_from_run(run, spec, count=2))
+    order = make_order(
+        8,
+        content_from_run(run, spec, count=2),
+        sheets=ctx.sheets,
+    )
     SqlOrderRepository(db_session).save(order)
     db_session.commit()
 
@@ -171,7 +179,11 @@ def test_uncommitted_save_is_invisible_on_a_new_session(
     """
     run, _, _, _, ctx, spec = build_worked_run()
     insert_catalogs_from_ctx(db_session, ctx)
-    order = make_order(4, content_from_run(run, spec, count=2))
+    order = make_order(
+        4,
+        content_from_run(run, spec, count=2),
+        sheets=ctx.sheets,
+    )
     SqlOrderRepository(db_session).save(order)
 
     with pytest.raises(OrderNotFound):
@@ -190,7 +202,11 @@ def test_uncommitted_save_does_not_rewind_order_id_sequence(
     run, _, _, _, ctx, spec = build_worked_run()
     insert_catalogs_from_ctx(db_session, ctx)
     orders = SqlOrderRepository(db_session)
-    order = make_order(0, content_from_run(run, spec, count=1))
+    order = make_order(
+        0,
+        content_from_run(run, spec, count=1),
+        sheets=ctx.sheets,
+    )
 
     assert orders.next_id() == OrderID(0)
     db_session.commit()
@@ -215,24 +231,26 @@ def test_uncommitted_replace_does_not_consume_print_run_id(
     run, _, _, _, ctx, spec = build_worked_run()
     insert_catalogs_from_ctx(db_session, ctx)
     content = content_from_run(run, spec, count=1)
-    order = make_order(1, content)
+    order = make_order(1, content, sheets=ctx.sheets)
     SqlOrderRepository(db_session).save(order)
     db_session.commit()
 
     existing = SqlOrderRepository(db_session).take(order.id)
-    extra_runs = print_run_factory(ctx).assemble_print_runs(
-        existing,
+    extra_runs, _ = print_run_factory(ctx).assemble_print_runs(
+        existing.product,
+        existing.count,
         content.productions,
-        allocate_print_run_id=existing.allocate_print_run_id,
+        starting_run_id=existing._next_print_run_id,
     )
     existing.adopt_print_runs(extra_runs)
     SqlOrderRepository(db_session).replace(existing)
 
     reloaded = _take_on_new_session(ph_database, order.id)
-    extra_runs = print_run_factory(ctx).assemble_print_runs(
-        reloaded,
+    extra_runs, _ = print_run_factory(ctx).assemble_print_runs(
+        reloaded.product,
+        reloaded.count,
         content.productions,
-        allocate_print_run_id=reloaded.allocate_print_run_id,
+        starting_run_id=reloaded._next_print_run_id,
     )
     reloaded.adopt_print_runs(extra_runs)
     assert reloaded.print_runs[0].id == PrintRunID(1)

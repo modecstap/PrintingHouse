@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from decimal import Decimal
 from typing import NamedTuple
@@ -10,6 +11,7 @@ from backend.new_core.coating import Coating
 from backend.new_core.equipment.cutter import Cutter, CutterID
 from backend.new_core.equipment.laminator import Laminator, LaminatorID
 from backend.new_core.materials.film import FilmDensity, FilmID, LaminateKind, RollFilm
+from backend.new_core.materials.sheet import Sheet, SheetID
 from backend.new_core.order.print_run import PrintRunFactory
 from backend.new_core.order.order import Order
 from backend.new_core.product import AdditionalWork, Product
@@ -28,6 +30,7 @@ from backend.test.new_core.in_memory_repositories import (
     InMemoryCutterRepository,
     InMemoryFilmRepository,
     InMemoryLaminatorRepository,
+    InMemorySheetRepository,
 )
 
 def page_operations_from_run(run: PrintRun) -> PageOperations:
@@ -134,12 +137,14 @@ def make_order(
     order_id: int,
     content: OrderContent,
     *,
+    sheets: Mapping[SheetID, Sheet],
     created_at: datetime = TEST_ORDER_CREATED_AT,
 ) -> Order:
     """Builds order.
 
     :param order_id: id of the order.
     :param content: the content.
+    :param sheets: press sheets keyed by id for run assembly.
     :param created_at: the created at.
 
     :return: the Order result.
@@ -153,8 +158,17 @@ def make_order(
     )
     cutters = _cutters_for_productions(content.productions)
     films, laminators = _film_laminator_repos_for_productions(content.productions)
-    runs = PrintRunFactory(cutters, films, laminators).assemble_print_runs(
-        order, content.productions,
+    sheet_repo = InMemorySheetRepository(items=dict(sheets))
+    runs, _next_id = PrintRunFactory(
+        cutters,
+        films,
+        laminators,
+        sheet_repo,
+    ).assemble_print_runs(
+        content.product,
+        content.count,
+        content.productions,
+        starting_run_id=0,
     )
     order.adopt_print_runs(runs)
     return order

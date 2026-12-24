@@ -4,9 +4,8 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from backend.new_core.edges import Edges
-from backend.new_core.errors import InvalidInput
 from backend.new_core.imposition.spread import Spread
-from backend.new_core.materials.sheet import Sheet
+from backend.new_core.materials.sheet import Sheet, SheetID
 
 
 __all__ = ["Imposition"]
@@ -18,22 +17,8 @@ class Imposition:
     """
 
     spread: Spread
-    press_sheet: Sheet
+    press_sheet: SheetID
     edges: Edges
-
-    def __post_init__(self) -> None:
-        """Rejects a layout that does not fit.
-
-        :raises InvalidInput: if the grid fits no positive number of target
-        sheets.
-        """
-        count_x, count_y = self._axis_counts()
-        item_count = count_x * count_y
-        if item_count <= 0:
-            raise InvalidInput(
-                subject="Imposition",
-                reason=f"на печатный лист влезает {item_count} целевых листов",
-            )
 
     @property
     def bleeds(self) -> int:
@@ -45,46 +30,56 @@ class Imposition:
         """Press-sheet margin used for layout, in millimeters."""
         return self.edges.spacing
 
-    def thickness(self) -> Decimal:
+    def thickness(self, sheet: Sheet) -> Decimal:
         """Handles thickness.
+
+        :param sheet: catalog press sheet for layout.
 
         :return: the Decimal result.
         """
-        return self.press_sheet.thickness()
+        return sheet.thickness()
 
-    def count(self) -> int:
+    def count(self, sheet: Sheet) -> int:
         """Returns how many spread cells fit on the press sheet.
+
+        :param sheet: catalog press sheet for layout.
 
         :return: the int result.
         """
-        count_x, count_y = self._axis_counts()
+        count_x, count_y = self._axis_counts(sheet)
         return count_x * count_y
 
-    def page_on_count(self) -> int:
+    def page_on_count(self, sheet: Sheet) -> int:
         """Returns how many block sheets one press sheet yields.
+
+        :param sheet: catalog press sheet for layout.
 
         :return: cells on the sheet times sheets in the spread.
         """
-        return self.count() * self.spread.sheet_count
+        return self.count(sheet) * self.spread.sheet_count
 
-    def cuts(self) -> int:
+    def cuts(self, sheet: Sheet) -> int:
         """Returns the cut count for the same grid as count.
+
+        :param sheet: catalog press sheet for layout.
 
         :return: the int result.
         """
-        count_x, count_y = self._axis_counts()
+        count_x, count_y = self._axis_counts(sheet)
         return (max(0, count_x - 1) + max(0, count_y - 1)) * 2 + 4
 
-    def _axis_counts(self) -> tuple[int, int]:
+    def _axis_counts(self, sheet: Sheet) -> tuple[int, int]:
         """Handles axis counts.
+
+        :param sheet: catalog press sheet for layout.
 
         :return: the tuple[int, int] result.
         """
         cell_width = self.spread.width + 2 * self.edges.bleeds
         cell_height = self.spread.height + 2 * self.edges.bleeds
 
-        usable_width = self.press_sheet.format.width - 2 * self.edges.spacing
-        usable_height = self.press_sheet.format.height - 2 * self.edges.spacing
+        usable_width = sheet.format.width - 2 * self.edges.spacing
+        usable_height = sheet.format.height - 2 * self.edges.spacing
         straight_x = usable_width // cell_width
         straight_y = usable_height // cell_height
         turned_x = usable_width // cell_height

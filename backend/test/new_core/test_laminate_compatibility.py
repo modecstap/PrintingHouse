@@ -26,6 +26,7 @@ from backend.test.new_core.in_memory_repositories import (
     InMemoryCutterRepository,
     InMemoryFilmRepository,
     InMemoryLaminatorRepository,
+    InMemorySheetRepository,
 )
 from backend.test.new_core.test_imposition import imposition_test_sheet
 from backend.new_core.equipment.printer import PrinterID
@@ -38,7 +39,7 @@ def _print(sheet) -> Print:
     return Print(
         printer_id=PrinterID(1),
         operator_id=PressOperatorID(1),
-        sheet=sheet,
+        sheet=sheet.id,
     )
 
 
@@ -166,7 +167,7 @@ def test_create_from_page_operations_sets_page_target():
     spec = _spec(target)
     sheet = imposition_test_sheet(200, 300)
     ops = PageOperations(
-        press_sheet=sheet,
+        press_sheet=sheet.id,
         print=_print(sheet),
         laminate=_laminate_op(),
         die_cut=None,
@@ -175,17 +176,19 @@ def test_create_from_page_operations_sets_page_target():
     spread = Spread.from_format(target, 1)
     imposition = Imposition(
         spread=spread,
-        press_sheet=sheet,
+        press_sheet=sheet.id,
         edges=spec.edges,
     )
     films = InMemoryFilmRepository(items={FilmID(1): _roll_film()})
     laminators = InMemoryLaminatorRepository(
         items={LaminatorID(1): _laminator(kind=LaminateKind.ROLL)},
     )
+    sheet_repo = InMemorySheetRepository(items={sheet.id: sheet})
     factory = PrintRunFactory(
         InMemoryCutterRepository(),
         films,
         laminators,
+        sheet_repo,
     )
     run = factory.create_from_page_operations(
         PrintRunID(1),

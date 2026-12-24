@@ -59,7 +59,8 @@ def test_factories_append_in_call_order():
 
     assert tuple(run.operations) == (printing, laminate, cut, die_cut)
     assert spec.chroma == chroma_four_zero()
-    assert run.imposition.press_sheet.paper.type.value == "press"
+    sheet = ctx.sheets[run.imposition.press_sheet]
+    assert sheet.paper.type.value == "press"
     assert spec.lamination is Lamination.ONE_ZERO
     assert spec.film_id == FilmID(1)
     assert die_cut.operator_id is operator.id

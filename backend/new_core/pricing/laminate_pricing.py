@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from backend.new_core.equipment.laminator import Laminator
 from backend.new_core.materials.film import Film
+from backend.new_core.materials.sheet import Sheet
 from backend.new_core.operations.laminate import (
     reject_incompatible_lamination,
 )
@@ -29,6 +30,7 @@ class LaminatePricing:
     film: Film
     print_run: PrintRun
     times: int
+    sheet: Sheet
 
     def report(self) -> CostReport:
         """Handles report.
@@ -44,7 +46,7 @@ class LaminatePricing:
             self.lamination,
             self.print_run.page_target,
         )
-        press_format = self.print_run.imposition.press_sheet.format
+        press_format = self.sheet.format
         return CostReport(
             material=self.film.material_cost(
                 press_format=press_format,

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from backend.new_core.pricing.cost_report import CostReport
 from backend.new_core.pricing.strategy import PricingStrategy
+from backend.new_core.materials.sheet import Sheet
 from backend.new_core.order.print_run import PrintRun
 from backend.new_core.values import Percent
 
@@ -20,6 +21,7 @@ class RunEstimate:
 
     _strategies: tuple[PricingStrategy, ...]
     _run: PrintRun
+    _press_sheet: Sheet
     _parts_markup: Percent = Percent(0)
 
     @classmethod
@@ -28,12 +30,14 @@ class RunEstimate:
             strategies: Sequence[PricingStrategy],
             *,
             run: PrintRun | None = None,
+            press_sheet: Sheet,
             parts_markup: Percent = Percent(0),
     ) -> RunEstimate:
         """Builds an estimate from strategies and optionally pins the run.
 
         :param strategies: the strategies.
         :param run: the run.
+        :param press_sheet: catalog sheet for imposition layout on the run.
         :param parts_markup: the parts markup.
 
         :raises ValueError: if strategies disagree on the run, or both are empty
@@ -54,6 +58,7 @@ class RunEstimate:
         return cls(
             _strategies=tuple(strategies),
             _run=resolved,
+            _press_sheet=press_sheet,
             _parts_markup=parts_markup,
         )
 
@@ -65,7 +70,7 @@ class RunEstimate:
         report = CostReport.zero()
         for strategy in self._strategies:
             report += strategy.report()
-        spreads = self._run.imposition_count()
+        spreads = self._run.imposition_count(self._press_sheet)
         report = report / spreads
         return report.apply_markup(self._parts_markup)
 
@@ -84,4 +89,4 @@ class RunEstimate:
 
         :return: the int result.
         """
-        return self._run.imposition.page_on_count()
+        return self._run.imposition.page_on_count(self._press_sheet)

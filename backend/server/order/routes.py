@@ -5,8 +5,10 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Response
 from backend.new_core.order import OrderService
 from backend.new_core.order import OrderContent, OrderID
+from backend.new_core.materials.sheet import SheetRepository
 from backend.server.dependencies import (
     get_order_service,
+    get_sheet_repository,
     require_sales_or_engineer,
 )
 from backend.server.order.dto import (
@@ -35,6 +37,7 @@ router = APIRouter(prefix="/api/orders", tags=["orders"])
 def list_orders(
     _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[OrderService, Depends(get_order_service)],
+    sheets: Annotated[SheetRepository, Depends(get_sheet_repository)],
     limit: int = 50,
 ) -> list[OrderDto]:
     """Returns the newest orders up to ``limit``.
@@ -44,7 +47,7 @@ def list_orders(
 
     :return: the list[OrderDto] result.
     """
-    return [order_to_dto(order) for order in service.get_orders(limit)]
+    return [order_to_dto(order, sheets) for order in service.get_orders(limit)]
 
 
 @router.get("/{order_id}", response_model=OrderDto)
@@ -52,6 +55,7 @@ def get_order(
     order_id: int,
     _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[OrderService, Depends(get_order_service)],
+    sheets: Annotated[SheetRepository, Depends(get_sheet_repository)],
 ) -> OrderDto:
     """Returns one order by id.
 
@@ -60,7 +64,7 @@ def get_order(
 
     :return: the OrderDto result.
     """
-    return order_to_dto(service.get_order(OrderID(order_id)))
+    return order_to_dto(service.get_order(OrderID(order_id)), sheets)
 
 
 @router.get("/{order_id}/report", response_model=OrderReportDto)

@@ -135,7 +135,7 @@ def test_order_report_keeps_stored_sheet_price_after_catalog_replace():
     prepared = product_from_run(run, spec, operations=())
     order_id = service.save(prepared.product, prepared.productions, count=1)
     before = service.order_report(order_id)
-    sheet = sheets.take(run.imposition.press_sheet.id)
+    sheet = sheets.take(run.imposition.press_sheet)
     sheets.replace(
         replace(
             sheet,

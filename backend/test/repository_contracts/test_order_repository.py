@@ -111,6 +111,7 @@ def test_save_then_take_round_trips_binding_markup(
     order = make_order(
         20,
         content_from_run(run, spec, count=2, binding_markup=Percent(25)),
+        sheets=ctx.sheets,
     )
     if kind == "sql":
         session: Session = request.getfixturevalue("db_session")
@@ -191,7 +192,7 @@ def test_replace_updates_description_and_count_keeps_created_at(
         description="до",
     )
     assert order.created_at == TEST_ORDER_CREATED_AT
-    run, _, _, _, _, spec = build_worked_run()
+    run, _, _, _, ctx, spec = build_worked_run()
     replaced = make_order(
         12,
         content_from_run(
@@ -201,6 +202,7 @@ def test_replace_updates_description_and_count_keeps_created_at(
             description="после",
             parts_markup=Percent(17),
         ),
+        sheets=ctx.sheets,
         created_at=order.created_at,
     )
     repo.replace(replaced)  # type: ignore[attr-defined]

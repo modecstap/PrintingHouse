@@ -8,6 +8,7 @@ from decimal import Decimal
 from backend.new_core.chroma import Chroma
 from backend.new_core.equipment.printer import Printer
 from backend.new_core.format import Format
+from backend.new_core.materials.sheet import Sheet
 from backend.new_core.order.print_run import PrintRun
 from backend.new_core.personal.press_operator import PressOperator
 from backend.new_core.pricing.cost_report import CostReport
@@ -50,13 +51,14 @@ class PrintPricing:
     chroma: Chroma
     print_run: PrintRun
     times: int
+    sheet: Sheet
 
     def report(self) -> CostReport:
         """Handles report.
 
         :return: the CostReport result.
         """
-        sheet_format = self.print_run.imposition.press_sheet.format
+        sheet_format = self.sheet.format
         cyan, magenta, yellow, black = consumed_sheets(
             self.chroma,
             sheet_format,
@@ -69,7 +71,7 @@ class PrintPricing:
             + prices.yellow * yellow
             + prices.black * black
         )
-        paper = self.print_run.imposition.press_sheet.price()
+        paper = self.sheet.price()
         material = (paper + ink) * self.times
         chroma = self.chroma
         if (

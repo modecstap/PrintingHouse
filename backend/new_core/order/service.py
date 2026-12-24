@@ -12,6 +12,7 @@ from backend.new_core.order.pricing import OrderPriceReport, OrderPricing
 from backend.new_core.equipment.cutter import CutterRepository
 from backend.new_core.equipment.laminator import LaminatorRepository
 from backend.new_core.materials.film import FilmRepository
+from backend.new_core.materials.sheet import SheetRepository
 from backend.new_core.operations import PageOperations
 from backend.new_core.order.print_run import PrintRunFactory
 from backend.new_core.product import PageSpecification, Product
@@ -71,6 +72,7 @@ class OrderService:
         cutters: CutterRepository,
         films: FilmRepository,
         laminators: LaminatorRepository,
+        sheets: SheetRepository,
     ) -> None:
         """:param orders: the orders.
 
@@ -80,12 +82,18 @@ class OrderService:
         :param cutters: cutter catalog for cut stack height on assembly.
         :param films: film catalog for lamination compatibility on assembly.
         :param laminators: laminator catalog for lamination compatibility on assembly.
+        :param sheets: press sheet catalog for run assembly.
         """
         self._orders = orders
         self._order_factory = order_factory
         self._pricing = pricing
         self._references = references
-        self._print_run_factory = PrintRunFactory(cutters, films, laminators)
+        self._print_run_factory = PrintRunFactory(
+            cutters,
+            films,
+            laminators,
+            sheets,
+        )
 
     def get_orders(self, limit: int) -> tuple[Order, ...]:
         """Returns the latest orders by id.
@@ -230,5 +238,10 @@ class OrderService:
         :param order: the order.
         :param productions: page operations per specification.
         """
-        runs = self._print_run_factory.assemble_print_runs(order, productions)
+        runs, _next_id = self._print_run_factory.assemble_print_runs(
+            order.product,
+            order.count,
+            productions,
+            starting_run_id=order._next_print_run_id,
+        )
         order.adopt_print_runs(runs)

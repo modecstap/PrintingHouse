@@ -43,6 +43,7 @@ from backend.test.new_core.in_memory_repositories import (
     InMemoryStapleBinderRepository,
     InMemoryStapleOperatorRepository,
     InMemoryStapleRepository,
+    InMemorySheetRepository,
 )
 from backend.new_core.equipment.cutter import Cutter, CutterID
 from backend.new_core.equipment.laminator import Laminator, LaminatorID
@@ -227,6 +228,7 @@ def pricing_strategy_factory(
         InMemoryCutterOperatorRepository(items=dict(ctx.cutter_operators)),
         InMemoryDieCutterOperatorRepository(items=dict(ctx.die_cut_operators)),
         film_repo,
+        InMemorySheetRepository(items=dict(ctx.sheets)),
     )
 
 
@@ -294,6 +296,7 @@ def print_run_factory(ctx: _RunPricingFixtures) -> PrintRunFactory:
         InMemoryCutterRepository(items=dict(ctx.cutters)),
         InMemoryFilmRepository(items=dict(ctx.films)),
         InMemoryLaminatorRepository(items=dict(ctx.laminators)),
+        InMemorySheetRepository(items=dict(ctx.sheets)),
     )
 
 
@@ -331,6 +334,7 @@ def order_service(
         InMemoryCutterRepository(items=dict(ctx.cutters)),
         film_repo,
         InMemoryLaminatorRepository(items=dict(ctx.laminators)),
+        InMemorySheetRepository(items=dict(ctx.sheets)),
     )
 
 
@@ -450,7 +454,7 @@ def _worked_run_block_operations(
     printing = Print(
         printer_id=catalog.printer.id,
         operator_id=catalog.press_operator.id,
-        sheet=catalog.press_sheet,
+        sheet=catalog.press_sheet.id,
     )
     run_operations: list = [printing]
     include_laminate = with_laminate and lamination is not Lamination.DONT
@@ -560,11 +564,11 @@ def build_worked_run(  # pylint: disable=too-many-arguments
     )
     imposition = Imposition(
         spread=Spread.from_format(target, 1),
-        press_sheet=catalog.press_sheet,
+        press_sheet=catalog.press_sheet.id,
         edges=edges,
     )
     page_ops = PageOperations(
-        press_sheet=catalog.press_sheet,
+        press_sheet=catalog.press_sheet.id,
         print=printing,
         laminate=laminate,
         die_cut=None,
@@ -701,7 +705,8 @@ def attach_die_cut_operator(
         name=f"№ {operator_id}",
         salary_by_operation=Money(salary),
     )
-    run.die_cut(DieCut(operator_id=die_operator.id))
+    sheet = ctx.sheets[run.imposition.press_sheet]
+    run.die_cut(DieCut(operator_id=die_operator.id), sheet=sheet)
     ctx.die_cut_operators[die_operator.id] = die_operator
     return die_operator
 
@@ -724,9 +729,11 @@ def _estimate(
         pricing_strategy_factory(ctx).create(operation, run)
         for operation in run.operations
     ]
+    sheet = ctx.sheets[run.imposition.press_sheet]
     return RunEstimate.create(
         strategies,
         run=run,
+        press_sheet=sheet,
         parts_markup=parts_markup,
     )
 
@@ -745,20 +752,19 @@ def test_print_run_allows_empty_operations():
 
 def test_print_run_rejects_second_print():
     """A second print raises."""
-    run, printing, _, _, _, spec = build_run_without_block_operations()
+    run, printing, _, _, ctx, spec = build_run_without_block_operations()
+    sheet = ctx.sheets[run.imposition.press_sheet]
     with pytest.raises(InvalidInput, match="печать уже добавлена"):
-        run.print(printing, spec.chroma)
+        run.print(printing, spec.chroma, sheet=sheet)
 
 
 def test_print_run_rejects_print_with_foreign_sheet():
     """Print rejects a sheet that is not the imposition press sheet."""
-    run, printing, _, _, _, spec = build_run_without_block_operations()
+    run, printing, _, _, ctx, spec = build_run_without_block_operations()
+    sheet = ctx.sheets[run.imposition.press_sheet]
     foreign = replace(
         printing,
-        sheet=replace(
-            printing.sheet,
-            id=SheetID(printing.sheet.id.value + 99),
-        ),
+        sheet=SheetID(printing.sheet.value + 99),
     )
     with pytest.raises(InvalidInput, match="печатный лист не совпадает"):
-        run.print(foreign, spec.chroma)
+        run.print(foreign, spec.chroma, sheet=sheet)

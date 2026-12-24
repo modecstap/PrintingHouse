@@ -27,6 +27,7 @@ from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
 from backend.server import dependencies
 from backend.server.app import create_app
+from backend.test.new_core.in_memory_repositories import InMemorySheetRepository
 from backend.test.new_core.test_print_run import build_worked_run
 from backend.test.server.conftest import InMemoryUserStore, _DummyDatabase
 from backend.test.storage.helpers import (
@@ -201,6 +202,7 @@ _AUTH = AuthConfig("unit-test-secret", "HS256", 60)
 
 def _client_with_fake(
         fake: _FakeOrderService,
+        sheets: InMemorySheetRepository | None = None,
 ) -> tuple[TestClient, dict[str, str]]:
     """Handles client with fake.
 
@@ -210,7 +212,9 @@ def _client_with_fake(
     """
     store = InMemoryUserStore({"tester": hash_password("pass")})
     app = create_app(_AUTH, _DummyDatabase())
+    sheet_repo = sheets or InMemorySheetRepository()
     app.dependency_overrides[dependencies.get_order_service] = lambda: fake
+    app.dependency_overrides[dependencies.get_sheet_repository] = lambda: sheet_repo
     app.dependency_overrides[dependencies.get_user_store] = lambda: store
     app.dependency_overrides[dependencies.get_auth_config] = lambda: _AUTH
     token = create_access_token("tester", _AUTH)
@@ -223,7 +227,7 @@ def _product_payload() -> dict:
 
     :return: the dict result.
     """
-    run, _, _, _, _, spec = build_worked_run()
+    run, _, _, _, ctx, spec = build_worked_run()
     prepared = product_from_run(run, spec)
     from backend.server.product import product_to_dto
 
@@ -231,6 +235,7 @@ def _product_payload() -> dict:
         "product": product_to_dto(
             prepared.product,
             prepared.productions,
+            InMemorySheetRepository(items=dict(ctx.sheets)),
         ).model_dump(mode="json"),
         "count": 2,
     }
@@ -314,10 +319,11 @@ def test_get_order_404():
 def test_list_limit_query():
     """Handles test list limit query.
     """
-    run, _, _, _, _, spec = build_worked_run()
-    order = make_order(1, content_from_run(run, spec, count=1))
+    run, _, _, _, ctx, spec = build_worked_run()
+    order = make_order(1, content_from_run(run, spec, count=1), sheets=ctx.sheets)
+    sheets = InMemorySheetRepository(items=dict(ctx.sheets))
     fake = _FakeOrderService(orders=(order,))
-    client, headers = _client_with_fake(fake)
+    client, headers = _client_with_fake(fake, sheets)
     response = client.get("/api/orders?limit=1", headers=headers)
     assert response.status_code == 200
     assert len(response.json()) == 1
@@ -428,7 +434,7 @@ def test_negative_binding_price_is_422_and_does_not_save():
 
 def test_get_and_list_return_binding():
     """GET and list return binding on the product; absent binding is null."""
-    run, _, _, _, _, spec = build_worked_run()
+    run, _, _, _, ctx, spec = build_worked_run()
     prepared = product_from_run(run, spec)
     staple_binding = StapleBinding(
         side=BindingSide.LONG,
@@ -452,13 +458,16 @@ def test_get_and_list_return_binding():
             description="",
             productions=prepared.productions,
         ),
+        sheets=ctx.sheets,
     )
     plain_order = make_order(
         6,
         content_from_run(run, spec, count=1),
+        sheets=ctx.sheets,
     )
+    sheets = InMemorySheetRepository(items=dict(ctx.sheets))
     fake = _FakeOrderService(orders=(bound_order, plain_order))
-    client, headers = _client_with_fake(fake)
+    client, headers = _client_with_fake(fake, sheets)
     expected_binding = {
         "type": "STAPLE",
         "side": "LONG",
@@ -484,7 +493,7 @@ def test_get_and_list_return_binding():
 
 def test_get_and_list_return_spiral_binding():
     """GET and list return spiral binding with spring_id, without material_price."""
-    run, _, _, _, _, spec = build_worked_run()
+    run, _, _, _, ctx, spec = build_worked_run()
     prepared = product_from_run(run, spec)
     spiral_binding = SpiralBinding(
         side=BindingSide.SHORT,
@@ -508,9 +517,11 @@ def test_get_and_list_return_spiral_binding():
             description="",
             productions=prepared.productions,
         ),
+        sheets=ctx.sheets,
     )
+    sheets = InMemorySheetRepository(items=dict(ctx.sheets))
     fake = _FakeOrderService(orders=(bound_order,))
-    client, headers = _client_with_fake(fake)
+    client, headers = _client_with_fake(fake, sheets)
     expected_binding = {
         "type": "SPIRAL",
         "side": "SHORT",
@@ -712,10 +723,11 @@ def test_delete_order_missing_token_401():
 
 def test_quote_list_get_and_report_do_not_save_or_replace():
     """Quote and GET order routes do not call save or replace."""
-    run, _, _, _, _, spec = build_worked_run()
-    order = make_order(1, content_from_run(run, spec, count=1))
+    run, _, _, _, ctx, spec = build_worked_run()
+    order = make_order(1, content_from_run(run, spec, count=1), sheets=ctx.sheets)
+    sheets = InMemorySheetRepository(items=dict(ctx.sheets))
     fake = _FakeOrderService(orders=(order,))
-    client, headers = _client_with_fake(fake)
+    client, headers = _client_with_fake(fake, sheets)
 
     assert client.post(
         "/api/orders/quote",

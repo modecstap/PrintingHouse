@@ -82,6 +82,10 @@ class OrderPricing:
             self._pricing_factory.create(operation, run)
             for operation in run.operations
         ]
+        press_sheet = self._pricing_factory.press_sheet_for(run)
         return RunEstimate.create(
-            strategies, run=run, parts_markup=parts_markup
+            strategies,
+            run=run,
+            press_sheet=press_sheet,
+            parts_markup=parts_markup,
         )

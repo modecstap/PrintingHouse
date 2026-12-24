@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from backend.new_core.materials.sheet import SheetRepository
 from backend.new_core.order import Order
 from backend.new_core.order.pricing import OrderPriceReport
 from backend.new_core.errors import InvalidInput
@@ -86,6 +87,7 @@ def _page_to_dto(
         specification: PageSpecification,
         count: int,
         run: PrintRun,
+        sheets: SheetRepository,
 ) -> PageDto:
     """Serializes one product page from its specification and print run.
 
@@ -96,10 +98,11 @@ def _page_to_dto(
     :return: the PageDto result.
     """
     print_dto, laminate_dto, die_cut_dto, cut_dto = _operation_dtos_from_run(run)
+    press_sheet = sheets.take(run.imposition.press_sheet)
     return PageDto(
         specification=page_specification_to_dto(specification),
         count=count,
-        press_sheet=sheet_to_read_dto(run.imposition.press_sheet),
+        press_sheet=sheet_to_read_dto(press_sheet),
         print=print_dto,
         laminate=laminate_dto,
         die_cut=die_cut_dto,
@@ -107,10 +110,11 @@ def _page_to_dto(
     )
 
 
-def order_to_dto(order: Order) -> OrderDto:
+def order_to_dto(order: Order, sheets: SheetRepository) -> OrderDto:
     """Serializes a stored order.
 
     :param order: the order.
+    :param sheets: catalog used to embed press sheets in page blocks.
 
     :return: the OrderDto result.
     """
@@ -128,7 +132,7 @@ def order_to_dto(order: Order) -> OrderDto:
             parts_markup=order.product.parts_markup.value,
             binding_markup=order.product.binding_markup.value,
             blocks=tuple(
-                _page_to_dto(spec, count, run)
+                _page_to_dto(spec, count, run, sheets)
                 for (spec, count), run in zip(
                     order.product.pages.items(),
                     order.print_runs,

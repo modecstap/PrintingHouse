@@ -73,12 +73,15 @@ def _client_with_db(
 
 def _valid_product_payload() -> dict:
     """Quote or save body built from the worked-run product."""
-    run, _, _, _, _, spec = build_worked_run()
+    run, _, _, _, ctx, spec = build_worked_run()
     prepared = product_from_run(run, spec)
+    from backend.test.new_core.in_memory_repositories import InMemorySheetRepository
+
     return {
         "product": product_to_dto(
             prepared.product,
             prepared.productions,
+            InMemorySheetRepository(items=dict(ctx.sheets)),
         ).model_dump(mode="json"),
         "count": 2,
     }
@@ -319,7 +322,7 @@ def test_failed_http_save_rolls_back_new_format(
 
     response = client.post("/api/orders", headers=headers, json=payload)
 
-    assert response.status_code == 500
+    assert response.status_code == 404
     verify = ph_database.session_factory()
     try:
         assert client.get("/api/orders", headers=headers).json() == []

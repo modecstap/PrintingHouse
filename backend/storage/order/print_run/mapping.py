@@ -85,7 +85,7 @@ def save_print_runs_for_order(
             id=run.id.value,
             position=position,
             page_needed=run.page_needed,
-            press_sheet_id=run.imposition.press_sheet.id.value,
+            press_sheet_id=run.imposition.press_sheet.value,
             edges_id=edges_repo.find_or_add(run.imposition.edges),
             chroma_id=chroma_id,
             lamination=lamination,
@@ -147,11 +147,11 @@ def load_print_runs_for_order(
             raise RuntimeError(
                 f"print run id={row.id}: no press spread for specification",
             )
-        press_sheet = sheet_repo.take(SheetID(row.press_sheet_id))
+        press_sheet_id = SheetID(row.press_sheet_id)
         edges = edges_repo.edges_from_row_id(row.edges_id)
         imposition = Imposition(
             spread=spread,
-            press_sheet=press_sheet,
+            press_sheet=press_sheet_id,
             edges=edges,
         )
         run = PrintRun(
@@ -238,11 +238,10 @@ def _load_operation_subtype(
             "print_run_prints",
             op_row.id,
         )
-        sheet = sheet_repo.take(SheetID(sub.sheet_id))
         return Print(
             printer_id=PrinterID(sub.printer_id),
             operator_id=PressOperatorID(sub.operator_id),
-            sheet=sheet,
+            sheet=SheetID(sub.sheet_id),
         )
     if op_row.kind == "laminate":
         sub = _require_subtype_row(
@@ -288,7 +287,7 @@ def _persist_operation_subtype(
                 operation_id=operation_id,
                 printer_id=operation.printer_id.value,
                 operator_id=operation.operator_id.value,
-                sheet_id=operation.sheet.id.value,
+                sheet_id=operation.sheet.value,
             ),
         )
         return

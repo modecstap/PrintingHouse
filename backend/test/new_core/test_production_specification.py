@@ -31,13 +31,20 @@ from backend.test.new_core.in_memory_repositories import (
     InMemoryCutterRepository,
     InMemoryFilmRepository,
     InMemoryLaminatorRepository,
+    InMemorySheetRepository,
 )
 
-_PRINT_RUN_FACTORY = PrintRunFactory(
-    InMemoryCutterRepository(),
-    InMemoryFilmRepository(),
-    InMemoryLaminatorRepository(),
-)
+
+def _print_run_factory(*sheets: Sheet) -> PrintRunFactory:
+    sheet_repo = InMemorySheetRepository(
+        items={sheet.id: sheet for sheet in sheets},
+    )
+    return PrintRunFactory(
+        InMemoryCutterRepository(),
+        InMemoryFilmRepository(),
+        InMemoryLaminatorRepository(),
+        sheet_repo,
+    )
 from backend.test.new_core.test_imposition import imposition_test_sheet
 from backend.test.new_core.test_print_run import chroma_four_zero
 
@@ -85,10 +92,11 @@ def _spec(
 
 
 def _print(sheet: Sheet | None = None) -> Print:
+    resolved = sheet or imposition_test_sheet(200, 300)
     return Print(
         printer_id=PrinterID(1),
         operator_id=PressOperatorID(1),
-        sheet=sheet or imposition_test_sheet(200, 300),
+        sheet=resolved.id,
     )
 
 
@@ -101,7 +109,7 @@ def _page_operations(
 ) -> PageOperations:
     press_sheet = sheet or imposition_test_sheet(200, 300)
     return PageOperations(
-        press_sheet=press_sheet,
+        press_sheet=press_sheet.id,
         print=_print(press_sheet),
         laminate=laminate,
         die_cut=die_cut,
@@ -126,8 +134,12 @@ def _check(
         cut=cut,
     )
     spread = Spread.from_format(spec.target, 1)
-    Imposition(spread=spread, press_sheet=ops.press_sheet, edges=spec.edges)
-    _PRINT_RUN_FACTORY.validate_page_operations(ops, spec)
+    Imposition(
+        spread=spread,
+        press_sheet=press_sheet.id,
+        edges=spec.edges,
+    )
+    _print_run_factory(press_sheet).validate_page_operations(ops, spec)
 
 
 def test_paper_type_matches_after_stripping_spaces():
@@ -256,10 +268,10 @@ def test_production_imposition_count_matches_direct_imposition():
     target = Format(name="t", height=100, width=100)
     ops = _page_operations(sheet=sheet)
     spread = Spread.from_format(target, 1)
-    direct = Imposition(spread=spread, press_sheet=sheet, edges=edges)
+    direct = Imposition(spread=spread, press_sheet=sheet.id, edges=edges)
     built = Imposition(
         spread=spread,
         press_sheet=ops.press_sheet,
         edges=edges,
     )
-    assert built.count() == direct.count()
+    assert built.count(sheet) == direct.count(sheet)
