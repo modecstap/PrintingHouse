@@ -87,6 +87,8 @@ from backend.new_core.values import Percent
 from backend.test.storage.helpers import (
     TEST_ORDER_CREATED_AT,
     assembly_additional_work,
+    content_from_run,
+    make_order,
     product_from_run,
 )
 
@@ -839,4 +841,121 @@ def test_order_factory_rehydrate_page_needed_zero_is_corrupt():
     run, _, _, _, _, spec = build_worked_run()
     record = replace(_record_from_run(run), page_needed=0)
     order = _rehydrate_order(count=5, records=(record,), run=run, specification=spec)
+    assert order.is_corrupt
+
+
+def test_order_equality_is_by_id_only():
+    """Two orders with the same id compare equal regardless of count."""
+    run, _, _, _, ctx, spec = build_worked_run()
+    content = content_from_run(run, spec, count=2)
+    first = make_order(9, content, sheets=ctx.sheets)
+    second = Order(
+        first.id,
+        first.product,
+        count=99,
+        description="другой",
+        created_at=first.created_at,
+        print_runs=first.print_runs,
+        next_print_run_id=first.next_print_run_id,
+    )
+    assert first == second
+    other = make_order(10, content, sheets=ctx.sheets)
+    assert first != other
+
+
+def test_print_run_equality_is_by_id_only():
+    """Two print runs with the same id compare equal regardless of page_needed."""
+    run, _, _, _, _, spec = build_worked_run()
+    twin = PrintRun(
+        run.id,
+        run.imposition,
+        page_needed=run.page_needed + 100,
+        page_target=run.page_target,
+    )
+    assert run == twin
+    other = PrintRun(
+        PrintRunID(run.id.value + 1),
+        run.imposition,
+        run.page_needed,
+        page_target=run.page_target,
+    )
+    assert run != other
+
+
+def test_order_aggregate_fields_are_read_only():
+    """Order count and print_runs cannot be mutated from outside."""
+    run, _, _, _, ctx, spec = build_worked_run()
+    order = make_order(1, content_from_run(run, spec, count=1), sheets=ctx.sheets)
+    with pytest.raises(AttributeError):
+        order.count = 5  # type: ignore[misc]
+    with pytest.raises(AttributeError):
+        order.print_runs.append(order.print_runs[0])  # type: ignore[attr-defined]
+
+
+def test_order_constructor_accepts_count_below_one():
+    """Birth invariants are not enforced on the Order constructor."""
+    run, _, _, _, _, spec = build_worked_run()
+    prepared = product_from_run(run, spec)
+    order = Order(
+        OrderID(0),
+        prepared.product,
+        count=0,
+        description="",
+        created_at=TEST_ORDER_CREATED_AT,
+        print_runs=(),
+        next_print_run_id=0,
+    )
+    assert order.count == 0
+
+
+def test_print_run_constructor_accepts_invalid_page_needed():
+    """Birth invariants are not enforced on the PrintRun constructor."""
+    run, _, _, _, _, _ = build_worked_run()
+    invalid = PrintRun(
+        run.id,
+        run.imposition,
+        page_needed=-3,
+        page_target=run.page_target,
+    )
+    assert invalid.page_needed == -3
+
+
+def test_order_factory_new_rejects_count_below_one():
+    run, _, _, _, ctx, spec = build_worked_run()
+    prepared = product_from_run(run, spec)
+    orders = InMemoryOrderRepository()
+    factory = OrderFactory(orders, print_run_factory(ctx))
+    with pytest.raises(InvalidInput, match="количество меньше 1"):
+        factory.new(prepared.product, prepared.productions, count=0)
+
+
+def test_order_factory_new_rejects_zero_press_sheets():
+    run, _, _, _, ctx, spec = build_worked_run()
+    prepared = product_from_run(run, spec)
+    product = replace(prepared.product, pages={spec: 0})
+    orders = InMemoryOrderRepository()
+    factory = OrderFactory(orders, print_run_factory(ctx))
+    with pytest.raises(InvalidInput, match="печатных листов 0"):
+        factory.new(product, prepared.productions, count=1)
+
+
+def test_order_replace_rejects_count_below_one():
+    run, _, _, _, ctx, spec = build_worked_run()
+    order = make_order(3, content_from_run(run, spec, count=2), sheets=ctx.sheets)
+    with pytest.raises(InvalidInput, match="количество меньше 1"):
+        order.replace(
+            order.product,
+            0,
+            order.description,
+            order.print_runs,
+            order.next_print_run_id,
+        )
+
+
+def test_order_factory_rehydrate_preserves_id_without_next_id():
+    """Rehydrate builds from stored data only; id is unchanged when corrupt."""
+    run, _, _, _, _, spec = build_worked_run()
+    record = _record_from_run(run)
+    order = _rehydrate_order(count=0, records=(record,), run=run, specification=spec)
+    assert order.id == OrderID(1)
     assert order.is_corrupt

@@ -28,7 +28,12 @@ from backend.test.repository_contracts.order_seed import (
 )
 from backend.test.repository_contracts.session_commit import CommitAfterMutation
 from backend.test.new_core.test_print_run import build_worked_run, print_run_factory
-from backend.test.storage.helpers import TEST_ORDER_CREATED_AT, content_from_run, make_order
+from backend.test.storage.helpers import (
+    TEST_ORDER_CREATED_AT,
+    assert_order_persisted_equal,
+    content_from_run,
+    make_order,
+)
 
 _BACKENDS: tuple[BackendKind, ...] = ("in_memory", "sql")
 
@@ -103,7 +108,7 @@ def test_save_then_take_round_trips_full_order(
     repo, kind = order_repo
     order = _save_with_catalogs(repo, kind, request, 5, count=4, description="полный граф")
     loaded = repo.take(order.id)  # type: ignore[attr-defined]
-    assert loaded == order
+    assert_order_persisted_equal(loaded, order)
 
 
 def test_save_then_take_round_trips_binding_markup(
@@ -212,7 +217,7 @@ def test_replace_updates_description_and_count_keeps_created_at(
     )
     repo.replace(replaced)  # type: ignore[attr-defined]
     loaded = repo.take(OrderID(12))  # type: ignore[attr-defined]
-    assert loaded == replaced
+    assert_order_persisted_equal(loaded, replaced)
 
 
 def test_take_latest_orders_by_descending_id(
@@ -282,7 +287,9 @@ def test_save_pages_without_print_runs_does_not_synthesize_runs(
     repo.save(order)  # type: ignore[attr-defined]
     loaded = repo.take(order.id)  # type: ignore[attr-defined]
     assert not loaded.print_runs
-    assert loaded == order
+    if kind == "sql":
+        assert loaded.is_corrupt
+    assert_order_persisted_equal(loaded, order)
 
 
 def test_staple_binding_round_trips(
@@ -299,7 +306,7 @@ def test_staple_binding_round_trips(
     repo.save(order)  # type: ignore[attr-defined]
     loaded = repo.take(order.id)  # type: ignore[attr-defined]
     assert loaded.product.binding == order.product.binding
-    assert loaded == order
+    assert_order_persisted_equal(loaded, order)
 
 
 def test_reload_keeps_stored_cut_times_after_cutter_max_stack_change(

@@ -73,6 +73,7 @@ __all__ = [
     "product_from_run",
     "content_from_run",
     "assert_print_run_equal",
+    "assert_order_persisted_equal",
     "WORKED_PAGE_COUNT",
 ]
 
@@ -339,3 +340,24 @@ def assert_print_run_equal(stored: PrintRun, expected: PrintRun) -> None:
     assert stored.chroma == expected.chroma
     assert stored.lamination == expected.lamination
     assert stored.page_target == expected.page_target
+
+
+def assert_order_persisted_equal(loaded: Order, expected: Order) -> None:
+    """Compares persisted order fields; entity equality is by id only.
+
+    :param loaded: order reloaded from storage.
+    :param expected: order that was saved.
+    """
+    assert loaded.id == expected.id
+    assert loaded.product == expected.product
+    assert loaded.count == expected.count
+    assert loaded.description == expected.description
+    assert loaded.created_at == expected.created_at
+    assert loaded.next_print_run_id == expected.next_print_run_id
+    assert len(loaded.print_runs) == len(expected.print_runs)
+    for stored_run, expected_run in zip(
+        loaded.print_runs,
+        expected.print_runs,
+        strict=True,
+    ):
+        assert_print_run_equal(stored_run, expected_run)
