@@ -29,7 +29,7 @@ from backend.test.new_core.in_memory_repositories import InMemoryCutterRepositor
 from backend.new_core.operations.print import Print
 from backend.new_core.order.order import Order, require_order_count
 from backend.new_core.order.print_run.print_run import PrintRun
-from backend.new_core.product import PageSpecification, Product
+from backend.new_core.product import AdditionalWork, PageSpecification, Product
 from backend.new_core.values import Percent
 from backend.new_core.product import Lamination
 from backend.new_core.chroma import Chroma
@@ -47,6 +47,7 @@ __all__ = [
     "test_negative_measure_is_rejected",
     "test_every_invalid_field_is_reported",
     "test_negative_id_is_rejected",
+    "test_additional_work_rejects_empty_name",
 ]
 
 _ZERO_CELL = (
@@ -375,3 +376,16 @@ def test_negative_id_is_rejected(message: str, build: bool):
     :param build: the build.
     """
     _rejects(message, build)
+
+
+def test_additional_work_rejects_empty_name():
+    """Whitespace-only additional-work name is rejected at construction."""
+    _rejects(
+        "AdditionalWork: название не задано",
+        lambda: AdditionalWork(
+            name="  ",
+            price=Money(0),
+            description="",
+            markup=Percent(0),
+        ),
+    )
