@@ -40,6 +40,8 @@ def test_rejects_assigning_amount():
     money = Money(Decimal(1))
     with pytest.raises(AttributeError):
         money.amount = Decimal(2)  # type: ignore[misc]
+    with pytest.raises(AttributeError):
+        money._amount = Decimal(2)  # type: ignore[misc]
 
 
 def test_rejects_negative_decimal():

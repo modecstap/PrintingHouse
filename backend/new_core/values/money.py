@@ -88,6 +88,11 @@ class Money:
         )
         object.__setattr__(self, "_amount", quantized)
 
+    def __setattr__(self, name: str, value: object) -> None:
+        raise AttributeError(
+            f"attribute {name!r} of {type(self).__name__!r} objects is not writable"
+        )
+
     @property
     def amount(self) -> Decimal:
         """Quantized non-negative amount in currency units."""
