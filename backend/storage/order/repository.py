@@ -89,7 +89,7 @@ class SqlOrderRepository:
 
         :raises OrderIdOccupied: if that id is already stored.
         """
-        next_print_run_id = order._next_print_run_id  # pylint: disable=protected-access
+        next_print_run_id = order.next_print_run_id
         try:
             self._session.add(
                 OrderRow(
@@ -131,7 +131,7 @@ class SqlOrderRepository:
         row.parts_markup = order.product.parts_markup.value
         row.binding_markup = order.product.binding_markup.value
         row.description = order.description
-        row.next_print_run_id = order._next_print_run_id  # pylint: disable=protected-access
+        row.next_print_run_id = order.next_print_run_id
 
         self._delete_children(order.id.value)
         self._write_additional_works(order)
@@ -299,22 +299,16 @@ class SqlOrderRepository:
         )
 
         binding = _binding_from_tables(self._session, order_id.value)
-        order = Order(
-            id=order_id,
-            product=Product(
-                parts_markup=Percent(row.parts_markup),
-                binding_markup=Percent(row.binding_markup),
-                pages=pages,
-                operations=operations,
-                binding=binding,
-            ),
-            count=row.count,
-            description=row.description,
-            created_at=row.created_at,
+        product = Product(
+            parts_markup=Percent(row.parts_markup),
+            binding_markup=Percent(row.binding_markup),
+            pages=pages,
+            operations=operations,
+            binding=binding,
         )
         press_spreads = {
-            spec: order.product.press_spread(spec)
-            for spec in order.product.pages
+            spec: product.press_spread(spec)
+            for spec in product.pages
         }
         print_runs = load_print_runs_for_order(
             self._session,
@@ -322,9 +316,15 @@ class SqlOrderRepository:
             specs_by_position,
             press_spreads,
         )
-        order.adopt_print_runs(print_runs)
-        order._next_print_run_id = row.next_print_run_id  # pylint: disable=protected-access
-        return order
+        return Order(
+            id=order_id,
+            product=product,
+            count=row.count,
+            description=row.description,
+            created_at=row.created_at,
+            print_runs=print_runs,
+            next_print_run_id=row.next_print_run_id,
+        )
 
 
 def _delete_binding_rows(session: Session, order_id: int) -> None:

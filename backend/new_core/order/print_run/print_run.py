@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import ROUND_CEILING, Decimal
+from types import MappingProxyType
 from typing import TypeVar
 
 from backend.new_core.chroma import Chroma
@@ -126,36 +127,54 @@ class PrintRun:
         :param imposition: how block sheets sit on the press sheet.
         :param page_needed: how many block sheets the run must yield.
         :param page_target: product page size for this run (not the press spread).
-
-        :raises InvalidInput: if page_needed is below zero.
         """
-        self.id = id
-        self.imposition = imposition
-        self.page_needed = page_needed
-        self.page_target = page_target
-        self.operations: dict[RunOperation, int] = {}
-        self.chroma: Chroma | None = None
-        self.lamination: Lamination | None = None
+        self._id = id
+        self._imposition = imposition
+        self._page_needed = page_needed
+        self._page_target = page_target
+        self._operations: dict[RunOperation, int] = {}
+        self._chroma: Chroma | None = None
+        self._lamination: Lamination | None = None
 
-        if self.page_needed < 0:
-            raise InvalidInput(
-                "print_run",
-                f"необходимое количество меньше 0, количество={
-                    self.page_needed}",
-            )
+    @property
+    def id(self) -> PrintRunID:
+        """Local identifier of this print run within its order."""
+        return self._id
+
+    @property
+    def imposition(self) -> Imposition:
+        """How block sheets sit on the press sheet."""
+        return self._imposition
+
+    @property
+    def page_needed(self) -> int:
+        """How many block sheets the run must yield."""
+        return self._page_needed
+
+    @property
+    def page_target(self) -> Format:
+        """Product page size for this run (not the press spread)."""
+        return self._page_target
+
+    @property
+    def operations(self) -> MappingProxyType[RunOperation, int]:
+        """Recorded operations and their run counts."""
+        return MappingProxyType(self._operations)
+
+    @property
+    def chroma(self) -> Chroma | None:
+        """Ink fill when print was recorded."""
+        return self._chroma
+
+    @property
+    def lamination(self) -> Lamination | None:
+        """Block lamination mode when laminate was recorded."""
+        return self._lamination
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, PrintRun):
             return NotImplemented
-        return (
-            self.id == other.id
-            and self.page_needed == other.page_needed
-            and self.page_target == other.page_target
-            and self.imposition == other.imposition
-            and self.operations == other.operations
-            and self.chroma == other.chroma
-            and self.lamination == other.lamination
-        )
+        return self.id == other.id
 
     def production_count(self, sheet: Sheet) -> int:
         """Returns how many block sheets the run produces.
@@ -191,7 +210,7 @@ class PrintRun:
                 "print_run",
                 "печатный лист не совпадает со сборкой",
             )
-        self.chroma = chroma
+        self._chroma = chroma
         self._add(printing, self.imposition_count(sheet))
 
     def laminate(
@@ -208,7 +227,7 @@ class PrintRun:
 
         :raises InvalidInput: if lamination was already added.
         """
-        self.lamination = lamination
+        self._lamination = lamination
         self._add(laminate, self.imposition_count(sheet))
 
     def die_cut(self, die_cut: DieCut, *, sheet: Sheet) -> None:
@@ -236,7 +255,7 @@ class PrintRun:
         )
         self._add(cut, times)
 
-    def restore(
+    def _apply_stored_operation(
             self,
             operation: RunOperation,
             times: int,
@@ -244,14 +263,14 @@ class PrintRun:
             chroma: Chroma | None = None,
             lamination: Lamination | None = None,
     ) -> None:
-        """Restores one stored operation when loading a persisted run.
+        """Records one persisted operation without birth-time validation.
 
         :param operation: the operation value object.
         :param times: persisted run count.
         :param chroma: required when restoring print.
         :param lamination: required when restoring laminate.
 
-        :raises InvalidInput: same rules as the live methods.
+        :raises InvalidInput: if print or laminate is missing required metadata.
         """
         if isinstance(operation, Print):
             if chroma is None:
@@ -259,15 +278,15 @@ class PrintRun:
                     "print_run",
                     "для печати нужна хрома",
                 )
-            self.chroma = chroma
+            self._chroma = chroma
         elif isinstance(operation, Laminate):
             if lamination is None:
                 raise InvalidInput(
                     "print_run",
                     "для ламинации нужен режим ламинации",
                 )
-            self.lamination = lamination
-        self._add(operation, times)
+            self._lamination = lamination
+        self._operations[operation] = times
 
     def _add(self, operation: _OperationT, times: int) -> None:
         """Records one operation and its count.
@@ -278,7 +297,7 @@ class PrintRun:
         :raises InvalidInput: on duplicate type or invalid times.
         """
         operation_type = type(operation)
-        for existing in self.operations:
+        for existing in self._operations:
             if type(existing) is operation_type:
                 label = _DUPLICATE_LABELS.get(
                     operation_type,
@@ -293,4 +312,4 @@ class PrintRun:
                 "print_run",
                 f"количество операций меньше 1, количество={times}",
             )
-        self.operations[operation] = times
+        self._operations[operation] = times

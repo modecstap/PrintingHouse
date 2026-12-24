@@ -27,7 +27,7 @@ from backend.test.repository_contracts.order_seed import (
     persist_staple_binding_catalogs,
 )
 from backend.test.repository_contracts.session_commit import CommitAfterMutation
-from backend.test.new_core.test_print_run import build_worked_run
+from backend.test.new_core.test_print_run import build_worked_run, print_run_factory
 from backend.test.storage.helpers import TEST_ORDER_CREATED_AT, content_from_run, make_order
 
 _BACKENDS: tuple[BackendKind, ...] = ("in_memory", "sql")
@@ -242,16 +242,26 @@ def _cut_times(run: object) -> int:
     raise AssertionError("cut operation missing")
 
 
-def test_allocate_print_run_id_continues_after_save_and_take(
+def test_next_print_run_id_continues_after_save_and_take(
     order_repo: tuple[object, BackendKind],
     request: pytest.FixtureRequest,
 ) -> None:
-    """After ``save``/``take``, the stored counter is used for the next print-run id."""
+    """After ``save``/``take``, assembly uses the stored next print-run id."""
     repo, kind = order_repo
     order = _save_with_catalogs(repo, kind, request, 21, count=1)
     loaded = repo.take(order.id)  # type: ignore[attr-defined]
-    assert loaded.allocate_print_run_id() == PrintRunID(1)
-    assert loaded == order
+    assert loaded.next_print_run_id == 1
+    run, _, _, _, ctx, spec = build_worked_run()
+    content = content_from_run(run, spec, count=1)
+    runs, next_id = print_run_factory(ctx).assemble_print_runs(
+        loaded.product,
+        loaded.count,
+        content.productions,
+        starting_run_id=loaded.next_print_run_id,
+    )
+    assert runs[0].id == PrintRunID(1)
+    assert next_id == 2
+    assert loaded.id == order.id
 
 
 def test_save_pages_without_print_runs_does_not_synthesize_runs(

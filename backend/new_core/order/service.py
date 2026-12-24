@@ -208,10 +208,19 @@ class OrderService:
         """
         self._pricing.check_binding(content.product, content.count)
         existing = self._orders.take(order_id)
-        existing.product = content.product
-        existing.count = content.count
-        existing.description = content.description
-        self._assemble(existing, content.productions)
+        runs, next_id = self._print_run_factory.assemble_print_runs(
+            content.product,
+            content.count,
+            content.productions,
+            starting_run_id=existing.next_print_run_id,
+        )
+        existing.replace(
+            content.product,
+            content.count,
+            content.description,
+            runs,
+            next_id,
+        )
         self._orders.replace(existing)
         return order_id
 
@@ -238,10 +247,16 @@ class OrderService:
         :param order: the order.
         :param productions: page operations per specification.
         """
-        runs, _next_id = self._print_run_factory.assemble_print_runs(
+        runs, next_id = self._print_run_factory.assemble_print_runs(
             order.product,
             order.count,
             productions,
-            starting_run_id=order._next_print_run_id,
+            starting_run_id=order.next_print_run_id,
         )
-        order.adopt_print_runs(runs)
+        order.replace(
+            order.product,
+            order.count,
+            order.description,
+            runs,
+            next_id,
+        )

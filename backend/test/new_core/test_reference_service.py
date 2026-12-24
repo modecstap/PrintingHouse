@@ -69,6 +69,8 @@ def test_save_stores_reference_when_order_exists():
         count=1,
         description="",
         created_at=TEST_ORDER_CREATED_AT,
+        print_runs=(),
+        next_print_run_id=0,
     )
     orders = InMemoryOrderRepository(orders={order.id: order})
     refs = InMemoryReferenceRepository()
@@ -106,6 +108,8 @@ def test_save_raises_when_reference_already_exists():
         count=1,
         description="",
         created_at=TEST_ORDER_CREATED_AT,
+        print_runs=(),
+        next_print_run_id=0,
     )
     orders = InMemoryOrderRepository(orders={order.id: order})
     refs = InMemoryReferenceRepository()
@@ -135,6 +139,8 @@ def test_reference_orders_loads_orders_in_reference_order():
         count=1,
         description="",
         created_at=TEST_ORDER_CREATED_AT,
+        print_runs=(),
+        next_print_run_id=0,
     )
     second = Order(
         id=OrderID(2),
@@ -146,6 +152,8 @@ def test_reference_orders_loads_orders_in_reference_order():
         count=2,
         description="",
         created_at=TEST_ORDER_CREATED_AT,
+        print_runs=(),
+        next_print_run_id=0,
     )
     orders = InMemoryOrderRepository(
         orders={first.id: first, second.id: second})

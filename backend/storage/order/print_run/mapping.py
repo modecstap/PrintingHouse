@@ -176,15 +176,19 @@ def load_print_runs_for_order(
                     raise RuntimeError(
                         f"print run id={row.id}: missing chroma for print",
                     )
-                run.restore(operation, times, chroma=chroma)
+                run._apply_stored_operation(operation, times, chroma=chroma)
             elif isinstance(operation, Laminate):
                 if lamination is None:
                     raise RuntimeError(
                         f"print run id={row.id}: missing lamination",
                     )
-                run.restore(operation, times, lamination=lamination)
+                run._apply_stored_operation(
+                    operation,
+                    times,
+                    lamination=lamination,
+                )
             else:
-                run.restore(operation, times)
+                run._apply_stored_operation(operation, times)
         runs.append(run)
     return tuple(runs)
 

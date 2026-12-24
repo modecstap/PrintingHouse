@@ -205,6 +205,8 @@ def test_order_cost_report_sums_binding_startup() -> None:
         count=4,
         description="",
         created_at=TEST_ORDER_CREATED_AT,
+        print_runs=(),
+        next_print_run_id=0,
     )
     report = Accountant().order_cost_report(
         (_zero_run_estimate(),),

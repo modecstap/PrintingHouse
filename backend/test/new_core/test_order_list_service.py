@@ -46,6 +46,8 @@ def _order(order_id: int) -> Order:
         count=1,
         description="",
         created_at=TEST_ORDER_CREATED_AT,
+        print_runs=(),
+        next_print_run_id=0,
     )
 
 

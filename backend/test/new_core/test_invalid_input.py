@@ -26,7 +26,7 @@ from backend.new_core.imposition.factory import ImpositionFactory
 from backend.new_core.equipment.cutter import Cutter
 from backend.new_core.materials import Paper
 from backend.new_core.operations.print import Print
-from backend.new_core.order.order import Order
+from backend.new_core.order.order import Order, require_order_count
 from backend.new_core.order.print_run.print_run import PrintRun
 from backend.new_core.product import PageSpecification, Product
 from backend.new_core.values import Percent
@@ -233,18 +233,7 @@ def test_cutter_rejects_a_stack_height_of_zero():
         ),
         pytest.param(
             "order: количество меньше 1, количество=-1",
-            lambda: Order(
-                id=OrderID(1),
-                product=Product(
-                    parts_markup=Percent(0),
-        binding_markup=Percent(0),
-                    pages={_fitting_spec(): 0},
-                    operations=(),
-                ),
-                count=-1,
-                description="",
-                created_at=TEST_ORDER_CREATED_AT,
-            ),
+            lambda: require_order_count(-1),
             id="order count",
         ),
         pytest.param(
@@ -256,16 +245,6 @@ def test_cutter_rejects_a_stack_height_of_zero():
                 operations=(),
             ),
             id="page count",
-        ),
-        pytest.param(
-            "print_run: необходимое количество меньше 0, количество=-1",
-            lambda: PrintRun(
-                id=PrintRunID(1),
-                imposition=_fitting_imposition(),
-                page_needed=-1,
-                page_target=_fitting_spec().target,
-            ),
-            id="required count",
         ),
         pytest.param(
             "cutter: высота стопы меньше 0, высота=-1 мм",

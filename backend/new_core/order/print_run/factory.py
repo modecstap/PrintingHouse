@@ -202,7 +202,7 @@ class PrintRunFactory:
                 if isinstance(operation, Laminate)
                 else None
             )
-            run.restore(
+            run._apply_stored_operation(
                 operation,
                 times,
                 chroma=chroma,

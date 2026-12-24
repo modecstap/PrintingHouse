@@ -132,13 +132,13 @@ def test_save_persists_imposition_spacing_from_product():
     productions = {spec: setup}
 
     order = OrderFactory(orders).create(product, count=1)
-    runs, _ = print_run_factory(ctx).assemble_print_runs(
+    runs, next_id = print_run_factory(ctx).assemble_print_runs(
         product,
         1,
         productions,
         starting_run_id=0,
     )
-    order.adopt_print_runs(runs)
+    order.replace(product, 1, order.description, runs, next_id)
     assert order.print_runs[0].imposition.spacing == 5
 
     order_id = service.save(product, productions, count=1)

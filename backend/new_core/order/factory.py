@@ -38,4 +38,6 @@ class OrderFactory:
             count=count,
             description=description,
             created_at=datetime.now(UTC),
+            print_runs=(),
+            next_print_run_id=0,
         )

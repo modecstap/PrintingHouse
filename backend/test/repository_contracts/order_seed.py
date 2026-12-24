@@ -161,6 +161,8 @@ def build_pages_without_print_runs(
         count=content.count,
         description=content.description,
         created_at=TEST_ORDER_CREATED_AT,
+        print_runs=(),
+        next_print_run_id=0,
     )
     return order, ctx
 

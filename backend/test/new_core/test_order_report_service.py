@@ -94,8 +94,9 @@ def test_order_report_prices_die_cut_through_order_service():
         count=1,
         description="",
         created_at=TEST_ORDER_CREATED_AT,
+        print_runs=(run,),
+        next_print_run_id=1,
     )
-    order.print_runs = [run]
     service = order_service(
         InMemoryOrderRepository(orders={order.id: order}),
         ctx,
@@ -116,8 +117,9 @@ def test_order_report_prices_die_cut_through_order_service():
         count=1,
         description="",
         created_at=TEST_ORDER_CREATED_AT,
+        print_runs=(plain_run,),
+        next_print_run_id=1,
     )
-    plain_order.print_runs = [plain_run]
     plain_report = order_service(
         InMemoryOrderRepository(orders={plain_order.id: plain_order}),
         plain[4]).order_report(

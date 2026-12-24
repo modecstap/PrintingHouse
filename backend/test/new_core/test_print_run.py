@@ -685,8 +685,9 @@ def tax_scaling_order(
         count=4,
         description="",
         created_at=TEST_ORDER_CREATED_AT,
+        print_runs=(run,),
+        next_print_run_id=1,
     )
-    order.print_runs = [run]
     return order
 
 

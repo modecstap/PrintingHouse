@@ -149,17 +149,10 @@ def make_order(
 
     :return: the Order result.
     """
-    order = Order(
-        id=OrderID(order_id),
-        product=content.product,
-        count=content.count,
-        description=content.description,
-        created_at=created_at,
-    )
     cutters = _cutters_for_productions(content.productions)
     films, laminators = _film_laminator_repos_for_productions(content.productions)
     sheet_repo = InMemorySheetRepository(items=dict(sheets))
-    runs, _next_id = PrintRunFactory(
+    runs, next_id = PrintRunFactory(
         cutters,
         films,
         laminators,
@@ -170,8 +163,15 @@ def make_order(
         content.productions,
         starting_run_id=0,
     )
-    order.adopt_print_runs(runs)
-    return order
+    return Order(
+        id=OrderID(order_id),
+        product=content.product,
+        count=content.count,
+        description=content.description,
+        created_at=created_at,
+        print_runs=runs,
+        next_print_run_id=next_id,
+    )
 
 
 def assembly_additional_work(
