@@ -30,6 +30,7 @@ from backend.test.new_core.in_memory_repositories import InMemoryCutterRepositor
 from backend.new_core.operations.print import Print
 from backend.new_core.order.order import Order, require_order_count
 from backend.new_core.order.print_run.print_run import PrintRun
+from backend.new_core.base_markup.base_markups import BaseMarkups
 from backend.new_core.product import AdditionalWork, PageSpecification, Product
 from backend.new_core.values import Percent
 from backend.new_core.product import Lamination
@@ -50,6 +51,7 @@ __all__ = [
     "test_negative_id_is_rejected",
     "test_additional_work_rejects_empty_name",
     "test_product_pages_are_read_only_after_construct",
+    "test_base_markups_rejects_non_percent_slots",
 ]
 
 _ZERO_CELL = (
@@ -406,4 +408,14 @@ def test_additional_work_rejects_empty_name():
             description="",
             markup=Percent(0),
         ),
+    )
+
+
+def test_base_markups_rejects_non_percent_slots():
+    """Markup slots must be ``Percent`` values, not bare numbers."""
+    _rejects(
+        "BaseMarkups: parts должен быть Percent, тип=int; "
+        "binding должен быть Percent, тип=int; "
+        "additional_work должен быть Percent, тип=int",
+        lambda: BaseMarkups(1, 2, 3),  # type: ignore[arg-type]
     )
