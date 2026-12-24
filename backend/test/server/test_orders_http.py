@@ -63,6 +63,8 @@ __all__ = [
     "test_duplicate_page_spec_replace_is_422_and_does_not_replace",
     "test_save_and_replace_invoke_order_service",
     "test_quote_list_get_and_report_do_not_save_or_replace",
+    "test_get_order_blocks_include_press_sheet_id",
+    "test_legacy_press_sheet_without_id_is_422",
     "test_delete_order_204",
     "test_delete_order_409_when_referenced",
     "test_delete_order_404_when_missing",
@@ -718,6 +720,38 @@ def test_delete_order_missing_token_401():
     client, _ = _client_with_fake(fake)
     response = client.delete("/api/orders/1")
     assert response.status_code == 401
+
+
+def test_get_order_blocks_include_press_sheet_id():
+    """GET order exposes press_sheet_id on each product block, not press_sheet."""
+    run, _, _, _, ctx, spec = build_worked_run()
+    prepared = product_from_run(run, spec)
+    order = make_order(11, content_from_run(run, spec, count=1), sheets=ctx.sheets)
+    sheets = InMemorySheetRepository(items=dict(ctx.sheets))
+    fake = _FakeOrderService(orders=(order,))
+    client, headers = _client_with_fake(fake, sheets)
+    response = client.get("/api/orders/11", headers=headers)
+    assert response.status_code == 200
+    expected_id = prepared.productions[spec].press_sheet.value
+    blocks = response.json()["product"]["blocks"]
+    assert blocks
+    for block in blocks:
+        assert block["press_sheet_id"] == expected_id
+        assert "press_sheet" not in block
+
+
+def test_legacy_press_sheet_without_id_is_422():
+    """Legacy nested press_sheet without press_sheet_id is rejected with 422."""
+    fake = _FakeOrderService()
+    client, headers = _client_with_fake(fake)
+    payload = _product_payload()
+    block = dict(payload["product"]["blocks"][0])
+    sheet_id = block.pop("press_sheet_id")
+    block["press_sheet"] = {"id": sheet_id, "paper": {}, "format": {}}
+    payload["product"]["blocks"] = [block]
+    response = client.post("/api/orders/quote", headers=headers, json=payload)
+    assert response.status_code == 422
+    assert fake.calls == []
 
 
 def test_quote_list_get_and_report_do_not_save_or_replace():

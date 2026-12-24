@@ -70,7 +70,7 @@ def _product_with_die_cut():
 
     :return: the product and its page operations.
     """
-    run, _, _, _, ctx, spec = build_worked_run(with_cut=False)
+    run, _, _, _, _, spec = build_worked_run(with_cut=False)
     die_cut_spec = replace(spec, die_cut=True)
     prepared = product_from_run(run, spec)
     ops = replace(
@@ -313,7 +313,7 @@ def test_omitted_binding_stays_absent():
 
 def test_product_dto_embeds_press_sheet_id():
     """Press sheet id is on the block; laminate ids omit film on the operation."""
-    run, _, _, _, ctx, spec = build_worked_run(with_cut=False)
+    run, _, _, _, _, spec = build_worked_run(with_cut=False)
     die_cut_spec = replace(spec, die_cut=True)
     prepared = product_from_run(run, spec)
     ops = replace(
@@ -343,7 +343,7 @@ def test_product_dto_embeds_press_sheet_id():
 def test_product_from_dto_round_trips_press_sheet_id():
     """Product JSON round-trip preserves press sheet id on page operations.
     """
-    run, _, _, _, ctx, spec = build_worked_run(with_cut=False)
+    run, _, _, _, _, spec = build_worked_run(with_cut=False)
     die_cut_spec = replace(spec, die_cut=True)
     prepared = product_from_run(run, spec)
     ops = replace(
@@ -380,7 +380,7 @@ def test_page_legacy_press_sheet_object_rejected():
 def test_specification_extra_fields_ignored():
     """Handles test specification extra fields ignored.
     """
-    run, _, _, _, ctx, spec = build_worked_run()
+    run, _, _, _, _, spec = build_worked_run()
     prepared = product_from_run(run, spec)
     dumped = product_to_dto(prepared.product, prepared.productions).model_dump()
     dumped["blocks"][0]["specification"]["ignored_field"] = 1
