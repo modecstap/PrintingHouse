@@ -524,6 +524,7 @@ def test_replace_spring_204():
     assert response.status_code == 204
     assert fake.calls == ["replace:5"]
     assert fake.last_replace_spring == (
+        SpringID(5),
         "s2",
         Money(Decimal("2")),
         SpringKind.STRIP,

@@ -69,7 +69,11 @@ def test_replace_press_operator_204():
     )
     assert response.status_code == 204
     assert fake.calls == ["replace:5"]
-    assert fake.last_replace_press_operator == ("Оператор", Money(Decimal("100.50")))
+    assert fake.last_replace_press_operator == (
+        PressOperatorID(5),
+        "Оператор",
+        Money(Decimal("100.50")),
+    )
 
 
 def test_replace_press_operator_404_when_missing():

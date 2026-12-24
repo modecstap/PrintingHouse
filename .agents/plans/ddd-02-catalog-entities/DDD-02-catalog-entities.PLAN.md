@@ -303,17 +303,17 @@ When a settled decision deviates from or extends this plan, append one line — 
 
 - *Depends on* Group 1
 
-- [ ] **2.1 Close Staple** — step 2 (Staple)
+- [x] **2.1 Close Staple** — step 2 (Staple)
   - *Done when* `python -m pytest backend/test` зелёный; staple копирует каркас клея
   - *Satisfies* AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-9 (staple)
   - *Commit* `refactor(staple): close Staple as entity with new and rehydrate`
 
-- [ ] **2.2 Close binder catalogs** — step 2 (GlueBinder, StapleBinder, SpiralBinder)
+- [x] **2.2 Close binder catalogs** — step 2 (GlueBinder, StapleBinder, SpiralBinder)
   - *Done when* `python -m pytest backend/test` зелёный; три binder-а закрыты тем же каркасом
   - *Satisfies* AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-9 (binders)
   - *Commit* `refactor(equipment): close binder catalogs as entities`
 
-- [ ] **2.3 Close operator catalogs** — step 2 (семь операторов)
+- [x] **2.3 Close operator catalogs** — step 2 (семь операторов)
   - *Done when* `python -m pytest backend/test` зелёный; `save_*` операторов нет, HTTP replace — id+поля
   - *Satisfies* AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-9 (operators)
   - *Commit* `refactor(personal): close operator catalogs as entities`
@@ -332,12 +332,12 @@ When a settled decision deviates from or extends this plan, append one line — 
   - *Satisfies* AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9 (cutter)
   - *Commit* `refactor(cutter): close Cutter as entity with new and rehydrate`
 
-- [ ] **3.3 Close Printer** — step 3 (Printer)
+- [x] **3.3 Close Printer** — step 3 (Printer)
   - *Done when* `python -m pytest backend/test` зелёный; `test_printer_rejects_blank_name` зовёт `new`/`replace`; `printer_from_dto` нет
   - *Satisfies* AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-9 (printer)
   - *Commit* `refactor(printer): close Printer as entity with new and rehydrate`
 
-- [ ] **3.4 Close Laminator** — step 3 (Laminator)
+- [x] **3.4 Close Laminator** — step 3 (Laminator)
   - *Done when* `python -m pytest backend/test` зелёный; `kind` на replace можно сменить
   - *Satisfies* AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-9 (laminator)
   - *Commit* `refactor(laminator): close Laminator as entity with new and rehydrate`
@@ -346,7 +346,7 @@ When a settled decision deviates from or extends this plan, append one line — 
 
 - *Depends on* Group 1
 
-- [ ] **4.1 Close film subclasses and lock kind** — step 4
+- [x] **4.1 Close film subclasses and lock kind** — step 4
   - *Done when* `python -m pytest backend/test` зелёный; `FilmDensity` на create/replace; PUT с другим `kind` → `InvalidInput`; пакет без формата в `rehydrate` → corrupt, не исключение
   - *Satisfies* AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9 (film)
   - *Commit* `refactor(film): close film entities and reject kind change`
@@ -355,7 +355,7 @@ When a settled decision deviates from or extends this plan, append one line — 
 
 - *Depends on* Group 1, Group 4
 
-- [ ] **5.1 Close spring subclasses and lock kind** — step 5
+- [x] **5.1 Close spring subclasses and lock kind** — step 5
   - *Done when* `python -m pytest backend/test` зелёный; replace с другим `kind` → `InvalidInput`; полоска без длины в `rehydrate` → corrupt
   - *Satisfies* AC-1, AC-2, AC-3, AC-4, AC-5, AC-6, AC-7, AC-8, AC-9 (spring)
   - *Commit* `refactor(spring): close spring entities and reject kind change`
@@ -364,7 +364,7 @@ When a settled decision deviates from or extends this plan, append one line — 
 
 - *Depends on* Groups 1–5
 
-- [ ] **6.1 Finish factory.new and replace HTTP leftovers** — step 6
+- [x] **6.1 Finish factory.new and replace HTTP leftovers** — step 6
   - *Done when* `python -m pytest backend/test` зелёный; в скоупе нет `factory.create`, `*_replace_from_dto`, конструктора каталожной сущности на HTTP replace
   - *Satisfies* AC-3, AC-9
   - *Commit* `refactor(catalog): finish factory.new and replace HTTP fakes`

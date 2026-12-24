@@ -300,7 +300,9 @@ class FakeSpringCatalog:
     missing_spring_ids: set[int] = field(default_factory=set)
     created_spring_id: int = 3
     last_create_spring: tuple[str, Money, SpringKind, int | None, int] | None = None
-    last_replace_spring: tuple[str, Money, SpringKind, int | None, int] | None = None
+    last_replace_spring: (
+        tuple[SpringID, str, Money, SpringKind, int | None, int] | None
+    ) = None
 
     def springs(self) -> tuple[Spring, ...]:
         self.calls.append("list_springs")
@@ -334,7 +336,14 @@ class FakeSpringCatalog:
         diameter: int,
     ) -> None:
         self.calls.append(f"replace:{spring_id.value}")
-        self.last_replace_spring = (name, price, kind, length, diameter)
+        self.last_replace_spring = (
+            spring_id,
+            name,
+            price,
+            kind,
+            length,
+            diameter,
+        )
 
     def delete_spring(self, spring_id: SpringID) -> None:
         if spring_id.value in self.missing_spring_ids:
@@ -366,7 +375,7 @@ class FakePrinterCatalog:
     printers_rows: tuple[Printer, ...] = ()
     missing_printer_ids: set[int] = field(default_factory=set)
     calls: list[str] = field(default_factory=list)
-    last_replace_printer: tuple[str, PrinterPrices] | None = None
+    last_replace_printer: tuple[PrinterID, str, PrinterPrices] | None = None
 
     def printers(self) -> tuple[Printer, ...]:
         self.calls.append("list")
@@ -389,7 +398,7 @@ class FakePrinterCatalog:
         if printer_id.value in self.missing_printer_ids:
             raise PrinterNotFound("replace", printer_id)
         self.calls.append(f"replace:{printer_id.value}")
-        self.last_replace_printer = (name, prices)
+        self.last_replace_printer = (printer_id, name, prices)
 
     def delete_printer(self, printer_id: PrinterID) -> None:
         self.calls.append(f"delete:{printer_id.value}")
@@ -403,7 +412,7 @@ class FakeLaminatorCatalog:
     calls: list[str] = field(default_factory=list)
     created_laminator_id: int = 4
     last_create_laminator: tuple[str, Money, LaminateKind] | None = None
-    last_replace_laminator: tuple[str, Money, LaminateKind] | None = None
+    last_replace_laminator: tuple[LaminatorID, str, Money, LaminateKind] | None = None
 
     def laminators(self) -> tuple[Laminator, ...]:
         self.calls.append("list_laminators")
@@ -431,7 +440,7 @@ class FakeLaminatorCatalog:
         kind: LaminateKind,
     ) -> None:
         self.calls.append(f"replace:{laminator_id.value}")
-        self.last_replace_laminator = (name, startup, kind)
+        self.last_replace_laminator = (laminator_id, name, startup, kind)
 
 
 @dataclass
@@ -454,7 +463,7 @@ class FakePressOperatorCatalog:
 
     missing_press_operator_ids: set[int] = field(default_factory=set)
     calls: list[str] = field(default_factory=list)
-    last_replace_press_operator: tuple[str, Money] | None = None
+    last_replace_press_operator: tuple[PressOperatorID, str, Money] | None = None
 
     def press_operators(self) -> tuple:
         return ()
@@ -480,7 +489,11 @@ class FakePressOperatorCatalog:
         if operator_id.value in self.missing_press_operator_ids:
             raise PressOperatorNotFound("replace", operator_id)
         self.calls.append(f"replace:{operator_id.value}")
-        self.last_replace_press_operator = (name, salary_by_operation)
+        self.last_replace_press_operator = (
+            operator_id,
+            name,
+            salary_by_operation,
+        )
 
     def delete_press_operator(self, operator_id: PressOperatorID) -> None:
         return None

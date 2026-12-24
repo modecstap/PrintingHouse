@@ -98,6 +98,7 @@ def test_replace_printer_204():
     assert response.status_code == 204
     assert fake.calls == ["replace:5"]
     assert fake.last_replace_printer == (
+        PrinterID(5),
         "Тест",
         PrinterPrices(
             startup=Money(Decimal("0")),
@@ -193,6 +194,7 @@ def test_replace_laminator_includes_kind():
     )
     assert response.status_code == 204
     assert fake.last_replace_laminator == (
+        LaminatorID(3),
         "L-1",
         Money(Decimal("10")),
         LaminateKind.ROLL,
