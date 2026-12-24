@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from backend.new_core.materials.staple.staple import Staple
+from backend.new_core.materials.staple.staple import Staple, StapleID
 from backend.new_core.materials.staple.repository import StapleRepository
+from backend.new_core.name import stripped_required_name
 from backend.new_core.values import Money
 
 
@@ -20,16 +21,30 @@ class StapleFactory:
         """
         self._store = store
 
-    def create(self, name: str, price: Money) -> Staple:
-        """Builds a row with a generated id.
+    def new(self, name: str, price: Money) -> Staple:
+        """Builds a row with a generated id and validated name.
 
         :param name: the name.
         :param price: the price.
 
+        :raises InvalidInput: when the stripped name is empty.
+
         :return: the Staple result.
         """
-        return Staple(
-            id=self._store.next_id(),
-            name=name,
-            price=price,
-        )
+        name = stripped_required_name(name, "staple")
+        return Staple(id=self._store.next_id(), name=name, price=price)
+
+    @classmethod
+    def rehydrate(cls, id: StapleID, name: str, price: Money) -> Staple:  # pylint: disable=redefined-builtin
+        """Rebuilds staple from persisted fields without allocating an id.
+
+        :param id: stored staple id.
+        :param name: stored name.
+        :param price: stored price.
+
+        :return: staple, marked corrupt when the stored name is blank.
+        """
+        staple = Staple(id=id, name=name, price=price)
+        if not name.strip():
+            staple.mark_corrupt()
+        return staple

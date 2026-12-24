@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.materials.staple import Staple, StapleID
+from backend.new_core.materials.staple.factory import StapleFactory
 from backend.new_core.materials.staple import StapleIdOccupied, StapleNotFound, StapleInUse
 from backend.new_core.values import Money
 from backend.storage.foreign_key import flush_or_raise_in_use
@@ -114,8 +115,8 @@ class SqlStapleRepository:
 
         :return: the Staple result.
         """
-        return Staple(
-            id=entity_id,
-            name=row.name,
-            price=Money(row.price),
+        return StapleFactory.rehydrate(
+            entity_id,
+            row.name,
+            Money(row.price),
         )

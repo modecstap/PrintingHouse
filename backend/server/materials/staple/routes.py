@@ -14,7 +14,6 @@ from backend.server.dependencies import (
 from backend.server.materials.staple.dto import StapleReadDto, StapleWriteDto
 from backend.server.materials.staple.mapping import (
     staple_from_write_dto,
-    staple_replace_from_dto,
     staple_to_read_dto,
 )
 
@@ -57,7 +56,8 @@ def replace_staple(
     service: Annotated[StapleCatalog, Depends(get_staple_catalog)],
 
 ) -> Response:
-    service.replace_staple(staple_replace_from_dto(staple_id, body))
+    name, price = staple_from_write_dto(body)
+    service.replace_staple(StapleID(staple_id), name, price)
     return Response(status_code=204)
 
 

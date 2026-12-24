@@ -45,13 +45,6 @@ class StapleCatalog:
         """
         return self._store.take(entity_id)
 
-    def save_staple(self, entity: Staple) -> None:
-        """Stores a new row under its id.
-
-        :param entity: the row.
-        """
-        self._store.save(entity)
-
     def create_staple(
         self,
         name: str, price: Money,
@@ -63,17 +56,26 @@ class StapleCatalog:
 
         :return: the StapleID result.
         """
-        entity = self._factory.create(name, price)
+        entity = self._factory.new(name, price)
         self._store.save(entity)
         return entity.id
 
-    def replace_staple(self, entity: Staple) -> None:
-        """Overwrites non-id fields of an existing row.
+    def replace_staple(
+        self,
+        entity_id: StapleID,
+        name: str,
+        price: Money,
+    ) -> None:
+        """Overwrites non-id fields of an existing row after take.
 
-        :param entity:
+        :param entity_id: id of the row to update.
+        :param name: new name.
+        :param price: new price.
 
         :raises StapleNotFound: if there is no row with this id.
         """
+        entity = self._store.take(entity_id)
+        entity.replace(name, price)
         self._store.replace(entity)
 
     def delete_staple(self, entity_id: StapleID) -> None:
