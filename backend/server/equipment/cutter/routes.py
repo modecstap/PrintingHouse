@@ -14,7 +14,6 @@ from backend.server.dependencies import (
 from backend.server.equipment.cutter.dto import CutterDto, CutterWriteDto
 from backend.server.equipment.cutter.mapping import (
     cutter_from_write_dto,
-    cutter_replace_from_dto,
     cutter_to_dto,
 )
 
@@ -98,7 +97,8 @@ def replace_cutter(
     :return: the Response result.
     """
     _require_body_id_matches_path(cutter_id, body.id)
-    service.replace_cutter(cutter_replace_from_dto(cutter_id, body))
+    name, max_stack = body.name, body.max_stack
+    service.replace_cutter(CutterID(cutter_id), name, max_stack)
     return Response(status_code=204)
 
 

@@ -11,6 +11,7 @@ __all__ = [
     "Cutter",
 ]
 
+
 @dataclass(frozen=True, slots=True)
 class CutterID:
     """Value Object. Identity of a cutter entity."""
@@ -29,30 +30,78 @@ class CutterID:
             )
 
 
-@dataclass(frozen=True)
+def _require_positive_max_stack(max_stack: int) -> None:
+    """Rejects a stack height that is not positive.
+
+    :param max_stack: maximum stack height in millimeters.
+
+    :raises InvalidInput: when max_stack is below zero or equals zero.
+    """
+    if max_stack < 0:
+        raise InvalidInput(
+            "cutter",
+            f"высота стопы меньше 0, высота={max_stack} мм",
+        )
+    if max_stack == 0:
+        raise InvalidInput(
+            "cutter",
+            f"высота стопы равна 0, высота={max_stack} мм",
+        )
+
+
 class Cutter:
     """Entity. A cutter and the tallest stack it can cut."""
 
-    id: CutterID
-    name: str
-    max_stack: int
+    def __init__(self, id: CutterID, name: str, max_stack: int) -> None:
+        """Builds a cutter from persisted or in-memory field values.
 
-    def __post_init__(self) -> None:
-        """Rejects a blank name and a stack height that is not positive.
-
-        :raises InvalidInput: if the name is blank after strip, if max_stack
-        is below zero, or if it is zero after a negative height is rejected.
+        :param id: stable identity.
+        :param name: display name as stored.
+        :param max_stack: maximum stack height in millimeters as stored.
         """
-        stripped = stripped_required_name(self.name, "cutter")
-        if stripped != self.name:
-            object.__setattr__(self, "name", stripped)
-        if self.max_stack < 0:
-            raise InvalidInput(
-                "cutter",
-                f"высота стопы меньше 0, высота={self.max_stack} мм",
-            )
-        if self.max_stack == 0:
-            raise InvalidInput(
-                "cutter",
-                f"высота стопы равна 0, высота={self.max_stack} мм",
-            )
+        self._id = id
+        self._name = name
+        self._max_stack = max_stack
+        self._corrupt = False
+
+    @property
+    def id(self) -> CutterID:
+        """Stable identifier of this cutter."""
+        return self._id
+
+    @property
+    def name(self) -> str:
+        """Display name."""
+        return self._name
+
+    @property
+    def max_stack(self) -> int:
+        """Maximum stack height in millimeters."""
+        return self._max_stack
+
+    @property
+    def is_corrupt(self) -> bool:
+        """Whether persisted data failed birth invariants on load."""
+        return self._corrupt
+
+    def replace(self, name: str, max_stack: int) -> None:
+        """Updates name and max_stack while keeping id.
+
+        :param name: new display name.
+        :param max_stack: new maximum stack height in millimeters.
+
+        :raises InvalidInput: when the stripped name is empty or max_stack
+        is not positive.
+        """
+        self._name = stripped_required_name(name, "cutter")
+        _require_positive_max_stack(max_stack)
+        self._max_stack = max_stack
+
+    def mark_corrupt(self) -> None:
+        """Marks the row as failing birth invariants when rehydrated from a record."""
+        self._corrupt = True
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Cutter):
+            return NotImplemented
+        return self.id == other.id

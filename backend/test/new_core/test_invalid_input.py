@@ -23,8 +23,9 @@ from backend.new_core.errors import InvalidInput
 from backend.new_core.format import Format
 from backend.new_core.imposition import Imposition
 from backend.new_core.imposition.factory import ImpositionFactory
-from backend.new_core.equipment.cutter import Cutter
+from backend.new_core.equipment.cutter import CutterFactory
 from backend.new_core.materials import Paper
+from backend.test.new_core.in_memory_repositories import InMemoryCutterRepository
 from backend.new_core.operations.print import Print
 from backend.new_core.order.order import Order, require_order_count
 from backend.new_core.order.print_run.print_run import PrintRun
@@ -55,6 +56,10 @@ _ZERO_CELL = (
 
 
 _FITTING_SHEET = imposition_test_sheet(200, 300)
+
+
+def _cutter_factory() -> CutterFactory:
+    return CutterFactory(InMemoryCutterRepository())
 
 
 def _fitting_imposition() -> Imposition:
@@ -196,7 +201,7 @@ def test_cutter_rejects_a_stack_height_of_zero():
     """A stack height of 0 is rejected."""
     _rejects(
         "cutter: высота стопы равна 0, высота=0 мм",
-        lambda: Cutter(id=CutterID(1), name="№ 1", max_stack=0),
+        lambda: _cutter_factory().new("№ 1", 0),
     )
 
 
@@ -248,7 +253,7 @@ def test_cutter_rejects_a_stack_height_of_zero():
         ),
         pytest.param(
             "cutter: высота стопы меньше 0, высота=-1 мм",
-            lambda: Cutter(id=CutterID(1), name="№ 1", max_stack=-1),
+            lambda: _cutter_factory().new("№ 1", -1),
             id="stack",
         ),
         pytest.param(

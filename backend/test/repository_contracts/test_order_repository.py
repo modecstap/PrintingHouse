@@ -326,15 +326,15 @@ def test_reload_keeps_stored_cut_times_after_cutter_max_stack_change(
     order = _save_with_catalogs(repo, kind, request, 24)
     before = _cut_times(order.print_runs[0])
     cutter = ctx.cutters[cut.cutter_id]
-    updated_cutter = replace(cutter, max_stack=5)
+    cutter.replace(cutter.name, 5)
 
     if kind == "sql":
         session: Session = request.getfixturevalue("db_session")
         cutter_repo = CommitAfterMutation(SqlCutterRepository(session), session)
-        cutter_repo.replace(updated_cutter)
+        cutter_repo.replace(cutter)
     else:
         cutter_repo = InMemoryCutterRepository(items=dict(ctx.cutters))
-        cutter_repo.replace(updated_cutter)
+        cutter_repo.replace(cutter)
 
     loaded = repo.take(order.id)  # type: ignore[attr-defined]
     assert _cut_times(loaded.print_runs[0]) == before

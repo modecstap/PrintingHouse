@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.equipment.cutter import Cutter, CutterID
+from backend.new_core.equipment.cutter.factory import CutterFactory
 from backend.new_core.equipment.cutter import (
     CutterIdOccupied,
     CutterNotFound, CutterInUse
@@ -39,7 +40,7 @@ class SqlCutterRepository:
         row = self._session.get(CutterRow, cutter_id.value)
         if row is None:
             raise CutterNotFound("take", cutter_id)
-        return Cutter(id=cutter_id, name=row.name, max_stack=row.max_stack)
+        return CutterFactory.rehydrate(cutter_id, row.name, row.max_stack)
 
     def take_all(self) -> tuple[Cutter, ...]:
         """Returns every stored cutter.
@@ -49,7 +50,7 @@ class SqlCutterRepository:
         stmt = select(CutterRow).order_by(CutterRow.id)
         rows = self._session.execute(stmt).scalars().all()
         return tuple(
-            Cutter(id=CutterID(row.id), name=row.name, max_stack=row.max_stack)
+            CutterFactory.rehydrate(CutterID(row.id), row.name, row.max_stack)
             for row in rows
         )
 

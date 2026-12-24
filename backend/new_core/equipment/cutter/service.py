@@ -44,13 +44,6 @@ class CutterCatalog:
         """
         return self._cutters.take(cutter_id)
 
-    def save_cutter(self, cutter: Cutter) -> None:
-        """Stores a new cutter under its id.
-
-        :param cutter: the cutter.
-        """
-        self._cutters.save(cutter)
-
     def create_cutter(self, name: str, max_stack: int) -> CutterID:
         """Inserts a new cutter; the store assigns the id.
 
@@ -59,18 +52,22 @@ class CutterCatalog:
 
         :return: the CutterID result.
         """
-        cutter = self._cutter_factory.create(name, max_stack)
+        cutter = self._cutter_factory.new(name, max_stack)
         self._cutters.save(cutter)
         return cutter.id
 
-    def replace_cutter(self, cutter: Cutter) -> None:
-        """Overwrites non-id fields of an existing cutter.
+    def replace_cutter(self, cutter_id: CutterID, name: str, max_stack: int) -> None:
+        """Overwrites non-id fields of an existing cutter after take.
 
-        :param cutter:
+        :param cutter_id: id of the cutter to update.
+        :param name: new display name.
+        :param max_stack: new maximum stack height.
 
         :raises CutterNotFound: if there is no cutter with this id.
         """
-        self._cutters.replace(cutter)
+        entity = self._cutters.take(cutter_id)
+        entity.replace(name, max_stack)
+        self._cutters.replace(entity)
 
     def delete_cutter(self, cutter_id: CutterID) -> None:
         """Removes a cutter.
