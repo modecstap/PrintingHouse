@@ -7,7 +7,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from backend.auth.config import AuthConfig
-from backend.auth.passwords import hash_password
 from backend.auth.roles import ENGINEER, SALES_MANAGER
 from backend.auth.tokens import create_access_token
 from backend.storage.chroma import SqlChromaRepository
@@ -19,7 +18,7 @@ from backend.server.product import product_to_dto
 from backend.storage.database import Database
 from backend.test.new_core.test_print_run import build_worked_run
 from backend.test.repository_contracts.order_seed import persist_ctx_catalogs
-from backend.test.server.conftest import InMemoryUserStore
+from backend.test.server.http_client import TEST_PASSWORD_HASH, InMemoryUserStore
 from backend.test.repository_contracts.order_seed import SEED_CHROMA, SEED_EDGES
 from backend.test.storage.helpers import product_from_run
 from backend.test.storage.catalog_on_save_support import (
@@ -62,7 +61,7 @@ def _client_with_db(
     :return: test client and authorization headers.
     """
     store = InMemoryUserStore()
-    store.add("tester", hash_password("pass"), role)
+    store.add("tester", TEST_PASSWORD_HASH, role)
     app = create_app(_AUTH, ph_database)
     app.dependency_overrides[dependencies.get_user_store] = lambda: store
     app.dependency_overrides[dependencies.get_auth_config] = lambda: _AUTH
@@ -308,7 +307,7 @@ def test_failed_http_save_rolls_back_new_format(
     _, _, _, _, ctx, _ = build_worked_run()
     persist_ctx_without_sheets(db_session, ctx)
     store = InMemoryUserStore()
-    store.add("tester", hash_password("pass"), ENGINEER)
+    store.add("tester", TEST_PASSWORD_HASH, ENGINEER)
     app = create_app(_AUTH, ph_database)
     app.dependency_overrides[dependencies.get_user_store] = lambda: store
     app.dependency_overrides[dependencies.get_auth_config] = lambda: _AUTH

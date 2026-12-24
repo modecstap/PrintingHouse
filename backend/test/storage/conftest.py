@@ -60,6 +60,41 @@ def _upgrade_head() -> None:
         os.chdir(previous_cwd)
 
 
+_ID_SEQUENCES = (
+    "order_id_seq",
+    "printer_id_seq",
+    "laminator_id_seq",
+    "cutter_id_seq",
+    "staple_binder_id_seq",
+    "glue_binder_id_seq",
+    "spiral_binder_id_seq",
+    "press_operator_id_seq",
+    "laminator_operator_id_seq",
+    "cutter_operator_id_seq",
+    "die_cutter_operator_id_seq",
+    "staple_operator_id_seq",
+    "glue_operator_id_seq",
+    "spiral_operator_id_seq",
+    "film_id_seq",
+    "sheet_id_seq",
+    "spring_id_seq",
+    "staple_id_seq",
+    "glue_id_seq",
+)
+
+
+def _restart_id_sequences(session: Session) -> None:
+    """Restart application id sequences to 0.
+
+    PostgreSQL ``nextval`` is not rolled back, so B1 isolation must reset
+    these explicitly instead of relying on ``TRUNCATE``.
+
+    :param session: database session.
+    """
+    for seq in _ID_SEQUENCES:
+        session.execute(text(f"ALTER SEQUENCE {seq} RESTART WITH 0"))
+
+
 def _truncate_all(session: Session) -> None:
     """Handles truncate all.
 
@@ -69,28 +104,7 @@ def _truncate_all(session: Session) -> None:
         f'"{table.name}"' for table in reversed(Base.metadata.sorted_tables)
     )
     session.execute(text(f"TRUNCATE {names} RESTART IDENTITY CASCADE"))
-    for seq in (
-        "order_id_seq",
-        "printer_id_seq",
-        "laminator_id_seq",
-        "cutter_id_seq",
-        "staple_binder_id_seq",
-        "glue_binder_id_seq",
-        "spiral_binder_id_seq",
-        "press_operator_id_seq",
-        "laminator_operator_id_seq",
-        "cutter_operator_id_seq",
-        "die_cutter_operator_id_seq",
-        "staple_operator_id_seq",
-        "glue_operator_id_seq",
-        "spiral_operator_id_seq",
-        "film_id_seq",
-        "sheet_id_seq",
-        "spring_id_seq",
-        "staple_id_seq",
-        "glue_id_seq",
-    ):
-        session.execute(text(f"ALTER SEQUENCE {seq} RESTART WITH 0"))
+    _restart_id_sequences(session)
     session.commit()
 
 
@@ -110,6 +124,10 @@ def db_session(  # pylint: disable=redefined-outer-name
     ph_database: Database,
 ) -> Session:
     """Clean application tables before each test.
+
+    TRUNCATE (not B1 rollback): these tests check that a commit is visible on
+    another connection (``test_order_commit.py``, ``test_catalog_on_save.py``,
+    HTTP ``get_db_session``).
 
     :param ph_database: the ph database.
 

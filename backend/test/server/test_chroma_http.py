@@ -26,8 +26,8 @@ def _client_with_fake(fake: FakeChromaCatalog | None = None):
 
 def test_chroma_require_token() -> None:
     """GET /api/chroma without a token returns 401."""
-    client, _ = _client_with_fake()
-    assert client.get("/api/chroma").status_code == 401
+    with _client_with_fake() as (client, _):
+        assert client.get("/api/chroma").status_code == 401
 
 
 def test_list_chroma_returns_field_dtos() -> None:
@@ -42,76 +42,76 @@ def test_list_chroma_returns_field_dtos() -> None:
         ),
     )
     fake = FakeChromaCatalog(rows=rows)
-    client, headers = _client_with_fake(fake)
-    response = client.get("/api/chroma", headers=headers)
-    assert response.status_code == 200
-    assert response.json() == [
-        {
-            "name": "4+0",
-            "cyan": 100,
-            "magenta": 100,
-            "yellow": 100,
-            "black": 100,
-        },
-    ]
-    assert fake.calls == ["list"]
+    with _client_with_fake(fake) as (client, headers):
+        response = client.get("/api/chroma", headers=headers)
+        assert response.status_code == 200
+        assert response.json() == [
+            {
+                "name": "4+0",
+                "cyan": 100,
+                "magenta": 100,
+                "yellow": 100,
+                "black": 100,
+            },
+        ]
+        assert fake.calls == ["list"]
 
 
 def test_create_chroma_204_records_value() -> None:
     """POST /api/chroma returns 204 and records the chroma value."""
     fake = FakeChromaCatalog()
-    client, headers = _client_with_fake(fake)
-    response = client.post(
-        "/api/chroma",
-        headers=headers,
-        json={
-            "name": "4+0",
-            "cyan": 100,
-            "magenta": 100,
-            "yellow": 100,
-            "black": 100,
-        },
-    )
-    assert response.status_code == 204
-    assert response.content == b""
-    assert fake.last_create == Chroma(
-        "4+0",
-        Percent(100),
-        Percent(100),
-        Percent(100),
-        Percent(100),
-    )
+    with _client_with_fake(fake) as (client, headers):
+        response = client.post(
+            "/api/chroma",
+            headers=headers,
+            json={
+                "name": "4+0",
+                "cyan": 100,
+                "magenta": 100,
+                "yellow": 100,
+                "black": 100,
+            },
+        )
+        assert response.status_code == 204
+        assert response.content == b""
+        assert fake.last_create == Chroma(
+            "4+0",
+            Percent(100),
+            Percent(100),
+            Percent(100),
+            Percent(100),
+        )
 
 
 def test_delete_chroma_204_records_value() -> None:
     """DELETE /api/chroma removes the row matching the body."""
     fake = FakeChromaCatalog()
-    client, headers = _client_with_fake(fake)
-    response = client.request(
-        "DELETE",
-        "/api/chroma",
-        headers=headers,
-        json={
-            "name": "4+0",
-            "cyan": 100,
-            "magenta": 100,
-            "yellow": 100,
-            "black": 100,
-        },
-    )
-    assert response.status_code == 204
-    assert fake.last_delete == Chroma(
-        "4+0",
-        Percent(100),
-        Percent(100),
-        Percent(100),
-        Percent(100),
-    )
+    with _client_with_fake(fake) as (client, headers):
+        response = client.request(
+            "DELETE",
+            "/api/chroma",
+            headers=headers,
+            json={
+                "name": "4+0",
+                "cyan": 100,
+                "magenta": 100,
+                "yellow": 100,
+                "black": 100,
+            },
+        )
+        assert response.status_code == 204
+        assert fake.last_delete == Chroma(
+            "4+0",
+            Percent(100),
+            Percent(100),
+            Percent(100),
+            Percent(100),
+        )
 
 
 def test_should_not_serve_id_routes() -> None:
     """GET, PUT, and DELETE of /api/chroma/{id} are not served."""
-    client, headers = _client_with_fake()
-    assert client.get("/api/chroma/1", headers=headers).status_code == 404
-    assert client.put("/api/chroma/1", headers=headers, json={}).status_code == 404
-    assert client.delete("/api/chroma/1", headers=headers).status_code == 404
+    with _client_with_fake() as (client, headers):
+        assert client.get("/api/chroma/1", headers=headers).status_code == 404
+        assert client.put("/api/chroma/1", headers=headers, json={}).status_code == 404
+        assert client.delete("/api/chroma/1", headers=headers).status_code == 404

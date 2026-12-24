@@ -28,64 +28,64 @@ def _client_with_fake(fake: FakeCoatingCatalog | None = None):
 
 def test_coatings_require_token() -> None:
     """GET /api/coatings without a token returns 401."""
-    client, _ = _client_with_fake()
-    assert client.get("/api/coatings").status_code == 401
+    with _client_with_fake() as (client, _):
+        assert client.get("/api/coatings").status_code == 401
 
 
 def test_list_coatings_returns_field_dtos() -> None:
     """GET /api/coatings maps catalog rows to JSON without an id."""
     rows = (Coating("Матовая"),)
     fake = FakeCoatingCatalog(rows=rows)
-    client, headers = _client_with_fake(fake)
-    response = client.get("/api/coatings", headers=headers)
-    assert response.status_code == 200
-    assert response.json() == [{"name": "Матовая"}]
-    assert fake.calls == ["list"]
+    with _client_with_fake(fake) as (client, headers):
+        response = client.get("/api/coatings", headers=headers)
+        assert response.status_code == 200
+        assert response.json() == [{"name": "Матовая"}]
+        assert fake.calls == ["list"]
 
 
 def test_create_coating_204_records_value() -> None:
     """POST /api/coatings returns 204 and records the coating value."""
     fake = FakeCoatingCatalog()
-    client, headers = _client_with_fake(fake)
-    response = client.post(
-        "/api/coatings",
-        headers=headers,
-        json={"name": "Матовая"},
-    )
-    assert response.status_code == 204
-    assert response.content == b""
-    assert fake.last_create == Coating("Матовая")
+    with _client_with_fake(fake) as (client, headers):
+        response = client.post(
+            "/api/coatings",
+            headers=headers,
+            json={"name": "Матовая"},
+        )
+        assert response.status_code == 204
+        assert response.content == b""
+        assert fake.last_create == Coating("Матовая")
 
 
 def test_delete_coating_204_records_value() -> None:
     """DELETE /api/coatings removes the row matching the body."""
     fake = FakeCoatingCatalog()
-    client, headers = _client_with_fake(fake)
-    response = client.request(
-        "DELETE",
-        "/api/coatings",
-        headers=headers,
-        json={"name": "Матовая"},
-    )
-    assert response.status_code == 204
-    assert fake.last_delete == Coating("Матовая")
+    with _client_with_fake(fake) as (client, headers):
+        response = client.request(
+            "DELETE",
+            "/api/coatings",
+            headers=headers,
+            json={"name": "Матовая"},
+        )
+        assert response.status_code == 204
+        assert fake.last_delete == Coating("Матовая")
 
 
 def test_delete_coating_in_use_returns_409() -> None:
     """DELETE /api/coatings for a referenced coating returns 409."""
     coating = Coating("Матовая")
     fake = FakeCoatingCatalog(delete_error=CoatingInUse(coating))
-    client, headers = _client_with_fake(fake)
-    response = client.request(
-        "DELETE",
-        "/api/coatings",
-        headers=headers,
-        json={"name": "Матовая"},
-    )
-    assert response.status_code == 409
-    assert response.json() == {
-        "detail": "delete: покрытие используется, name=Матовая",
-    }
+    with _client_with_fake(fake) as (client, headers):
+        response = client.request(
+            "DELETE",
+            "/api/coatings",
+            headers=headers,
+            json={"name": "Матовая"},
+        )
+        assert response.status_code == 409
+        assert response.json() == {
+            "detail": "delete: покрытие используется, name=Матовая",
+        }
 
 
 def test_create_coating_duplicate_returns_409() -> None:
@@ -93,19 +93,19 @@ def test_create_coating_duplicate_returns_409() -> None:
     fake = FakeCoatingCatalog(
         create_error=CoatingAlreadyExists(Coating("Матовая")),
     )
-    client, headers = _client_with_fake(fake)
-    response = client.post(
-        "/api/coatings",
-        headers=headers,
-        json={"name": "Матовая"},
-    )
-    assert response.status_code == 409
-    assert response.json() == {"detail": "new: покрытие уже есть, name=Матовая"}
+    with _client_with_fake(fake) as (client, headers):
+        response = client.post(
+            "/api/coatings",
+            headers=headers,
+            json={"name": "Матовая"},
+        )
+        assert response.status_code == 409
+        assert response.json() == {"detail": "new: покрытие уже есть, name=Матовая"}
 
 
 def test_should_not_serve_id_routes() -> None:
     """GET, PUT, and DELETE of /api/coatings/{id} are not served."""
-    client, headers = _client_with_fake()
-    assert client.get("/api/coatings/1", headers=headers).status_code == 404
-    assert client.put("/api/coatings/1", headers=headers, json={}).status_code == 404
-    assert client.delete("/api/coatings/1", headers=headers).status_code == 404
+    with _client_with_fake() as (client, headers):
+        assert client.get("/api/coatings/1", headers=headers).status_code == 404
+        assert client.put("/api/coatings/1", headers=headers, json={}).status_code == 404
+        assert client.delete("/api/coatings/1", headers=headers).status_code == 404

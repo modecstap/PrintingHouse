@@ -3,15 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any
 
 from fastapi.testclient import TestClient
 
-from backend.auth.config import AuthConfig
-from backend.auth.passwords import hash_password
-from backend.auth.tokens import create_access_token
 from backend.new_core.chroma import Chroma
 from backend.new_core.coating.coating import Coating
 from backend.new_core.edges import Edges
@@ -44,9 +42,7 @@ from backend.new_core.personal.press_operator import (
 )
 from backend.new_core.personal.staple_operator import StapleOperatorID
 from backend.new_core.values.money import Money
-from backend.server import dependencies
-from backend.server.app import create_app
-from backend.test.server.conftest import InMemoryUserStore, _DummyDatabase
+from backend.test.server.http_client import authenticated_client
 
 __all__ = [
     "catalog_http_client",
@@ -66,33 +62,22 @@ __all__ = [
     "FakeStapleOperatorCatalog",
 ]
 
-_CATALOG_AUTH = AuthConfig("unit-test-secret", "HS256", 60)
-
-
 def catalog_http_client(
     overrides: dict[Any, Callable[[], Any]],
-) -> tuple[TestClient, dict[str, str]]:
-    """Build a test app with dependency overrides and bearer auth headers.
+) -> AbstractContextManager[tuple[TestClient, dict[str, str]]]:
+    """Yield a test client with dependency overrides and bearer auth headers.
 
     :param overrides: FastAPI dependency override mapping applied before auth deps.
 
     :return: Test client and ``Authorization`` headers for user ``tester``.
     """
-    store = InMemoryUserStore({"tester": hash_password("pass")})
-    app = create_app(_CATALOG_AUTH, _DummyDatabase())
-    for key, factory in overrides.items():
-        app.dependency_overrides[key] = factory
-    app.dependency_overrides[dependencies.get_user_store] = lambda: store
-    app.dependency_overrides[dependencies.get_auth_config] = lambda: _CATALOG_AUTH
-    token = create_access_token("tester", _CATALOG_AUTH)
-    headers = {"Authorization": f"Bearer {token}"}
-    return TestClient(app), headers
+    return authenticated_client(overrides)
 
 
 def value_catalog_http_client(
     fake: object,
     catalog_dep: Any,
-) -> tuple[TestClient, dict[str, str]]:
+) -> AbstractContextManager[tuple[TestClient, dict[str, str]]]:
     """Like :func:`catalog_http_client` with a single catalog override.
 
     :param fake: catalog instance injected into ``catalog_dep``.

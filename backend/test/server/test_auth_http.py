@@ -1,15 +1,16 @@
 """Tests for server.test_auth_http.py.
 """
 
-from fastapi.testclient import TestClient
-
-from backend.auth.config import AuthConfig
-from backend.auth.passwords import hash_password, verify_password
+from backend.auth.passwords import verify_password
 from backend.auth.roles import ENGINEER, SALES_MANAGER, UNASSIGNED
 from backend.auth.tokens import create_access_token
 from backend.server import dependencies
-from backend.server.app import create_app
-from backend.test.server.conftest import InMemoryUserStore, _DummyDatabase
+from backend.test.server.http_client import (
+    TEST_AUTH_CONFIG,
+    TEST_PASSWORD_HASH,
+    TEST_SECRET_HASH,
+    authenticated_client,
+)
 
 __all__ = [
     "test_login_returns_bearer_token",
@@ -41,20 +42,12 @@ def test_login_returns_bearer_token(api_client):
     assert body["access_token"]
 
 
-def test_login_unknown_role_403_without_token(auth_config):
-    store = InMemoryUserStore()
-    store.add("tester", hash_password("pass"), "not-a-known-role")
-    app = create_app(auth_config, _DummyDatabase())
-    from backend.server import dependencies
-
-    app.dependency_overrides[dependencies.get_user_store] = lambda: store
-    app.dependency_overrides[dependencies.get_auth_config] = lambda: auth_config
-    with TestClient(app) as client:
+def test_login_unknown_role_403_without_token():
+    with authenticated_client(role="not-a-known-role") as (client, _):
         response = client.post(
             "/auth/token",
             json={"username": "tester", "password": "pass"},
         )
-    app.dependency_overrides.clear()
     assert response.status_code == 403
     assert response.json()["detail"] == "Неизвестная роль пользователя"
     assert "access_token" not in response.json()
@@ -104,7 +97,7 @@ def test_auth_me_returns_role(api_client, auth_headers, user_store):
     :param auth_headers: bearer authorization headers.
     :param user_store: the user store.
     """
-    user_store.add("manager", hash_password("pass"), SALES_MANAGER)
+    user_store.add("manager", TEST_PASSWORD_HASH, SALES_MANAGER)
     token = create_access_token("manager", api_client.app.state.auth_config)
     response = api_client.get(
         "/auth/me",
@@ -118,40 +111,24 @@ def test_auth_me_returns_role(api_client, auth_headers, user_store):
     assert response_engineer.json() == {"role": ENGINEER}
 
 
-def test_auth_me_unknown_role_403(auth_config):
-    store = InMemoryUserStore()
-    store.add("tester", hash_password("pass"), "bad-role")
-    app = create_app(auth_config, _DummyDatabase())
-    from backend.server import dependencies
-
-    app.dependency_overrides[dependencies.get_user_store] = lambda: store
-    app.dependency_overrides[dependencies.get_auth_config] = lambda: auth_config
-    token = create_access_token("tester", auth_config)
-    with TestClient(app) as client:
+def test_auth_me_unknown_role_403():
+    with authenticated_client(role="bad-role") as (client, headers):
         response = client.get(
             "/auth/me",
-            headers={"Authorization": f"Bearer {token}"},
+            headers=headers,
         )
-    app.dependency_overrides.clear()
     assert response.status_code == 403
     assert response.json()["detail"] == "Неизвестная роль пользователя"
     assert "WWW-Authenticate" not in response.headers
 
 
-def test_auth_me_missing_user_401(auth_config):
-    store = InMemoryUserStore()
-    app = create_app(auth_config, _DummyDatabase())
-    from backend.server import dependencies
-
-    app.dependency_overrides[dependencies.get_user_store] = lambda: store
-    app.dependency_overrides[dependencies.get_auth_config] = lambda: auth_config
-    token = create_access_token("ghost", auth_config)
-    with TestClient(app) as client:
+def test_auth_me_missing_user_401():
+    with authenticated_client() as (client, _):
+        token = create_access_token("ghost", TEST_AUTH_CONFIG)
         response = client.get(
             "/auth/me",
             headers={"Authorization": f"Bearer {token}"},
         )
-    app.dependency_overrides.clear()
     assert response.status_code == 401
     assert response.json()["detail"] == "Could not validate credentials"
     assert response.headers.get("WWW-Authenticate") == "Bearer"
@@ -181,7 +158,7 @@ def test_register_returns_bearer_token(api_client, user_store):
 
 def test_login_unassigned_returns_bearer_token(api_client, user_store):
     """POST /auth/token succeeds for a user with the unassigned role."""
-    user_store.add("pending", hash_password("secret"), UNASSIGNED)
+    user_store.add("pending", TEST_SECRET_HASH, UNASSIGNED)
     response = api_client.post(
         "/auth/token",
         json={"username": "pending", "password": "secret"},
@@ -206,25 +183,21 @@ def test_register_duplicate_username_409(api_client):
     assert "access_token" not in response.json()
 
 
-def test_api_orders_jwt_missing_user_401(auth_config):
+def test_api_orders_jwt_missing_user_401():
     """GET /api/orders with a JWT for a deleted user returns 401."""
 
     class _ListOrdersFake:
         def get_orders(self, limit: int):
             return ()
 
-    store = InMemoryUserStore()
-    app = create_app(auth_config, _DummyDatabase())
-    app.dependency_overrides[dependencies.get_user_store] = lambda: store
-    app.dependency_overrides[dependencies.get_auth_config] = lambda: auth_config
-    app.dependency_overrides[dependencies.get_order_service] = lambda: _ListOrdersFake()
-    token = create_access_token("ghost", auth_config)
-    with TestClient(app) as client:
+    with authenticated_client(
+        {dependencies.get_order_service: lambda: _ListOrdersFake()},
+    ) as (client, _):
+        token = create_access_token("ghost", TEST_AUTH_CONFIG)
         response = client.get(
             "/api/orders",
             headers={"Authorization": f"Bearer {token}"},
         )
-    app.dependency_overrides.clear()
     assert response.status_code == 401
     assert response.json()["detail"] == "Could not validate credentials"
     assert response.headers.get("WWW-Authenticate") == "Bearer"
