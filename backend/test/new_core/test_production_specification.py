@@ -151,12 +151,11 @@ def test_paper_type_matches_after_stripping_spaces():
 
 
 def test_paper_type_rejects_different_case():
-    sheet = replace(
-        imposition_test_sheet(200, 300),
-        paper=replace(
-            imposition_test_sheet(200, 300).paper,
-            type=PaperType("press"),
-        ),
+    base = imposition_test_sheet(200, 300)
+    sheet = Sheet(
+        id=base.id,
+        paper=replace(base.paper, type=PaperType("press")),
+        format=base.format,
     )
     with pytest.raises(
         InvalidInput,

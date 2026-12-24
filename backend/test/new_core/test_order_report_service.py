@@ -1,5 +1,6 @@
 """Behavior of order report use case."""
 
+from dataclasses import replace
 from decimal import Decimal
 
 import pytest
