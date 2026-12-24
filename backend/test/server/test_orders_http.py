@@ -235,7 +235,6 @@ def _product_payload() -> dict:
         "product": product_to_dto(
             prepared.product,
             prepared.productions,
-            InMemorySheetRepository(items=dict(ctx.sheets)),
         ).model_dump(mode="json"),
         "count": 2,
     }

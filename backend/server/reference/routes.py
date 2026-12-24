@@ -4,10 +4,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response
 from backend.new_core.reference import ReferenceOrderService
-from backend.new_core.materials.sheet import SheetRepository
 from backend.server.dependencies import (
     get_reference_service,
-    get_sheet_repository,
     require_engineer,
     require_sales_or_engineer,
 )
@@ -43,7 +41,6 @@ def list_references(
 def list_reference_orders(
     _user: Annotated[str, Depends(require_engineer)],
     service: Annotated[ReferenceOrderService, Depends(get_reference_service)],
-    sheets: Annotated[SheetRepository, Depends(get_sheet_repository)],
 ) -> list[OrderDto]:
     """Returns orders linked to references.
 
@@ -52,7 +49,7 @@ def list_reference_orders(
     :return: the list[OrderDto] result.
     """
     return [
-        order_to_dto(order, sheets) for order in service.reference_orders()
+        order_to_dto(order) for order in service.reference_orders()
     ]
 
 

@@ -31,7 +31,6 @@ from backend.server.reference import (
     reference_from_dto,
     reference_to_dto,
 )
-from backend.test.new_core.in_memory_repositories import InMemorySheetRepository
 from backend.test.new_core.test_print_run import build_worked_run, chroma_four_zero
 from backend.test.storage.helpers import (
     TEST_ORDER_CREATED_AT,
@@ -50,8 +49,9 @@ __all__ = [
     "test_spiral_binding_dto_rejects_missing_spring_count",
     "test_spiral_binding_dto_rejects_staple_id",
     "test_omitted_binding_stays_absent",
-    "test_product_dto_embeds_press_sheet",
-    "test_product_from_dto_round_trips_press_sheet",
+    "test_product_dto_embeds_press_sheet_id",
+    "test_product_from_dto_round_trips_press_sheet_id",
+    "test_page_legacy_press_sheet_object_rejected",
     "test_specification_extra_fields_ignored",
     "test_page_operations_array_rejected",
     "test_block_markup_field_rejected",
@@ -91,13 +91,11 @@ def _sample_block() -> dict:
 
     :return: the dict result.
     """
-    run, _, _, _, ctx, spec = build_worked_run()
+    run, _, _, _, _ctx, spec = build_worked_run()
     prepared = product_from_run(run, spec)
-    sheets = InMemorySheetRepository(items=dict(ctx.sheets))
     return product_to_dto(
         prepared.product,
         prepared.productions,
-        sheets,
     ).model_dump()["blocks"][0]
 
 
@@ -134,7 +132,7 @@ def test_product_binding_round_trips():
         operations=prepared.product.operations,
         binding=binding,
     )
-    dto = product_to_dto(product, prepared.productions, InMemorySheetRepository(items=dict(ctx.sheets)))
+    dto = product_to_dto(product, prepared.productions)
     dumped = dto.model_dump()
     assert set(dumped["binding"]) == {
         "type",
@@ -167,7 +165,7 @@ def test_product_binding_markup_round_trips():
         operations=prepared.product.operations,
         binding=binding,
     )
-    dto = product_to_dto(product, prepared.productions, InMemorySheetRepository(items=dict(ctx.sheets)))
+    dto = product_to_dto(product, prepared.productions)
     assert dto.binding_markup == 15
     restored, _ = product_from_dto(dto)
     assert restored.binding_markup == Percent(15)
@@ -178,7 +176,7 @@ def test_product_dto_omitted_binding_markup_defaults_to_zero():
     """Legacy JSON without binding_markup maps to zero on the product."""
     run, _, _, _, ctx, spec = build_worked_run()
     prepared = product_from_run(run, spec)
-    payload = product_to_dto(prepared.product, prepared.productions, InMemorySheetRepository(items=dict(ctx.sheets))).model_dump()
+    payload = product_to_dto(prepared.product, prepared.productions).model_dump()
     del payload["binding_markup"]
     dto = ProductDto.model_validate(payload)
     restored, _ = product_from_dto(dto)
@@ -203,7 +201,7 @@ def test_product_spiral_binding_round_trips():
         operations=prepared.product.operations,
         binding=binding,
     )
-    dto = product_to_dto(product, prepared.productions, InMemorySheetRepository(items=dict(ctx.sheets)))
+    dto = product_to_dto(product, prepared.productions)
     dumped = dto.model_dump()
     assert set(dumped["binding"]) == {
         "type",
@@ -313,8 +311,8 @@ def test_omitted_binding_stays_absent():
     assert product_null.binding is None
 
 
-def test_product_dto_embeds_press_sheet():
-    """Press sheet is on the block; laminate ids omit film on the operation."""
+def test_product_dto_embeds_press_sheet_id():
+    """Press sheet id is on the block; laminate ids omit film on the operation."""
     run, _, _, _, ctx, spec = build_worked_run(with_cut=False)
     die_cut_spec = replace(spec, die_cut=True)
     prepared = product_from_run(run, spec)
@@ -329,14 +327,11 @@ def test_product_dto_embeds_press_sheet():
         operations=prepared.product.operations,
     )
     productions = {die_cut_spec: ops}
-    dumped = product_to_dto(
-        product,
-        productions,
-        InMemorySheetRepository(items=dict(ctx.sheets)),
-    ).model_dump()
+    sheet_id = productions[die_cut_spec].press_sheet.value
+    dumped = product_to_dto(product, productions).model_dump()
     block = dumped["blocks"][0]
-    assert "press_sheet" in block
-    assert "id" in block["press_sheet"]
+    assert block["press_sheet_id"] == sheet_id
+    assert "press_sheet" not in block
     assert "imposition" not in block
     assert block["laminate"] is not None
     assert "kind" not in block["laminate"]
@@ -345,8 +340,8 @@ def test_product_dto_embeds_press_sheet():
     assert "film_id" in block["specification"]
 
 
-def test_product_from_dto_round_trips_press_sheet():
-    """Handles test product from dto round trips press sheet.
+def test_product_from_dto_round_trips_press_sheet_id():
+    """Product JSON round-trip preserves press sheet id on page operations.
     """
     run, _, _, _, ctx, spec = build_worked_run(with_cut=False)
     die_cut_spec = replace(spec, die_cut=True)
@@ -363,11 +358,7 @@ def test_product_from_dto_round_trips_press_sheet():
     )
     productions = {die_cut_spec: ops}
     restored, restored_setups = product_from_dto(
-        product_to_dto(
-            product,
-            productions,
-            InMemorySheetRepository(items=dict(ctx.sheets)),
-        ),
+        product_to_dto(product, productions),
     )
     spec = next(iter(product.pages))
     assert restored.pages[spec] == product.pages[spec]
@@ -377,12 +368,21 @@ def test_product_from_dto_round_trips_press_sheet():
     assert spec.film_id == laminate.film
 
 
+def test_page_legacy_press_sheet_object_rejected():
+    """Nested ``press_sheet`` objects are rejected on page blocks."""
+    sample = _sample_block()
+    block = dict(sample)
+    block["press_sheet"] = {"id": block["press_sheet_id"], "paper": {}, "format": {}}
+    with pytest.raises(ValidationError):
+        ProductDto.model_validate(_product_payload(block))
+
+
 def test_specification_extra_fields_ignored():
     """Handles test specification extra fields ignored.
     """
     run, _, _, _, ctx, spec = build_worked_run()
     prepared = product_from_run(run, spec)
-    dumped = product_to_dto(prepared.product, prepared.productions, InMemorySheetRepository(items=dict(ctx.sheets))).model_dump()
+    dumped = product_to_dto(prepared.product, prepared.productions).model_dump()
     dumped["blocks"][0]["specification"]["ignored_field"] = 1
     dto = ProductDto.model_validate(dumped)
     restored, setups = product_from_dto(dto)
@@ -396,7 +396,7 @@ def test_page_operations_array_rejected():
     sample = _sample_block()
     block = {
         "specification": sample["specification"],
-        "press_sheet": sample["press_sheet"],
+        "press_sheet_id": sample["press_sheet_id"],
         "count": 1,
         "operations": [{"kind": "unknown", "operator_id": 1}],
     }
@@ -444,7 +444,7 @@ def test_dump_print_chroma_as_read_object():
     """Print chroma serializes as name and CMYK ints, not an enum name."""
     run, _, _, _, ctx, spec = build_worked_run()
     prepared = product_from_run(run, spec)
-    dto = product_to_dto(prepared.product, prepared.productions, InMemorySheetRepository(items=dict(ctx.sheets)))
+    dto = product_to_dto(prepared.product, prepared.productions)
     chroma = dto.blocks[0].specification.chroma
     expected = chroma_four_zero()
     assert chroma.name == expected.name
@@ -470,7 +470,7 @@ def test_order_id_dumps_as_int():
         sheets=ctx.sheets,
         created_at=TEST_ORDER_CREATED_AT,
     )
-    dto = order_to_dto(order, InMemorySheetRepository(items=dict(ctx.sheets)))
+    dto = order_to_dto(order)
     assert dto.id == 7
     assert dto.description == "визитки"
     assert dto.created_at == TEST_ORDER_CREATED_AT

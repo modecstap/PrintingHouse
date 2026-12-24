@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from backend.new_core.materials.sheet import SheetRepository
 from backend.new_core.order import Order
 from backend.new_core.order.pricing import OrderPriceReport
 from backend.new_core.errors import InvalidInput
@@ -13,7 +12,6 @@ from backend.new_core.operations.print import Print
 from backend.new_core.order.print_run import PrintRun
 from backend.new_core.product import PageSpecification
 from backend.new_core.values import Money
-from backend.server.materials.sheet.mapping import sheet_to_read_dto
 from backend.server.operations.cut.dto import CutOpDto
 from backend.server.operations.cut.mapping import cut_to_dto
 from backend.server.operations.die_cut.dto import DieCutOpDto
@@ -87,7 +85,6 @@ def _page_to_dto(
         specification: PageSpecification,
         count: int,
         run: PrintRun,
-        sheets: SheetRepository,
 ) -> PageDto:
     """Serializes one product page from its specification and print run.
 
@@ -98,11 +95,10 @@ def _page_to_dto(
     :return: the PageDto result.
     """
     print_dto, laminate_dto, die_cut_dto, cut_dto = _operation_dtos_from_run(run)
-    press_sheet = sheets.take(run.imposition.press_sheet)
     return PageDto(
         specification=page_specification_to_dto(specification),
         count=count,
-        press_sheet=sheet_to_read_dto(press_sheet),
+        press_sheet_id=run.imposition.press_sheet.value,
         print=print_dto,
         laminate=laminate_dto,
         die_cut=die_cut_dto,
@@ -110,11 +106,10 @@ def _page_to_dto(
     )
 
 
-def order_to_dto(order: Order, sheets: SheetRepository) -> OrderDto:
+def order_to_dto(order: Order) -> OrderDto:
     """Serializes a stored order.
 
     :param order: the order.
-    :param sheets: catalog used to embed press sheets in page blocks.
 
     :return: the OrderDto result.
     """
@@ -132,7 +127,7 @@ def order_to_dto(order: Order, sheets: SheetRepository) -> OrderDto:
             parts_markup=order.product.parts_markup.value,
             binding_markup=order.product.binding_markup.value,
             blocks=tuple(
-                _page_to_dto(spec, count, run, sheets)
+                _page_to_dto(spec, count, run)
                 for (spec, count), run in zip(
                     order.product.pages.items(),
                     order.print_runs,

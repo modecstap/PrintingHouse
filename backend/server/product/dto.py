@@ -9,7 +9,6 @@ from pydantic import BaseModel, ConfigDict, model_serializer, model_validator
 from backend.server.chroma.dto import ChromaDto
 from backend.server.edges.dto import EdgesDto
 from backend.server.format.dto import FormatDto
-from backend.server.materials.sheet.dto import SheetReadDto
 from backend.server.operations.cut.dto import CutOpDto
 from backend.server.operations.die_cut.dto import DieCutOpDto
 from backend.server.operations.laminate.dto import LaminateOpDto
@@ -46,7 +45,7 @@ class PageDto(BaseModel):
 
     specification: PageSpecificationDto
     count: int
-    press_sheet: SheetReadDto
+    press_sheet_id: int
     print: PrintOpDto
     laminate: LaminateOpDto | None
     die_cut: DieCutOpDto | None

@@ -75,13 +75,10 @@ def _valid_product_payload() -> dict:
     """Quote or save body built from the worked-run product."""
     run, _, _, _, ctx, spec = build_worked_run()
     prepared = product_from_run(run, spec)
-    from backend.test.new_core.in_memory_repositories import InMemorySheetRepository
-
     return {
         "product": product_to_dto(
             prepared.product,
             prepared.productions,
-            InMemorySheetRepository(items=dict(ctx.sheets)),
         ).model_dump(mode="json"),
         "count": 2,
     }
