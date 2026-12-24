@@ -257,15 +257,9 @@ def test_cutter_rejects_a_stack_height_of_zero():
             id="stack",
         ),
         pytest.param(
-            "Chroma: C меньше 0, C=-1%",
-            lambda: Chroma(
-                name="",
-                cyan=Percent(-1),
-                magenta=Percent(0),
-                yellow=Percent(0),
-                black=Percent(0),
-            ),
-            id="chroma cyan",
+            "Percent: процент меньше 0, процент=-1",
+            lambda: Percent(-1),
+            id="percent negative",
         ),
     ],
 )
@@ -307,20 +301,6 @@ def test_negative_measure_is_rejected(message: str, build: bool):
                 edges=Edges(name="", bleeds=-1, spacing=-1),
             ),
             id="imposition",
-        ),
-        pytest.param(
-            (
-                "Chroma: C меньше 0, C=-1%; M меньше 0, M=-1%; "
-                "Y меньше 0, Y=-1%; K меньше 0, K=-1%"
-            ),
-            lambda: Chroma(
-                name="",
-                cyan=Percent(-1),
-                magenta=Percent(-1),
-                yellow=Percent(-1),
-                black=Percent(-1),
-            ),
-            id="chroma",
         ),
     ],
 )

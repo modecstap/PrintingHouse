@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
+from backend.new_core.errors import InvalidInput
+
 
 __all__ = ["Percent"]
 
@@ -27,6 +29,22 @@ class Percent:
     """
 
     value: int
+
+    def __post_init__(self) -> None:
+        """Validates fields after construction.
+
+        :raises InvalidInput: when the value is not a whole-number percent.
+        """
+        if type(self.value) is not int:  # pylint: disable=unidiomatic-typecheck
+            raise InvalidInput(
+                subject="Percent",
+                reason=f"процент не целое число, процент={self.value!r}",
+            )
+        if self.value < 0:
+            raise InvalidInput(
+                subject="Percent",
+                reason=f"процент меньше 0, процент={self.value}",
+            )
 
     @classmethod
     def zero(cls) -> "Percent":

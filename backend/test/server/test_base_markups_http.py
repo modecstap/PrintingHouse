@@ -112,12 +112,12 @@ def test_put_records_body_and_204_empty() -> None:
 
 def test_get_after_save_returns_stored_ints() -> None:
     """GET after save returns the integers that were stored."""
-    stored = BaseMarkups(Percent(5), Percent(-1), Percent(0))
+    stored = BaseMarkups(Percent(5), Percent(1), Percent(0))
     fake = _FakeBaseMarkupService(stored=stored)
     with _client_with_fake(fake) as (client, headers):
         assert client.get("/api/base-markups", headers=headers).json() == {
             "parts_markup": 5,
-            "binding_markup": -1,
+            "binding_markup": 1,
             "additional_work_markup": 0,
         }
 

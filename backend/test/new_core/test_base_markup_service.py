@@ -67,10 +67,10 @@ def test_load_returns_saved_triple():
     assert _service(repo).load() == saved
 
 
-def test_save_then_load_persists_triple_including_zero_and_negative():
-    """Save then load round-trips zero and negative integer markups."""
+def test_save_then_load_persists_triple_including_zero():
+    """Save then load round-trips zero and non-negative integer markups."""
     service = _service()
-    markups = BaseMarkups(Percent(0), Percent(-5), Percent(15))
+    markups = BaseMarkups(Percent(0), Percent(5), Percent(15))
 
     service.save(markups)
 

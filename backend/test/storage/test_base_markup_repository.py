@@ -31,7 +31,7 @@ def test_save_then_load_round_trips(db_session: Session) -> None:
     repo = SqlBaseMarkupRepository(db_session)
     markups = BaseMarkups(
         Percent(10),
-        Percent(-5),
+        Percent(5),
         Percent(0),
     )
     repo.save(markups)
