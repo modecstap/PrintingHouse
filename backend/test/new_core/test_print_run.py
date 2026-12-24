@@ -206,18 +206,21 @@ def pricing_strategy_factory(
     *,
     printers: InMemoryPrinterRepository | None = None,
     films: InMemoryFilmRepository | None = None,
+    sheets: InMemorySheetRepository | None = None,
 ) -> PricingStrategyFactory:
     """In-memory catalogs for pricing strategy tests.
 
     :param ctx: shared test fixtures.
     :param printers: the printers.
     :param films: the films.
+    :param sheets: the press sheet catalog.
 
     :return: the PricingStrategyFactory result.
     """
     printer_repo = printers or InMemoryPrinterRepository(
         items=dict(ctx.printers))
     film_repo = films or InMemoryFilmRepository(items=dict(ctx.films))
+    sheet_repo = sheets or InMemorySheetRepository(items=dict(ctx.sheets))
     return PricingStrategyFactory(
         printer_repo,
         InMemoryPressOperatorRepository(items=dict(ctx.press_operators)),
@@ -228,7 +231,7 @@ def pricing_strategy_factory(
         InMemoryCutterOperatorRepository(items=dict(ctx.cutter_operators)),
         InMemoryDieCutterOperatorRepository(items=dict(ctx.die_cut_operators)),
         film_repo,
-        InMemorySheetRepository(items=dict(ctx.sheets)),
+        sheet_repo,
     )
 
 
@@ -305,6 +308,7 @@ def order_service(
     ctx: _RunPricingFixtures,
     *,
     films: InMemoryFilmRepository | None = None,
+    sheets: InMemorySheetRepository | None = None,
     springs: InMemorySpringRepository | None = None,
     references: InMemoryReferenceRepository | None = None,
     binding_factory: BindingEstimateFactory | None = None,
@@ -314,17 +318,19 @@ def order_service(
     :param orders: the orders.
     :param ctx: shared test fixtures.
     :param films: the films.
+    :param sheets: the press sheet catalog.
     :param springs: the spring catalog.
     :param references: the reference catalog.
 
     :return: the OrderService result.
     """
     film_repo = films or InMemoryFilmRepository(items=dict(ctx.films))
+    sheet_repo = sheets or InMemorySheetRepository(items=dict(ctx.sheets))
     return OrderService(
         orders,
         OrderFactory(orders),
         OrderPricing(
-            pricing_strategy_factory(ctx, films=films),
+            pricing_strategy_factory(ctx, films=films, sheets=sheets),
             binding_factory
             or binding_estimate_factory(
                 springs=springs or InMemorySpringRepository()
@@ -334,7 +340,7 @@ def order_service(
         InMemoryCutterRepository(items=dict(ctx.cutters)),
         film_repo,
         InMemoryLaminatorRepository(items=dict(ctx.laminators)),
-        InMemorySheetRepository(items=dict(ctx.sheets)),
+        sheet_repo,
     )
 
 

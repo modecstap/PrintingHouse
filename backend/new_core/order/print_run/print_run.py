@@ -127,8 +127,7 @@ class PrintRun:
         :param page_needed: how many block sheets the run must yield.
         :param page_target: product page size for this run (not the press spread).
 
-        :raises InvalidInput: if page_needed is below zero or the run
-            prints no press sheets.
+        :raises InvalidInput: if page_needed is below zero.
         """
         self.id = id
         self.imposition = imposition

@@ -128,12 +128,15 @@ def test_order_report_prices_die_cut_through_order_service():
 
 
 def test_order_report_keeps_stored_sheet_price_after_catalog_replace():
-    """Report prices paper from the stored run, not live catalog sheet rows."""
+    """Report reloads the sheet from the catalog for pricing after save."""
     run, _, _, _, ctx, spec = build_worked_run(with_laminate=False)
     sheets = InMemorySheetRepository(items=dict(ctx.sheets))
-    service = order_service(InMemoryOrderRepository(), ctx)
+    service = order_service(InMemoryOrderRepository(), ctx, sheets=sheets)
     prepared = product_from_run(run, spec, operations=())
     order_id = service.save(prepared.product, prepared.productions, count=1)
+    stored = service.get_order(order_id)
+    operation_times = dict(stored.print_runs[0].operations)
+    sheet_id = stored.print_runs[0].imposition.press_sheet
     before = service.order_report(order_id)
     sheet = sheets.take(run.imposition.press_sheet)
     sheets.replace(
@@ -146,7 +149,11 @@ def test_order_report_keeps_stored_sheet_price_after_catalog_replace():
         ),
     )
     after = service.order_report(order_id)
-    assert after.order_price.amount == before.order_price.amount
+    assert after.order_price.amount > before.order_price.amount
+    assert after.impositions == before.impositions
+    unchanged = service.get_order(order_id)
+    assert unchanged.print_runs[0].imposition.press_sheet == sheet_id
+    assert dict(unchanged.print_runs[0].operations) == operation_times
 
 
 def test_order_report_reflects_catalog_film_replace_after_save():

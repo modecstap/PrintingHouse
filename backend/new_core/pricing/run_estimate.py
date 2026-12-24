@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from backend.new_core.errors import InvalidInput
 from backend.new_core.pricing.cost_report import CostReport
 from backend.new_core.pricing.strategy import PricingStrategy
 from backend.new_core.materials.sheet import Sheet
@@ -65,24 +66,38 @@ class RunEstimate:
     def sheet_report(self) -> CostReport:
         """Returns the operation cost of one press target with markups.
 
+        :raises InvalidInput: if the run prints no press sheets.
+
         :return: the CostReport result.
         """
         report = CostReport.zero()
         for strategy in self._strategies:
             report += strategy.report()
         spreads = self._run.imposition_count(self._press_sheet)
+        if spreads <= 0:
+            raise InvalidInput(
+                "print_run",
+                "печатных листов 0, "
+                f"необходимое количество={self._run.page_needed}",
+            )
         report = report / spreads
         return report.apply_markup(self._parts_markup)
 
     def page_report(self) -> CostReport:
         """Returns the press-target cost divided across the target sheets.
 
+        :raises InvalidInput: if the run prints no press sheets or pages.
+
         :return: the CostReport result.
         """
-        return (
-                self.sheet_report()
-                / min(self.targets_on_imposition(), self._run.page_needed)
-        )
+        pages = min(self.targets_on_imposition(), self._run.page_needed)
+        if pages <= 0:
+            raise InvalidInput(
+                "print_run",
+                "печатных листов 0, "
+                f"необходимое количество={self._run.page_needed}",
+            )
+        return self.sheet_report() / pages
 
     def targets_on_imposition(self) -> int:
         """Returns block sheets that sit on one press sheet.
