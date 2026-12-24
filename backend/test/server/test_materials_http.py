@@ -120,7 +120,7 @@ def test_create_film_200_returns_assigned_id():
     assert fake.last_create_film == (
         "matte",
         Money(Decimal("3.50")),
-        80,
+        FilmDensity(80),
         Coating("Матовая"),
         LaminateKind.ROLL,
         None,
@@ -173,7 +173,7 @@ def test_create_packet_film_200():
     assert fake.last_create_film == (
         "A4 pack",
         Money(Decimal("12")),
-        80,
+        FilmDensity(80),
         Coating("Матовая"),
         LaminateKind.PACKET,
         Format(name="A4", width=210, height=297),
@@ -265,12 +265,14 @@ def test_replace_film_204():
     )
     assert response.status_code == 204
     assert fake.calls == ["replace:5"]
-    assert fake.last_replace_film == RollFilm(
-        id=FilmID(5),
-        name="gloss",
-        price=Money(Decimal("1")),
-        density=FilmDensity(90),
-        coating=Coating("Матовая"),
+    assert fake.last_replace_film == (
+        FilmID(5),
+        "gloss",
+        Money(Decimal("1")),
+        FilmDensity(90),
+        Coating("Матовая"),
+        LaminateKind.ROLL,
+        None,
     )
 
 

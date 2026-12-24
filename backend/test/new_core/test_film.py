@@ -8,12 +8,14 @@ from backend.new_core.coating import Coating
 from backend.new_core.errors import InvalidInput
 from backend.new_core.format import Format
 from backend.new_core.materials.film import (
+    FilmFactory,
     FilmID,
     LaminateKind,
     PacketFilm,
     RollFilm,
 )
 from backend.new_core.materials.film import FilmDensity
+from backend.test.new_core.in_memory_repositories import InMemoryFilmRepository
 from backend.new_core.values.money import Money
 
 
@@ -137,3 +139,74 @@ def test_packet_film_covers_target_via_format() -> None:
     )
     assert film.covers_target(Format("A4", height=297, width=210)) is True
     assert film.covers_target(Format("large", height=500, width=400)) is False
+
+
+def test_film_new_rejects_blank_name() -> None:
+    """new rejects empty name via stripped_required_name."""
+    factory = FilmFactory(InMemoryFilmRepository())
+    with pytest.raises(InvalidInput, match="название не задано"):
+        factory.new(
+            "   ",
+            Money(Decimal("1")),
+            FilmDensity(50),
+            _coating(),
+            LaminateKind.ROLL,
+        )
+
+
+def test_roll_film_replace_rejects_kind_change() -> None:
+    """Roll replace rejects switching to packet kind."""
+    film = RollFilm(
+        _film_id(),
+        "рулон",
+        Money(Decimal("1")),
+        FilmDensity(80),
+        _coating(),
+    )
+    with pytest.raises(InvalidInput, match="нельзя сменить тип"):
+        film.replace(
+            "рулон",
+            Money(Decimal("1")),
+            FilmDensity(80),
+            _coating(),
+            LaminateKind.PACKET,
+            Format("A4", 297, 210),
+        )
+
+
+def test_film_rehydrate_packet_without_format_is_corrupt() -> None:
+    """Packet row without format loads as corrupt, not an exception."""
+    film = FilmFactory.rehydrate(
+        _film_id(),
+        "пакет",
+        Money(Decimal("1")),
+        FilmDensity(80),
+        _coating(),
+        LaminateKind.PACKET,
+        None,
+    )
+    assert isinstance(film, PacketFilm)
+    assert film.is_corrupt
+
+
+def test_film_rehydrate_does_not_allocate_id() -> None:
+    """rehydrate never calls repository next_id."""
+    next_id_calls = 0
+
+    class SpyRepo(InMemoryFilmRepository):
+        def next_id(self) -> FilmID:
+            nonlocal next_id_calls
+            next_id_calls += 1
+            return super().next_id()
+
+    factory = FilmFactory(SpyRepo())
+    film = factory.rehydrate(
+        FilmID(5),
+        "рулон",
+        Money(Decimal("1")),
+        FilmDensity(50),
+        _coating(),
+        LaminateKind.ROLL,
+    )
+    assert film.id == FilmID(5)
+    assert next_id_calls == 0

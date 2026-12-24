@@ -1,10 +1,10 @@
 """Behavior of order report use case."""
 
-from dataclasses import replace
 from decimal import Decimal
 
 import pytest
 
+from backend.new_core.materials.film import LaminateKind
 from backend.new_core.materials.spring import SpringFactory
 from backend.new_core.materials.spring import SpringKind
 from backend.new_core.equipment.spiral_binder import SpiralBinderID
@@ -170,7 +170,14 @@ def test_order_report_reflects_catalog_film_replace_after_save():
     film_id = spec.film_id
     assert film_id is not None
     film = films.take(film_id)
-    films.replace(replace(film, price=Money(Decimal(500))))
+    film.replace(
+        film.name,
+        Money(Decimal(500)),
+        film.density,
+        film.coating,
+        LaminateKind.ROLL,
+    )
+    films.replace(film)
     after = service.order_report(order_id)
     assert after.order_price.amount > before.order_price.amount
 

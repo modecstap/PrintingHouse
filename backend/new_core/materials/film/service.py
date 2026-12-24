@@ -8,6 +8,7 @@ from backend.new_core.errors import InvalidInput
 from backend.new_core.materials.film.factory import FilmFactory
 from backend.new_core.format import Format
 from backend.new_core.materials.film.film import Film, FilmID, LaminateKind
+from backend.new_core.materials.film.film_density import FilmDensity
 from backend.new_core.materials.film.repository import FilmRepository
 from backend.new_core.values import Money
 
@@ -56,7 +57,7 @@ class FilmCatalog:
         self,
         name: str,
         price: Money,
-        density: int,
+        density: FilmDensity,
         coating: Coating,
         kind: LaminateKind,
         format: Format | None = None,
@@ -65,7 +66,7 @@ class FilmCatalog:
 
         :param name: the name.
         :param price: the price.
-        :param density: the density.
+        :param density: the density value object.
         :param coating: catalog coating; must already exist.
         :param kind: roll or packet.
         :param format: packet size; required when ``kind`` is packet.
@@ -75,7 +76,7 @@ class FilmCatalog:
         :return: the FilmID result.
         """
         self._ensure_coating_stored(coating)
-        film = self._film_factory.create(
+        film = self._film_factory.new(
             name,
             price,
             density,
@@ -86,15 +87,32 @@ class FilmCatalog:
         self._films.save(film)
         return film.id
 
-    def replace_film(self, film: Film) -> None:
-        """Overwrites non-id fields of an existing film.
+    def replace_film(
+        self,
+        film_id: FilmID,
+        name: str,
+        price: Money,
+        density: FilmDensity,
+        coating: Coating,
+        kind: LaminateKind,
+        format: Format | None = None,
+    ) -> None:
+        """Overwrites non-id fields of an existing film after loading it.
 
-        :param film:
+        :param film_id: id of the film to update.
+        :param name: new display name.
+        :param price: new price.
+        :param density: new density.
+        :param coating: catalog coating; must already exist.
+        :param kind: roll or packet discriminator from the write payload.
+        :param format: packet size when ``kind`` is packet.
 
         :raises FilmNotFound: if there is no film with this id.
-        :raises InvalidInput: if the coating is not in the catalog.
+        :raises InvalidInput: if the coating is not in the catalog or kind mismatches.
         """
-        self._ensure_coating_stored(film.coating)
+        self._ensure_coating_stored(coating)
+        film = self._films.take(film_id)
+        film.replace(name, price, density, coating, kind, format)
         self._films.replace(film)
 
     def delete_film(self, film_id: FilmID) -> None:

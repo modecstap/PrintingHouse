@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from backend.new_core.coating import CoatingNotFound
 from backend.new_core.errors import InvalidInput
 from backend.new_core.format import Format
-from backend.new_core.materials.film import Film, FilmID, PacketFilm, RollFilm
+from backend.new_core.materials.film import Film, FilmFactory, FilmID, PacketFilm, RollFilm
 from backend.new_core.materials.film import FilmIdOccupied, FilmInUse, FilmNotFound
 from backend.new_core.materials.film import FilmDensity, LaminateKind
 from backend.new_core.values import Money
@@ -160,31 +160,27 @@ class SqlFilmRepository:
         )
         price = Money(row.price)
         density = FilmDensity(row.density)
-        if row.kind == LaminateKind.ROLL.value:
-            return RollFilm(
-                id=film_id,
-                name=row.name,
-                price=price,
-                density=density,
-                coating=coating,
-            )
-        if row.format_name is None or row.format_width is None or row.format_height is None:
-            raise InvalidInput(
-                subject="PacketFilm",
-                reason="у пакетной плёнки должен быть формат",
-            )
-        packet_format = Format(
-            row.format_name,
-            row.format_height,
-            row.format_width,
-        )
-        return PacketFilm(
-            id=film_id,
-            name=row.name,
-            price=price,
-            density=density,
-            coating=coating,
-            format=packet_format,
+        kind = LaminateKind(row.kind)
+        packet_format: Format | None = None
+        if kind is LaminateKind.PACKET:
+            if (
+                row.format_name is not None
+                and row.format_width is not None
+                and row.format_height is not None
+            ):
+                packet_format = Format(
+                    row.format_name,
+                    row.format_height,
+                    row.format_width,
+                )
+        return FilmFactory.rehydrate(
+            film_id,
+            row.name,
+            price,
+            density,
+            coating,
+            kind,
+            packet_format,
         )
 
 

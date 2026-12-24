@@ -7,7 +7,6 @@ from backend.new_core.format import Format
 from backend.new_core.materials.film import (
     Film,
     FilmDensity,
-    FilmID,
     LaminateKind,
     PacketFilm,
     RollFilm,
@@ -21,7 +20,6 @@ from backend.server.materials.film.dto import FilmPacketDto, FilmReadDto, FilmRo
 __all__ = [
     "film_to_read_dto",
     "film_from_write_dto",
-    "film_replace_from_dto",
 ]
 
 
@@ -60,7 +58,7 @@ def film_to_read_dto(film: Film) -> FilmReadDto:
 
 def film_from_write_dto(
     dto: FilmRollDto | FilmPacketDto,
-) -> tuple[str, Money, int, Coating, LaminateKind, Format | None]:
+) -> tuple[str, Money, FilmDensity, Coating, LaminateKind, Format | None]:
     """Handles film from write dto.
 
     :param dto: the dto.
@@ -71,7 +69,7 @@ def film_from_write_dto(
     common = (
         dto.name,
         _money(dto.price),
-        dto.density,
+        FilmDensity(dto.density),
         coating,
     )
     if isinstance(dto, FilmRollDto):
@@ -80,34 +78,4 @@ def film_from_write_dto(
         *common,
         LaminateKind.PACKET,
         format_from_dto(dto.format),
-    )
-
-
-def film_replace_from_dto(film_id: int, dto: FilmRollDto | FilmPacketDto) -> Film:
-    """Handles film replace from dto.
-
-    :param film_id: id of the film.
-    :param dto: the dto.
-
-    :return: the Film result.
-    """
-    name, price, density, coating, kind, packet_format = film_from_write_dto(dto)
-    film_density = FilmDensity(density)
-    film_id_obj = FilmID(film_id)
-    if kind is LaminateKind.ROLL:
-        return RollFilm(
-            id=film_id_obj,
-            name=name,
-            price=price,
-            density=film_density,
-            coating=coating,
-        )
-    assert packet_format is not None
-    return PacketFilm(
-        id=film_id_obj,
-        name=name,
-        price=price,
-        density=film_density,
-        coating=coating,
-        format=packet_format,
     )

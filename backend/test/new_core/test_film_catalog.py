@@ -9,9 +9,11 @@ from backend.new_core.errors import InvalidInput
 from backend.new_core.format import Format
 from backend.new_core.materials.film import (
     FilmCatalog,
+    FilmDensity,
     FilmFactory,
     LaminateKind,
     PacketFilm,
+    RollFilm,
 )
 from backend.new_core.values.money import Money
 from backend.test.new_core.in_memory_repositories import (
@@ -40,7 +42,7 @@ def test_create_film_stores_row_when_coating_exists():
     film_id = catalog.create_film(
         "gloss",
         price,
-        25,
+        FilmDensity(25),
         _DEFAULT_COATING,
         LaminateKind.ROLL,
     )
@@ -55,7 +57,7 @@ def test_create_film_raises_when_coating_missing():
     price = Money(Decimal("1"))
 
     with pytest.raises(InvalidInput, match="покрытия нет"):
-        catalog.create_film("x", price, 40, _DEFAULT_COATING, LaminateKind.ROLL)
+        catalog.create_film("x", price, FilmDensity(40), _DEFAULT_COATING, LaminateKind.ROLL)
 
 
 def test_replace_film_raises_when_coating_missing():
@@ -68,11 +70,10 @@ def test_replace_film_raises_when_coating_missing():
     film_id = catalog.create_film(
         "a",
         Money(Decimal("1")),
-        50,
+        FilmDensity(50),
         _DEFAULT_COATING,
         LaminateKind.ROLL,
     )
-    film = catalog.film(film_id)
     catalog = FilmCatalog(
         films,
         FilmFactory(films),
@@ -80,7 +81,38 @@ def test_replace_film_raises_when_coating_missing():
     )
 
     with pytest.raises(InvalidInput, match="покрытия нет"):
-        catalog.replace_film(film)
+        catalog.replace_film(
+            film_id,
+            "a",
+            Money(Decimal("1")),
+            FilmDensity(50),
+            _DEFAULT_COATING,
+            LaminateKind.ROLL,
+        )
+
+
+def test_replace_roll_film_rejects_kind_change():
+    catalog = _catalog()
+    film_id = catalog.create_film(
+        "roll",
+        Money(Decimal("1")),
+        FilmDensity(50),
+        _DEFAULT_COATING,
+        LaminateKind.ROLL,
+    )
+
+    with pytest.raises(InvalidInput, match="нельзя сменить тип"):
+        catalog.replace_film(
+            film_id,
+            "roll",
+            Money(Decimal("1")),
+            FilmDensity(50),
+            _DEFAULT_COATING,
+            LaminateKind.PACKET,
+            Format("A4", 297, 210),
+        )
+
+    assert isinstance(catalog.film(film_id), RollFilm)
 
 
 def test_create_packet_film_stores_format():
@@ -91,7 +123,7 @@ def test_create_packet_film_stores_format():
     film_id = catalog.create_film(
         "packet",
         price,
-        35,
+        FilmDensity(35),
         _DEFAULT_COATING,
         LaminateKind.PACKET,
         packet_format,

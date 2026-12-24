@@ -12,11 +12,7 @@ from backend.server.dependencies import (
     require_sales_or_engineer,
 )
 from backend.server.materials.film.dto import FilmDto, FilmReadDto
-from backend.server.materials.film.mapping import (
-    film_from_write_dto,
-    film_replace_from_dto,
-    film_to_read_dto,
-)
+from backend.server.materials.film.mapping import film_from_write_dto, film_to_read_dto
 
 router = APIRouter()
 
@@ -89,7 +85,16 @@ def replace_film(
     :param body: request body payload.
     :return: the Response result.
     """
-    service.replace_film(film_replace_from_dto(film_id, body))
+    name, price, density, coating, kind, packet_format = film_from_write_dto(body)
+    service.replace_film(
+        FilmID(film_id),
+        name,
+        price,
+        density,
+        coating,
+        kind,
+        packet_format,
+    )
     return Response(status_code=204)
 
 

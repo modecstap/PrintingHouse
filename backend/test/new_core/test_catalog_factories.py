@@ -9,7 +9,7 @@ import pytest
 
 from backend.new_core.coating import Coating
 from backend.new_core.format import Format
-from backend.new_core.materials.film import FilmFactory, LaminateKind, PacketFilm
+from backend.new_core.materials.film import FilmDensity, FilmFactory, LaminateKind, PacketFilm
 from backend.new_core.materials.sheet import SheetFactory
 from backend.new_core.materials.spring import SpringFactory
 from backend.new_core.materials.film import FilmID
@@ -99,8 +99,8 @@ def test_film_factory_assigns_sequential_ids() -> None:
     price = Money(Decimal("1"))
 
     coating = Coating("Матовая")
-    first = factory.create("a", price, 50, coating, LaminateKind.ROLL)
-    second = factory.create("b", price, 80, coating, LaminateKind.ROLL)
+    first = factory.new("a", price, FilmDensity(50), coating, LaminateKind.ROLL)
+    second = factory.new("b", price, FilmDensity(80), coating, LaminateKind.ROLL)
 
     assert first.id == FilmID(0)
     assert second.id == FilmID(1)
@@ -132,10 +132,10 @@ def test_film_factory_rejects_roll_with_format() -> None:
     coating = Coating("Матовая")
 
     with pytest.raises(InvalidInput, match="у рулонной плёнки не должно быть формата"):
-        factory.create(
+        factory.new(
             "x",
             Money(Decimal("1")),
-            50,
+            FilmDensity(50),
             coating,
             LaminateKind.ROLL,
             fmt,
@@ -148,10 +148,10 @@ def test_film_factory_rejects_packet_without_format() -> None:
     coating = Coating("Матовая")
 
     with pytest.raises(InvalidInput, match="у пакетной плёнки должен быть формат"):
-        factory.create(
+        factory.new(
             "x",
             Money(Decimal("1")),
-            50,
+            FilmDensity(50),
             coating,
             LaminateKind.PACKET,
             None,
@@ -164,10 +164,10 @@ def test_film_factory_builds_packet_film() -> None:
     fmt = Format("A4", 297, 210)
     coating = Coating("Матовая")
 
-    film = factory.create(
+    film = factory.new(
         "pkt",
         Money(Decimal("2")),
-        40,
+        FilmDensity(40),
         coating,
         LaminateKind.PACKET,
         fmt,

@@ -21,6 +21,7 @@ from backend.new_core.equipment.staple_binder import StapleBinderID
 from backend.new_core.format import Format
 from backend.new_core.materials.film import (
     Film,
+    FilmDensity,
     FilmID,
     FilmNotFound,
     LaminateKind,
@@ -197,9 +198,12 @@ class FakeFilmCatalog:
     missing_film_ids: set[int] = field(default_factory=set)
     created_film_id: int = 7
     last_create_film: (
-        tuple[str, Money, int, Coating, LaminateKind, Format | None] | None
+        tuple[str, Money, FilmDensity, Coating, LaminateKind, Format | None] | None
     ) = None
-    last_replace_film: Film | None = None
+    last_replace_film: (
+        tuple[FilmID, str, Money, FilmDensity, Coating, LaminateKind, Format | None]
+        | None
+    ) = None
 
     def films(self) -> tuple[Film, ...]:
         self.calls.append("list_films")
@@ -215,7 +219,7 @@ class FakeFilmCatalog:
         self,
         name: str,
         price: Money,
-        density: int,
+        density: FilmDensity,
         coating: Coating,
         kind=None,
         format=None,
@@ -224,9 +228,26 @@ class FakeFilmCatalog:
         self.last_create_film = (name, price, density, coating, kind, format)
         return FilmID(self.created_film_id)
 
-    def replace_film(self, film: Film) -> None:
-        self.calls.append(f"replace:{film.id.value}")
-        self.last_replace_film = film
+    def replace_film(
+        self,
+        film_id: FilmID,
+        name: str,
+        price: Money,
+        density: FilmDensity,
+        coating: Coating,
+        kind,
+        format=None,
+    ) -> None:
+        self.calls.append(f"replace:{film_id.value}")
+        self.last_replace_film = (
+            film_id,
+            name,
+            price,
+            density,
+            coating,
+            kind,
+            format,
+        )
 
     def delete_film(self, film_id: FilmID) -> None:
         if film_id.value in self.missing_film_ids:
