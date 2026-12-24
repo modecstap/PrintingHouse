@@ -23,6 +23,7 @@ from backend.storage.equipment.laminator import LaminatorRow
 from backend.new_core.chroma import Chroma
 from backend.new_core.coating import Coating, CoatingAlreadyExists, CoatingNotFound
 from backend.new_core.edges import Edges
+from backend.new_core.format import Format
 from backend.new_core.values.percent import Percent
 from backend.storage.chroma import SqlChromaRepository
 from backend.storage.coating import SqlCoatingRepository
@@ -35,6 +36,7 @@ from backend.storage.personal.die_cutter_operator import DieCutterOperatorRow
 from backend.storage.personal.laminator_operator import LaminatorOperatorRow
 from backend.storage.personal.press_operator import PressOperatorRow
 from backend.test.new_core.test_print_run import _RunPricingFixtures
+from backend.test.repository_contracts.order_seed import WORKED_RUN_TARGET_FORMAT
 from backend.test.storage.helpers import TEST_ORDER_CREATED_AT
 
 __all__ = [
@@ -303,6 +305,7 @@ def insert_catalogs_from_ctx(
     _insert_catalog_map(session, ctx.sheets, insert_sheet)
     insert_edges(session, DEFAULT_EDGES)
     insert_chroma(session, DEFAULT_CHROMA)
+    SqlFormatRepository(session).find_or_add(WORKED_RUN_TARGET_FORMAT)
     session.flush()
     session.commit()
 

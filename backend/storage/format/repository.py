@@ -84,6 +84,20 @@ class SqlFormatRepository:
         self._session.flush()
         return row.id
 
+    def id_of(self, format: Format) -> int:
+        """Returns the catalog id for this format value.
+
+        :param format: the format value.
+
+        :raises FormatNotFound: if there is no matching row.
+
+        :return: the table primary key.
+        """
+        row = self._matching_row(format)
+        if row is None:
+            raise FormatNotFound("take", format)
+        return row.id
+
     def format_from_row_id(self, format_id: int) -> Format:
         """Loads a format by catalog table id.
 

@@ -8,19 +8,21 @@ from sqlalchemy.orm import Session
 
 from decimal import Decimal
 
-from backend.new_core.chroma import Chroma
+from backend.new_core.chroma import Chroma, ChromaAlreadyExists
 from backend.new_core.coating import CoatingAlreadyExists
-from backend.new_core.edges import Edges
+from backend.new_core.edges import Edges, EdgesTripleExists
+from backend.new_core.format import Format, FormatTripleExists
 from backend.new_core.equipment.staple_binder import StapleBinder, StapleBinderID
 from backend.new_core.materials.staple import Staple, StapleID
 from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.new_core.personal.staple_operator import StapleOperator, StapleOperatorID
-from backend.new_core.product import BindingSide, Product, StapleBinding
+from backend.new_core.product import BindingSide, PageSpecification, Product, StapleBinding
 from backend.new_core.values.money import Money
 from backend.new_core.values.percent import Percent
 from backend.storage.chroma import SqlChromaRepository
 from backend.storage.coating import SqlCoatingRepository
 from backend.storage.edges import SqlEdgesRepository
+from backend.storage.format import SqlFormatRepository
 from backend.storage.equipment.cutter import SqlCutterRepository
 from backend.storage.equipment.laminator import SqlLaminatorRepository
 from backend.storage.equipment.printer import SqlPrinterRepository
@@ -50,6 +52,7 @@ __all__ = [
     "build_order_with_staple_binding",
     "build_pages_without_print_runs",
     "persist_ctx_catalogs",
+    "persist_page_spec_catalogs",
     "persist_staple_binding_catalogs",
 ]
 
@@ -62,6 +65,7 @@ CONTRACT_STAPLE_BINDING = StapleBinding(
 )
 
 SEED_EDGES = Edges(name="", bleeds=0, spacing=0)
+WORKED_RUN_TARGET_FORMAT = Format(name="target", height=100, width=100)
 SEED_CHROMA = Chroma(
     name="4+0",
     cyan=Percent(100),
@@ -104,6 +108,25 @@ def persist_staple_binding_catalogs(session: Session) -> None:
         CommitAfterMutation(repo_cls(session), session).save(entity)
 
 
+def persist_page_spec_catalogs(session: Session, spec: PageSpecification) -> None:
+    """Stores page format, chroma, and edges so order save can resolve ids."""
+    fmt_repo = CommitAfterMutation(SqlFormatRepository(session), session)
+    try:
+        fmt_repo.new(spec.target)
+    except FormatTripleExists:
+        pass
+    chroma_repo = CommitAfterMutation(SqlChromaRepository(session), session)
+    try:
+        chroma_repo.new(spec.chroma)
+    except ChromaAlreadyExists:
+        pass
+    edges_repo = CommitAfterMutation(SqlEdgesRepository(session), session)
+    try:
+        edges_repo.new(spec.edges)
+    except EdgesTripleExists:
+        pass
+
+
 def persist_ctx_catalogs(session: Session, ctx: _RunPricingFixtures) -> None:
     """Mirrors ``build_worked_run`` catalogs into SQL via protocol ``save``/``new``."""
     coatings_repo = CommitAfterMutation(SqlCoatingRepository(session), session)
@@ -123,6 +146,11 @@ def persist_ctx_catalogs(session: Session, ctx: _RunPricingFixtures) -> None:
             repo.save(entity)  # type: ignore[attr-defined]
     CommitAfterMutation(SqlEdgesRepository(session), session).new(SEED_EDGES)
     CommitAfterMutation(SqlChromaRepository(session), session).new(SEED_CHROMA)
+    fmt_repo = CommitAfterMutation(SqlFormatRepository(session), session)
+    try:
+        fmt_repo.new(WORKED_RUN_TARGET_FORMAT)
+    except FormatTripleExists:
+        pass
 
 
 def build_contract_order(

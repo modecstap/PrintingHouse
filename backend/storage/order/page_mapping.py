@@ -68,14 +68,14 @@ def persist_order_page(
             order_id=order_id,
             position=position,
             count=count,
-            format_id=SqlFormatRepository(session).find_or_add(spec.target),
+            format_id=SqlFormatRepository(session).id_of(spec.target),
             paper_type=spec.paper_type.value,
             paper_density=spec.paper_density.value,
-            chroma_id=SqlChromaRepository(session).find_or_add(spec.chroma),
+            chroma_id=SqlChromaRepository(session).id_of(spec.chroma),
             lamination=spec.lamination.name,
             film_id=spec.film_id.value if spec.film_id is not None else None,
             die_cut=spec.die_cut,
-            edges_id=SqlEdgesRepository(session).find_or_add(spec.edges),
+            edges_id=SqlEdgesRepository(session).id_of(spec.edges),
         ),
     )
 

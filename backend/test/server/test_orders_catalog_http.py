@@ -194,7 +194,7 @@ def test_sales_manager_save_adds_uncatalogued_page_values(
     ph_database: Database,
     db_session: Session,
 ) -> None:
-    """Sales manager may save an order that introduces catalog rows on commit."""
+    """Sales manager save returns 404 when page values are not in the catalog."""
     _, _, _, _, ctx, _ = build_worked_run()
     persist_ctx_catalogs(db_session, ctx)
     client, headers = _client_with_db(ph_database, role=SALES_MANAGER)
@@ -205,12 +205,12 @@ def test_sales_manager_save_adds_uncatalogued_page_values(
         json=_payload_with_new_catalog_values(),
     )
 
-    assert response.status_code == 200
+    assert response.status_code == 404
     session = ph_database.session_factory()
     try:
-        assert NEW_FORMAT in SqlFormatRepository(session).all()
-        assert NEW_CHROMA in SqlChromaRepository(session).all()
-        assert NEW_EDGES in SqlEdgesRepository(session).all()
+        assert NEW_FORMAT not in SqlFormatRepository(session).all()
+        assert NEW_CHROMA not in SqlChromaRepository(session).all()
+        assert NEW_EDGES not in SqlEdgesRepository(session).all()
     finally:
         session.close()
 

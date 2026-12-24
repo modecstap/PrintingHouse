@@ -17,6 +17,7 @@ from backend.new_core.operations.print import Print
 from backend.new_core.operations import RunOperation
 from backend.new_core.order import OrderID
 from backend.new_core.order.print_run import PrintRun, PrintRunID
+from backend.new_core.order.print_run.factory import PrintRunRecord
 from backend.new_core.product import Lamination, PageSpecification
 from backend.new_core.equipment.cutter import CutterID
 from backend.new_core.equipment.laminator import LaminatorID
@@ -71,9 +72,11 @@ def save_print_runs_for_order(
     delete_print_runs_for_order(session, order_id.value)
     edges_repo = SqlEdgesRepository(session)
     chroma_repo = SqlChromaRepository(session)
+    sheet_repo = SqlSheetRepository(session)
     for position, run in enumerate(print_runs):
+        sheet_repo.take(run.imposition.press_sheet)
         chroma_id = (
-            chroma_repo.find_or_add(run.chroma)
+            chroma_repo.id_of(run.chroma)
             if run.chroma is not None
             else None
         )
@@ -86,7 +89,7 @@ def save_print_runs_for_order(
             position=position,
             page_needed=run.page_needed,
             press_sheet_id=run.imposition.press_sheet.value,
-            edges_id=edges_repo.find_or_add(run.imposition.edges),
+            edges_id=edges_repo.id_of(run.imposition.edges),
             chroma_id=chroma_id,
             lamination=lamination,
         )
@@ -111,8 +114,8 @@ def load_print_runs_for_order(
         order_id: OrderID,
         page_specs_by_position: Sequence[PageSpecification],
         press_spreads: Mapping[PageSpecification, Spread],
-) -> tuple[PrintRun, ...]:
-    """Loads print runs from storage.
+) -> tuple[PrintRunRecord, ...]:
+    """Loads persisted print-run records for rehydration.
 
     :param session: database session.
     :param order_id: stored order id.
@@ -121,7 +124,7 @@ def load_print_runs_for_order(
 
     :raises RuntimeError: if a run position has no matching product page.
 
-    :return: runs ordered by ``position``.
+    :return: records ordered by ``position``.
     """
     stmt = (
         select(PrintRunRow)
@@ -131,10 +134,9 @@ def load_print_runs_for_order(
     rows = session.execute(stmt).scalars().all()
     if not rows:
         return ()
-    sheet_repo = SqlSheetRepository(session)
     edges_repo = SqlEdgesRepository(session)
     chroma_repo = SqlChromaRepository(session)
-    runs: list[PrintRun] = []
+    records: list[PrintRunRecord] = []
     for row in rows:
         if row.position >= len(page_specs_by_position):
             raise RuntimeError(
@@ -154,12 +156,6 @@ def load_print_runs_for_order(
             press_sheet=press_sheet_id,
             edges=edges,
         )
-        run = PrintRun(
-            PrintRunID(row.id),
-            imposition,
-            row.page_needed,
-            page_target=page_spec.target,
-        )
         chroma = (
             chroma_repo.chroma_from_row_id(row.chroma_id)
             if row.chroma_id is not None
@@ -170,27 +166,19 @@ def load_print_runs_for_order(
             if row.lamination is not None
             else None
         )
-        for operation, times in _load_operations(session, row):
-            if isinstance(operation, Print):
-                if chroma is None:
-                    raise RuntimeError(
-                        f"print run id={row.id}: missing chroma for print",
-                    )
-                run._apply_stored_operation(operation, times, chroma=chroma)
-            elif isinstance(operation, Laminate):
-                if lamination is None:
-                    raise RuntimeError(
-                        f"print run id={row.id}: missing lamination",
-                    )
-                run._apply_stored_operation(
-                    operation,
-                    times,
-                    lamination=lamination,
-                )
-            else:
-                run._apply_stored_operation(operation, times)
-        runs.append(run)
-    return tuple(runs)
+        operations = dict(_load_operations(session, row))
+        records.append(
+            PrintRunRecord(
+                id=PrintRunID(row.id),
+                imposition=imposition,
+                page_needed=row.page_needed,
+                page_target=page_spec.target,
+                operations=operations,
+                chroma=chroma,
+                lamination=lamination,
+            ),
+        )
+    return tuple(records)
 
 
 def _load_operations(
@@ -214,9 +202,8 @@ def _load_operations(
     )
     op_rows = session.execute(stmt).scalars().all()
     loaded: list[tuple[RunOperation, int]] = []
-    sheet_repo = SqlSheetRepository(session)
     for op_row in op_rows:
-        operation = _load_operation_subtype(session, op_row, sheet_repo)
+        operation = _load_operation_subtype(session, op_row)
         loaded.append((operation, op_row.times))
     return loaded
 
@@ -234,7 +221,6 @@ def _require_subtype_row(
 def _load_operation_subtype(
     session: Session,
     op_row: PrintRunOperationRow,
-    sheet_repo: SqlSheetRepository,
 ) -> RunOperation:
     if op_row.kind == "print":
         sub = _require_subtype_row(

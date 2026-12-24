@@ -18,6 +18,7 @@ from backend.new_core.personal.spiral_operator import SpiralOperatorID
 from backend.new_core.personal.staple_operator import StapleOperatorID
 from backend.new_core.order import Order, OrderID
 from backend.new_core.order import OrderIdOccupied, OrderNotFound
+from backend.new_core.order.factory import OrderFactory
 from backend.new_core.product import (
     AdditionalWork,
     Binding,
@@ -308,20 +309,20 @@ class SqlOrderRepository:
             spec: product.press_spread(spec)
             for spec in product.pages
         }
-        print_runs = load_print_runs_for_order(
+        run_records = load_print_runs_for_order(
             self._session,
             order_id,
             specs_by_position,
             press_spreads,
         )
-        return Order(
+        return OrderFactory.rehydrate(
             id=order_id,
             product=product,
             count=row.count,
             description=row.description,
             created_at=row.created_at,
-            print_runs=print_runs,
             next_print_run_id=row.next_print_run_id,
+            runs=run_records,
         )
 
 

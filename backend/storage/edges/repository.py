@@ -84,6 +84,20 @@ class SqlEdgesRepository:
         self._session.flush()
         return row.id
 
+    def id_of(self, edges: Edges) -> int:
+        """Returns the catalog id for this edges value.
+
+        :param edges: the edges value.
+
+        :raises EdgesNotFound: if there is no matching row.
+
+        :return: the table primary key.
+        """
+        row = self._matching_row(edges)
+        if row is None:
+            raise EdgesNotFound("take", edges)
+        return row.id
+
     def edges_from_row_id(self, edges_id: int) -> Edges:
         """Loads edges by catalog table id.
 

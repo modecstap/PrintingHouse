@@ -8,7 +8,9 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from backend.new_core.format import Format
+from backend.new_core.chroma import ChromaNotFound
+from backend.new_core.edges import EdgesNotFound
+from backend.new_core.format import Format, FormatNotFound
 from backend.new_core.materials.sheet import Sheet, SheetID, SheetIdOccupied
 from backend.storage.chroma import SqlChromaRepository
 from backend.storage.database import Database
@@ -17,7 +19,10 @@ from backend.storage.format import SqlFormatRepository
 from backend.storage.materials.sheet import SqlSheetRepository
 from backend.storage.order.repository import SqlOrderRepository
 from backend.test.new_core.test_print_run import build_worked_run
-from backend.test.repository_contracts.order_seed import persist_ctx_catalogs
+from backend.test.repository_contracts.order_seed import (
+    persist_ctx_catalogs,
+    persist_page_spec_catalogs,
+)
 from backend.test.storage.catalog_on_save_support import (
     EMPTY_NAME_FORMAT,
     NEW_CHROMA,
@@ -51,24 +56,21 @@ __all__ = [
 def test_save_adds_missing_format_and_second_save_does_not_duplicate(
     db_session: Session,
 ) -> None:
-    """A new page format is stored once across two saves with the same triple."""
-    run, ctx, spec, prepared = worked_prepared(target=NEW_FORMAT)
+    """Save rejects an uncatalogued page format and does not grow the catalog."""
+    _, ctx, _, prepared = worked_prepared(target=NEW_FORMAT)
     persist_ctx_catalogs(db_session, ctx)
     service = _order_service(db_session)
     assert count_matching_formats(db_session, NEW_FORMAT) == 0
 
-    service.save(prepared.product, prepared.productions, count=1)
-    db_session.commit()
-    assert count_matching_formats(db_session, NEW_FORMAT) == 1
+    with pytest.raises(FormatNotFound):
+        service.save(prepared.product, prepared.productions, count=1)
 
-    second = product_from_run(run, replace(spec, target=NEW_FORMAT))
-    service.save(second.product, second.productions, count=1)
-    db_session.commit()
-    assert count_matching_formats(db_session, NEW_FORMAT) == 1
+    db_session.rollback()
+    assert count_matching_formats(db_session, NEW_FORMAT) == 0
 
 
 def test_replace_adds_missing_chroma_without_duplicate(db_session: Session) -> None:
-    """Replace introduces a chroma row once when the value was not in the catalog."""
+    """Replace rejects uncatalogued chroma and leaves the catalog unchanged."""
     _, ctx, spec, prepared = worked_prepared()
     persist_ctx_catalogs(db_session, ctx)
     service = _order_service(db_session)
@@ -79,31 +81,35 @@ def test_replace_adds_missing_chroma_without_duplicate(db_session: Session) -> N
     new_spec = replace(spec, chroma=NEW_CHROMA)
     run, _, _, _, _, _ = build_worked_run()
     content = content_from_run(run, new_spec, count=2)
-    service.replace(order_id, content)
-    db_session.commit()
-    assert count_matching_chroma(db_session, NEW_CHROMA) == 1
+    with pytest.raises(ChromaNotFound):
+        service.replace(order_id, content)
 
-    content_again = content_from_run(run, new_spec, count=3)
-    service.replace(order_id, content_again)
-    db_session.commit()
-    assert count_matching_chroma(db_session, NEW_CHROMA) == 1
+    db_session.rollback()
+    assert count_matching_chroma(db_session, NEW_CHROMA) == 0
 
 
 def test_save_adds_missing_edges(db_session: Session) -> None:
-    """Save stores a new edges triple when it was missing from the catalog."""
+    """Save rejects uncatalogued edges and does not grow the catalog."""
     _, ctx, _, prepared = worked_prepared(edges=NEW_EDGES)
     persist_ctx_catalogs(db_session, ctx)
     assert count_matching_edges(db_session, NEW_EDGES) == 0
 
-    _order_service(db_session).save(prepared.product, prepared.productions, count=1)
-    db_session.commit()
-    assert count_matching_edges(db_session, NEW_EDGES) == 1
+    with pytest.raises(EdgesNotFound):
+        _order_service(db_session).save(prepared.product, prepared.productions, count=1)
+
+    db_session.rollback()
+    assert count_matching_edges(db_session, NEW_EDGES) == 0
 
 
 def test_save_accepts_empty_format_name_on_page_target(db_session: Session) -> None:
-    """Manual target with an empty format name is accepted and listed in the catalog."""
-    _, ctx, _, prepared = worked_prepared(target=EMPTY_NAME_FORMAT)
+    """Empty format name is allowed only when that triple is already catalogued."""
+    _, ctx, spec, prepared = worked_prepared(target=EMPTY_NAME_FORMAT)
     persist_ctx_catalogs(db_session, ctx)
+    with pytest.raises(FormatNotFound):
+        _order_service(db_session).save(prepared.product, prepared.productions, count=1)
+    db_session.rollback()
+
+    persist_page_spec_catalogs(db_session, spec)
     _order_service(db_session).save(prepared.product, prepared.productions, count=1)
     db_session.commit()
     assert EMPTY_NAME_FORMAT in SqlFormatRepository(db_session).all()
@@ -172,8 +178,9 @@ def test_quote_does_not_insert_uncatalogued_page_values(db_session: Session) -> 
 
 def test_saved_print_runs_match_page_chroma_and_edges(db_session: Session) -> None:
     """Stored print runs reload with page chroma and imposition edges."""
-    _, ctx, _, prepared = worked_prepared(chroma=NEW_CHROMA, edges=NEW_EDGES)
+    _, ctx, spec, prepared = worked_prepared(chroma=NEW_CHROMA, edges=NEW_EDGES)
     persist_ctx_catalogs(db_session, ctx)
+    persist_page_spec_catalogs(db_session, spec)
     order_id = _order_service(db_session).save(
         prepared.product,
         prepared.productions,
@@ -191,14 +198,14 @@ def test_failed_order_save_rolls_back_new_format(
     db_session: Session,
     ph_database: Database,
 ) -> None:
-    """A failed order save does not keep a format row from find_or_add."""
+    """A failed order save does not keep catalog rows for uncatalogued page values."""
+    from backend.new_core.materials.sheet import SheetNotFound
+
     run, _, _, _, ctx, spec = build_worked_run()
     new_spec = replace(spec, target=NEW_FORMAT)
     prepared = product_from_run(run, new_spec)
     persist_ctx_without_sheets(db_session, ctx)
     service = _order_service(db_session)
-
-    from backend.new_core.materials.sheet import SheetNotFound
 
     with pytest.raises(SheetNotFound):
         service.save(prepared.product, prepared.productions, count=1)
@@ -240,7 +247,7 @@ def test_failed_order_replace_rolls_back_new_catalog_value(
     db_session: Session,
     ph_database: Database,
 ) -> None:
-    """Rollback after replace drops a chroma row that only that replace would add."""
+    """Replace with uncatalogued chroma leaves the order and catalog unchanged."""
     _, ctx, spec, prepared = worked_prepared()
     persist_ctx_catalogs(db_session, ctx)
     service = _order_service(db_session)
@@ -250,9 +257,10 @@ def test_failed_order_replace_rolls_back_new_catalog_value(
     new_spec = replace(spec, chroma=NEW_CHROMA)
     run, _, _, _, _, _ = build_worked_run()
     content = content_from_run(run, new_spec, count=1)
-    service.replace(order_id, content)
-    db_session.rollback()
+    with pytest.raises(ChromaNotFound):
+        service.replace(order_id, content)
 
+    db_session.rollback()
     other = ph_database.session_factory()
     try:
         assert count_matching_chroma(other, NEW_CHROMA) == 0

@@ -86,6 +86,20 @@ class SqlChromaRepository:
         self._session.flush()
         return row.id
 
+    def id_of(self, chroma: Chroma) -> int:
+        """Returns the catalog id for this chroma value.
+
+        :param chroma: the chroma value.
+
+        :raises ChromaNotFound: if there is no matching row.
+
+        :return: the table primary key.
+        """
+        row = self._matching_row(chroma)
+        if row is None:
+            raise ChromaNotFound("take", chroma)
+        return row.id
+
     def chroma_from_row_id(self, chroma_id: int) -> Chroma:
         """Loads chroma by catalog table id.
 
