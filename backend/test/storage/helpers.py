@@ -342,11 +342,17 @@ def assert_print_run_equal(stored: PrintRun, expected: PrintRun) -> None:
     assert stored.page_target == expected.page_target
 
 
-def assert_order_persisted_equal(loaded: Order, expected: Order) -> None:
+def assert_order_persisted_equal(
+    loaded: Order,
+    expected: Order,
+    *,
+    expected_is_corrupt: bool | None = None,
+) -> None:
     """Compares persisted order fields; entity equality is by id only.
 
     :param loaded: order reloaded from storage.
     :param expected: order that was saved.
+    :param expected_is_corrupt: when set, asserts ``loaded.is_corrupt``.
     """
     assert loaded.id == expected.id
     assert loaded.product == expected.product
@@ -361,3 +367,5 @@ def assert_order_persisted_equal(loaded: Order, expected: Order) -> None:
         strict=True,
     ):
         assert_print_run_equal(stored_run, expected_run)
+    if expected_is_corrupt is not None:
+        assert loaded.is_corrupt == expected_is_corrupt

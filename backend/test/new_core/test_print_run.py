@@ -822,10 +822,12 @@ def test_order_factory_rehydrate_valid_data_not_corrupt():
 
 
 def test_order_factory_rehydrate_count_below_one_is_corrupt():
-    """Rehydrate does not allocate ids; corrupt flag only."""
+    """Rehydrate does not allocate ids; preserves stored ids when corrupt."""
     run, _, _, _, _, spec = build_worked_run()
     record = _record_from_run(run)
     order = _rehydrate_order(count=0, records=(record,), run=run, specification=spec)
+    assert order.id == OrderID(1)
+    assert order.next_print_run_id == 1
     assert order.is_corrupt
     assert order.count == 0
 
@@ -883,13 +885,36 @@ def test_print_run_equality_is_by_id_only():
 
 
 def test_order_aggregate_fields_are_read_only():
-    """Order count and print_runs cannot be mutated from outside."""
+    """Order state cannot be mutated from outside."""
     run, _, _, _, ctx, spec = build_worked_run()
     order = make_order(1, content_from_run(run, spec, count=1), sheets=ctx.sheets)
+    with pytest.raises(AttributeError):
+        order.id = OrderID(99)  # type: ignore[misc]
+    with pytest.raises(AttributeError):
+        order.description = "другой"  # type: ignore[misc]
+    with pytest.raises(AttributeError):
+        order.created_at = TEST_ORDER_CREATED_AT  # type: ignore[misc]
+    with pytest.raises(AttributeError):
+        order.product = order.product  # type: ignore[misc]
     with pytest.raises(AttributeError):
         order.count = 5  # type: ignore[misc]
     with pytest.raises(AttributeError):
         order.print_runs.append(order.print_runs[0])  # type: ignore[attr-defined]
+    with pytest.raises(AttributeError):
+        order.next_print_run_id = 0  # type: ignore[misc]
+
+
+def test_print_run_state_fields_are_read_only():
+    """Print run imposition and recorded state cannot be mutated from outside."""
+    run, printing, _, _, _, _ = build_worked_run()
+    with pytest.raises(AttributeError):
+        run.imposition = run.imposition  # type: ignore[misc]
+    with pytest.raises((AttributeError, TypeError)):
+        run.operations[printing] = 99  # type: ignore[index]
+    with pytest.raises(AttributeError):
+        run.chroma = run.chroma  # type: ignore[misc]
+    with pytest.raises(AttributeError):
+        run.lamination = run.lamination  # type: ignore[misc]
 
 
 def test_order_constructor_accepts_count_below_one():
@@ -952,10 +977,3 @@ def test_order_replace_rejects_count_below_one():
         )
 
 
-def test_order_factory_rehydrate_preserves_id_without_next_id():
-    """Rehydrate builds from stored data only; id is unchanged when corrupt."""
-    run, _, _, _, _, spec = build_worked_run()
-    record = _record_from_run(run)
-    order = _rehydrate_order(count=0, records=(record,), run=run, specification=spec)
-    assert order.id == OrderID(1)
-    assert order.is_corrupt

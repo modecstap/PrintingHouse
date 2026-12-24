@@ -278,7 +278,12 @@ def test_save_pages_without_print_runs_does_not_synthesize_runs(
     order_repo: tuple[object, BackendKind],
     request: pytest.FixtureRequest,
 ) -> None:
-    """Product pages without runs round-trip with an empty ``print_runs`` tuple."""
+    """Product pages without runs round-trip with an empty ``print_runs`` tuple.
+
+    SQL ``take`` rebuilds via ``OrderFactory.rehydrate``, which marks the order
+    corrupt when run count mismatches product pages. In-memory returns the saved
+    aggregate, so ``is_corrupt`` stays false there.
+    """
     repo, kind = order_repo
     order, ctx = build_pages_without_print_runs(22)
     if kind == "sql":
@@ -287,9 +292,11 @@ def test_save_pages_without_print_runs_does_not_synthesize_runs(
     repo.save(order)  # type: ignore[attr-defined]
     loaded = repo.take(order.id)  # type: ignore[attr-defined]
     assert not loaded.print_runs
-    if kind == "sql":
-        assert loaded.is_corrupt
-    assert_order_persisted_equal(loaded, order)
+    assert_order_persisted_equal(
+        loaded,
+        order,
+        expected_is_corrupt=kind == "sql",
+    )
 
 
 def test_staple_binding_round_trips(
