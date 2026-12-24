@@ -10,7 +10,7 @@ from backend.new_core.order.print_run import PrintRunFactory
 from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.test.new_core.test_print_run import print_run_factory
 from backend.new_core.order.print_run.print_run import PrintRunID
-from backend.new_core.order.repository import OrderNotFound
+from backend.new_core.order.repository import OrderIdOccupied, OrderNotFound
 from backend.new_core.pricing import (
     BindingEstimateFactory,
     OrderPricing,
@@ -63,6 +63,7 @@ __all__ = [
     "test_invalid_count_does_not_leave_an_order_row",
     "test_missing_catalog_does_not_leave_an_order_row",
     "test_peek_after_committed_save_returns_next_id",
+    "test_save_raises_when_peeked_id_already_committed",
 ]
 
 
@@ -414,3 +415,42 @@ def test_peek_after_committed_save_returns_next_id(
     assert order_id == OrderID(0)
     assert orders.next_id() == OrderID(1)
     assert _take_on_new_session(ph_database, order_id).id == OrderID(0)
+
+
+def test_save_raises_when_peeked_id_already_committed(
+    db_session: Session,
+    ph_database: Database,
+):
+    """A stale peek id that another session committed raises ``OrderIdOccupied``.
+
+    :param db_session: the db session.
+    :param ph_database: the ph database.
+    """
+    run, _, _, _, ctx, spec = build_worked_run()
+    insert_catalogs_from_ctx(db_session, ctx)
+    orders = SqlOrderRepository(db_session)
+    content = content_from_run(run, spec, count=1)
+
+    peeked = orders.next_id()
+    assert peeked == OrderID(0)
+
+    other = ph_database.session_factory()
+    try:
+        SqlOrderRepository(other).save(
+            make_order(peeked.value, content, sheets=ctx.sheets),
+        )
+        other.commit()
+    finally:
+        other.close()
+
+    with pytest.raises(OrderIdOccupied) as exc_info:
+        orders.save(make_order(peeked.value, content, sheets=ctx.sheets))
+    assert exc_info.value.order_id == peeked
+
+    verify = ph_database.session_factory()
+    try:
+        stored = SqlOrderRepository(verify).take_latest(10)
+        assert len(stored) == 1
+        assert stored[0].id == peeked
+    finally:
+        verify.close()

@@ -62,7 +62,13 @@ class OrderRepository(EntityRepository[Order, OrderID], Protocol):
         ...
 
     def next_id(self) -> OrderID:
-        """Returns the next order id from the store sequence.
+        """Returns the next likely free order id (max stored id + 1, or 0 if empty).
+
+        This is a peek: repeated calls without an intervening ``save`` return the same
+        value. The store does not use a sequence or ``nextval``; allocation happens only
+        on ``save``.
+
+        :return: the OrderID result.
 """
         ...
 
