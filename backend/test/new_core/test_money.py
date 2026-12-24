@@ -9,7 +9,9 @@ from backend.new_core.values.money import Money
 
 
 __all__ = [
-    "test_rejects_non_decimal_amount",
+    "test_accepts_int_and_comma_string_amount",
+    "test_rejects_non_coercible_amount",
+    "test_rejects_assigning_amount",
     "test_rejects_negative_decimal",
     "test_eq_and_add_return_not_implemented_for_other_types",
     "test_mul_and_div_accept_int_and_decimal",
@@ -18,11 +20,26 @@ __all__ = [
     "test_quantize_rounds_half_up_to_cents",
 ]
 
-def test_rejects_non_decimal_amount():
-    """Handles test rejects non decimal amount.
-    """
+def test_accepts_int_and_comma_string_amount():
+    """Integer and comma-separated strings coerce like Decimal input."""
+    assert Money(1).amount == Decimal(1)
+    assert Money(5).amount == Decimal(5)
+    assert Money("0,5").amount == Decimal("0.50")
+
+
+def test_rejects_non_coercible_amount():
+    """Garbage input cannot be coerced to a non-negative amount."""
     with pytest.raises(InvalidPriceException, match="неотрицательным Decimal"):
-        Money(1)  # type: ignore[arg-type]
+        Money(object())  # type: ignore[arg-type]
+    with pytest.raises(InvalidPriceException, match="неотрицательным Decimal"):
+        Money("abc")  # type: ignore[arg-type]
+
+
+def test_rejects_assigning_amount():
+    """External assignment to amount is not allowed."""
+    money = Money(Decimal(1))
+    with pytest.raises(AttributeError):
+        money.amount = Decimal(2)  # type: ignore[misc]
 
 
 def test_rejects_negative_decimal():
