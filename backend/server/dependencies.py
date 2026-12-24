@@ -70,6 +70,7 @@ from backend.new_core.materials.film import FilmFactory
 from backend.new_core.materials.sheet import SheetFactory
 from backend.new_core.materials.spring import SpringFactory
 from backend.new_core.order import OrderFactory, OrderService
+from backend.new_core.order.print_run import PrintRunFactory
 from backend.new_core.base_markup import BaseMarkupService
 from backend.new_core.reference import ReferenceOrderService
 from backend.storage.database import Database
@@ -221,9 +222,10 @@ def get_order_service(
     films = SqlFilmRepository(session)
     laminators = SqlLaminatorRepository(session)
     sheets = SqlSheetRepository(session)
+    print_run_factory = PrintRunFactory(cutters, films, laminators, sheets)
     return OrderService(
         orders,
-        OrderFactory(orders),
+        OrderFactory(orders, print_run_factory),
         OrderPricing(
             PricingStrategyFactory(
                 SqlPrinterRepository(session),

@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 
+from backend.new_core.chroma import Chroma
 from backend.new_core.errors import InvalidInput
+from backend.new_core.format import Format
 from backend.new_core.equipment.cutter import CutterRepository
 from backend.new_core.equipment.laminator import LaminatorRepository
 from backend.new_core.imposition import Imposition
@@ -24,7 +27,20 @@ from backend.new_core.order.print_run.print_run import (
 )
 from backend.new_core.product import Lamination, PageSpecification, Product
 
-__all__ = ["PrintRunFactory"]
+__all__ = ["PrintRunFactory", "PrintRunRecord"]
+
+
+@dataclass(frozen=True, slots=True)
+class PrintRunRecord:
+    """Persisted print-run fields for rehydration without catalogs."""
+
+    id: PrintRunID
+    imposition: Imposition
+    page_needed: int
+    page_target: Format
+    operations: Mapping[RunOperation, int]
+    chroma: Chroma | None
+    lamination: Lamination | None
 
 
 class PrintRunFactory:
@@ -167,40 +183,24 @@ class PrintRunFactory:
             run.cut(operations.cut, cutter.max_stack, sheet=sheet)
         return run
 
-    def restore_from_stored_operations(
-        self,
-        run_id: PrintRunID,
-        imposition: Imposition,
-        page_needed: int,
-        specification: PageSpecification,
-        operations: Mapping[RunOperation, int],
-    ) -> PrintRun:
-        """Rebuilds one print run from persisted operation counts.
+    @classmethod
+    def rehydrate_run(cls, record: PrintRunRecord) -> PrintRun:
+        """Rebuilds one print run from a stored record without catalogs.
 
-        :param run_id: stored run id.
-        :param imposition: imposition for the run.
-        :param page_needed: how many finished pages the run must yield.
-        :param specification: page specification for chroma and lamination.
-        :param operations: stored operations with persisted times.
+        :param record: persisted run fields and operation counts.
 
-        :return: the restored print run.
+        :return: the rehydrated print run.
         """
         run = PrintRun(
-            run_id,
-            imposition,
-            page_needed,
-            page_target=specification.target,
+            record.id,
+            record.imposition,
+            record.page_needed,
+            page_target=record.page_target,
         )
-        for operation, times in operations.items():
-            chroma = (
-                specification.chroma
-                if isinstance(operation, Print)
-                else None
-            )
+        for operation, times in record.operations.items():
+            chroma = record.chroma if isinstance(operation, Print) else None
             lamination = (
-                specification.lamination
-                if isinstance(operation, Laminate)
-                else None
+                record.lamination if isinstance(operation, Laminate) else None
             )
             run._apply_stored_operation(
                 operation,

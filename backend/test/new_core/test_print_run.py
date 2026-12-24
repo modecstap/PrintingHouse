@@ -326,9 +326,15 @@ def order_service(
     """
     film_repo = films or InMemoryFilmRepository(items=dict(ctx.films))
     sheet_repo = sheets or InMemorySheetRepository(items=dict(ctx.sheets))
+    run_factory = PrintRunFactory(
+        InMemoryCutterRepository(items=dict(ctx.cutters)),
+        film_repo,
+        InMemoryLaminatorRepository(items=dict(ctx.laminators)),
+        sheet_repo,
+    )
     return OrderService(
         orders,
-        OrderFactory(orders),
+        OrderFactory(orders, run_factory),
         OrderPricing(
             pricing_strategy_factory(ctx, films=films, sheets=sheets),
             binding_factory

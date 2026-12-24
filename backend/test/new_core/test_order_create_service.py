@@ -131,14 +131,11 @@ def test_save_persists_imposition_spacing_from_product():
     )
     productions = {spec: setup}
 
-    order = OrderFactory(orders).create(product, count=1)
-    runs, next_id = print_run_factory(ctx).assemble_print_runs(
+    order = OrderFactory(orders, print_run_factory(ctx)).new(
         product,
-        1,
         productions,
-        starting_run_id=0,
+        count=1,
     )
-    order.replace(product, 1, order.description, runs, next_id)
     assert order.print_runs[0].imposition.spacing == 5
 
     order_id = service.save(product, productions, count=1)
@@ -240,13 +237,11 @@ def test_quote_applies_product_parts_markup_to_each_block():
         pages=pages,
         operations=(),
     )
-    order = OrderFactory(orders).create(product, count=4)
-    assembled, _ = print_run_factory(ctx).assemble_print_runs(
+    assembled = OrderFactory(orders, print_run_factory(ctx)).new(
         product,
-        4,
         productions,
-        starting_run_id=0,
-    )
+        count=4,
+    ).print_runs
     expected_markup = Money(Decimal("4.32"))
     for item in assembled:
         sheet = _estimate(item, ctx, parts_markup=Percent(10)).sheet_report()

@@ -272,19 +272,9 @@ class PrintRun:
 
         :raises InvalidInput: if print or laminate is missing required metadata.
         """
-        if isinstance(operation, Print):
-            if chroma is None:
-                raise InvalidInput(
-                    "print_run",
-                    "для печати нужна хрома",
-                )
+        if isinstance(operation, Print) and chroma is not None:
             self._chroma = chroma
-        elif isinstance(operation, Laminate):
-            if lamination is None:
-                raise InvalidInput(
-                    "print_run",
-                    "для ламинации нужен режим ламинации",
-                )
+        elif isinstance(operation, Laminate) and lamination is not None:
             self._lamination = lamination
         self._operations[operation] = times
 

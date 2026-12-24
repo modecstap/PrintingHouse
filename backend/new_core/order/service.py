@@ -148,8 +148,7 @@ class OrderService:
 
         :return: the price report.
         """
-        order = self._order_factory.create(product, count)
-        self._assemble(order, productions)
+        order = self._order_factory.new(product, productions, count)
         return self._pricing.report(order)
 
     def save(
@@ -178,8 +177,12 @@ class OrderService:
         last_occupied: OrderIdOccupied | None = None
         for _ in range(_MAX_ORDER_ID_ATTEMPTS):
             try:
-                order = self._order_factory.create(product, count, description)
-                self._assemble(order, productions)
+                order = self._order_factory.new(
+                    product,
+                    productions,
+                    count,
+                    description,
+                )
                 self._orders.save(order)
                 return order.id
             except OrderIdOccupied as exc:

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from backend.new_core.errors import InvalidInput
 from backend.new_core.materials.staple import StapleNotFound
 from backend.new_core.order import OrderFactory, OrderService
+from backend.new_core.order.print_run import PrintRunFactory
 from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.test.new_core.test_print_run import print_run_factory
 from backend.new_core.order.print_run.print_run import PrintRunID
@@ -78,9 +79,10 @@ def _order_service(session: Session) -> OrderService:
     films = SqlFilmRepository(session)
     laminators = SqlLaminatorRepository(session)
     sheets = SqlSheetRepository(session)
+    print_runs = PrintRunFactory(cutters, films, laminators, sheets)
     return OrderService(
         orders,
-        OrderFactory(orders),
+        OrderFactory(orders, print_runs),
         OrderPricing(
             PricingStrategyFactory(
                 SqlPrinterRepository(session),
