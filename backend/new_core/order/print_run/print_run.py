@@ -265,12 +265,14 @@ class PrintRun:
     ) -> None:
         """Records one persisted operation without birth-time validation.
 
+        Does not enforce birth invariants (duplicate ops, ``times < 1``, and
+        similar). ``OrderFactory.rehydrate`` marks the order corrupt when
+        persisted data violates those rules.
+
         :param operation: the operation value object.
         :param times: persisted run count.
-        :param chroma: required when restoring print.
-        :param lamination: required when restoring laminate.
-
-        :raises InvalidInput: if print or laminate is missing required metadata.
+        :param chroma: ink fill when restoring print.
+        :param lamination: lamination mode when restoring laminate.
         """
         if isinstance(operation, Print) and chroma is not None:
             self._chroma = chroma

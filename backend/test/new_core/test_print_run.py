@@ -6,7 +6,7 @@ import pytest
 from decimal import Decimal
 
 from backend.new_core.order import OrderService
-from backend.new_core.order.print_run import PrintRunFactory
+from backend.new_core.order.print_run import PrintRunFactory, PrintRunRecord
 from backend.new_core.pricing import (
     BindingEstimateFactory,
     OrderPricing,
@@ -87,6 +87,7 @@ from backend.new_core.values import Percent
 from backend.test.storage.helpers import (
     TEST_ORDER_CREATED_AT,
     assembly_additional_work,
+    product_from_run,
 )
 
 
@@ -781,3 +782,65 @@ def test_print_run_rejects_print_with_foreign_sheet():
     )
     with pytest.raises(InvalidInput, match="печатный лист не совпадает"):
         run.print(foreign, spec.chroma, sheet=sheet)
+
+
+def _record_from_run(run: PrintRun) -> PrintRunRecord:
+    return PrintRunRecord(
+        id=run.id,
+        imposition=run.imposition,
+        page_needed=run.page_needed,
+        page_target=run.page_target,
+        operations=dict(run.operations),
+        chroma=run.chroma,
+        lamination=run.lamination,
+    )
+
+
+def _rehydrate_order(
+    *,
+    count: int,
+    records: tuple[PrintRunRecord, ...],
+    run: PrintRun,
+    specification: PageSpecification,
+) -> Order:
+    prepared = product_from_run(run, specification)
+    return OrderFactory.rehydrate(
+        OrderID(1),
+        prepared.product,
+        count,
+        "",
+        TEST_ORDER_CREATED_AT,
+        next_print_run_id=len(records),
+        runs=records,
+    )
+
+
+def test_order_factory_rehydrate_valid_data_not_corrupt():
+    run, _, _, _, _, spec = build_worked_run()
+    record = _record_from_run(run)
+    order = _rehydrate_order(count=5, records=(record,), run=run, specification=spec)
+    assert not order.is_corrupt
+    assert order.count == 5
+
+
+def test_order_factory_rehydrate_count_below_one_is_corrupt():
+    """Rehydrate does not allocate ids; corrupt flag only."""
+    run, _, _, _, _, spec = build_worked_run()
+    record = _record_from_run(run)
+    order = _rehydrate_order(count=0, records=(record,), run=run, specification=spec)
+    assert order.is_corrupt
+    assert order.count == 0
+
+
+def test_order_factory_rehydrate_print_without_chroma_is_corrupt():
+    run, _, _, _, _, spec = build_worked_run()
+    record = replace(_record_from_run(run), chroma=None)
+    order = _rehydrate_order(count=5, records=(record,), run=run, specification=spec)
+    assert order.is_corrupt
+
+
+def test_order_factory_rehydrate_page_needed_zero_is_corrupt():
+    run, _, _, _, _, spec = build_worked_run()
+    record = replace(_record_from_run(run), page_needed=0)
+    order = _rehydrate_order(count=5, records=(record,), run=run, specification=spec)
+    assert order.is_corrupt
