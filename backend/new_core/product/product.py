@@ -2,6 +2,7 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 
 from backend.new_core.errors import InvalidInput
 from backend.new_core.product.additional_work import AdditionalWork
@@ -21,7 +22,7 @@ class Product:
 
     parts_markup: Percent
     binding_markup: Percent
-    pages: dict[PageSpecification, int]
+    pages: Mapping[PageSpecification, int]
     operations: tuple[AdditionalWork, ...]
     binding: Binding | None = None
 
@@ -90,15 +91,15 @@ class Product:
                         reason="спецификация страницы повторяется",
                     )
                 pages[specification] = count
-        object.__setattr__(self, "pages", pages)
-        if not self.pages:
+        if not pages:
             raise InvalidInput(
                 subject="Product",
                 reason="нет страниц",
             )
-        for count in self.pages.values():
+        for count in pages.values():
             if count < 0:
                 raise InvalidInput(
                     subject="Product",
                     reason=f"количество меньше 0, количество={count}",
                 )
+        object.__setattr__(self, "pages", MappingProxyType(pages))

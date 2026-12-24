@@ -1,6 +1,7 @@
 """Constructors reject a measure that is below its allowed minimum."""
 
 import re
+from dataclasses import FrozenInstanceError
 from decimal import Decimal
 
 import pytest
@@ -48,6 +49,7 @@ __all__ = [
     "test_every_invalid_field_is_reported",
     "test_negative_id_is_rejected",
     "test_additional_work_rejects_empty_name",
+    "test_product_pages_are_read_only_after_construct",
 ]
 
 _ZERO_CELL = (
@@ -182,6 +184,22 @@ def test_product_rejects_duplicate_page_specification():
             operations=(),
         ),
     )
+
+
+def test_product_pages_are_read_only_after_construct():
+    """Page counts cannot be changed after a valid product is built."""
+    _, _, _, _, _, spec = build_worked_run()
+    product = Product(
+        parts_markup=Percent(0),
+        binding_markup=Percent(0),
+        pages={spec: 3},
+        operations=(),
+    )
+    assert product.pages[spec] == 3
+    with pytest.raises(TypeError):
+        product.pages[spec] = 4  # type: ignore[index]
+    with pytest.raises(FrozenInstanceError):
+        product.pages = {spec: 4}  # type: ignore[misc]
 
 
 def test_paper_rejects_thickness_with_more_than_two_decimal_places():
