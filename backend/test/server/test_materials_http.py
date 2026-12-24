@@ -11,6 +11,8 @@ from backend.new_core.materials.spring import SpringFactory
 from backend.new_core.coating import Coating
 from backend.new_core.format import Format
 from backend.new_core.materials.film import (
+    FilmCatalog,
+    FilmFactory,
     FilmID,
     LaminateKind,
     PacketFilm,
@@ -24,7 +26,11 @@ from backend.new_core.materials.spring import (
     StripSpring,
 )
 from backend.new_core.values.money import Money
-from backend.test.new_core.in_memory_repositories import InMemorySpringRepository
+from backend.test.new_core.in_memory_repositories import (
+    InMemoryCoatingRepository,
+    InMemoryFilmRepository,
+    InMemorySpringRepository,
+)
 from backend.server import dependencies
 from backend.test.server.catalog_http import (
     FakeFilmCatalog,
@@ -44,6 +50,7 @@ __all__ = [
     "test_create_film_without_kind_422",
     "test_list_films_includes_kind",
     "test_replace_film_204",
+    "test_replace_roll_film_rejects_kind_change",
     "test_get_film_404_when_service_raises_key_error",
     "test_delete_film_204",
     "test_paper_types_require_token",
@@ -71,16 +78,33 @@ __all__ = [
     "test_create_spring_non_positive_diameter_422",
 ]
 
+_DEFAULT_COATING = Coating("Матовая")
+
+
+def _film_catalog() -> FilmCatalog:
+    films = InMemoryFilmRepository()
+    return FilmCatalog(
+        films,
+        FilmFactory(films),
+        InMemoryCoatingRepository((_DEFAULT_COATING,)),
+    )
+
+
 def _client_with_fakes(
     film_fake: FakeFilmCatalog | None = None,
     sheet_fake: FakeSheetCatalog | None = None,
     spring_fake: FakeSpringCatalog | None = None,
     spring_catalog: SpringCatalog | None = None,
+    film_catalog: FilmCatalog | None = None,
 ):
+    if film_catalog is not None:
+        film_dep: FilmCatalog | FakeFilmCatalog = film_catalog
+    elif film_fake is not None:
+        film_dep = film_fake
+    else:
+        film_dep = FakeFilmCatalog()
     overrides = {
-        dependencies.get_film_catalog: lambda: (
-            film_fake if film_fake is not None else FakeFilmCatalog()
-        ),
+        dependencies.get_film_catalog: lambda: film_dep,
         dependencies.get_sheet_catalog: lambda: (
             sheet_fake if sheet_fake is not None else FakeSheetCatalog()
         ),
@@ -274,6 +298,41 @@ def test_replace_film_204():
         LaminateKind.ROLL,
         None,
     )
+
+
+def test_replace_roll_film_rejects_kind_change():
+    """PUT cannot change roll film to packet; stored row stays roll."""
+    catalog = _film_catalog()
+    client, headers = _client_with_fakes(film_catalog=catalog)
+    create = client.post(
+        "/api/materials/films",
+        headers=headers,
+        json={
+            "kind": "ROLL",
+            "name": "roll",
+            "price": "1",
+            "density": 50,
+            "coating": {"name": "Матовая"},
+        },
+    )
+    assert create.status_code == 200
+    film_id = create.json()["id"]
+
+    response = client.put(
+        f"/api/materials/films/{film_id}",
+        headers=headers,
+        json={
+            "kind": "PACKET",
+            "name": "roll",
+            "price": "1",
+            "density": 50,
+            "coating": {"name": "Матовая"},
+            "format": {"name": "A4", "width": 210, "height": 297},
+        },
+    )
+    assert response.status_code == 422
+    assert "нельзя сменить тип" in response.json()["detail"]
+    assert isinstance(catalog.film(FilmID(film_id)), RollFilm)
 
 
 def test_get_film_404_when_service_raises_key_error():
