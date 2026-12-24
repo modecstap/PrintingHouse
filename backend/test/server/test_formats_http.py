@@ -30,14 +30,14 @@ def test_formats_require_token() -> None:
 
 def test_list_formats_returns_dtos() -> None:
     """GET /api/formats maps catalog rows to JSON."""
-    rows = (Format("A4", 297, 210), Format("", 100, 200))
+    rows = (Format("A4", 297, 210), Format("B5", 250, 176))
     fake = FakeFormatCatalog(rows=rows)
     with _client_with_fake(fake) as (client, headers):
         response = client.get("/api/formats", headers=headers)
         assert response.status_code == 200
         assert response.json() == [
             {"name": "A4", "height": 297, "width": 210},
-            {"name": "", "height": 100, "width": 200},
+            {"name": "B5", "height": 250, "width": 176},
         ]
         assert fake.calls == ["list"]
 

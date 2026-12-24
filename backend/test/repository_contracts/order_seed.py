@@ -64,7 +64,7 @@ CONTRACT_STAPLE_BINDING = StapleBinding(
     staple_count=2,
 )
 
-SEED_EDGES = Edges(name="", bleeds=0, spacing=0)
+SEED_EDGES = Edges(name="нет", bleeds=0, spacing=0)
 WORKED_RUN_TARGET_FORMAT = Format(name="target", height=100, width=100)
 SEED_CHROMA = Chroma(
     name="4+0",

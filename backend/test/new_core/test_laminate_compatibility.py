@@ -62,7 +62,7 @@ def _spec(
         lamination=lamination,
         film_id=film_id,
         die_cut=False,
-        edges=Edges(name="", bleeds=0, spacing=0),
+        edges=Edges(name="нет", bleeds=0, spacing=0),
     )
 
 

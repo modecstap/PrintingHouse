@@ -555,7 +555,7 @@ def build_worked_run(  # pylint: disable=too-many-arguments
         height=target_height,
         width=target_width,
     )
-    edges = Edges(name="", bleeds=0, spacing=0)
+    edges = Edges(name="нет", bleeds=0, spacing=0)
     include_laminate = with_laminate and lamination is not Lamination.DONT
     specification = PageSpecification(
         target=target,

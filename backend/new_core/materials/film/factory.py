@@ -115,7 +115,7 @@ class FilmFactory:
             if not name.strip() or format is not None:
                 film.mark_corrupt()
             return film
-        packet_format = format if format is not None else Format("", 1, 1)
+        packet_format = format if format is not None else Format("пакет", 1, 1)
         film = PacketFilm(
             id=id,
             name=name,

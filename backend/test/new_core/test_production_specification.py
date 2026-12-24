@@ -87,7 +87,7 @@ def _spec(
         lamination=lamination,
         film_id=film_id,
         die_cut=die_cut,
-        edges=edges or Edges(name="", bleeds=0, spacing=0),
+        edges=edges or Edges(name="нет", bleeds=0, spacing=0),
     )
 
 
@@ -263,7 +263,7 @@ def test_production_rejects_missing_die_cut_when_flag_is_true():
 
 def test_production_imposition_count_matches_direct_imposition():
     sheet = imposition_test_sheet(320, 450)
-    edges = Edges(name="", bleeds=5, spacing=11)
+    edges = Edges(name="t", bleeds=5, spacing=11)
     target = Format(name="t", height=100, width=100)
     ops = _page_operations(sheet=sheet)
     spread = Spread.from_format(target, 1)

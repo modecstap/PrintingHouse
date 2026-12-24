@@ -24,7 +24,6 @@ from backend.test.repository_contracts.order_seed import (
     persist_page_spec_catalogs,
 )
 from backend.test.storage.catalog_on_save_support import (
-    EMPTY_NAME_FORMAT,
     NEW_CHROMA,
     NEW_EDGES,
     NEW_FORMAT,
@@ -42,7 +41,6 @@ __all__ = [
     "test_save_adds_missing_format_and_second_save_does_not_duplicate",
     "test_replace_adds_missing_chroma_without_duplicate",
     "test_save_adds_missing_edges",
-    "test_save_accepts_empty_format_name_on_page_target",
     "test_sheet_create_and_replace_add_format_once",
     "test_quote_does_not_insert_uncatalogued_page_values",
     "test_saved_print_runs_match_page_chroma_and_edges",
@@ -99,20 +97,6 @@ def test_save_adds_missing_edges(db_session: Session) -> None:
 
     db_session.rollback()
     assert count_matching_edges(db_session, NEW_EDGES) == 0
-
-
-def test_save_accepts_empty_format_name_on_page_target(db_session: Session) -> None:
-    """Empty format name is allowed only when that triple is already catalogued."""
-    _, ctx, spec, prepared = worked_prepared(target=EMPTY_NAME_FORMAT)
-    persist_ctx_catalogs(db_session, ctx)
-    with pytest.raises(FormatNotFound):
-        _order_service(db_session).save(prepared.product, prepared.productions, count=1)
-    db_session.rollback()
-
-    persist_page_spec_catalogs(db_session, spec)
-    _order_service(db_session).save(prepared.product, prepared.productions, count=1)
-    db_session.commit()
-    assert EMPTY_NAME_FORMAT in SqlFormatRepository(db_session).all()
 
 
 def test_sheet_create_and_replace_add_format_once(db_session: Session) -> None:

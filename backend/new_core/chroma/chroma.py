@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from backend.new_core.errors import InvalidInput
+
+from backend.new_core.name import stripped_required_name
 from backend.new_core.values import Percent
 
 
@@ -23,22 +24,12 @@ class Chroma:
     black: Percent
 
     def __post_init__(self) -> None:
-        """Rejects negative fill percents.
+        """Rejects an empty name.
 
-        :raises InvalidInput: if any CMYK fill is below zero. All failures
-        are reported together.
+        :raises InvalidInput: if the name is blank after strip.
         """
-        reasons: list[str] = []
-        if self.cyan.value < 0:
-            reasons.append(f"C меньше 0, C={self.cyan.value}%")
-        if self.magenta.value < 0:
-            reasons.append(f"M меньше 0, M={self.magenta.value}%")
-        if self.yellow.value < 0:
-            reasons.append(f"Y меньше 0, Y={self.yellow.value}%")
-        if self.black.value < 0:
-            reasons.append(f"K меньше 0, K={self.black.value}%")
-        if reasons:
-            raise InvalidInput(
-                subject="Chroma",
-                reason=reasons,
-            )
+        object.__setattr__(
+            self,
+            "name",
+            stripped_required_name(self.name, "Chroma"),
+        )

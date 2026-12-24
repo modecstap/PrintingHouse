@@ -215,7 +215,7 @@ def insert_film(session: Session, film: Film) -> None:
     )
 
 
-DEFAULT_EDGES = Edges(name="", bleeds=0, spacing=0)
+DEFAULT_EDGES = Edges(name="нет", bleeds=0, spacing=0)
 
 
 DEFAULT_CHROMA = Chroma(

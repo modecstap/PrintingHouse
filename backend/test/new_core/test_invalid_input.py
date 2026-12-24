@@ -50,6 +50,7 @@ __all__ = [
     "test_every_invalid_field_is_reported",
     "test_negative_id_is_rejected",
     "test_additional_work_rejects_empty_name",
+    "test_catalog_value_rejects_empty_name",
     "test_product_pages_are_read_only_after_construct",
     "test_base_markups_rejects_non_percent_slots",
 ]
@@ -80,7 +81,7 @@ def _fitting_imposition() -> Imposition:
             sheet_count=1,
         ),
         press_sheet=_FITTING_SHEET.id,
-        edges=Edges(name="", bleeds=0, spacing=0),
+        edges=Edges(name="нет", bleeds=0, spacing=0),
     )
 
 
@@ -155,7 +156,7 @@ def test_imposition_rejects_count_when_nothing_fits():
         ImpositionFactory.for_sheet(
             press_sheet,
             spread,
-            Edges(name="", bleeds=0, spacing=0),
+            Edges(name="нет", bleeds=0, spacing=0),
         )
 
     _rejects(message, _build)
@@ -239,7 +240,7 @@ def test_cutter_rejects_a_stack_height_of_zero():
                     sheet_count=1,
                 ),
                 press_sheet=imposition_test_sheet(30, 40).id,
-                edges=Edges(name="", bleeds=-1, spacing=0),
+                edges=Edges(name="t", bleeds=-1, spacing=0),
             ),
             id="bleeds",
         ),
@@ -253,7 +254,7 @@ def test_cutter_rejects_a_stack_height_of_zero():
                     sheet_count=1,
                 ),
                 press_sheet=imposition_test_sheet(30, 40).id,
-                edges=Edges(name="", bleeds=0, spacing=-1),
+                edges=Edges(name="t", bleeds=0, spacing=-1),
             ),
             id="spacing",
         ),
@@ -319,7 +320,7 @@ def test_negative_measure_is_rejected(message: str, build: bool):
                     sheet_count=1,
                 ),
                 press_sheet=imposition_test_sheet(30, 40).id,
-                edges=Edges(name="", bleeds=-1, spacing=-1),
+                edges=Edges(name="t", bleeds=-1, spacing=-1),
             ),
             id="imposition",
         ),
@@ -409,6 +410,42 @@ def test_additional_work_rejects_empty_name():
             markup=Percent(0),
         ),
     )
+
+
+@pytest.mark.parametrize(
+    ("message", "build"),
+    [
+        pytest.param(
+            "Format: название не задано",
+            lambda: Format("", 10, 10),
+            id="format empty",
+        ),
+        pytest.param(
+            "Format: название не задано",
+            lambda: Format("  ", 10, 10),
+            id="format whitespace",
+        ),
+        pytest.param(
+            "Edges: название не задано",
+            lambda: Edges("", 0, 0),
+            id="edges empty",
+        ),
+        pytest.param(
+            "Chroma: название не задано",
+            lambda: Chroma(
+                name="",
+                cyan=Percent(0),
+                magenta=Percent(0),
+                yellow=Percent(0),
+                black=Percent(0),
+            ),
+            id="chroma empty",
+        ),
+    ],
+)
+def test_catalog_value_rejects_empty_name(message: str, build: object) -> None:
+    """Format, Edges, and Chroma reject a blank catalog name."""
+    _rejects(message, build)
 
 
 def test_base_markups_rejects_non_percent_slots():

@@ -54,7 +54,7 @@ def test_laminate_pricing_packet_ignores_meterage_and_sides():
     imposition = Imposition(
         spread=Spread.from_format(target, 1),
         press_sheet=sheet.id,
-        edges=Edges(name="", bleeds=0, spacing=0),
+        edges=Edges(name="нет", bleeds=0, spacing=0),
     )
     run = PrintRun(PrintRunID(1), imposition, page_needed=10, page_target=target)
     film = PacketFilm(

@@ -26,6 +26,11 @@ class Format:
         below zero. Both failures are reported together.
         """
         reasons: list[str] = []
+        stripped_name = self.name.strip()
+        if not stripped_name:
+            reasons.append("название не задано")
+        elif stripped_name != self.name:
+            object.__setattr__(self, "name", stripped_name)
         if self.height <= 0:
             reasons.append(
                 f"высота должна быть положительной, высота={self.height} мм",

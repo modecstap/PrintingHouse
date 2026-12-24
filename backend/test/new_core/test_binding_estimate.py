@@ -64,7 +64,7 @@ def _spec(width: int, height: int, *, chroma_id: int = 1) -> PageSpecification:
         lamination=Lamination.DONT,
         film_id=None,
         die_cut=False,
-        edges=Edges(name="", bleeds=0, spacing=0),
+        edges=Edges(name="нет", bleeds=0, spacing=0),
     )
 
 

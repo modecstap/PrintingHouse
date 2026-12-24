@@ -8,25 +8,21 @@ from backend.new_core.chroma import (
     ChromaCatalog,
     ChromaNotFound,
 )
+from backend.new_core.errors import InvalidInput
 from backend.new_core.values.percent import Percent
 from backend.test.new_core.in_memory_repositories import InMemoryChromaRepository
 from backend.test.new_core.test_print_run import chroma_four_zero
 
 
-def test_chroma_rows_omits_rows_with_empty_name():
-    named = chroma_four_zero()
-    unnamed = Chroma(
-        name="",
-        cyan=Percent(0),
-        magenta=Percent(0),
-        yellow=Percent(0),
-        black=Percent(0),
-    )
-    catalog = ChromaCatalog(InMemoryChromaRepository((unnamed, named)))
-
-    rows = catalog.chroma_rows()
-
-    assert rows == (named,)
+def test_chroma_rejects_empty_name():
+    with pytest.raises(InvalidInput, match=r"^Chroma: название не задано$"):
+        Chroma(
+            name="",
+            cyan=Percent(0),
+            magenta=Percent(0),
+            yellow=Percent(0),
+            black=Percent(0),
+        )
 
 
 def test_delete_chroma_removes_matching_row():

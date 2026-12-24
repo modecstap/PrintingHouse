@@ -8,6 +8,7 @@ from backend.new_core.edges import (
     EdgesNotFound,
     EdgesTripleExists,
 )
+from backend.new_core.errors import InvalidInput
 from backend.test.new_core.in_memory_repositories import InMemoryEdgesRepository
 
 
@@ -17,12 +18,9 @@ def test_edges_rows_returns_empty_tuple_when_catalog_empty():
     assert catalog.edges_rows() == ()
 
 
-def test_should_omit_edges_with_empty_name_when_listing():
-    unnamed = Edges("", 0, 0)
-    named = Edges("std", 2, 5)
-    catalog = EdgesCatalog(InMemoryEdgesRepository((unnamed, named)))
-
-    assert catalog.edges_rows() == (named,)
+def test_edges_rejects_empty_name():
+    with pytest.raises(InvalidInput, match=r"^Edges: название не задано$"):
+        Edges("", 0, 0)
 
 
 def test_delete_edges_removes_matching_row():

@@ -38,7 +38,6 @@ __all__ = [
     "NEW_FORMAT",
     "NEW_CHROMA",
     "NEW_EDGES",
-    "EMPTY_NAME_FORMAT",
     "count_matching_formats",
     "persist_ctx_without_sheets",
     "sheet_catalog",
@@ -54,7 +53,6 @@ NEW_CHROMA = Chroma(
     black=Percent(0),
 )
 NEW_EDGES = Edges(name="wide", bleeds=2, spacing=3)
-EMPTY_NAME_FORMAT = Format("", 88, 99)
 
 
 def persist_ctx_without_sheets(session: Session, ctx: _RunPricingFixtures) -> None:

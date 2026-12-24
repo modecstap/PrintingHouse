@@ -201,7 +201,7 @@ def _page_spec(
         film_id=None,
         die_cut=False,
         edges=edges
-        or Edges(name="", bleeds=0, spacing=0),
+        or Edges(name="нет", bleeds=0, spacing=0),
     )
 
 
@@ -372,7 +372,7 @@ def test_staple_long_side_imposes_count_two_not_four():
 
 def test_bleeds_go_around_the_spread_and_not_across_the_fold():
     """Bleeds wrap the spread cell; a fold bleed would reject this sheet."""
-    edges = Edges(name="", bleeds=10, spacing=0)
+    edges = Edges(name="t", bleeds=10, spacing=0)
     run, _, _, _, ctx, spec = build_worked_run(
         target_width=100,
         target_height=100,

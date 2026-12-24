@@ -17,12 +17,12 @@ def test_formats_returns_empty_tuple_when_catalog_empty():
     assert catalog.formats() == ()
 
 
-def test_formats_returns_all_rows_in_order_including_empty_name():
-    unnamed = Format("", 100, 200)
-    named = Format("A4", 297, 210)
-    catalog = FormatCatalog(InMemoryFormatRepository((unnamed, named)))
+def test_formats_returns_all_rows_in_order():
+    first = Format("A4", 297, 210)
+    second = Format("A3", 420, 297)
+    catalog = FormatCatalog(InMemoryFormatRepository((first, second)))
 
-    assert catalog.formats() == (unnamed, named)
+    assert catalog.formats() == (first, second)
 
 
 def test_delete_format_removes_matching_row():
