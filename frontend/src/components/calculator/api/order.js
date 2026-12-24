@@ -8,10 +8,10 @@ export async function fetchOrderForm(id, signal) {
   return toCalculatorForm(data);
 }
 
-export async function quoteOrder(form, signal, sheets) {
+export async function quoteOrder(form, signal) {
   const raw = await requestJson("/api/orders/quote", {
     method: "POST",
-    body: toOrderWrite(form, sheets),
+    body: toOrderWrite(form),
     signal,
   });
   return toOrderReport(raw);
@@ -24,18 +24,18 @@ export function requireSavedOrderId(raw, action) {
   return raw.id;
 }
 
-export async function saveOrder(form, sheets) {
+export async function saveOrder(form) {
   const raw = await requestJson("/api/orders", {
     method: "POST",
-    body: toOrderWrite(form, sheets),
+    body: toOrderWrite(form),
   });
   return requireSavedOrderId(raw, "save");
 }
 
-export async function replaceOrder(orderId, form, sheets) {
+export async function replaceOrder(orderId, form) {
   const raw = await requestJson(`/api/orders/${orderId}`, {
     method: "PUT",
-    body: toOrderWrite(form, sheets),
+    body: toOrderWrite(form),
   });
   return requireSavedOrderId(raw, "replace");
 }

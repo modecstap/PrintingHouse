@@ -7,9 +7,9 @@ import {
   emptyLaminateOperation,
   emptyPaperFields,
   assignPressSheet,
+  catalogPressSheetRef,
   emptyPressSheet,
   isLaminationActive,
-  pressSheetSnapshotFromSheet,
 } from "./form";
 import {
   blockAfterChromaSelect as blockAfterChromaSelectBase,
@@ -199,7 +199,7 @@ export function blockAfterPaperSheetSelect(block, sheetId, sheets) {
   if (!sheet) {
     return assignPressSheet(block, { ...emptyPressSheet(), id: sheetId });
   }
-  return assignPressSheet(block, pressSheetSnapshotFromSheet(sheet));
+  return assignPressSheet(block, catalogPressSheetRef(sheet));
 }
 
 export function blockAfterPaperTypeChange(block, nextType, sheets) {
@@ -221,7 +221,7 @@ export function blockAfterPaperTypeChange(block, nextType, sheets) {
   );
   return assignPressSheet(
     next,
-    sheet ? pressSheetSnapshotFromSheet(sheet) : emptyPressSheet(),
+    sheet ? catalogPressSheetRef(sheet) : emptyPressSheet(),
   );
 }
 
@@ -244,6 +244,6 @@ export function blockAfterPaperDensityChange(block, nextDensity, sheets) {
   );
   return assignPressSheet(
     next,
-    sheet ? pressSheetSnapshotFromSheet(sheet) : emptyPressSheet(),
+    sheet ? catalogPressSheetRef(sheet) : emptyPressSheet(),
   );
 }

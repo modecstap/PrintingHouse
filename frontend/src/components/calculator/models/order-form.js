@@ -1,13 +1,6 @@
 import { numberToFormString } from "./form-coerce";
 import { mapBindingFieldsFromDto } from "./binding-kinds";
-import {
-  emptyPaperFields,
-  emptyPressSheet,
-  emptySheetFormat,
-  newClientKey,
-  paperFromSheet,
-  sheetFormatFromSheet,
-} from "./form";
+import { emptyPressSheet, newClientKey } from "./form";
 import { mapOperationFieldsFromDto } from "./operation-kinds";
 
 function mapChromaFromDto(chroma) {
@@ -38,9 +31,20 @@ function mapTargetFromDto(target) {
   };
 }
 
+function pressSheetFromDto(block) {
+  const rawId = block.press_sheet_id;
+  if (rawId == null || rawId === "") {
+    return emptyPressSheet();
+  }
+  return {
+    id: numberToFormString(rawId),
+    paper: null,
+    format: null,
+  };
+}
+
 function mapBlockFromDto(block) {
   const specification = block.specification;
-  const pressSheet = block.press_sheet;
   const edges = specification.edges;
   return {
     clientKey: newClientKey(),
@@ -51,21 +55,7 @@ function mapBlockFromDto(block) {
       specification.paper_density != null
         ? numberToFormString(specification.paper_density)
         : "",
-    pressSheet: pressSheet
-      ? {
-          id: pressSheet.id != null ? numberToFormString(pressSheet.id) : "",
-          paper: pressSheet.paper
-            ? paperFromSheet(pressSheet)
-            : emptyPaperFields(),
-          format: pressSheet.format
-            ? {
-                name: pressSheet.format.name ?? "",
-                width: numberToFormString(pressSheet.format.width ?? 0),
-                height: numberToFormString(pressSheet.format.height ?? 0),
-              }
-            : emptySheetFormat(),
-        }
-      : emptyPressSheet(),
+    pressSheet: pressSheetFromDto(block),
     ...mapChromaFromDto(specification.chroma),
     lamination: specification.lamination ?? "DONT",
     filmId:

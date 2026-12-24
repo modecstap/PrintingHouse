@@ -216,7 +216,7 @@ export function useCalculator({
         setSaveState((prev) =>
           prev.status === "error" ? { status: "idle" } : prev,
         );
-        quoteOrder(form, controller.signal, catalogState.catalogs.sheets)
+        quoteOrder(form, controller.signal)
           .then((nextReport) => {
             if (requestId !== quoteRequestId.current) {
               return;
@@ -270,12 +270,8 @@ export function useCalculator({
       }
       const id =
         editingOrderId != null
-          ? await replaceOrder(
-              editingOrderId,
-              form,
-              catalogState.catalogs.sheets,
-            )
-          : await saveOrder(form, catalogState.catalogs.sheets);
+          ? await replaceOrder(editingOrderId, form)
+          : await saveOrder(form);
       setSavedId(id);
       setSaveState({ status: "success" });
       if (onSaved) {

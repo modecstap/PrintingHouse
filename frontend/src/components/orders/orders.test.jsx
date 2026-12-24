@@ -26,16 +26,7 @@ const SAMPLE_PRODUCT = {
         die_cut: false,
         edges: { id: 1, name: "", bleeds: 2, spacing: 5 },
       },
-      press_sheet: {
-        id: 1,
-        paper: {
-          name: "Мелованная",
-          density: 150,
-          thickness: "1",
-          price_per_kilo: "80.50",
-        },
-        format: { name: "SRA3", width: 320, height: 450 },
-      },
+      press_sheet_id: 1,
       print: { printer_id: 1, operator_id: 4 },
       laminate: null,
       die_cut: null,

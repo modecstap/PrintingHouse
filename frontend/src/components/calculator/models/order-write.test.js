@@ -34,16 +34,7 @@ describe("toOrderWrite", () => {
               edges: { name: "", bleeds: 0, spacing: 0 },
             },
             count: 0,
-            press_sheet: {
-              id: "",
-              paper: {
-                name: "",
-                density: "",
-                thickness: "",
-                price_per_kilo: "0",
-              },
-              format: { name: "", width: 0, height: 0 },
-            },
+            press_sheet_id: "",
             print: { printer_id: "", operator_id: "" },
             laminate: null,
             die_cut: null,

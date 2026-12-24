@@ -1,26 +1,7 @@
 import { coerceJsonInt } from "../../../lib/coerce-json-int";
 import { coerceMoneyField } from "./form-coerce";
 import { mapBindingKindToWrite } from "./binding-kinds";
-import { pressSheetWriteFields } from "./form";
 import { isLaminationActive, mapBlockOperationsToWrite } from "./operation-kinds";
-
-function mapPressSheetToWrite(block, sheets) {
-  const { id, paper, format } = pressSheetWriteFields(block.pressSheet, sheets);
-  return {
-    id: coerceJsonInt(id),
-    paper: {
-      name: String(paper?.name ?? ""),
-      density: coerceJsonInt(paper?.density),
-      thickness: coerceMoneyField(paper?.thickness),
-      price_per_kilo: coerceMoneyField(paper?.price_per_kilo),
-    },
-    format: {
-      name: String(format?.name ?? ""),
-      width: coerceJsonInt(format?.width),
-      height: coerceJsonInt(format?.height),
-    },
-  };
-}
 
 function mapChromaToWrite(block) {
   return {
@@ -32,7 +13,7 @@ function mapChromaToWrite(block) {
   };
 }
 
-function mapBlockToWrite(block, sheets) {
+function mapBlockToWrite(block) {
   const lamination = block.lamination || "DONT";
   const operations = mapBlockOperationsToWrite(block);
   return {
@@ -57,7 +38,7 @@ function mapBlockToWrite(block, sheets) {
       },
     },
     count: coerceJsonInt(block.count),
-    press_sheet: mapPressSheetToWrite(block, sheets),
+    press_sheet_id: coerceJsonInt(block.pressSheet?.id ?? ""),
     print: operations.print,
     laminate: operations.laminate,
     die_cut: operations.die_cut,
@@ -65,14 +46,14 @@ function mapBlockToWrite(block, sheets) {
   };
 }
 
-export function toOrderWrite(form, sheets) {
+export function toOrderWrite(form) {
   const binding = mapBindingKindToWrite(form.binding);
   const product = {
     parts_markup: coerceJsonInt(form.partsMarkup),
     binding_markup: binding
       ? coerceJsonInt(form.bindingMarkup)
       : 0,
-    blocks: form.blocks.map((block) => mapBlockToWrite(block, sheets)),
+    blocks: form.blocks.map((block) => mapBlockToWrite(block)),
     operations: form.additionalWorks.map((work) => ({
       name: work.name,
       price: coerceMoneyField(work.price),
