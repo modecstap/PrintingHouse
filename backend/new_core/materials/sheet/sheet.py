@@ -32,13 +32,43 @@ class SheetID:
             )
 
 
-@dataclass(frozen=True, slots=True)
 class Sheet:
     """Entity. Paper grade and format."""
 
-    id: SheetID
-    paper: Paper
-    format: Format
+    def __init__(self, id: SheetID, paper: Paper, format: Format) -> None:
+        """Builds a sheet from persisted or in-memory field values.
+
+        :param id: stable identity.
+        :param paper: paper grade and price.
+        :param format: press sheet size.
+        """
+        self._id = id
+        self._paper = paper
+        self._format = format
+
+    @property
+    def id(self) -> SheetID:
+        """Stable identifier of this sheet."""
+        return self._id
+
+    @property
+    def paper(self) -> Paper:
+        """Paper grade and price per kilo."""
+        return self._paper
+
+    @property
+    def format(self) -> Format:
+        """Press sheet size."""
+        return self._format
+
+    def replace(self, paper: Paper, format: Format) -> None:
+        """Updates paper and format while keeping id.
+
+        :param paper: new paper grade.
+        :param format: new press sheet size.
+        """
+        self._paper = paper
+        self._format = format
 
     def mass_kg(self) -> Decimal:
         """Returns the mass of one sheet in kilograms.
@@ -66,3 +96,8 @@ class Sheet:
         :return: the Money result.
         """
         return self.paper.price_per_kilo * self.mass_kg()
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Sheet):
+            return NotImplemented
+        return self.id == other.id

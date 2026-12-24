@@ -11,6 +11,7 @@ from backend.new_core.materials import Paper
 from backend.new_core.materials import PaperDensity
 from backend.new_core.materials import PaperType
 from backend.new_core.materials.sheet import Sheet, SheetID
+from backend.new_core.materials.sheet.factory import SheetFactory
 from backend.new_core.materials.sheet import (
     SheetIdOccupied,
     SheetNotFound, SheetInUse
@@ -165,13 +166,13 @@ class SqlSheetRepository:
         sheet_format = SqlFormatRepository(self._session).format_from_row_id(
             row.format_id,
         )
-        return Sheet(
-            id=sheet_id,
-            paper=Paper(
+        return SheetFactory.rehydrate(
+            sheet_id,
+            Paper(
                 density=PaperDensity(row.paper_density),
                 thickness=row.paper_thickness,
                 type=PaperType(row.paper_type),
                 price_per_kilo=Money(row.paper_price_per_kilo),
             ),
-            format=sheet_format,
+            sheet_format,
         )

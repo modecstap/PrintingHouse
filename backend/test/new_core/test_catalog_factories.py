@@ -85,8 +85,8 @@ def test_sheet_factory_assigns_sequential_ids() -> None:
     )
     fmt = Format(name="A4", height=297, width=210)
 
-    first = factory.create(paper, fmt)
-    second = factory.create(paper, fmt)
+    first = factory.new(paper, fmt)
+    second = factory.new(paper, fmt)
 
     assert first.id == SheetID(0)
     assert second.id == SheetID(1)

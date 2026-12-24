@@ -141,15 +141,11 @@ def test_order_report_keeps_stored_sheet_price_after_catalog_replace():
     sheet_id = stored.print_runs[0].imposition.press_sheet
     before = service.order_report(order_id)
     sheet = sheets.take(run.imposition.press_sheet)
-    sheets.replace(
-        replace(
-            sheet,
-            paper=replace(
-                sheet.paper,
-                price_per_kilo=Money(Decimal(50_000)),
-            ),
-        ),
+    sheet.replace(
+        replace(sheet.paper, price_per_kilo=Money(Decimal(50_000))),
+        sheet.format,
     )
+    sheets.replace(sheet)
     after = service.order_report(order_id)
     assert after.order_price.amount > before.order_price.amount
     assert after.impositions == before.impositions

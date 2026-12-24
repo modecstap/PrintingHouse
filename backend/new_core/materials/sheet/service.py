@@ -54,18 +54,27 @@ class SheetCatalog:
 
         :return: the SheetID result.
         """
-        sheet = self._sheet_factory.create(paper, sheet_format)
+        sheet = self._sheet_factory.new(paper, sheet_format)
         self._sheets.save(sheet)
         return sheet.id
 
-    def replace_sheet(self, sheet: Sheet) -> None:
-        """Overwrites non-id fields of an existing sheet.
+    def replace_sheet(
+        self,
+        sheet_id: SheetID,
+        paper: Paper,
+        sheet_format: Format,
+    ) -> None:
+        """Overwrites non-id fields of an existing sheet after take.
 
-        :param sheet:
+        :param sheet_id: id of the sheet to update.
+        :param paper: new paper grade.
+        :param sheet_format: new press sheet size.
 
         :raises SheetNotFound: if there is no sheet with this id.
         """
-        self._sheets.replace(sheet)
+        entity = self._sheets.take(sheet_id)
+        entity.replace(paper, sheet_format)
+        self._sheets.replace(entity)
 
     def delete_sheet(self, sheet_id: SheetID) -> None:
         """Removes a sheet.

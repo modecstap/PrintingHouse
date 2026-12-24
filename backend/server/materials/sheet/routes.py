@@ -14,7 +14,6 @@ from backend.server.dependencies import (
 from backend.server.materials.sheet.dto import SheetDto, SheetReadDto
 from backend.server.materials.sheet.mapping import (
     sheet_from_write_dto,
-    sheet_replace_from_dto,
     sheet_to_read_dto,
 )
 
@@ -82,7 +81,8 @@ def replace_sheet(
     :param body: request body payload.
     :return: the Response result.
     """
-    service.replace_sheet(sheet_replace_from_dto(sheet_id, body))
+    paper, sheet_format = sheet_from_write_dto(body)
+    service.replace_sheet(SheetID(sheet_id), paper, sheet_format)
     return Response(status_code=204)
 
 

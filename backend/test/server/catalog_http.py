@@ -255,7 +255,7 @@ class FakeSheetCatalog:
     def create_sheet(self, paper, sheet_format):
         return SheetID(1)
 
-    def replace_sheet(self, sheet) -> None:
+    def replace_sheet(self, sheet_id, paper, sheet_format) -> None:
         return None
 
     def delete_sheet(self, sheet_id) -> None:

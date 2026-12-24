@@ -138,14 +138,10 @@ def test_sheet_create_and_replace_add_format_once(db_session: Session) -> None:
 
     replacement = Format("sheet-replaced", 333, 444)
     assert count_matching_formats(db_session, replacement) == 0
-    catalog.replace_sheet(
-        Sheet(id=sheet_id, paper=paper, format=replacement),
-    )
+    catalog.replace_sheet(sheet_id, paper, replacement)
     db_session.commit()
     assert count_matching_formats(db_session, replacement) == 1
-    catalog.replace_sheet(
-        Sheet(id=sheet_id, paper=paper, format=replacement),
-    )
+    catalog.replace_sheet(sheet_id, paper, replacement)
     db_session.commit()
     assert count_matching_formats(db_session, replacement) == 1
 
@@ -284,9 +280,7 @@ def test_failed_sheet_replace_rolls_back_new_catalog_value(
     catalog = sheet_catalog(db_session)
     assert count_matching_formats(db_session, replacement) == 0
 
-    catalog.replace_sheet(
-        Sheet(id=seed_sheet.id, paper=paper, format=replacement),
-    )
+    catalog.replace_sheet(seed_sheet.id, paper, replacement)
     db_session.rollback()
 
     other = ph_database.session_factory()
