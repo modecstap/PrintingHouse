@@ -27,7 +27,7 @@ def list_edges(
     _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[EdgesCatalog, Depends(get_edges_catalog)],
 ) -> list[EdgesDto]:
-    """Returns every stored edges row with a non-empty name.
+    """Returns every stored edges row.
 
     :param service: the service.
 

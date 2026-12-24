@@ -27,7 +27,7 @@ def list_chroma(
     _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[ChromaCatalog, Depends(get_chroma_catalog)],
 ) -> list[ChromaDto]:
-    """Returns every stored chroma row with a non-empty name.
+    """Returns every stored chroma row.
 
     :param service: the service.
 

@@ -20,15 +20,11 @@ class EdgesCatalog:
         self._edges = edges
 
     def edges_rows(self) -> tuple[Edges, ...]:
-        """Returns every stored edges row with a non-empty name.
+        """Returns every stored edges row.
 
         :return: the tuple[Edges, ...] result.
         """
-        return tuple(
-            edge
-            for edge in self._edges.all()
-            if edge.name != ""
-        )
+        return self._edges.all()
 
     def create_edges(self, edges: Edges) -> None:
         """Inserts a new catalog row identified by its field values.

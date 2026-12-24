@@ -27,7 +27,7 @@ def list_formats(
     _user: Annotated[str, Depends(require_sales_or_engineer)],
     service: Annotated[FormatCatalog, Depends(get_format_catalog)],
 ) -> list[FormatDto]:
-    """Returns every stored format row, including empty names.
+    """Returns every stored format row.
 
     :param service: the service.
 

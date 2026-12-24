@@ -20,15 +20,11 @@ class ChromaCatalog:
         self._chroma = chroma
 
     def chroma_rows(self) -> tuple[Chroma, ...]:
-        """Returns every stored chroma row with a non-empty name.
+        """Returns every stored chroma row.
 
         :return: the tuple[Chroma, ...] result.
         """
-        return tuple(
-            row
-            for row in self._chroma.all()
-            if row.name != ""
-        )
+        return self._chroma.all()
 
     def create_chroma(self, chroma: Chroma) -> None:
         """Inserts a new catalog row identified by its field values.

@@ -20,7 +20,7 @@ class FormatCatalog:
         self._formats = formats
 
     def formats(self) -> tuple[Format, ...]:
-        """Returns every stored format row, including empty names.
+        """Returns every stored format row.
 
         :return: the tuple[Format, ...] result.
         """
