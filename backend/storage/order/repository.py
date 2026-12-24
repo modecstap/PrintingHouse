@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -73,14 +73,12 @@ class SqlOrderRepository:
         return self._order_from_rows(order_id, row)
 
     def next_id(self) -> OrderID:
-        """Returns the next order id from the store sequence.
+        """Returns the next free order id without advancing any sequence.
 
         :return: the OrderID result.
         """
-        value = self._session.execute(
-            text("SELECT nextval('order_id_seq')"),
-        ).scalar_one()
-        return OrderID(int(value))
+        value = self._session.execute(select(func.max(OrderRow.id))).scalar()
+        return OrderID(0 if value is None else int(value) + 1)
 
     def save(self, order: Order) -> None:
         """Stores the order under its id.

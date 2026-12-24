@@ -1,6 +1,6 @@
 """Behavior of order quote and save use cases."""
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 
 from backend.new_core.equipment.laminator import LaminatorID
 from backend.new_core.operations.laminate import Laminate
@@ -25,7 +25,7 @@ from backend.new_core.operations import PageOperations
 from backend.new_core.order.factory import OrderFactory
 from backend.new_core.order.order import Order, OrderContent, OrderID
 from backend.new_core.product import PageSpecification, Product
-from backend.new_core.order import OrderIdAllocationFailed, OrderService
+from backend.new_core.order import OrderIdOccupied, OrderService
 from backend.new_core.order.print_run.print_run import PrintRun, PrintRunID
 from backend.test.new_core.in_memory_repositories import (
     InMemoryOrderRepository,
@@ -60,8 +60,8 @@ __all__ = [
     "test_save_persists_order_and_runs",
     "test_save_maps_each_block_to_one_run_in_order",
     "test_two_orders_may_share_the_same_print_run_id_value",
-    "test_save_retries_on_occupied_order_id",
-    "test_save_raises_after_three_occupied_ids",
+    "test_save_raises_order_id_occupied_when_peek_id_taken",
+    "test_two_quotes_without_save_leave_peek_unchanged",
     "test_build_run_estimate_rejects_unknown_operation",
     "test_replace_keeps_created_at_and_updates_description",
     "test_save_does_not_retry_on_invalid_input",
@@ -374,82 +374,54 @@ def test_two_orders_may_share_the_same_print_run_id_value():
 
 
 @dataclass
-class _SeededOrderRepository(InMemoryOrderRepository):
-    """Returns preset ids then falls back to the base counter."""
+class _StuckPeekOrderRepository(InMemoryOrderRepository):
+    """Always peeks the same id (simulates a race on the free id)."""
 
-    preset: list[int] = field(default_factory=list)
-
-    def next_id(self) -> OrderID:
-        """Handles generate id.
-
-        :return: the OrderID result.
-        """
-        if self.preset:
-            return OrderID(self.preset.pop(0))
-        return super().next_id()
-
-
-def test_save_retries_on_occupied_order_id():
-    """Save retries with a new id
-
-    when the first allocated id is already stored.
-    """
-    run, _, _, _, ctx, spec = build_worked_run()
-    prepared = product_from_run(run, spec)
-    existing = make_order(
-        1,
-        content_from_run(run, spec, count=1),
-        sheets=ctx.sheets,
-    )
-    orders = _SeededOrderRepository(
-        orders={OrderID(1): existing},
-        preset=[1, 2],
-    )
-    service = _create_service(orders, ctx)
-
-    order_id = service.save(prepared.product, prepared.productions, count=4)
-
-    assert order_id == OrderID(2)
-    assert OrderID(1) in orders.orders
-    assert orders.take(order_id).count == 4
-
-
-@dataclass
-class _AlwaysOccupiedOrderRepository(InMemoryOrderRepository):
-    """Always returns the same occupied id."""
-
-    fixed_id: int = 1
+    peek_id: int = 0
 
     def next_id(self) -> OrderID:
         """Handles generate id.
 
         :return: the OrderID result.
         """
-        return OrderID(self.fixed_id)
+        return OrderID(self.peek_id)
 
 
-def test_save_raises_after_three_occupied_ids():
-    """Three occupied ids yield OrderIdAllocationFailed and empty maps except
-    the seed."""
+def test_save_raises_order_id_occupied_when_peek_id_taken():
+    """Save raises OrderIdOccupied when the peeked id is already stored."""
     run, _, _, _, ctx, spec = build_worked_run()
     prepared = product_from_run(run, spec)
     seed = make_order(
-        1,
+        0,
         content_from_run(run, spec, count=1),
         sheets=ctx.sheets,
     )
-    orders = _AlwaysOccupiedOrderRepository(
-        orders={OrderID(1): seed},
-        fixed_id=1,
+    orders = _StuckPeekOrderRepository(
+        orders={OrderID(0): seed},
+        peek_id=0,
     )
     service = _create_service(orders, ctx)
 
-    with pytest.raises(OrderIdAllocationFailed) as exc_info:
+    with pytest.raises(OrderIdOccupied) as exc_info:
         service.save(prepared.product, prepared.productions, count=4)
 
-    assert exc_info.value.last_occupied == OrderID(1)
+    assert exc_info.value.order_id == OrderID(0)
     assert len(orders.orders) == 1
-    assert OrderID(1) in orders.orders
+
+
+def test_two_quotes_without_save_leave_peek_unchanged():
+    """Two quotes in a row do not persist orders or change the peeked order id."""
+    run, _, _, _, ctx, spec = build_worked_run()
+    orders = InMemoryOrderRepository()
+    service = _create_service(orders, ctx)
+    prepared = product_from_run(run, spec)
+    peek_before = orders.next_id()
+
+    service.quote(prepared.product, prepared.productions, count=4)
+    service.quote(prepared.product, prepared.productions, count=4)
+
+    assert not orders.orders
+    assert orders.next_id() == peek_before
 
 
 def test_build_run_estimate_rejects_unknown_operation() -> None:
@@ -500,7 +472,7 @@ def test_replace_keeps_created_at_and_updates_description():
 
 
 def test_save_does_not_retry_on_invalid_input():
-    """InvalidInput during assemble does not retry and leaves stores empty."""
+    """InvalidInput during assemble leaves the order store empty."""
     run, _, _, _, ctx, spec = build_worked_run()
     orders = InMemoryOrderRepository()
     service = _create_service(orders, ctx)

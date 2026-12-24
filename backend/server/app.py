@@ -16,7 +16,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import Response
 
 from backend.auth import AuthConfig
-from backend.new_core.order import OrderIdAllocationFailed
+from backend.new_core.order import OrderIdOccupied
 from backend.new_core.errors import CatalogIdOccupied, CatalogNotFound, StillReferenced
 from backend.new_core.order.print_run import UnsupportedRunOperation
 from backend.new_core.errors import InvalidInput, InvalidPriceException
@@ -139,14 +139,14 @@ def _register_api_exception_handlers(app: FastAPI) -> None:
         """
         return JSONResponse(status_code=404, content={"detail": str(exc)})
 
-    @app.exception_handler(OrderIdAllocationFailed)
+    @app.exception_handler(OrderIdOccupied)
     async def order_id_conflict(
         _request: Request,
-        exc: OrderIdAllocationFailed,
+        exc: OrderIdOccupied,
     ) -> JSONResponse:
-        """Maps order id exhaustion to HTTP 409.
+        """Maps a duplicate order id on save to HTTP 409.
 
-        :param exc: the allocation failure.
+        :param exc: the occupied id error.
 
         :return: JSON body with a ``detail`` field.
         """

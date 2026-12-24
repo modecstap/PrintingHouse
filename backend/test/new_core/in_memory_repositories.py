@@ -215,7 +215,6 @@ class InMemoryOrderRepository:
     """Stores orders in a dict."""
 
     orders: dict[OrderID, Order] = field(default_factory=dict)
-    _next_id: int = 0
 
     def take(self, order_id: OrderID) -> Order:
         """Handles take.
@@ -232,13 +231,13 @@ class InMemoryOrderRepository:
             raise OrderNotFound("take", order_id) from exc
 
     def next_id(self) -> OrderID:
-        """Handles generate id.
+        """Peeks the next free order id without reserving it.
 
         :return: the OrderID result.
         """
-        order_id = OrderID(self._next_id)
-        self._next_id += 1
-        return order_id
+        if not self.orders:
+            return OrderID(0)
+        return OrderID(max(order_id.value for order_id in self.orders) + 1)
 
     def save(self, order: Order) -> None:
         """Persists the save.

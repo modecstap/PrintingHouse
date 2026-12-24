@@ -1,7 +1,6 @@
 """Commit and rollback of order writes on a request session."""
 
 import pytest
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from backend.new_core.errors import InvalidInput
@@ -63,7 +62,7 @@ __all__ = [
     "test_save_without_binding_through_order_service_persists",
     "test_invalid_count_does_not_leave_an_order_row",
     "test_missing_catalog_does_not_leave_an_order_row",
-    "test_save_retries_when_order_id_is_occupied",
+    "test_peek_after_committed_save_returns_next_id",
 ]
 
 
@@ -108,10 +107,6 @@ def _order_service(session: Session) -> OrderService:
             ),
         ),
         SqlReferenceRepository(session),
-        cutters,
-        films,
-        laminators,
-        sheets,
     )
 
 
@@ -196,7 +191,7 @@ def test_uncommitted_save_does_not_rewind_order_id_sequence(
     db_session: Session,
     ph_database: Database,
 ):
-    """``order_id_seq`` keeps advancing after a save that is not committed.
+    """Peek advances in the writer session after flush; other sessions wait for commit.
 
     :param db_session: the db session.
     :param ph_database: the ph database.
@@ -211,12 +206,12 @@ def test_uncommitted_save_does_not_rewind_order_id_sequence(
     )
 
     assert orders.next_id() == OrderID(0)
-    db_session.commit()
     orders.save(order)
+    assert orders.next_id() == OrderID(1)
 
     other = ph_database.session_factory()
     try:
-        assert SqlOrderRepository(other).next_id() == OrderID(1)
+        assert SqlOrderRepository(other).next_id() == OrderID(0)
     finally:
         other.close()
 
@@ -398,11 +393,11 @@ def test_missing_catalog_does_not_leave_an_order_row(
         other.close()
 
 
-def test_save_retries_when_order_id_is_occupied(
+def test_peek_after_committed_save_returns_next_id(
     db_session: Session,
     ph_database: Database,
 ):
-    """A duplicate next id is skipped and the new order lands on the next free id.
+    """Committed save advances the peeked next order id in SQL storage.
 
     :param db_session: the db session.
     :param ph_database: the ph database.
@@ -411,16 +406,11 @@ def test_save_retries_when_order_id_is_occupied(
     persist_ctx_catalogs(db_session, ctx)
     prepared = product_from_run(run, spec)
     service = _order_service(db_session)
-    first_id = service.save(prepared.product, prepared.productions, count=1)
-    db_session.commit()
-    assert first_id == OrderID(0)
+    orders = SqlOrderRepository(db_session)
 
-    db_session.execute(text("ALTER SEQUENCE order_id_seq RESTART WITH 0"))
+    assert orders.next_id() == OrderID(0)
+    order_id = service.save(prepared.product, prepared.productions, count=1)
     db_session.commit()
-
-    second_id = service.save(prepared.product, prepared.productions, count=1)
-    db_session.commit()
-
-    assert second_id == OrderID(1)
-    assert _take_on_new_session(ph_database, OrderID(0)).id == OrderID(0)
-    assert _take_on_new_session(ph_database, OrderID(1)).id == OrderID(1)
+    assert order_id == OrderID(0)
+    assert orders.next_id() == OrderID(1)
+    assert _take_on_new_session(ph_database, order_id).id == OrderID(0)

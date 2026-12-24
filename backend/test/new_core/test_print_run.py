@@ -344,10 +344,6 @@ def order_service(
             ),
         ),
         references or InMemoryReferenceRepository(),
-        InMemoryCutterRepository(items=dict(ctx.cutters)),
-        film_repo,
-        InMemoryLaminatorRepository(items=dict(ctx.laminators)),
-        sheet_repo,
     )
 
 

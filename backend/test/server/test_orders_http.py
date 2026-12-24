@@ -11,7 +11,7 @@ from backend.auth.config import AuthConfig
 from backend.auth.passwords import hash_password
 from backend.auth.tokens import create_access_token
 from backend.new_core.pricing import OrderReport
-from backend.new_core.order import OrderIdAllocationFailed
+from backend.new_core.order import OrderIdOccupied
 from backend.new_core.errors import CatalogNotFound
 from backend.new_core.equipment.spiral_binder import SpiralBinderID
 from backend.new_core.equipment.staple_binder import StapleBinderID
@@ -344,7 +344,7 @@ def test_bad_product_422():
 def test_save_409_on_allocation_failure():
     """Handles test save 409 on allocation failure.
     """
-    fake = _FakeOrderService(save_error=OrderIdAllocationFailed(OrderID(3)))
+    fake = _FakeOrderService(save_error=OrderIdOccupied("save", OrderID(3)))
     client, headers = _client_with_fake(fake)
     response = client.post(
         "/api/orders",

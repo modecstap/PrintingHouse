@@ -76,14 +76,19 @@ def _save_with_catalogs(
 
 def test_next_id_on_empty_store_starts_at_zero_and_advances(
     order_repo: tuple[object, BackendKind],
+    request: pytest.FixtureRequest,
 ) -> None:
-    """``next_id`` on an empty store returns ``OrderID(0)`` then ``OrderID(1)`` without saves.
+    """Peek ``next_id`` repeats until a save; then the peek advances.
 
     :param order_repo: the repository and backend under test.
+    :param request: pytest request for SQL catalog seeding.
     """
-    repo, _ = order_repo
+    repo, kind = order_repo
     assert repo.next_id() == OrderID(0)  # type: ignore[attr-defined]
+    assert repo.next_id() == OrderID(0)  # type: ignore[attr-defined]
+    order = _save_with_catalogs(repo, kind, request, 0)
     assert repo.next_id() == OrderID(1)  # type: ignore[attr-defined]
+    assert order.id == OrderID(0)
 
 
 def test_save_then_take_round_trips_full_order(

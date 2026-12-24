@@ -251,10 +251,6 @@ def get_order_service(
             ),
         ),
         SqlReferenceRepository(session),
-        cutters,
-        films,
-        laminators,
-        sheets,
     )
 
 

@@ -20,7 +20,6 @@ __all__ = [
     "OrderID",
     "OrderFactory",
     "OrderIdOccupied",
-    "OrderIdAllocationFailed",
     "OrderNotFound",
     "OrderReferenced",
     "OrderRepository",
@@ -30,7 +29,7 @@ __all__ = [
 
 
 def __getattr__(name: str):
-    if name in {"OrderService", "OrderIdAllocationFailed", "OrderReferenced"}:
+    if name in {"OrderService", "OrderReferenced"}:
         from backend.new_core.order import service as _service
         return getattr(_service, name)
     raise AttributeError(name)
