@@ -24,7 +24,7 @@ def cutter_to_dto(cutter: Cutter) -> CutterDto:
         max_stack=cutter.max_stack)
 
 
-def cutter_from_write_dto(dto: CutterWriteDto) -> tuple[str, int]:
+def cutter_from_write_dto(dto: CutterWriteDto | CutterDto) -> tuple[str, int]:
     """Handles cutter from write dto.
 
     :param dto: the dto.

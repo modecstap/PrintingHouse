@@ -97,7 +97,7 @@ def replace_cutter(
     :return: the Response result.
     """
     _require_body_id_matches_path(cutter_id, body.id)
-    name, max_stack = body.name, body.max_stack
+    name, max_stack = cutter_from_write_dto(body)
     service.replace_cutter(CutterID(cutter_id), name, max_stack)
     return Response(status_code=204)
 
