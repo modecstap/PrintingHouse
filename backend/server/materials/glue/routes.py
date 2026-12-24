@@ -14,7 +14,6 @@ from backend.server.dependencies import (
 from backend.server.materials.glue.dto import GlueReadDto, GlueWriteDto
 from backend.server.materials.glue.mapping import (
     glue_from_write_dto,
-    glue_replace_from_dto,
     glue_to_read_dto,
 )
 
@@ -57,7 +56,8 @@ def replace_glue(
     service: Annotated[GlueCatalog, Depends(get_glue_catalog)],
 
 ) -> Response:
-    service.replace_glue(glue_replace_from_dto(glue_id, body))
+    name, price = glue_from_write_dto(body)
+    service.replace_glue(GlueID(glue_id), name, price)
     return Response(status_code=204)
 
 

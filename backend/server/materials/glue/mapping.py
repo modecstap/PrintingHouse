@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from backend.new_core.materials.glue import Glue, GlueID
+from backend.new_core.materials.glue import Glue
 from backend.new_core.values import Money
 from backend.server.decimal_input import decimal_from_amount_str
 from backend.server.materials.glue.dto import GlueReadDto, GlueWriteDto
@@ -10,7 +10,6 @@ from backend.server.materials.glue.dto import GlueReadDto, GlueWriteDto
 __all__ = [
     "glue_to_read_dto",
     "glue_from_write_dto",
-    "glue_replace_from_dto",
 ]
 
 
@@ -30,9 +29,3 @@ def glue_to_read_dto(glue: Glue) -> GlueReadDto:
 def glue_from_write_dto(dto: GlueWriteDto) -> tuple[str, Money]:
     """Parses glue write DTO."""
     return dto.name, _money(dto.price)
-
-
-def glue_replace_from_dto(glue_id: int, dto: GlueWriteDto) -> Glue:
-    """Builds glue for replace."""
-    name, price = glue_from_write_dto(dto)
-    return Glue(id=GlueID(glue_id), name=name, price=price)

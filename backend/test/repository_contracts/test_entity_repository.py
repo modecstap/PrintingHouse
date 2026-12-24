@@ -57,7 +57,7 @@ def test_save_then_take_returns_same_entity(
     """
     case, repo = entity_repo
     repo.save(case.first)
-    assert repo.take(case.first.id) == case.first
+    assert case.snapshot(repo.take(case.first.id)) == case.snapshot(case.first)
 
 
 def test_duplicate_save_raises_occupied_error(
@@ -119,7 +119,7 @@ def test_replace_updates_stored_entity(
     case, repo = entity_repo
     repo.save(case.first)
     repo.replace(case.updated_first)
-    assert repo.take(case.first.id) == case.updated_first
+    assert case.snapshot(repo.take(case.first.id)) == case.snapshot(case.updated_first)
 
 
 def test_take_all_returns_entities_in_ascending_id_order(
@@ -132,7 +132,11 @@ def test_take_all_returns_entities_in_ascending_id_order(
     case, repo = entity_repo
     repo.save(case.first)
     repo.save(case.second)
-    assert repo.take_all() == (case.second, case.first)
+    loaded = repo.take_all()
+    assert tuple(case.snapshot(entity) for entity in loaded) == (
+        case.snapshot(case.second),
+        case.snapshot(case.first),
+    )
 
 
 def test_delete_removes_entity_and_allows_id_reuse_on_save(
@@ -148,6 +152,8 @@ def test_delete_removes_entity_and_allows_id_reuse_on_save(
     repo.delete(case.first.id)
     with pytest.raises(case.not_found_error):
         repo.take(case.first.id)
-    assert repo.take_all() == (case.second,)
+    assert tuple(case.snapshot(entity) for entity in repo.take_all()) == (
+        case.snapshot(case.second),
+    )
     repo.save(case.first)
-    assert repo.take(case.first.id) == case.first
+    assert case.snapshot(repo.take(case.first.id)) == case.snapshot(case.first)

@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.new_core.materials.glue import Glue, GlueID
+from backend.new_core.materials.glue.factory import GlueFactory
 from backend.new_core.materials.glue import GlueIdOccupied, GlueNotFound, GlueInUse
 from backend.new_core.values import Money
 from backend.storage.foreign_key import flush_or_raise_in_use
@@ -114,8 +115,8 @@ class SqlGlueRepository:
 
         :return: the Glue result.
         """
-        return Glue(
-            id=entity_id,
-            name=row.name,
-            price=Money(row.price),
+        return GlueFactory.rehydrate(
+            entity_id,
+            row.name,
+            Money(row.price),
         )

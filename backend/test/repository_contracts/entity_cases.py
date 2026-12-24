@@ -30,7 +30,7 @@ from backend.new_core.equipment.printer import Printer, PrinterID, PrinterPrices
 from backend.new_core.equipment.printer import PrinterIdOccupied, PrinterNotFound
 from backend.new_core.coating import Coating, CoatingAlreadyExists
 from backend.new_core.format import Format
-from backend.new_core.materials.film import FilmID, LaminateKind, RollFilm
+from backend.new_core.materials.film import Film, FilmID, LaminateKind, PacketFilm, RollFilm
 from backend.new_core.materials.film import FilmDensity
 from backend.new_core.materials.film import FilmIdOccupied, FilmNotFound
 from backend.new_core.materials.glue import Glue, GlueID
@@ -42,7 +42,7 @@ from backend.new_core.materials.paper_density import PaperDensity
 from backend.new_core.materials.paper_type import PaperType
 from backend.new_core.materials.sheet import Sheet, SheetID
 from backend.new_core.materials.sheet import SheetIdOccupied, SheetNotFound
-from backend.new_core.materials.spring import BobbinSpring, SpringID, StripSpring
+from backend.new_core.materials.spring import BobbinSpring, Spring, SpringID, StripSpring
 from backend.new_core.materials.spring import SpringIdOccupied, SpringNotFound
 from backend.new_core.personal.cutter_operator import CutterOperator, CutterOperatorID
 from backend.new_core.personal.cutter_operator import (
@@ -132,6 +132,59 @@ def _m(amount: str) -> Money:
 _DEFAULT_FILM_COATING = Coating("Матовая")
 
 
+def _named_price_snapshot(entity: Any) -> tuple[Any, ...]:
+    return (entity.id, entity.name, entity.price)
+
+
+def _named_startup_snapshot(entity: Any) -> tuple[Any, ...]:
+    return (entity.id, entity.name, entity.startup)
+
+
+def _salary_operator_snapshot(entity: Any) -> tuple[Any, ...]:
+    return (entity.id, entity.name, entity.salary_by_operation)
+
+
+def _cutter_snapshot(entity: Cutter) -> tuple[Any, ...]:
+    return (entity.id, entity.name, entity.max_stack)
+
+
+def _laminator_snapshot(entity: Laminator) -> tuple[Any, ...]:
+    return (entity.id, entity.name, entity.startup, entity.kind)
+
+
+def _printer_snapshot(entity: Printer) -> tuple[Any, ...]:
+    return (entity.id, entity.name, entity.prices)
+
+
+def _sheet_snapshot(entity: Sheet) -> tuple[Any, ...]:
+    return (entity.id, entity.paper, entity.format)
+
+
+def _film_snapshot(entity: Film) -> tuple[Any, ...]:
+    fmt = entity.format if isinstance(entity, PacketFilm) else None
+    return (
+        entity.id,
+        type(entity).__name__,
+        entity.name,
+        entity.price,
+        entity.density,
+        entity.coating,
+        fmt,
+    )
+
+
+def _spring_snapshot(entity: Spring) -> tuple[Any, ...]:
+    length = entity.length if isinstance(entity, StripSpring) else None
+    return (
+        entity.id,
+        type(entity).__name__,
+        entity.name,
+        entity.price,
+        entity.diameter,
+        length,
+    )
+
+
 def _film_sql_repository(session: Session) -> SqlFilmRepository:
     coatings = SqlCoatingRepository(session)
     matte = _DEFAULT_FILM_COATING
@@ -155,6 +208,7 @@ class EntityCase[EntityT, IdT]:
     updated_first: EntityT
     missing_id: IdT
     missing_entity: EntityT
+    snapshot: Callable[[EntityT], tuple[Any, ...]]
     _in_memory_factory: Callable[[], object]
     _sql_factory: Callable[[Session], object]
 
@@ -175,6 +229,7 @@ def _case(
     second: EntityT,
     updated_first: EntityT,
     missing_entity: EntityT,
+    snapshot: Callable[[EntityT], tuple[Any, ...]],
     in_memory_factory: Callable[[], object],
     sql_factory: Callable[[Session], object],
 ) -> EntityCase[EntityT, IdT]:
@@ -188,6 +243,7 @@ def _case(
         updated_first=updated_first,
         missing_id=id_type(_MISSING),
         missing_entity=missing_entity,
+        snapshot=snapshot,
         _in_memory_factory=in_memory_factory,
         _sql_factory=sql_factory,
     )
@@ -215,6 +271,7 @@ def _salary_operator_case(
         cls(id=id_cls(1), name=f"{stem}-one", salary_by_operation=_m(sal1)),
         cls(id=id_cls(2), name=f"{stem}-two-renamed", salary_by_operation=_m(sal_upd)),
         cls(id=id_cls(_MISSING), name="missing", salary_by_operation=_m("1")),
+        _salary_operator_snapshot,
         in_mem,
         sql,
     )
@@ -241,6 +298,7 @@ def _printer_case() -> EntityCase[Printer, PrinterID]:
             ),
         ),
         Printer(id=PrinterID(_MISSING), name="missing", prices=sequential_printer_prices()),
+        _printer_snapshot,
         InMemoryPrinterRepository,
         SqlPrinterRepository,
     )
@@ -262,6 +320,7 @@ ENTITY_CASES: tuple[EntityCase[Any, Any], ...] = (
             LaminateKind.ROLL,
         ),
         Laminator(LaminatorID(_MISSING), "missing", _m("1"), LaminateKind.ROLL),
+        _laminator_snapshot,
         InMemoryLaminatorRepository,
         SqlLaminatorRepository,
     ),
@@ -274,6 +333,7 @@ ENTITY_CASES: tuple[EntityCase[Any, Any], ...] = (
         Cutter(CutterID(1), "cutter-one", 150),
         Cutter(CutterID(2), "cutter-two-renamed", 220),
         Cutter(CutterID(_MISSING), "missing", 100),
+        _cutter_snapshot,
         InMemoryCutterRepository,
         SqlCutterRepository,
     ),
@@ -354,6 +414,7 @@ ENTITY_CASES: tuple[EntityCase[Any, Any], ...] = (
             Paper(PaperDensity(100), Decimal("0.15"), PaperType("contract"), _m("10")),
             Format("A4", 297, 210),
         ),
+        _sheet_snapshot,
         InMemorySheetRepository,
         SqlSheetRepository,
     ),
@@ -390,6 +451,7 @@ ENTITY_CASES: tuple[EntityCase[Any, Any], ...] = (
             FilmDensity(30),
             _DEFAULT_FILM_COATING,
         ),
+        _film_snapshot,
         InMemoryFilmRepository,
         _film_sql_repository,
     ),
@@ -402,6 +464,7 @@ ENTITY_CASES: tuple[EntityCase[Any, Any], ...] = (
         StripSpring(SpringID(1), "strip-one", _m("40"), 500, 9),
         BobbinSpring(SpringID(2), "bobbin-two-renamed", _m("110"), 12),
         BobbinSpring(SpringID(_MISSING), "missing", _m("1"), 9),
+        _spring_snapshot,
         InMemorySpringRepository,
         SqlSpringRepository,
     ),
@@ -414,6 +477,7 @@ ENTITY_CASES: tuple[EntityCase[Any, Any], ...] = (
         Staple(StapleID(1), "staple-one", _m("10")),
         Staple(StapleID(2), "staple-two-renamed", _m("15")),
         Staple(StapleID(_MISSING), "missing", _m("1")),
+        _named_price_snapshot,
         InMemoryStapleRepository,
         SqlStapleRepository,
     ),
@@ -426,6 +490,7 @@ ENTITY_CASES: tuple[EntityCase[Any, Any], ...] = (
         Glue(GlueID(1), "glue-one", _m("10")),
         Glue(GlueID(2), "glue-two-renamed", _m("15")),
         Glue(GlueID(_MISSING), "missing", _m("1")),
+        _named_price_snapshot,
         InMemoryGlueRepository,
         SqlGlueRepository,
     ),
@@ -438,6 +503,7 @@ ENTITY_CASES: tuple[EntityCase[Any, Any], ...] = (
         StapleBinder(StapleBinderID(1), "staple-binder-one", _m("10")),
         StapleBinder(StapleBinderID(2), "staple-binder-two-renamed", _m("15")),
         StapleBinder(StapleBinderID(_MISSING), "missing", _m("1")),
+        _named_startup_snapshot,
         InMemoryStapleBinderRepository,
         SqlStapleBinderRepository,
     ),
@@ -450,6 +516,7 @@ ENTITY_CASES: tuple[EntityCase[Any, Any], ...] = (
         GlueBinder(GlueBinderID(1), "glue-binder-one", _m("10")),
         GlueBinder(GlueBinderID(2), "glue-binder-two-renamed", _m("15")),
         GlueBinder(GlueBinderID(_MISSING), "missing", _m("1")),
+        _named_startup_snapshot,
         InMemoryGlueBinderRepository,
         SqlGlueBinderRepository,
     ),
@@ -462,6 +529,7 @@ ENTITY_CASES: tuple[EntityCase[Any, Any], ...] = (
         SpiralBinder(SpiralBinderID(1), "spiral-binder-one", _m("10")),
         SpiralBinder(SpiralBinderID(2), "spiral-binder-two-renamed", _m("15")),
         SpiralBinder(SpiralBinderID(_MISSING), "missing", _m("1")),
+        _named_startup_snapshot,
         InMemorySpiralBinderRepository,
         SqlSpiralBinderRepository,
     ),

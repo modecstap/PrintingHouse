@@ -45,13 +45,6 @@ class GlueCatalog:
         """
         return self._store.take(entity_id)
 
-    def save_glue(self, entity: Glue) -> None:
-        """Stores a new row under its id.
-
-        :param entity: the row.
-        """
-        self._store.save(entity)
-
     def create_glue(
         self,
         name: str, price: Money,
@@ -63,17 +56,26 @@ class GlueCatalog:
 
         :return: the GlueID result.
         """
-        entity = self._factory.create(name, price)
+        entity = self._factory.new(name, price)
         self._store.save(entity)
         return entity.id
 
-    def replace_glue(self, entity: Glue) -> None:
-        """Overwrites non-id fields of an existing row.
+    def replace_glue(
+        self,
+        entity_id: GlueID,
+        name: str,
+        price: Money,
+    ) -> None:
+        """Overwrites non-id fields of an existing row after take.
 
-        :param entity:
+        :param entity_id: id of the row to update.
+        :param name: new name.
+        :param price: new price.
 
         :raises GlueNotFound: if there is no row with this id.
         """
+        entity = self._store.take(entity_id)
+        entity.replace(name, price)
         self._store.replace(entity)
 
     def delete_glue(self, entity_id: GlueID) -> None:
